@@ -89,6 +89,13 @@ public interface IProjectTimeReportingDirectory
         CancellationToken cancellationToken
     );
 
+    /// <summary>Reads current reviewer designations for the requested reporting projects.</summary>
+    /// <remarks>The consuming operation must establish the caller's scope for each supplied project.</remarks>
+    Task<IReadOnlyDictionary<Guid, ProjectTimeReportReviewer>> ListReviewersAsync(
+        Guid[] projectIds,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Returns the current overtime approver for the project, when designated.</summary>
     Task<Guid?> FindOvertimeApproverAsync(Guid projectId, CancellationToken cancellationToken);
 

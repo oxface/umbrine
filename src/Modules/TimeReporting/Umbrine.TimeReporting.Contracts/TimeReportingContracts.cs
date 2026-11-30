@@ -5,7 +5,13 @@ public sealed record TimeReportingArticle(Guid Id, string Name);
 public sealed record TimeReportingProject(
     Guid Id,
     string Name,
-    IReadOnlyList<TimeReportingArticle> Articles
+    IReadOnlyList<TimeReportingArticle> Articles,
+    TimeEntryReviewRoute? ReviewRoute = null
+);
+
+public sealed record TimeEntryReviewRoute(
+    string? PrimaryReviewerName,
+    string? SubstituteReviewerName
 );
 
 public sealed record TimeReportingMonth(
@@ -37,7 +43,8 @@ public sealed record TimeEntry(
     TimeEntryAbsenceSource? AbsenceSource = null,
     bool IsInClosedMonth = false,
     TimeEntryAdjustment? Adjustment = null,
-    TimeEntryReallocation? Reallocation = null
+    TimeEntryReallocation? Reallocation = null,
+    TimeEntryReviewRoute? ReviewRoute = null
 );
 
 public sealed record TimeEntryHistory(
@@ -53,7 +60,8 @@ public sealed record TimeEntryHistory(
     DateTimeOffset ActedAt,
     string? ReturnReason,
     string? CorrectionReason = null,
-    string? Clarification = null
+    string? Clarification = null,
+    string? WorkNote = null
 );
 
 public sealed record CreateTimeEntry(
@@ -61,7 +69,8 @@ public sealed record CreateTimeEntry(
     Guid ProjectId,
     Guid ArticleId,
     decimal Hours,
-    bool IsProvisional
+    bool IsProvisional,
+    string? WorkNote = null
 );
 
 public sealed record ReviseTimeEntry(
@@ -71,7 +80,8 @@ public sealed record ReviseTimeEntry(
     decimal Hours,
     bool IsProvisional,
     long ExpectedVersion,
-    string? Clarification = null
+    string? Clarification = null,
+    string? WorkNote = null
 );
 
 public sealed record TimeEntryVersion(Guid EntryId, long ExpectedVersion);
@@ -95,6 +105,7 @@ public interface ITimeReporting
     );
 
     /// <summary>Records a draft for the caller's linked Personnel record.</summary>
+    /// <remarks>An optional work note stays private until the first submission.</remarks>
     Task<TimeEntry> CreateDraftAsync(
         DateOnly month,
         CreateTimeEntry request,
@@ -102,7 +113,8 @@ public interface ITimeReporting
     );
 
     /// <summary>Revises the caller's draft or returned entry at the expected version.</summary>
-    /// <remarks>A clarification can be saved for returned work and is shared with the project's reviewer on submission.</remarks>
+    /// <remarks>An omitted work note keeps the draft note for the same project and a blank note clears it.
+    /// A separate clarification can be saved for returned work and is shared on resubmission.</remarks>
     Task<TimeEntry> ReviseDraftAsync(
         DateOnly month,
         Guid entryId,

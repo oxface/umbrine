@@ -4,12 +4,19 @@ namespace Umbrine.TimeReporting;
 
 internal sealed record WorkEntry
 {
-    internal WorkEntry(Guid id, WorkEntryDetails details, ReportingActor author)
+    internal const int MaxWorkNoteLength = 500;
+
+    internal WorkEntry(
+        Guid id,
+        WorkEntryDetails details,
+        ReportingActor author,
+        string? workNote = null
+    )
     {
         Id = id;
         Details = details;
         History = Array.AsReadOnly<WorkEntryHistory>([
-            new(WorkEntryAction.DraftSaved, details, author),
+            new(WorkEntryAction.DraftSaved, details, author, WorkNote: NormalizeWorkNote(workNote)),
         ]);
     }
 
@@ -45,13 +52,31 @@ internal sealed record WorkEntry
     internal WorkEntry Revise(
         WorkEntryDetails revised,
         ReportingActor author,
-        string? clarification = null
+        string? clarification = null,
+        string? workNote = null
     )
     {
         EnsureSubmittable();
+        if (workNote is not null && Status != WorkEntryStatus.Draft)
+            throw new TimeReportingValidationException(
+                "time-reporting.entry.work-note-unavailable"
+            );
+
         var note = clarification?.Trim();
         if (string.IsNullOrEmpty(note))
-            return Details == revised ? this : RecordRevision(revised, author);
+        {
+            var currentWorkNote = History[^1].WorkNote;
+            var revisedWorkNote =
+                workNote is null && Details.Attribution.ProjectId == revised.Attribution.ProjectId
+                    ? currentWorkNote
+                    : NormalizeWorkNote(workNote);
+            if (Details != revised)
+                return RecordRevision(revised, author, revisedWorkNote);
+
+            return currentWorkNote == revisedWorkNote
+                ? this
+                : Record(WorkEntryAction.DraftSaved, author, workNote: revisedWorkNote);
+        }
 
         if (Status != WorkEntryStatus.Returned)
             throw new TimeReportingValidationException(
@@ -74,11 +99,15 @@ internal sealed record WorkEntry
         return entry.Record(WorkEntryAction.ClarificationSaved, author, clarification: note);
     }
 
-    internal WorkEntry RecordRevision(WorkEntryDetails revised, ReportingActor author)
+    internal WorkEntry RecordRevision(
+        WorkEntryDetails revised,
+        ReportingActor author,
+        string? workNote = null
+    )
     {
         EnsureSubmittable();
         var entry = this with { Details = revised, ProvisionalConfirmation = null };
-        return entry.Record(WorkEntryAction.DraftSaved, author);
+        return entry.Record(WorkEntryAction.DraftSaved, author, workNote: workNote);
     }
 
     internal WorkEntry RecordReallocationPartApproval(ReportingActor reviewer)
@@ -114,8 +143,14 @@ internal sealed record WorkEntry
                 && item.Details.Attribution.ProjectId == Details.Attribution.ProjectId
             )
             ?.Clarification;
+        var workNote = Status == WorkEntryStatus.Draft ? History[^1].WorkNote : null;
         var entry = this with { Status = WorkEntryStatus.Submitted };
-        return entry.Record(WorkEntryAction.Submitted, reporter, clarification: clarification);
+        return entry.Record(
+            WorkEntryAction.Submitted,
+            reporter,
+            clarification: clarification,
+            workNote: workNote
+        );
     }
 
     internal WorkEntry Approve(ReportingActor reviewer)
@@ -165,17 +200,27 @@ internal sealed record WorkEntry
             throw new InvalidOperationException("Only draft or returned work can be changed.");
     }
 
+    private static string? NormalizeWorkNote(string? workNote)
+    {
+        var note = workNote?.Trim();
+        if (note?.Length > MaxWorkNoteLength)
+            throw new TimeReportingValidationException("time-reporting.entry.work-note-invalid");
+
+        return string.IsNullOrEmpty(note) ? null : note;
+    }
+
     private WorkEntry Record(
         WorkEntryAction action,
         ReportingActor actor,
         string? reason = null,
-        string? clarification = null
+        string? clarification = null,
+        string? workNote = null
     ) =>
         this with
         {
             History = Array.AsReadOnly<WorkEntryHistory>([
                 .. History,
-                new(action, Details, actor, reason, clarification),
+                new(action, Details, actor, reason, clarification, workNote),
             ]),
         };
 }

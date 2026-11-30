@@ -38,7 +38,7 @@ internal sealed partial class TimeReportingOperations
         foreach (var request in requests)
         {
             var details = await CreateDetailsAsync(person.Id, period, request, cancellationToken);
-            report.RecordDraft(Guid.CreateVersion7(), details, actor);
+            report.RecordDraft(Guid.CreateVersion7(), details, actor, request.WorkNote);
         }
 
         var rows = report
@@ -91,7 +91,13 @@ internal sealed partial class TimeReportingOperations
         );
         var report = RestorePeriod(person.Id, period, row);
         ApplyTransition(() =>
-            report.ReviseDraft(entryId, details, CurrentActor(), request.Clarification)
+            report.ReviseDraft(
+                entryId,
+                details,
+                CurrentActor(),
+                request.Clarification,
+                request.WorkNote
+            )
         );
 
         row.Apply(report.Entries.Single());
@@ -211,28 +217,21 @@ internal sealed partial class TimeReportingOperations
                 );
         }
 
-        var availableReviewers = (await personnel.ListAsync(cancellationToken))
-            .Where(person => person.UserId is not null && person.IsAvailable)
-            .Select(person => person.Id)
-            .ToHashSet();
-        foreach (
-            var projectId in allRows.Select(row => row.Details.Attribution.ProjectId).Distinct()
-        )
-        {
-            var reviewers = await projects.FindReviewersAsync(projectId, cancellationToken);
-            if (
-                reviewers is null
-                || (
-                    !availableReviewers.Contains(reviewers.PersonId.GetValueOrDefault())
-                    && !availableReviewers.Contains(
-                        reviewers.SubstitutePersonId.GetValueOrDefault()
+        var projectIds = allRows
+            .Select(row => row.Details.Attribution.ProjectId)
+            .Distinct()
+            .ToArray();
+        var reviewRoutes = await ReadReviewRoutesAsync(projectIds, cancellationToken);
+        if (
+            projectIds.Any(projectId =>
+                reviewRoutes.GetValueOrDefault(projectId)
+                    is not (
+                        { PrimaryReviewerName: not null }
+                        or { SubstituteReviewerName: not null }
                     )
-                )
             )
-                throw new TimeReportingValidationException(
-                    "time-reporting.entry.reviewer-required"
-                );
-        }
+        )
+            throw new TimeReportingValidationException("time-reporting.entry.reviewer-required");
 
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

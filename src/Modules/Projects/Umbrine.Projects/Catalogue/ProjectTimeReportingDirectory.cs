@@ -203,28 +203,18 @@ internal sealed class ProjectTimeReportingDirectory(
     public async Task<ProjectTimeReportReviewer?> FindReviewersAsync(
         Guid projectId,
         CancellationToken cancellationToken
-    )
-    {
-        var project = await db
-            .Projects.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Id == projectId, cancellationToken);
-        if (project is null)
-            return null;
+    ) => (await ListReviewersAsync([projectId], cancellationToken)).GetValueOrDefault(projectId);
 
-        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
-        return new(
-            EligiblePerson(
-                project.TimeReportReviewerPersonId,
-                project.TimeReportReviewerReadmissionId,
-                eligible
-            ),
-            EligiblePerson(
-                project.TimeReportSubstituteReviewerPersonId,
-                project.TimeReportSubstituteReviewerReadmissionId,
-                eligible
+    public async Task<IReadOnlyDictionary<Guid, ProjectTimeReportReviewer>> ListReviewersAsync(
+        Guid[] projectIds,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await ListEffectiveReviewDesignationsAsync(
+                db.Projects.Where(project => projectIds.Contains(project.Id)),
+                cancellationToken
             )
-        );
-    }
+        ).ToDictionary(project => project.Id, project => project.Reviewers);
 
     public async Task<Guid?> FindOvertimeApproverAsync(
         Guid projectId,

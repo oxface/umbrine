@@ -15,6 +15,7 @@ internal sealed class TimeEntryHistoryRecord
     public DateTimeOffset ActedAt { get; private init; }
     public string? ReturnReason { get; private init; }
     public string? Clarification { get; private init; }
+    public string? WorkNote { get; private init; }
 
     internal static TimeEntryHistoryRecord Create(
         Guid organizationId,
@@ -33,8 +34,16 @@ internal sealed class TimeEntryHistoryRecord
             ActedAt = history.Actor.ActedAt,
             ReturnReason = history.ReturnReason,
             Clarification = history.Clarification,
+            WorkNote = history.WorkNote,
         };
 
     internal WorkEntryHistory Restore() =>
-        new(Action, Details, new ReportingActor(ActorUserId, ActedAt), ReturnReason, Clarification);
+        new(
+            Action,
+            Details,
+            new ReportingActor(ActorUserId, ActedAt),
+            ReturnReason,
+            Clarification,
+            WorkNote
+        );
 }

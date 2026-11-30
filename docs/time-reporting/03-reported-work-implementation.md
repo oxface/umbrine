@@ -34,11 +34,17 @@ reporting month to their month for editing, submission, and provisional confirma
   attribution when a draft is saved or revised and again when it is submitted. Submission requires
   an active linked primary or substitute reviewer. Work dates remain date-only, and the working calendar's time zone
   determines today's business date. Future submissions require explicit provisional status.
+- My time reads active, account-linked reviewer names from current Projects designations for the
+  reporter's dated project assignments. It shows them for unfinished ordinary work and in eligible
+  project options. The projection grants no project-management or review access.
 - The module owns the `time_reporting` schema. It stores current entry state and ordered,
   attributable history in relational tables. Project and article identities and displayed names are
   captured on each written revision. Tenant filters and a tenant-scoped history foreign key apply
   to both tables. The runtime can append history and can discard an unused draft with its history.
   A returned entry keeps its history and still requires review.
+- A work note is optional on ordinary drafts. Saving the draft records the note privately. First
+  submission copies it into the attributable submitted revision for that project. Subsequent
+  submissions keep the original note in that project's history.
 - The employee can save a clarification on returned ordinary work without changing its values or
   invalidating an existing provisional confirmation. A separate history event records each saved
   note with the reporter and selected project. Explicit resubmission copies the latest note saved

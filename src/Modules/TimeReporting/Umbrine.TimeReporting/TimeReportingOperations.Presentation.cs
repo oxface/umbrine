@@ -58,6 +58,7 @@ internal sealed partial class TimeReportingOperations
             history.ActedAt,
             history.ReturnReason,
             history.Details.CorrectionReason,
-            history.Clarification
+            history.Clarification,
+            history.WorkNote
         );
 }
