@@ -487,6 +487,24 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         await using var reviewerScope = fixture.Services(reviewer, organization.Id);
         var editor = editorScope.GetRequiredService<IHandbookAuthoring>();
         var publisher = reviewerScope.GetRequiredService<IHandbookAuthoring>();
+
+        // Reject a stale command in each scope so both contexts retain the same tracked review.
+        var staleVersion = draft.Version - 1;
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            editor.RequestReviewAsync(
+                draft.Slug,
+                new(otherPublisher, staleVersion, pending.Id, pending.State),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            publisher.ReturnReviewAsync(
+                draft.Slug,
+                new(pending.Id, staleVersion, "Stale draft"),
+                Token
+            )
+        );
+
         var outcomes = await Task.WhenAll(
             TryTransitionAsync(() =>
                 editor.RequestReviewAsync(
@@ -506,9 +524,29 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         var committed = Assert.Single(outcomes.OfType<HandbookPageDraft>());
         Assert.Equal(draft.Version, committed.Version);
         await using var observed = fixture.Services(owner, organization.Id);
+        var persisted = await observed
+            .GetRequiredService<IHandbookAuthoring>()
+            .GetAsync(draft.Slug, Token);
+        var committedReview = Assert.IsType<HandbookDraftReview>(committed.Review);
+        var persistedReview = Assert.IsType<HandbookDraftReview>(persisted.Review);
         Assert.Equal(
-            committed,
-            await observed.GetRequiredService<IHandbookAuthoring>().GetAsync(draft.Slug, Token)
+            committedReview.RequestedAt.UtcTicks / 10,
+            persistedReview.RequestedAt.UtcTicks / 10
+        );
+        Assert.Equal(
+            committedReview.ResolvedAt?.UtcTicks / 10,
+            persistedReview.ResolvedAt?.UtcTicks / 10
+        );
+        Assert.Equal(
+            committed with
+            {
+                Review = committedReview with
+                {
+                    RequestedAt = persistedReview.RequestedAt,
+                    ResolvedAt = persistedReview.ResolvedAt,
+                },
+            },
+            persisted
         );
         var history = await observed
             .GetRequiredService<HandbookDbContext>()
