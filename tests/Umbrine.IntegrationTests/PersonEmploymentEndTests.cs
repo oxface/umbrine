@@ -176,6 +176,22 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
                 token
             )
         );
+        var current = request with
+        {
+            RecordId = Guid.NewGuid(),
+            StartOn = departure.EndOn.AddDays(1),
+        };
+        await employment.RecordExistingAsync(slug, current, token);
+        var scheduled = await employment.RecordEndAsync(
+            slug,
+            current.RecordId,
+            departure with
+            {
+                EndOn = new DateOnly(2099, 1, 1),
+            },
+            token
+        );
+        Assert.False(scheduled.CanRecordExisting);
 
         var other = await access.CreateAsync("Other existing employment", token);
         await using var otherScope = fixture.Services(owner.Id, other.Id);

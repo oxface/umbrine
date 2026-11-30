@@ -34,12 +34,7 @@ internal sealed partial class People
             );
             if (!await IsExistingEmploymentRetryAsync(person.Id, request, cancellationToken))
             {
-                var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
-                var now = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
-                    clock.GetUtcNow(),
-                    calendar.TimeZoneId
-                );
-                if (request.StartOn > DateOnly.FromDateTime(now.DateTime))
+                if (request.StartOn > await GetEmploymentBusinessDateAsync(cancellationToken))
                     throw new PersonnelValidationException(
                         "personnel.employment.existing-start-in-future"
                     );
@@ -68,6 +63,16 @@ internal sealed partial class People
         }
 
         return await GetEmploymentWorkspaceAsync(person, cancellationToken);
+    }
+
+    private async Task<DateOnly> GetEmploymentBusinessDateAsync(CancellationToken cancellationToken)
+    {
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var now = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+            clock.GetUtcNow(),
+            calendar.TimeZoneId
+        );
+        return DateOnly.FromDateTime(now.DateTime);
     }
 
     private async Task<bool> MayRecordExistingEmploymentAsync(
