@@ -76,11 +76,14 @@ support baseline remains distinct.
 Workforce staff with **Manage support** can request access with a reason. The request lasts 24 hours.
 A member with **Approve and revoke customer support access** selects one published Handbook page,
 an active effective member, and a duration of 15, 30, or 60 minutes in **Organization → Support
-access**. Approval is tied to the currently published revision.
+access**. Approval is tied to the currently published revision and to both customer members'
+current admissions.
 
 The requesting staff account opens the **Open approved page** view in Workforce. The backend
 checks the recorded scope, the current memberships, organization availability, expiry and
-revocation on each read. A later published revision needs a new approval. The support view
+revocation on each read. Effective suspension stops reads. Readmission of either the
+approver or effective member requires a new request and approval, as does a later published
+revision. The support view
 renders the approved content read-only, and the customer **Support read history** records
 the actual workforce operator, the effective member, the authorizer, and the published revision.
 An authorized customer can revoke pending or approved requests from the same screen.

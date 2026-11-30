@@ -64,8 +64,10 @@ public static class HandbookDatabaseSetup
                   AND session."ExpiresAt" > statement_timestamp()
                   AND member."IsActive"
                   AND (member."SuspensionAt" IS NULL OR member."SuspensionAt" > statement_timestamp())
+                  AND member."ReadmissionId" IS NOT DISTINCT FROM session."EffectiveReadmissionId"
                   AND approver."IsActive"
                   AND (approver."SuspensionAt" IS NULL OR approver."SuspensionAt" > statement_timestamp())
+                  AND approver."ReadmissionId" IS NOT DISTINCT FROM session."ApproverReadmissionId"
                   AND page."PublishedVersion" = session."PublishedVersion"
                   AND NOT EXISTS (
                       SELECT 1 FROM access.organization_availability AS availability
