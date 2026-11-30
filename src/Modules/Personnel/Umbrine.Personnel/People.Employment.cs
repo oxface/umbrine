@@ -25,8 +25,8 @@ internal sealed partial class People : IConfirmedHireEmployment
 
         return await db.Set<EmploymentPeriodRow>()
             .AsNoTracking()
-            .Where(period => sourceIds.Contains(period.SourceId))
-            .Select(period => period.SourceId)
+            .Where(period => period.SourceId.HasValue && sourceIds.Contains(period.SourceId.Value))
+            .Select(period => period.SourceId!.Value)
             .ToArrayAsync(cancellationToken);
     }
 
@@ -80,23 +80,13 @@ internal sealed partial class People : IConfirmedHireEmployment
                 : await GetRequiredPersonAsync(existingPersonSlug, cancellationToken);
             if (person.RecordedProfile is null)
                 throw new PersonnelValidationException("personnel.employment.person-not-applied");
-            if (
-                await db.Set<EmploymentPeriodRow>()
-                    .AnyAsync(
-                        x =>
-                            x.PersonId == person.Id
-                            && (x.EndOn == null || x.EndOn >= source.StartOn),
-                        cancellationToken
-                    )
-            )
-                throw new PersonnelConflictException();
+            await EnsureEmploymentCanStartAsync(person.Id, source.StartOn, cancellationToken);
 
-            var period = new EmploymentPeriodRow(
+            var period = EmploymentPeriodRow.FromConfirmedHire(
                 db.RequiredOrganization,
                 person.Id,
                 Guid.CreateVersion7(clock.GetUtcNow()),
-                source.SourceId,
-                source.StartOn
+                source
             );
             db.Add(period);
             StageHistoryEntry(
@@ -108,14 +98,7 @@ internal sealed partial class People : IConfirmedHireEmployment
             await transaction.CommitAsync(cancellationToken);
             return new(period.Id, person.Slug, period.StartOn);
         }
-        catch (Exception error)
-            when (error.GetBaseException()
-                    is PostgresException
-                    {
-                        SqlState: PostgresErrorCodes.UniqueViolation
-                            or PostgresErrorCodes.SerializationFailure
-                    }
-            )
+        catch (Exception error) when (IsEmploymentWriteConflict(error))
         {
             db.ChangeTracker.Clear();
             var retained = await FindEmploymentAsync(source.SourceId, cancellationToken);
@@ -129,6 +112,32 @@ internal sealed partial class People : IConfirmedHireEmployment
             throw new PersonnelConflictException();
         }
     }
+
+    private async Task EnsureEmploymentCanStartAsync(
+        Guid personId,
+        DateOnly startOn,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            await db.Set<EmploymentPeriodRow>()
+                .AnyAsync(
+                    period =>
+                        period.PersonId == personId
+                        && (period.EndOn == null || period.EndOn >= startOn),
+                    cancellationToken
+                )
+        )
+            throw new PersonnelConflictException();
+    }
+
+    private static bool IsEmploymentWriteConflict(Exception error) =>
+        error.GetBaseException()
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation
+                    or PostgresErrorCodes.SerializationFailure
+            };
 
     private PersonRow CreateHirePerson(PersonProfile reviewed)
     {

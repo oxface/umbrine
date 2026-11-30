@@ -57,13 +57,35 @@ public sealed record PersonEmploymentPeriod(
     Guid Id,
     DateOnly StartOn,
     DateOnly? EndOn,
-    DepartureReason? DepartureReason = null
+    DepartureReason? DepartureReason = null,
+    ExistingEmploymentSource? ExistingSource = null
 );
 
 public sealed record PersonEmploymentWorkspace(
     IReadOnlyList<PersonEmploymentPeriod> Periods,
-    bool CanRecordEnd
+    bool CanRecordEnd,
+    bool CanRecordExisting
 );
+
+[JsonConverter(typeof(JsonStringEnumConverter<ExistingEmploymentSource>))]
+public enum ExistingEmploymentSource
+{
+    EmploymentAgreement = 1,
+    PreviousHrSystem = 2,
+    OtherPersonnelRecord = 3,
+}
+
+public sealed record RecordExistingEmployment(
+    Guid RecordId,
+    DateOnly StartOn,
+    ExistingEmploymentSource Source
+);
+
+public sealed record ExistingEmploymentRecordedV1(
+    Guid PeriodId,
+    DateOnly StartOn,
+    ExistingEmploymentSource Source
+) : PersonHistoryDetails;
 
 public sealed record RecordEmploymentEnd(
     DateOnly EndOn,
@@ -85,12 +107,21 @@ public sealed record EmploymentEndRecordedV1(
     DepartureReason? DepartureReason = null
 ) : PersonHistoryDetails;
 
-/// <summary>Reads employment periods and records the effective last day of employment.</summary>
+/// <summary>Reads and records Personnel employment periods and departures.</summary>
 public interface IPersonEmployment
 {
-    /// <summary>Lists the person's recorded employment periods and whether the caller can record departure.</summary>
+    /// <summary>Lists recorded periods and actions available to the current caller.</summary>
     Task<PersonEmploymentWorkspace> GetAsync(
         string personSlug,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records verified current employment on an applied Personnel record.</summary>
+    /// <remarks>Retrying the same record identifier and details returns the retained result.
+    /// Recording existing employment does not start a new-hire workflow.</remarks>
+    Task<PersonEmploymentWorkspace> RecordExistingAsync(
+        string personSlug,
+        RecordExistingEmployment request,
         CancellationToken cancellationToken
     );
 

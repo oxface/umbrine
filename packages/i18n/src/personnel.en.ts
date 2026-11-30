@@ -15,6 +15,7 @@ export default {
   'personHistory.joiningDateChanged': 'Joining date changed',
   'personHistory.endDateChanged': 'Last day of employment changed',
   'personHistory.employmentRecorded': 'Confirmed employment recorded',
+  'personHistory.existingEmploymentRecorded': 'Existing employment recorded',
   'personHistory.employmentStart': 'Employment start · {{date}}',
   'confirmedHires.title': 'Confirmed hires',
   'confirmedHires.help':
@@ -47,6 +48,14 @@ export default {
   'employment.start': 'First day of employment',
   'employment.end': 'Last day of employment',
   'employment.open': 'Open',
+  'employment.recordExisting': 'Record existing employment',
+  'employment.existingHelp':
+    'Enter the verified first day of current employment and select the record you checked.',
+  'employment.existingSource': 'Verification source',
+  'employment.source.EmploymentAgreement': 'Employment agreement',
+  'employment.source.PreviousHrSystem': 'Previous HR system',
+  'employment.source.OtherPersonnelRecord': 'Other personnel record',
+  'employment.saveExisting': 'Save existing employment',
   'employment.recordEnd': 'Record employment end',
   'employment.endHelp':
     'Record the confirmed departure and last day of employment. Organization access is managed separately.',

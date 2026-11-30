@@ -1,5 +1,11 @@
 # Offboard a person
 
+## Record existing employment
+
+If the person joined before your organization started using Umbrine, open their applied Personnel profile and choose **Employment → Record existing employment**. You need **Manage people**. Enter the verified first day of their current period and select the source you checked. This also works for profiles created by [CSV import](/personnel/people). Record employment on one profile at a time.
+
+After saving, the period appears in **Employment** with its verification source. **History** records who saved it. Assigned HR can then record departure with **Manage assigned offboarding**. Use **Confirmed hires** for new hires handed over from Hiring.
+
 ## Prepare an offboarding preset
 
 In the Personnel menu, select **Offboarding presets**. With **Maintain offboarding presets**, you can save reusable activities and set due dates in working days relative to the last day of employment. Use a negative number for work due before the last day, 0 for the last day, and a positive number for work due afterward. The working calendar determines which dates count. Choose a departure reason to suggest this preset on matching departures. **Any departure** keeps it as a general preset.

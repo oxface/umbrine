@@ -105,6 +105,18 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
       title: t(($) => $['personHistory.employmentRecorded']),
       details: t(($) => $['personHistory.employmentStart'], { date: detail.startOn }),
     };
+  if (detail.kind === 'employment.existing-recorded.v1') {
+    const source = detail.source;
+    return {
+      title: t(($) => $['personHistory.existingEmploymentRecorded']),
+      details: (
+        <div className="grid gap-1">
+          <div>{t(($) => $['personHistory.employmentStart'], { date: detail.startOn })}</div>
+          {source && <div>{t(($) => $[`employment.source.${source}`])}</div>}
+        </div>
+      ),
+    };
+  }
   if (detail.kind === 'employment.date-changed.v1')
     return {
       title: t(

@@ -16,6 +16,7 @@ namespace Umbrine.Personnel;
 internal sealed partial class People(
     PersonnelDbContext db,
     IBusinessPermissions permissions,
+    IOrganizationAccess organizations,
     IOrganizationMemberDirectory members,
     IOrganizationStructure organizationStructure,
     IImportedStructureDefinitions importedStructure,
@@ -163,6 +164,8 @@ internal sealed partial class People(
                         x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
                     ("employment.confirmed-hire-recorded", 1) =>
                         x.Details.Deserialize<EmploymentRecordedV1>()!,
+                    ("employment.existing-recorded", 1) =>
+                        x.Details.Deserialize<ExistingEmploymentRecordedV1>()!,
                     ("employment.date-changed", 1) =>
                         x.Details.Deserialize<EmploymentDateChangedV1>()!,
                     ("employment.end-recorded", 1) => canViewDepartureDetails

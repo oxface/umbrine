@@ -84,6 +84,10 @@ export default {
     'The last day must be on or after the first day of employment.',
   'personnel.employment.end-reason-required': 'Select a departure reason.',
   'personnel.employment.end-note-too-long': 'Keep the private HR note within 2,000 characters.',
+  'personnel.employment.existing-source-required': 'Select the source used to verify employment.',
+  'personnel.employment.existing-start-required': 'Enter the first day of employment.',
+  'personnel.employment.existing-start-in-future':
+    'Enter a first day on or before today in the organization’s time zone.',
   'personnel.checklist.preset-departure-reason-invalid':
     'Select a valid departure reason for the offboarding preset.',
 

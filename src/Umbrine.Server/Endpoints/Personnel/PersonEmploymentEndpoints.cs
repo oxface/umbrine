@@ -21,6 +21,22 @@ internal static class PersonEmploymentEndpoints
             .ProducesProblem(403);
         writes
             .MapPost(
+                path + "/existing",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    RecordExistingEmployment request,
+                    IPersonEmployment service,
+                    CancellationToken cancellationToken
+                ) => service.RecordExistingAsync(personSlug, request, cancellationToken)
+            )
+            .WithName("RecordExistingEmployment")
+            .ProducesProblem(400)
+            .ProducesProblem(403)
+            .ProducesProblem(409)
+            .ProducesProblem(422);
+        writes
+            .MapPost(
                 path + "/{periodId:guid}/end",
                 (
                     string organizationSlug,
