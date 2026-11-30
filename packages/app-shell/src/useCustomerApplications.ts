@@ -16,7 +16,7 @@ const customerApplications = [
     labelKey: 'customerApplications.employee',
     icon: InboxIcon,
     originKey: 'VITE_EMPLOYEE_ORIGIN',
-    organizationEntry: '/inbox',
+    organizationEntry: '/home',
   },
   {
     id: 'organization',

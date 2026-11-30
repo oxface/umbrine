@@ -17,12 +17,18 @@ import {
   type EmployeeNotification,
 } from './api';
 
-export function NotificationList({ organizationSlug }: { organizationSlug: string }) {
+export function NotificationList({
+  organizationSlug,
+  previewSize,
+}: {
+  organizationSlug: string;
+  previewSize?: number;
+}) {
   const { t } = useTranslation('employee');
   const { user } = useAccount();
   const client = useQueryClient();
   const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(previewSize ?? 25);
   const key = employeeNotificationsKey(user.id, organizationSlug);
   const query = useQuery({
     queryKey: [...key, pageIndex, pageSize],
@@ -107,19 +113,21 @@ export function NotificationList({ organizationSlug }: { organizationSlug: strin
               {t(($) => $[pageIndex === 0 ? 'emptyNotifications' : 'emptyNotificationsPage'])}
             </p>
           )}
-          {data.items.length > 0 && (Number(data.totalCount) > pageSize || pageIndex > 0) && (
-            <CollectionPagination
-              total={Number(data.totalCount)}
-              pageIndex={pageIndex}
-              pageSize={pageSize}
-              onPageChange={setPageIndex}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPageIndex(0);
-              }}
-            />
-          )}
-          {data.items.length === 0 && pageIndex > 0 && (
+          {!previewSize &&
+            data.items.length > 0 &&
+            (Number(data.totalCount) > pageSize || pageIndex > 0) && (
+              <CollectionPagination
+                total={Number(data.totalCount)}
+                pageIndex={pageIndex}
+                pageSize={pageSize}
+                onPageChange={setPageIndex}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPageIndex(0);
+                }}
+              />
+            )}
+          {!previewSize && data.items.length === 0 && pageIndex > 0 && (
             <Button
               variant="outline"
               className="justify-self-start"

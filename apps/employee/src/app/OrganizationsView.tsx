@@ -16,7 +16,7 @@ export function OrganizationsView({ manage }: { manage?: boolean }) {
   if (!manage && organizations.data?.length === 1)
     return (
       <Navigate
-        to="/organizations/$organizationSlug/inbox"
+        to="/organizations/$organizationSlug/home"
         params={{ organizationSlug: organizations.data[0].slug }}
         replace
       />
@@ -31,7 +31,7 @@ export function OrganizationsView({ manage }: { manage?: boolean }) {
       {organizations.data?.map((organization) => (
         <p key={organization.id}>
           <Link
-            to="/organizations/$organizationSlug/inbox"
+            to="/organizations/$organizationSlug/home"
             params={{ organizationSlug: organization.slug }}
           >
             {organization.name}

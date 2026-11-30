@@ -5,6 +5,7 @@ import {
   CalendarOffIcon,
   ClockIcon,
   ClipboardListIcon,
+  HouseIcon,
   InboxIcon,
   SparklesIcon,
   WrenchIcon,
@@ -13,6 +14,7 @@ import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell
 import { useTranslation } from '@umbrine/i18n';
 
 const destinations = [
+  { id: 'home', icon: HouseIcon, to: '/organizations/$organizationSlug/home' },
   { id: 'inbox', icon: InboxIcon, to: '/organizations/$organizationSlug/inbox' },
   {
     id: 'notifications',
@@ -55,6 +57,7 @@ export function EmployeeNavigation({ organizationSlug }: { organizationSlug: str
   const { t: reviews } = useTranslation('performanceReviews');
   const { pathname } = useLocation();
   const labels = {
+    home: t(($) => $.home),
     inbox: t(($) => $.inbox),
     notifications: t(($) => $.notifications),
     opportunities: projects(($) => $.employeeOpportunities),
