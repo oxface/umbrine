@@ -650,6 +650,9 @@ export default {
   'time-reporting.entry.return-reason-invalid': 'Enter a return reason of up to 2,000 characters.',
   'time-reporting.entry.clarification-unavailable': 'Add a clarification after work is returned.',
   'time-reporting.entry.clarification-invalid': 'Enter a clarification of up to 2,000 characters.',
+  'time-reporting.entry.work-note-unavailable':
+    'Add a work note before first submitting the entry. Use a clarification for returned work.',
+  'time-reporting.entry.work-note-invalid': 'Enter a work note of up to 500 characters.',
   'time-reporting.entry.future-work-provisional':
     'Mark future work as provisional before submitting it.',
   'time-reporting.entry.hours-invalid':

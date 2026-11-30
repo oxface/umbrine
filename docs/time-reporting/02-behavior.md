@@ -72,6 +72,11 @@ Changing another designation leaves this decision outstanding.
 
 People explicitly submit their reported time for review by a designated responsible person. Saving a draft records work; submission declares it ready for review, following the [shared draft conventions](../platform/02-shared-conventions.md#drafts-and-validation). [Absence-derived entries](#absence-derived-reporting) are accepted automatically from their authoritative Personnel source and do not require a second employee submission or reporting approval.
 
+An ordinary work draft can include an optional work note of up to 500 characters. The reporter can
+change or clear it before the first submission. Submission records the note with that project's
+revision for its designated reviewers. Earlier submitted notes remain in the project's decision
+history, and a reviewer for a different project cannot see them if the entry is reattributed.
+
 People can submit individual selections or select all submittable entries in the filtered view. The employee and project reviewer can see the selected hours before submitting or approving them. Reviewers can review those entries without waiting for the whole week to be submitted. Submitting additional entries does not require submitting earlier entries again or withdraw their existing approvals; corrections to approved entries follow their own rules. Reporting deadlines still require the person's complete applicable capacity to be covered by submitted entries or automatically accepted absence. Draft work alone does not meet that submission requirement.
 
 The project catalogue manager designates a primary time-report reviewer and can add a substitute.
@@ -80,6 +85,10 @@ submitted revision, and history names the person who made it. A new configuratio
 immediately, including to submissions already waiting for review. When a person reports work
 across several projects, each project handles its own attributed time. The same person can review
 several projects. Automatically accepted absence entries do not require another project review.
+When a dated project assignment permits reporting the work, the reporter can see the project's
+available primary and substitute reviewers by name in My time. A substitute can review even if
+the primary is unavailable. The entry shows whether the reporter should submit, await review or
+make a correction and resubmit.
 
 The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter can change the entry's values, save a clarification with the original values intact, or do both. The reporter explicitly submits the entry for review again. The submission shares the latest clarification saved for the returned entry's selected project with that project's designated reviewers. Entry history retains the employee's clarification and prior review decisions. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
 

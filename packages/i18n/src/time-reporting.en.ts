@@ -318,6 +318,16 @@ export default {
     'Mark expected hours as provisional. Confirm or correct them after the work takes place.',
   saveDraft: 'Save draft',
   saveCorrection: 'Save correction',
+  workNote: 'Work note (optional)',
+  workNoteTitle: 'Work note',
+  workNoteHelp:
+    'Briefly describe the work. The project’s reviewers can read it after you first submit this entry.',
+  reviewRouting: 'Project reviewers',
+  reviewRouteSubmit: 'Save the draft, then submit the entry for review.',
+  reviewRoutePending: 'Waiting for a project reviewer to approve or return this entry.',
+  reviewRouteResubmit: 'Save a correction or clarification, then submit the entry again.',
+  reviewRouteUnavailable:
+    'No project reviewer is currently available. Ask the project manager to check the designation.',
   clarification: 'Clarification for reviewer',
   clarificationHelp:
     'Optional. Add context even if the hours are correct. The selected project’s reviewer can read it after you submit.',

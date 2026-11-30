@@ -61,6 +61,9 @@ internal sealed partial class TimeReportingOperations(
             .Where(entry => entry.PersonId == person.Id && entry.MonthStart == period.FirstDate)
             .Include(entry => entry.History)
             .ToArrayAsync(cancellationToken);
+        var reviewRoutes = closing is null
+            ? await ReadOwnEntryReviewRoutesAsync(person.Id, entries, cancellationToken)
+            : new Dictionary<Guid, TimeEntryReviewRoute>();
         var absence = closing is null
             ? await absenceReporting.ProjectAsync(
                 [person],
@@ -89,7 +92,13 @@ internal sealed partial class TimeReportingOperations(
             )
             .ToArrayAsync(cancellationToken);
         var combined = entries
-            .Select(entry => ToOwnEntry(entry) with { IsInClosedMonth = closing is not null })
+            .Select(entry =>
+                ToOwnEntry(entry) with
+                {
+                    IsInClosedMonth = closing is not null,
+                    ReviewRoute = reviewRoutes.GetValueOrDefault(entry.Id),
+                }
+            )
             .Concat(absence.Entries)
             .Concat(
                 adjustments.SelectMany(item =>
@@ -123,6 +132,10 @@ internal sealed partial class TimeReportingOperations(
             workDate,
             cancellationToken
         );
+        var reviewRoutes = await ReadReviewRoutesAsync(
+            options.Where(project => project.Articles.Count > 0).Select(project => project.Id),
+            cancellationToken
+        );
 
         return options
             .Select(project => new TimeReportingProject(
@@ -130,7 +143,8 @@ internal sealed partial class TimeReportingOperations(
                 project.Name,
                 project
                     .Articles.Select(article => new TimeReportingArticle(article.Id, article.Name))
-                    .ToArray()
+                    .ToArray(),
+                reviewRoutes.GetValueOrDefault(project.Id)
             ))
             .ToArray();
     }

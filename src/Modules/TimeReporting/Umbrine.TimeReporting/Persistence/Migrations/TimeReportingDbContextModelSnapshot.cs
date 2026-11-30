@@ -424,6 +424,10 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<string>("WorkNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Details", "Umbrine.TimeReporting.Persistence.TimeEntryHistoryRecord.Details#WorkEntryDetails", b1 =>
                         {
                             b1.IsRequired();

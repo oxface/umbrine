@@ -171,6 +171,24 @@ public sealed class PersonReportingMonthTests
     }
 
     [Fact]
+    public void Unit_ReattributingAWorkDraft_DoesNotShareItsOmittedNoteWithAnotherProject()
+    {
+        var month = NewMonth();
+        var details = NewWork();
+        var entryId = Guid.NewGuid();
+        month.RecordDraft(entryId, details, Reporter, "Original project context.");
+        month.ReviseDraft(entryId, new(WorkDate, details.Attribution, 3), Reporter);
+        Assert.Equal("Original project context.", Find(month, entryId).History[^1].WorkNote);
+
+        month.ReviseDraft(entryId, NewWork(), Reporter);
+        month.SubmitEntries([entryId], WorkDate, Reporter);
+
+        var submitted = Find(month, entryId);
+        Assert.Equal("Original project context.", submitted.History[0].WorkNote);
+        Assert.Null(submitted.History[^1].WorkNote);
+    }
+
+    [Fact]
     public void Unit_SavingAClarificationBeforeReattribution_OnlySharesItWithItsProject()
     {
         var month = NewMonth();

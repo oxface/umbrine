@@ -67,6 +67,12 @@ export function TimeEntryHistory({ entry }: { entry: TimeEntry }) {
             {item.returnReason && (
               <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">{item.returnReason}</p>
             )}
+            {item.workNote && item.action === 2 && (
+              <div className="space-y-0.5">
+                <p className="m-0 text-xs text-muted-foreground">{t(($) => $.workNoteTitle)}</p>
+                <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">{item.workNote}</p>
+              </div>
+            )}
             {item.clarification && (
               <div className="space-y-0.5">
                 <p className="m-0 text-xs text-muted-foreground">{t(($) => $.clarification)}</p>

@@ -41,12 +41,17 @@ internal sealed class PersonReportingMonth
     public ReportingActor? Closure { get; private set; }
     public IReadOnlyCollection<WorkEntry> Entries => _entries.Values;
 
-    public void RecordDraft(Guid entryId, WorkEntryDetails details, ReportingActor reporter)
+    public void RecordDraft(
+        Guid entryId,
+        WorkEntryDetails details,
+        ReportingActor reporter,
+        string? workNote = null
+    )
     {
         EnsureOpen();
         EnsureEntryBelongsToMonth(details);
         ArgumentOutOfRangeException.ThrowIfEqual(entryId, Guid.Empty);
-        if (!_entries.TryAdd(entryId, new(entryId, details, reporter)))
+        if (!_entries.TryAdd(entryId, new(entryId, details, reporter, workNote)))
             throw new InvalidOperationException("An entry with that identity already exists.");
     }
 
@@ -54,7 +59,8 @@ internal sealed class PersonReportingMonth
         Guid entryId,
         WorkEntryDetails details,
         ReportingActor reporter,
-        string? clarification = null
+        string? clarification = null,
+        string? workNote = null
     )
     {
         EnsureOpen();
@@ -73,7 +79,7 @@ internal sealed class PersonReportingMonth
         )
             throw new InvalidOperationException("An adjustment must retain its original work.");
 
-        _entries[entryId] = entry.Revise(details, reporter, clarification);
+        _entries[entryId] = entry.Revise(details, reporter, clarification, workNote);
     }
 
     /// <summary>Discards an unused draft. The caller must authorize the reporter for this person.</summary>

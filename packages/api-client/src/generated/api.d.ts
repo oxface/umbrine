@@ -10044,6 +10044,7 @@ export interface components {
       /** Format: double */
       hours: number | string;
       isProvisional: boolean;
+      workNote?: null | string;
     };
     CreateWorkReallocation: {
       /** Format: uuid */
@@ -14916,6 +14917,7 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
       clarification?: null | string;
+      workNote?: null | string;
     };
     ReviseWorkReallocation: {
       /** Format: uuid */
@@ -15684,6 +15686,7 @@ export interface components {
       isInClosedMonth: boolean;
       adjustment?: null | components['schemas']['TimeEntryAdjustment'];
       reallocation?: null | components['schemas']['TimeEntryReallocation'];
+      reviewRoute?: null | components['schemas']['TimeEntryReviewRoute'];
     };
     TimeEntryAbsenceSource: {
       /** Format: uuid */
@@ -15751,11 +15754,16 @@ export interface components {
       returnReason: null | string;
       correctionReason?: null | string;
       clarification?: null | string;
+      workNote?: null | string;
     };
     TimeEntryReallocation: {
       /** Format: uuid */
       id: string;
       projectApproved: boolean;
+    };
+    TimeEntryReviewRoute: {
+      primaryReviewerName: null | string;
+      substituteReviewerName: null | string;
     };
     TimeEntryVersion: {
       /** Format: uuid */
@@ -15788,6 +15796,7 @@ export interface components {
       id: string;
       name: string;
       articles: components['schemas']['TimeReportingArticle'][];
+      reviewRoute?: null | components['schemas']['TimeEntryReviewRoute'];
     };
     TimeReportingSettings: {
       /** Format: double */

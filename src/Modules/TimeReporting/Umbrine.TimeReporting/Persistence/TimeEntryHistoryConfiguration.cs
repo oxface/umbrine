@@ -17,6 +17,7 @@ internal sealed class TimeEntryHistoryConfiguration
         });
         builder.Property(history => history.ReturnReason).HasMaxLength(2000);
         builder.Property(history => history.Clarification).HasMaxLength(2000);
+        builder.Property(history => history.WorkNote).HasMaxLength(WorkEntry.MaxWorkNoteLength);
         builder.ComplexProperty(
             history => history.Details,
             WorkEntryDetailsConfiguration.Configure

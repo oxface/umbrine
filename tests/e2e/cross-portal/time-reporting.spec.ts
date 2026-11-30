@@ -319,6 +319,9 @@ test('an employee corrects returned project time and the designated reviewer app
       articleField,
       reporter.getByRole('option', { name: 'Development', exact: true }),
     );
+    const firstWorkNote = 'Reviewed the deployment dashboard and gathered rollback readings.';
+    await editor.getByLabel('Work note (optional)', { exact: true }).fill(firstWorkNote);
+    await expect(editor.getByText('Morgan Reed', { exact: true })).toBeVisible();
     await reporter.screenshot({ path: testInfo.outputPath('time-entry-draft.png') });
     await editor.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expectSaved(reporter);
@@ -378,6 +381,7 @@ test('an employee corrects returned project time and the designated reviewer app
     await records.getByRole('button', { name: 'Atlas', exact: true }).click();
     const review = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
     await expect(review.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
+    await expect(review.getByText(firstWorkNote, { exact: true })).toBeVisible();
     await reviewer.screenshot({ path: testInfo.outputPath('time-review.png') });
 
     const clarificationRequest = 'Please explain the release verification work.';
@@ -403,6 +407,12 @@ test('an employee corrects returned project time and the designated reviewer app
     const edit = reporter.getByRole('dialog', { name: 'Edit time entry', exact: true });
     const clarification = 'Verified the staged deployment and rollback checklist with QA.';
     await expect(edit.getByText(clarificationRequest, { exact: true })).toBeVisible();
+    await expect(edit.getByText(firstWorkNote, { exact: true })).toBeVisible();
+    await expect(
+      edit.getByText('Save a correction or clarification, then submit the entry again.', {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(edit.getByLabel('Hours', { exact: true })).toHaveValue('3');
     await edit.getByLabel('Clarification for reviewer', { exact: true }).fill(clarification);
     await edit.getByRole('button', { name: 'Save correction', exact: true }).click();
@@ -416,6 +426,7 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(records.getByRole('cell', { name: '3', exact: true })).toBeVisible();
     await records.getByRole('button', { name: 'Atlas', exact: true }).click();
     await expect(review.getByText(clarification, { exact: true })).toBeVisible();
+    await expect(review.getByText(firstWorkNote, { exact: true })).toBeVisible();
     await expect(review.getByText(clarificationRequest, { exact: true })).toBeVisible();
     const correction = 'Please exclude the half-hour break.';
     await review.getByRole('button', { name: 'Return for correction', exact: true }).click();

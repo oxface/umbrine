@@ -14,8 +14,12 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task TimeReporting_AssignmentAndReviewerBoundaries_PreservePrivateDraftsAndDecisionHistory()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  Verified service dashboards and rollback readiness.  ")]
+    public async Task TimeReporting_SubmissionWithOrWithoutWorkNote_PreservesScopeAndDecisionHistory(
+        string? workNote
+    )
     {
         var ownerSubject = Guid.NewGuid().ToString();
         var reviewerSubject = Guid.NewGuid().ToString();
@@ -100,6 +104,14 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(new[] { atlas.Id, boreal.Id }, options!.Select(project => project.Id));
+        var atlasRoute = Assert.Single(options!, project => project.Id == atlas.Id).ReviewRoute;
+        Assert.Equal(new TimeEntryReviewRoute("Morgan Reviewer", "Casey Substitute"), atlasRoute);
+        var earlyOptions = await employeeClient.GetFromJsonAsync<TimeReportingProject[]>(
+            $"{path}/work-options/{workDate.AddDays(-1):yyyy-MM-dd}",
+            Token
+        );
+        Assert.DoesNotContain(earlyOptions!, project => project.Id == atlas.Id);
+
         var wrongArticle = new CreateTimeEntry(workDate, atlas.Id, borealArticle.Id, 4, false);
         using var refusedAttribution = await employeeClient.PostAsJsonAsync(
             $"{monthPath}/entries",
@@ -108,7 +120,8 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         );
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refusedAttribution.StatusCode);
 
-        var input = wrongArticle with { ArticleId = atlasArticle.Id };
+        var input = wrongArticle with { ArticleId = atlasArticle.Id, WorkNote = workNote };
+        var expectedNote = workNote?.Trim();
         var mistakenDraft = await ReadAsync<TimeEntry>(
             await employeeClient.PostAsJsonAsync($"{monthPath}/entries", input, Token)
         );
@@ -120,12 +133,12 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(HttpStatusCode.NoContent, discarded.StatusCode);
-        Assert.Equal(
-            new[] { draft.Id },
-            (
-                await employeeClient.GetFromJsonAsync<TimeReportingMonth>(monthPath, Token)
-            )!.Entries.Select(entry => entry.Id)
+        var ownDraft = Assert.Single(
+            (await employeeClient.GetFromJsonAsync<TimeReportingMonth>(monthPath, Token))!.Entries
         );
+        Assert.Equal(draft.Id, ownDraft.Id);
+        Assert.Equal(expectedNote, Assert.Single(ownDraft.History).WorkNote);
+        Assert.Equal(atlasRoute, ownDraft.ReviewRoute);
 
         var ineligibleAtSubmission = await ReadAsync<TimeEntry>(
             await employeeClient.PostAsJsonAsync(
@@ -176,18 +189,21 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         );
         Assert.Equal(WorkEntryStatus.Submitted, submitted.Status);
         Assert.Equal(1 + draft.Version, submitted.Version);
+        Assert.Equal(expectedNote, submitted.History[^1].WorkNote);
         var pendingReview = Assert.Single(
             (await reviewerClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!
         );
         Assert.Equal(draft.Id, pendingReview.Id);
         Assert.Equal("Riley Employee", pendingReview.PersonName);
-        Assert.Equal(WorkEntryAction.Submitted, Assert.Single(pendingReview.History).Action);
-        Assert.Equal(
-            draft.Id,
-            Assert
-                .Single((await substituteClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!)
-                .Id
+        Assert.Null(pendingReview.ReviewRoute);
+        var firstSubmission = Assert.Single(pendingReview.History);
+        Assert.Equal(WorkEntryAction.Submitted, firstSubmission.Action);
+        Assert.Equal(expectedNote, firstSubmission.WorkNote);
+        var substituteReview = Assert.Single(
+            (await substituteClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!
         );
+        Assert.Equal(draft.Id, substituteReview.Id);
+        Assert.Equal(expectedNote, Assert.Single(substituteReview.History).WorkNote);
         Assert.True(
             (
                 await substituteClient.GetFromJsonAsync<TimeReportingMonth>(monthPath, Token)
@@ -249,6 +265,7 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             )
         );
         Assert.Equal(WorkEntryStatus.Returned, returned.Status);
+        Assert.Equal(expectedNote, returned.History[0].WorkNote);
         Assert.Empty((await reviewerClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!);
 
         Assert.Equal(
@@ -256,6 +273,7 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             Assert.Single(await ReportingNoticesAsync(employeeClient, organization.Slug)).Key.Kind
         );
 
+        const string clarification = "Adjusted the entry to exclude the break.";
         var revised = await ReadAsync<TimeEntry>(
             await employeeClient.PutAsJsonAsync(
                 $"{monthPath}/entries/{draft.Id:D}",
@@ -265,7 +283,8 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
                     atlasArticle.Id,
                     3,
                     false,
-                    returned.Version
+                    returned.Version,
+                    clarification
                 ),
                 Token
             )
@@ -281,6 +300,9 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         );
         Assert.Equal(WorkEntryStatus.Submitted, resubmitted.Status);
         Assert.Equal(3, resubmitted.Hours);
+        Assert.Equal(expectedNote, resubmitted.History[1].WorkNote);
+        Assert.Null(resubmitted.History[^1].WorkNote);
+        Assert.Equal(clarification, resubmitted.History[^1].Clarification);
         Assert.Contains(
             resubmitted.History,
             item =>
@@ -317,11 +339,16 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(HttpStatusCode.NotFound, removedSubstitute.StatusCode);
-        Assert.Equal(
-            draft.Id,
-            Assert
-                .Single((await reviewerClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!)
-                .Id
+        var reviewedAgain = Assert.Single(
+            (await reviewerClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!
+        );
+        Assert.Equal(draft.Id, reviewedAgain.Id);
+        Assert.Equal(expectedNote, reviewedAgain.History[0].WorkNote);
+        Assert.Contains(reviewedAgain.History, item => item.ReturnReason == "Correct hours");
+        Assert.Equal(clarification, reviewedAgain.History[^1].Clarification);
+        Assert.DoesNotContain(
+            reviewedAgain.History,
+            item => item.Action is WorkEntryAction.DraftSaved or WorkEntryAction.ClarificationSaved
         );
 
         await catalogue.ConfigureTimeReportReviewerAsync(
@@ -353,6 +380,13 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
                     Token
                 )
             )
+        );
+        var substituteOnly = (
+            await employeeClient.GetFromJsonAsync<TimeReportingMonth>(monthPath, Token)
+        )!.Entries.Single(entry => entry.Id == provisionalDraft.Id);
+        Assert.Equal(
+            new TimeEntryReviewRoute(null, "Casey Substitute"),
+            substituteOnly.ReviewRoute
         );
         var provisionalApproved = await ReadAsync<TimeEntry>(
             await substituteClient.PostAsJsonAsync(

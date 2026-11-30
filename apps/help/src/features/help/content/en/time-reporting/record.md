@@ -6,13 +6,18 @@ Save hours against assigned work, submit selected rows, and request overtime whe
 
 Open **Employee → Time reporting → My time** and select your reporting month. You need an
 applied Personnel profile linked to your account. **New time entry** lets you choose the work
-date, a project assigned to you on that date, its reporting article, and the hours. Choose
-**Save draft** to keep an editable entry. If a project or article is missing, check the
+date, a project assigned to you on that date, its reporting article, and the hours. Add an optional
+**Work note** when a short explanation will help the reviewer. Choose **Save draft** to keep the
+entry and note editable. If a project or article is missing, check the
 [assignment and project setup](/projects/setup#help-reporting).
 
 Select individual rows or use **Select submittable entries in view**. Check the count and
-hours, then choose **Submit selected**. Submission sends those rows to the designated project
-reviewers. Open a returned row to read the reason, save a correction, and submit it again.
+hours, then choose **Submit selected**. The project's reviewers can read the work note after the
+first submission. In an entry for an eligible project, **Project reviewers** shows the available
+primary and substitute by name. Either can review the entry, including when only the substitute
+is available. If nobody is available, ask the project manager to check the designation.
+
+Open a returned row to read the reason, save a correction, and submit it again.
 When the work values are correct, enter a **Clarification for reviewer** and choose **Save
 correction** with the original values. You can also explain a change in the same form.
 The designated reviewer sees your clarification when you submit again.

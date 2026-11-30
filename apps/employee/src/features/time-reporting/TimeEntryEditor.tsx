@@ -19,6 +19,7 @@ import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { DiscardTimeEntry } from './DiscardTimeEntry';
+import { TimeEntryReviewRouting } from './TimeEntryReviewRouting';
 
 export function TimeEntryEditor({
   organizationSlug,
@@ -47,13 +48,15 @@ export function TimeEntryEditor({
       hours: entry ? String(entry.hours) : '',
       isProvisional: entry?.isProvisional ?? false,
       clarification: '',
+      workNote: isReturned ? '' : (entry?.history.at(-1)?.workNote ?? ''),
     },
-    onSubmit: async ({ value: { clarification, ...work } }) => {
+    onSubmit: async ({ value: { clarification, workNote, ...work } }) => {
       try {
         await save.mutateAsync({
           ...work,
           hours: Number(work.hours),
           clarification: clarification.trim() || undefined,
+          workNote: isReturned ? undefined : workNote.trim(),
         });
         form.reset();
         onSaved();
@@ -139,7 +142,12 @@ export function TimeEntryEditor({
                 <>
                   <form.Field
                     name="projectId"
-                    listeners={{ onChange: () => form.setFieldValue('articleId', '') }}
+                    listeners={{
+                      onChange: () => {
+                        form.setFieldValue('articleId', '');
+                        form.setFieldValue('workNote', '');
+                      },
+                    }}
                   >
                     {(field) => (
                       <FieldSelect
@@ -194,7 +202,7 @@ export function TimeEntryEditor({
             </label>
           )}
         </form.Field>
-        {isReturned && (
+        {isReturned ? (
           <form.Field name="clarification">
             {(field) => (
               <FormTextField
@@ -207,7 +215,21 @@ export function TimeEntryEditor({
               />
             )}
           </form.Field>
+        ) : (
+          <form.Field name="workNote">
+            {(field) => (
+              <FormTextField
+                field={field}
+                label={t(($) => $.workNote)}
+                description={t(($) => $.workNoteHelp)}
+                rows={3}
+                maxLength={500}
+                disabled={!project || save.isPending}
+              />
+            )}
+          </form.Field>
         )}
+        <TimeEntryReviewRouting route={project?.reviewRoute} status={entry?.status} />
         <ErrorMessage error={save.error} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!submitAllowed}>

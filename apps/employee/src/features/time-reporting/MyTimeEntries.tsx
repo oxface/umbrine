@@ -26,6 +26,7 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { HoursReallocationEditor } from './HoursReallocationEditor';
 import { HoursAdjustmentEditor } from './HoursAdjustmentEditor';
 import { TimeEntryEditor } from './TimeEntryEditor';
+import { TimeEntryReviewRouting } from './TimeEntryReviewRouting';
 import { TimeEntryDraftAssistant } from './drafting/TimeEntryDraftAssistant';
 import { MyReportingCoverage } from './MyReportingCoverage';
 
@@ -371,6 +372,7 @@ export function MyTimeEntries({
             title={t(($) => $[entry.reallocation ? 'linkedReallocation' : 'viewDetails'])}
             onClose={() => setPanel(null)}
           >
+            <TimeEntryReviewRouting route={entry.reviewRoute} status={entry.status} />
             <TimeEntryDetails
               entry={entry}
               counterpart={entry.id === source?.id ? destination : source}
