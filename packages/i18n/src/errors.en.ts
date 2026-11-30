@@ -508,6 +508,9 @@ export default {
     'Enter a decision note of up to 1,000 characters.',
   'personnel.absence.rejection-description-required': 'Enter a reason for rejecting this leave.',
   'personnel.absence.decision-invalid': 'Choose a valid decision.',
+  'membership.readmission-reason-invalid': 'Enter a reason for readmission, up to 500 characters.',
+  'invitation.superseded':
+    'This invitation predates a later access decision. Open the organization from your account or contact its administrator.',
   'membership.suspension-in-future': 'Choose a cutoff in the future.',
   'membership.suspension-local-time-invalid':
     'This local time is unavailable or occurs twice because the clocks change. Choose a different time.',

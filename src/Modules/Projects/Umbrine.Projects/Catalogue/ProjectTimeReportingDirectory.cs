@@ -6,9 +6,10 @@ using Umbrine.Projects.Persistence;
 
 namespace Umbrine.Projects.Catalogue;
 
-internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
-    : IProjectTimeReportingDirectory,
-        IOffboardingProjectHandover
+internal sealed class ProjectTimeReportingDirectory(
+    ProjectsDbContext db,
+    IPersonnelDirectory personnel
+) : IProjectTimeReportingDirectory, IOffboardingProjectHandover
 {
     public async Task<Project?> FindProjectForWorkDateAsync(
         Guid personId,
@@ -101,7 +102,7 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
         Guid reviewerPersonId,
         CancellationToken cancellationToken
     ) =>
-        await ReviewedProjects(reviewerPersonId)
+        await (await ReviewableProjectsAsync(reviewerPersonId, cancellationToken))
             .Select(project => project.Id)
             .OrderBy(id => id)
             .ToArrayAsync(cancellationToken);
@@ -110,35 +111,70 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
         Guid reviewerPersonId,
         CancellationToken cancellationToken
     ) =>
-        await ReviewedProjects(reviewerPersonId)
+        await (await ReviewableProjectsAsync(reviewerPersonId, cancellationToken))
             .OrderBy(project => project.Name)
             .ThenBy(project => project.Id)
             .Select(project => new ReviewedProject(project.Id, project.Name))
             .ToArrayAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewDesignationsAsync(
+    public Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewDesignationsAsync(
         CancellationToken cancellationToken
-    ) => await ReviewDesignations(db.Projects).ToArrayAsync(cancellationToken);
+    ) => ListEffectiveReviewDesignationsAsync(db.Projects, cancellationToken);
 
     public async Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewedProjectDesignationsAsync(
         Guid reviewerPersonId,
         CancellationToken cancellationToken
     ) =>
-        await ReviewDesignations(ReviewedProjects(reviewerPersonId))
-            .ToArrayAsync(cancellationToken);
+        await ListEffectiveReviewDesignationsAsync(
+            await ReviewableProjectsAsync(reviewerPersonId, cancellationToken),
+            cancellationToken
+        );
 
-    private IQueryable<ProjectReviewDesignation> ReviewDesignations(
-        IQueryable<ProjectDefinition> scope
-    ) =>
-        scope.Select(project => new ProjectReviewDesignation(
-            project.Id,
-            project.Name,
-            new(project.TimeReportReviewerPersonId, project.TimeReportSubstituteReviewerPersonId),
-            project.CustomerAccountId,
-            db.CustomerAccounts.Where(account => account.Id == project.CustomerAccountId)
-                .Select(account => account.Name)
-                .FirstOrDefault()
-        ));
+    private async Task<
+        IReadOnlyList<ProjectReviewDesignation>
+    > ListEffectiveReviewDesignationsAsync(
+        IQueryable<ProjectDefinition> scope,
+        CancellationToken cancellationToken
+    )
+    {
+        var rows = await scope
+            .AsNoTracking()
+            .Select(project => new
+            {
+                project.Id,
+                project.Name,
+                project.TimeReportReviewerPersonId,
+                project.TimeReportReviewerReadmissionId,
+                project.TimeReportSubstituteReviewerPersonId,
+                project.TimeReportSubstituteReviewerReadmissionId,
+                project.CustomerAccountId,
+                CustomerAccountName = db
+                    .CustomerAccounts.Where(account => account.Id == project.CustomerAccountId)
+                    .Select(account => account.Name)
+                    .FirstOrDefault(),
+            })
+            .ToArrayAsync(cancellationToken);
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        return rows.Select(project => new ProjectReviewDesignation(
+                project.Id,
+                project.Name,
+                new(
+                    EligiblePerson(
+                        project.TimeReportReviewerPersonId,
+                        project.TimeReportReviewerReadmissionId,
+                        eligible
+                    ),
+                    EligiblePerson(
+                        project.TimeReportSubstituteReviewerPersonId,
+                        project.TimeReportSubstituteReviewerReadmissionId,
+                        eligible
+                    )
+                ),
+                project.CustomerAccountId,
+                project.CustomerAccountName
+            ))
+            .ToArray();
+    }
 
     public async Task<IReadOnlyList<Guid>> ListAssignedPersonIdsAsync(
         Guid projectId,
@@ -164,35 +200,103 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
             cancellationToken
         );
 
-    public Task<ProjectTimeReportReviewer?> FindReviewersAsync(
+    public async Task<ProjectTimeReportReviewer?> FindReviewersAsync(
         Guid projectId,
         CancellationToken cancellationToken
-    ) =>
-        db
-            .Projects.Where(project => project.Id == projectId)
-            .Select(project => new ProjectTimeReportReviewer(
-                project.TimeReportReviewerPersonId,
-                project.TimeReportSubstituteReviewerPersonId
-            ))
-            .SingleOrDefaultAsync(cancellationToken);
+    )
+    {
+        var project = await db
+            .Projects.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == projectId, cancellationToken);
+        if (project is null)
+            return null;
 
-    public Task<Guid?> FindOvertimeApproverAsync(
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        return new(
+            EligiblePerson(
+                project.TimeReportReviewerPersonId,
+                project.TimeReportReviewerReadmissionId,
+                eligible
+            ),
+            EligiblePerson(
+                project.TimeReportSubstituteReviewerPersonId,
+                project.TimeReportSubstituteReviewerReadmissionId,
+                eligible
+            )
+        );
+    }
+
+    public async Task<Guid?> FindOvertimeApproverAsync(
         Guid projectId,
         CancellationToken cancellationToken
-    ) =>
-        db
-            .Projects.Where(project => project.Id == projectId)
-            .Select(project => project.OvertimeApproverPersonId)
-            .SingleOrDefaultAsync(cancellationToken);
+    )
+    {
+        var project = await db
+            .Projects.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == projectId, cancellationToken);
+        if (project?.OvertimeApproverPersonId is not { } approver)
+            return null;
+
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        return EligiblePerson(approver, project.OvertimeApproverReadmissionId, eligible);
+    }
 
     public async Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(
         Guid personId,
         CancellationToken cancellationToken
-    ) =>
-        await db
-            .Projects.Where(project => project.OvertimeApproverPersonId == personId)
+    )
+    {
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        if (!eligible.TryGetValue(personId, out var person))
+            return [];
+
+        return await db
+            .Projects.Where(project =>
+                project.OvertimeApproverPersonId == personId
+                && project.OvertimeApproverReadmissionId == person.ReadmissionId
+            )
             .Select(project => project.Id)
             .ToArrayAsync(cancellationToken);
+    }
+
+    private async Task<IQueryable<ProjectDefinition>> ReviewableProjectsAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        if (!eligible.TryGetValue(personId, out var person))
+            return db.Projects.Where(_ => false);
+
+        return db.Projects.Where(project =>
+            (
+                project.TimeReportReviewerPersonId == personId
+                && project.TimeReportReviewerReadmissionId == person.ReadmissionId
+            )
+            || (
+                project.TimeReportSubstituteReviewerPersonId == personId
+                && project.TimeReportSubstituteReviewerReadmissionId == person.ReadmissionId
+            )
+        );
+    }
+
+    private async Task<Dictionary<Guid, PersonnelDirectoryEntry>> ListActiveLinkedPeopleAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (await personnel.ListAsync(cancellationToken))
+            .Where(person => person.UserId is not null && person.IsAvailable)
+            .ToDictionary(person => person.Id);
+
+    private static Guid? EligiblePerson(
+        Guid? personId,
+        Guid? readmissionId,
+        Dictionary<Guid, PersonnelDirectoryEntry> eligible
+    ) =>
+        personId is { } id
+        && eligible.TryGetValue(id, out var person)
+        && person.ReadmissionId == readmissionId
+            ? id
+            : null;
 
     private IQueryable<ProjectDefinition> ReviewedProjects(Guid reviewerPersonId) =>
         db.Projects.Where(project =>

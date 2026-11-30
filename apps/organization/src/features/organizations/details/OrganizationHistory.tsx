@@ -35,6 +35,7 @@ function event(
       ($) => $['organizationHistory.membership.suspension-cancelled.v1'],
     ),
     'membership.suspended.v1': t(($) => $['organizationHistory.membership.suspended.v1']),
+    'membership.readmitted.v1': t(($) => $['organizationHistory.membership.readmitted.v1']),
   };
   const details = entry.details;
   const title =
@@ -149,6 +150,14 @@ function event(
     case 'invitation.accepted.v1':
     case 'invitation.revoked.v1':
       return { title, details: details.recipientEmail };
+    case 'membership.readmitted.v1':
+      return {
+        title,
+        details: t(($) => $['organizationHistory.membershipReadmissionDetails'], {
+          name: memberName(details.memberUserId),
+          reason: details.reason,
+        }),
+      };
     case 'membership.suspension-scheduled.v1':
     case 'membership.suspension-cancelled.v1':
       return {

@@ -300,6 +300,10 @@ export default {
   'organizationMembers.suspended': 'Suspended',
   'organizationMembers.businessGrantAuthority': 'Business grant authority',
   'organizationMembers.suspend': 'Suspend',
+  'organizationMembers.readmit': 'Readmit member',
+  'organizationMembers.readmissionHelp':
+    'Restore basic organization access for {{name}} on their existing account. Prior grants, roles and administrative authority are withdrawn. Review any previous business responsibilities separately.',
+  'organizationMembers.readmissionReason': 'Reason for readmission',
   'organizationMembers.scheduleSuspension': 'Schedule suspension',
   'organizationMembers.scheduleSuspensionHelp':
     'Choose when {{name}} loses access to this organization. The cutoff uses the organization time zone ({{zone}}).',
@@ -378,6 +382,8 @@ export default {
     'Scheduled membership suspension cancelled',
   'organizationHistory.membershipCutoff': '{{name}} · {{date}} ({{zone}})',
   'organizationHistory.membership.suspended.v1': 'Membership suspended',
+  'organizationHistory.membership.readmitted.v1': 'Membership readmitted',
+  'organizationHistory.membershipReadmissionDetails': '{{name}} — {{reason}}',
   'organizationHistory.unknown': 'Unrecognized event: {{action}}',
   'organizationHistory.detailsUnavailable': 'Details unavailable for event version {{version}}.',
   'organizationHistory.member': 'Member {{id}}',

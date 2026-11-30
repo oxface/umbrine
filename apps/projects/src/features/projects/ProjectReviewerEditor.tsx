@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
@@ -27,6 +28,8 @@ export function ProjectReviewerEditor({
     defaultValues: {
       personId: expected.personId ?? '',
       substitutePersonId: expected.substitutePersonId ?? '',
+      reapprovePrimary: false,
+      reapproveSubstitute: false,
     },
     onSubmit: async ({ value }) => {
       try {
@@ -35,6 +38,14 @@ export function ProjectReviewerEditor({
           expectedPersonId: expected.personId,
           substitutePersonId: value.substitutePersonId || null,
           expectedSubstitutePersonId: expected.substitutePersonId ?? null,
+          confirmPrimaryReadmissionId:
+            value.reapprovePrimary && value.personId === expected.personId
+              ? expected.primaryReadmissionToApprove
+              : null,
+          confirmSubstituteReadmissionId:
+            value.reapproveSubstitute && value.substitutePersonId === expected.substitutePersonId
+              ? expected.substituteReadmissionToApprove
+              : null,
         });
         form.reset();
         onClose();
@@ -79,6 +90,20 @@ export function ProjectReviewerEditor({
             />
           )}
         </form.Field>
+        {expected.primaryReadmissionToApprove && primary === expected.personId && (
+          <form.Field name="reapprovePrimary">
+            {(field) => (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={field.state.value}
+                  onCheckedChange={(checked) => field.handleChange(checked)}
+                  disabled={save.isPending}
+                />
+                {t(($) => $.reapprovePrimaryReviewer)}
+              </label>
+            )}
+          </form.Field>
+        )}
         <form.Field name="substitutePersonId">
           {(field) => (
             <FieldSelect
@@ -93,6 +118,20 @@ export function ProjectReviewerEditor({
             />
           )}
         </form.Field>
+        {expected.substituteReadmissionToApprove && substitute === expected.substitutePersonId && (
+          <form.Field name="reapproveSubstitute">
+            {(field) => (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={field.state.value}
+                  onCheckedChange={(checked) => field.handleChange(checked)}
+                  disabled={save.isPending}
+                />
+                {t(($) => $.reapproveSubstituteReviewer)}
+              </label>
+            )}
+          </form.Field>
+        )}
         <ErrorMessage error={save.error} />
         <Button type="submit" disabled={!dirty || save.isPending}>
           {t(($) => $.saveTimeReportReviewers)}

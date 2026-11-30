@@ -55,6 +55,7 @@ export default {
   overtimeApprover: 'Overtime approver',
   changeOvertimeApprover: 'Change overtime approver',
   saveOvertimeApprover: 'Save overtime approver',
+  reapproveOvertimeApprover: 'Reapprove overtime approver',
   noOvertimeApprover: 'No overtime approver',
   overtimeApproverHelp:
     'The overtime approver handles extra hours separately from time report review.',

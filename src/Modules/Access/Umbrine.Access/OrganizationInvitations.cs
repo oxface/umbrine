@@ -172,12 +172,24 @@ internal sealed class OrganizationInvitations(
         if (Status(invitation) != "Pending")
             throw new AccessValidationException("invitation.closed");
 
-        var member = await db.Memberships.SingleOrDefaultAsync(
-            x => x.OrganizationId == invitation.OrganizationId && x.UserId == user,
+        var member = await MembershipQueries.FindForUpdateAsync(
+            db,
+            invitation.OrganizationId,
+            user,
             cancellationToken
         );
         if (member is not null && !member.IsActiveAt(clock.GetUtcNow()))
             throw new AccessValidationException("invitation.member-suspended");
+        if (
+            member?.ReadmittedAt >= invitation.CreatedAt
+            || await IsSupersededByMembershipAsync(
+                db,
+                invitation,
+                clock.GetUtcNow(),
+                cancellationToken
+            )
+        )
+            throw new AccessValidationException("invitation.superseded");
         if (member is null)
         {
             member = new MembershipRow
@@ -207,6 +219,33 @@ internal sealed class OrganizationInvitations(
         await transaction.CommitAsync(cancellationToken);
         return await PreviewAsync(db, invitation, user, cancellationToken);
     }
+
+    // A new account proving the same address cannot use an outstanding invitation from
+    // the retained member's prior admission. Accepted invitations are already bound to a UserId.
+    private static Task<bool> IsSupersededByMembershipAsync(
+        AccessDbContext db,
+        InvitationRow invitation,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            from accepted in db.Invitations.AsNoTracking()
+            join member in db.Memberships.AsNoTracking()
+                on new { accepted.OrganizationId, UserId = accepted.AcceptedBy } equals new
+                {
+                    member.OrganizationId,
+                    UserId = (Guid?)member.UserId,
+                }
+            where
+                accepted.OrganizationId == invitation.OrganizationId
+                && accepted.NormalizedEmail == invitation.NormalizedEmail
+                && (
+                    !member.IsActive
+                    || member.SuspensionAt <= now
+                    || member.ReadmittedAt >= invitation.CreatedAt
+                )
+            select member.UserId
+        ).AnyAsync(cancellationToken);
 
     private static async Task RequireOrganizationAvailableAsync(
         AccessDbContext db,

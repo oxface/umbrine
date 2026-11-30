@@ -5,7 +5,8 @@ public sealed record PersonnelDirectoryEntry(
     string Slug,
     string DisplayName,
     Guid? UserId,
-    bool IsAvailable
+    bool IsAvailable,
+    Guid? ReadmissionId = null
 );
 
 /// <summary>Minimal tenant-scoped personnel identities for admitted business-module callers.</summary>

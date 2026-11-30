@@ -5,7 +5,7 @@ import { newAppContext, expect, test } from '../fixtures';
 import { register } from '../identity';
 import { readMail } from '../mail';
 
-test('personal invitation, wrong account, acceptance, replay and suspension', async ({
+test('personal invitation, wrong account, suspension and separate readmission', async ({
   browser,
 }) => {
   const stamp = Date.now();
@@ -97,6 +97,32 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
       organizationUrl.replace('/organizations/', '/api/organizations/'),
     );
     expect(denied.status()).toBe(403);
+
+    await member.getByRole('button', { name: 'Readmit member', exact: true }).click();
+    const readmission = admin.getByRole('dialog', { name: 'Readmit member', exact: true });
+    const confirm = readmission.getByRole('button', { name: 'Readmit member', exact: true });
+    await expect(confirm).toBeDisabled();
+    await readmission
+      .getByLabel('Reason for readmission', { exact: true })
+      .fill('Returning after leave');
+    await confirm.click();
+    await expect(readmission).toBeHidden();
+    await expect(member.getByText('Member', { exact: true })).toBeVisible();
+    await admin.getByRole('tab', { name: 'History', exact: true }).click();
+    await expect(admin.getByText('Membership readmitted', { exact: true })).toBeVisible();
+    await expect(admin.getByText(/Returning after leave/)).toBeVisible();
+    await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
+
+    await recipient.goto(link!);
+    await recipient.getByRole('link', { name: 'Open organization', exact: true }).click();
+    await expectScreen(
+      recipient,
+      organizationUrl,
+      recipient.getByRole('heading', { name: name, exact: true }),
+    );
+    await expect(recipient.getByRole('heading', { name: 'Invitations', exact: true })).toHaveCount(
+      0,
+    );
 
     await admin.getByLabel('Recipient email').fill(`revoked-${stamp}@example.test`);
     await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();

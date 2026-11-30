@@ -13,8 +13,11 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     public Guid? CustomerAccountId { get; private init; }
     public Guid? TimeReportReviewerPersonId { get; private set; }
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
+    public Guid? TimeReportReviewerReadmissionId { get; private set; }
+    public Guid? TimeReportSubstituteReviewerReadmissionId { get; private set; }
     public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
+    public Guid? OvertimeApproverReadmissionId { get; private set; }
     public ProjectStatus Status { get; private set; } = ProjectStatus.Active;
     public DateOnly? EndedOn { get; private set; }
     public string? CancellationReason { get; private set; }
@@ -134,7 +137,9 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
 
     internal bool ConfigureTimeReportReviewers(
         ProjectTimeReportReviewer next,
-        ProjectTimeReportReviewer expected
+        ProjectTimeReportReviewer expected,
+        Guid? reviewerReadmissionId,
+        Guid? substituteReadmissionId
     )
     {
         if (next.SubstitutePersonId is { } substitute)
@@ -147,12 +152,18 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         }
 
         var current = Reviewers();
-        if (current == next)
+        if (
+            current == next
+            && TimeReportReviewerReadmissionId == reviewerReadmissionId
+            && TimeReportSubstituteReviewerReadmissionId == substituteReadmissionId
+        )
             return false;
 
         if (current != expected)
             throw new ProjectReviewerConflictException();
 
+        TimeReportReviewerReadmissionId = reviewerReadmissionId;
+        TimeReportSubstituteReviewerReadmissionId = substituteReadmissionId;
         TimeReportReviewerPersonId = next.PersonId;
         TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
         return true;
@@ -169,15 +180,16 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         return true;
     }
 
-    internal bool ConfigureOvertimeApprover(Guid? next, Guid? expected)
+    internal bool ConfigureOvertimeApprover(Guid? next, Guid? expected, Guid? readmissionId)
     {
-        if (OvertimeApproverPersonId == next)
+        if (OvertimeApproverPersonId == next && OvertimeApproverReadmissionId == readmissionId)
             return false;
 
         if (OvertimeApproverPersonId != expected)
             throw new ProjectOvertimeApproverConflictException();
 
         OvertimeApproverPersonId = next;
+        OvertimeApproverReadmissionId = readmissionId;
         return true;
     }
 

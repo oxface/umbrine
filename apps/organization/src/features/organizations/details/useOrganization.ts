@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { api, type Membership, type ScheduleSuspension } from '../api';
+import { api, type Membership, type ReadmitMembership, type ScheduleSuspension } from '../api';
 import { workingCalendarQueryKey } from '../calendar/working-calendar-query';
 import { useAccount } from '@umbrine/auth';
 
@@ -38,6 +38,9 @@ export function useOrganization(organizationSlug: string) {
       client.invalidateQueries({ queryKey: ['organizations', account.user.id] }),
       client.invalidateQueries({ queryKey: ['history', account.user.id, organizationSlug] }),
       client.invalidateQueries({ queryKey: ['members', account.user.id, organizationSlug] }),
+      client.invalidateQueries({
+        queryKey: ['business-grants', account.user.id, organizationSlug],
+      }),
       client.invalidateQueries({
         queryKey: workingCalendarQueryKey(account.user.id, organizationSlug),
       }),
@@ -99,7 +102,16 @@ export function useOrganization(organizationSlug: string) {
     onError: refresh,
   });
 
+  const readmit = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: ({ userId, body }: { userId: string; body: ReadmitMembership }) =>
+      api.readmitMembership(organizationSlug, userId, body),
+    onSuccess: refresh,
+    onError: refresh,
+  });
+
   return {
+    readmit,
     organization,
     members,
     history,

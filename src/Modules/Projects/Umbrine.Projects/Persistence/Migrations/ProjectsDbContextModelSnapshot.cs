@@ -303,6 +303,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("OvertimeApproverReadmissionId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<long>("OwnershipVersion")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
@@ -320,7 +324,15 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TimeReportReviewerReadmissionId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TimeReportSubstituteReviewerPersonId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TimeReportSubstituteReviewerReadmissionId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 

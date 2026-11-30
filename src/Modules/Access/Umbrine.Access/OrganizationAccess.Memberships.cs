@@ -122,11 +122,14 @@ internal sealed partial class OrganizationAccess
     )
     {
         var administrator = await authorization.RequireAdministratorAsync(db, cancellationToken);
-        return await db.Memberships.SingleOrDefaultAsync(
-                item =>
-                    item.OrganizationId == administrator.OrganizationId && item.UserId == userId,
-                cancellationToken
-            ) ?? throw new AccessDeniedException();
+        var target = await MembershipQueries.FindTargetWithActorLockAsync(
+            db,
+            administrator,
+            userId,
+            cancellationToken
+        );
+        await authorization.RequireAdministratorAsync(db, cancellationToken);
+        return target ?? throw new AccessDeniedException();
     }
 
     private void StageMembershipChange(

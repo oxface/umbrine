@@ -148,6 +148,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/members/{userId}/readmission': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ReadmitMembership'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/permissions': {
     parameters: {
       query?: never;
@@ -8724,6 +8740,7 @@ export interface components {
       | components['schemas']['AccessHistoryDetailsOrganizationUnitLeadChangedV1']
       | components['schemas']['AccessHistoryDetailsMembershipCreatedV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspendedV1']
+      | components['schemas']['AccessHistoryDetailsMembershipReadmittedV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspensionScheduledV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspensionCancelledV1']
       | components['schemas']['AccessHistoryDetailsInvitationCreatedV1']
@@ -8820,6 +8837,19 @@ export interface components {
       isActive: boolean;
       canAdminister: boolean;
       canManageBusinessGrants: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsMembershipReadmittedV1: {
+      /** @enum {string} */
+      kind?: 'membership.readmitted.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      reason: string;
+      /** Format: date-time */
+      previousScheduledCutoff: null | string;
+      withdrawnTechnicalAdministration: boolean;
+      withdrawnBusinessGrantAuthority: boolean;
       /** Format: int64 */
       version: number | string;
     };
@@ -9822,6 +9852,8 @@ export interface components {
       personId: null | string;
       /** Format: uuid */
       expectedPersonId: null | string;
+      /** Format: uuid */
+      confirmReadmissionId?: null | string;
     };
     ConfigureProjectTimeReportReviewer: {
       /** Format: uuid */
@@ -9832,6 +9864,10 @@ export interface components {
       substitutePersonId?: null | string;
       /** Format: uuid */
       expectedSubstitutePersonId?: null | string;
+      /** Format: uuid */
+      confirmPrimaryReadmissionId?: null | string;
+      /** Format: uuid */
+      confirmSubstituteReadmissionId?: null | string;
     };
     ConfirmedAssignmentEnding: {
       /** Format: uuid */
@@ -13869,6 +13905,8 @@ export interface components {
     ProjectOvertimeApprover: {
       /** Format: uuid */
       personId: null | string;
+      /** Format: uuid */
+      readmissionToApprove?: null | string;
     };
     ProjectReportingCoverage: {
       projects: components['schemas']['ReportingCoverageProject'][];
@@ -13993,6 +14031,10 @@ export interface components {
       personId: null | string;
       /** Format: uuid */
       substitutePersonId?: null | string;
+      /** Format: uuid */
+      primaryReadmissionToApprove?: null | string;
+      /** Format: uuid */
+      substituteReadmissionToApprove?: null | string;
     };
     PublishedCriterionRevision: {
       /** Format: int32 */
@@ -14063,6 +14105,11 @@ export interface components {
     RatingScaleLevel: {
       key: string;
       label: string;
+    };
+    ReadmitMembership: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      reason: string;
     };
     RecordEmploymentEnd: {
       /** Format: date */
@@ -16589,6 +16636,92 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReadmitMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReadmitMembership'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

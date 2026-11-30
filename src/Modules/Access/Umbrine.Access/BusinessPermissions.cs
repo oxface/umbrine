@@ -213,14 +213,15 @@ internal sealed class BusinessPermissions(
 
         if (!catalog.ContainsKey(change.Permission) || change.ExpectedVersion < 0)
             throw new AccessValidationException("permission.invalid");
-        var target =
-            await db
-                .Memberships.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.OrganizationId == administrator.OrganizationId && x.UserId == userId,
-                    cancellationToken
-                )
-            ?? throw new AccessDeniedException();
+        var target = await MembershipQueries.FindTargetWithActorLockAsync(
+            db,
+            administrator,
+            userId,
+            cancellationToken
+        );
+        await authorization.RequireGrantAdministratorAsync(db, cancellationToken);
+        if (target is null)
+            throw new AccessDeniedException();
         if (change.IsGranted && !target.IsActiveAt(clock.GetUtcNow()))
             throw new AccessValidationException("permission.member-inactive");
 

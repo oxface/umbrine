@@ -21,6 +21,7 @@ namespace Umbrine.Access.Contracts;
 [JsonDerivedType(typeof(OrganizationUnitLeadChangedV1), "organization.unit-lead-changed.v1")]
 [JsonDerivedType(typeof(MembershipCreatedV1), "membership.created.v1")]
 [JsonDerivedType(typeof(MembershipSuspendedV1), "membership.suspended.v1")]
+[JsonDerivedType(typeof(MembershipReadmittedV1), "membership.readmitted.v1")]
 [JsonDerivedType(typeof(MembershipSuspensionScheduledV1), "membership.suspension-scheduled.v1")]
 [JsonDerivedType(typeof(MembershipSuspensionCancelledV1), "membership.suspension-cancelled.v1")]
 [JsonDerivedType(typeof(InvitationCreatedV1), "invitation.created.v1")]
@@ -100,6 +101,15 @@ public sealed record MembershipSuspendedV1(
     bool IsActive,
     bool CanAdminister,
     bool CanManageBusinessGrants
+) : AccessHistoryDetails(Version);
+
+public sealed record MembershipReadmittedV1(
+    long Version,
+    Guid MemberUserId,
+    string Reason,
+    DateTimeOffset? PreviousScheduledCutoff,
+    bool WithdrawnTechnicalAdministration,
+    bool WithdrawnBusinessGrantAuthority
 ) : AccessHistoryDetails(Version);
 
 public sealed record InvitationCreatedV1(long Version, Guid InvitationId, string RecipientEmail)

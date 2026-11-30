@@ -13,6 +13,38 @@ internal static class MembershipQueries
             item.IsActive && (item.SuspensionAt == null || item.SuspensionAt > now)
         );
 
+    // Membership transitions and permission writes take the same tenant-scoped row lock.
+    internal static async Task<MembershipRow?> FindForUpdateAsync(
+        AccessDbContext db,
+        Guid organizationId,
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var rows = await db
+            .Memberships.FromSql(
+                $"SELECT * FROM access.memberships WHERE \"OrganizationId\" = {organizationId} AND \"UserId\" = {userId} FOR UPDATE"
+            )
+            .ToArrayAsync(cancellationToken);
+        return rows.SingleOrDefault();
+    }
+
+    // Ordered locks keep competing administration decisions safe when administrators target one another.
+    internal static async Task<MembershipRow?> FindTargetWithActorLockAsync(
+        AccessDbContext db,
+        MembershipRow administrator,
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var rows = await db
+            .Memberships.FromSql(
+                $"SELECT * FROM access.memberships WHERE \"OrganizationId\" = {administrator.OrganizationId} AND \"UserId\" IN ({administrator.UserId}, {userId}) ORDER BY \"UserId\" FOR UPDATE"
+            )
+            .ToArrayAsync(cancellationToken);
+        return rows.SingleOrDefault(row => row.UserId == userId);
+    }
+
     // Includes suspended members for administration/history. Callers choose active-only discovery.
     internal static IQueryable<MemberWithAccount> InOrganization(
         AccessDbContext db,

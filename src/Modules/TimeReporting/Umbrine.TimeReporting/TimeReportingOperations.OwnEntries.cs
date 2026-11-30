@@ -222,7 +222,12 @@ internal sealed partial class TimeReportingOperations
             var reviewers = await projects.FindReviewersAsync(projectId, cancellationToken);
             if (
                 reviewers is null
-                || !reviewers.ConfiguredPersonIds().Any(availableReviewers.Contains)
+                || (
+                    !availableReviewers.Contains(reviewers.PersonId.GetValueOrDefault())
+                    && !availableReviewers.Contains(
+                        reviewers.SubstitutePersonId.GetValueOrDefault()
+                    )
+                )
             )
                 throw new TimeReportingValidationException(
                     "time-reporting.entry.reviewer-required"
