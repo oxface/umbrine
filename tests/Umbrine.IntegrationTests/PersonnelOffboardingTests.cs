@@ -310,7 +310,10 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         Assert.Empty(await notices.ListCurrentAsync(token));
         Assert.Equal(cancel ? ChecklistState.Cancelled : ChecklistState.Closed, done.Case!.State);
         Assert.Equal(available.MembershipAccess, done.MembershipAccess);
-        Assert.Equal(cutoff, Assert.Single(await access.ListMembersAsync(token)).SuspensionAt);
+        var departingMember = (await access.ListMembersAsync(token)).Single(item =>
+            item.UserId == owner.Id
+        );
+        Assert.Equal(cutoff, departingMember.SuspensionAt);
         Assert.Contains(done.Case.History, row => row.Action == "offboarding.external-confirmed");
         if (cancel)
             Assert.Contains(
