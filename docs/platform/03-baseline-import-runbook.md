@@ -8,7 +8,7 @@ Prepare one versioned CSV per dataset in scope. Keep keys stable and put parent 
 
 ```sh
 python3 eng/prepare-baseline-import.py --output onboarding-batches \
-  structure.csv people.csv affiliations.csv managers.csv \
+  structure.csv people.csv employment.csv affiliations.csv managers.csv \
   customer-accounts.csv projects.csv project-assignments.csv
 ```
 
@@ -18,7 +18,7 @@ Keep the directory in the organization's approved working storage. The batch fil
 
 ## Apply and resume
 
-1. Select the intended organization. Work through **progress.csv** in order. Structures and people precede their relationships, and accounts and projects precede project assignments.
+1. Select the intended organization. Work through **progress.csv** in order. Import people before verified employment, people and structure before dated relationships, and accounts and projects before project assignments.
 2. Preview one batch in its documented import panel. Apply the reviewed preview only after every error is resolved. Mark its ledger row `applied` and record the verification time once the portal confirms the apply or a matching re-preview returns all records unchanged.
 3. Resume at the first unconfirmed row. If an apply response was lost, preview the same file again. All unchanged rows confirm its current records. Unexpected creates or updates warrant checking the previous attempt and any intervening edits before applying again.
 4. Correct failed records using the original source keys. Preview the corrected batch. Retain its new checksum with the ledger entry so subsequent operators can identify the reviewed file. Review any change involving published relationships across more than one person together to preserve the intended schedules.

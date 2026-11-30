@@ -41,6 +41,35 @@ internal static class BaselineImportEndpoints
             .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 
+    internal static void MapEmployment(RouteGroupBuilder writes)
+    {
+        var group = ImportGroup(writes).MapGroup("/employment");
+        group
+            .MapPost(
+                "/preview",
+                (
+                    string organizationSlug,
+                    PreviewBaselineImport request,
+                    IPersonnelEmploymentImport service,
+                    CancellationToken cancellationToken
+                ) => service.PreviewAsync(request, cancellationToken)
+            )
+            .WithName("PreviewPersonnelEmploymentImport")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        group
+            .MapPost(
+                "/apply",
+                (
+                    string organizationSlug,
+                    ApplyBaselineImport request,
+                    IPersonnelEmploymentImport service,
+                    CancellationToken cancellationToken
+                ) => service.ApplyAsync(request, cancellationToken)
+            )
+            .WithName("ApplyPersonnelEmploymentImport")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+    }
+
     internal static void MapAffiliations(RouteGroupBuilder writes)
     {
         var group = ImportGroup(writes).MapGroup("/affiliations");

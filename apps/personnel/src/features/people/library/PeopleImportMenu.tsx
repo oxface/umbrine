@@ -32,9 +32,14 @@ export function PeopleImportMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {canManage && (
-          <DropdownMenuItem onClick={() => onSelect('people')}>
-            {t(($) => $['peopleView.importCsv'])}
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem onClick={() => onSelect('people')}>
+              {t(($) => $['peopleView.importCsv'])}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onSelect('employment')}>
+              {t(($) => $['peopleView.importEmployment'])}
+            </DropdownMenuItem>
+          </>
         )}
         {canManageAffiliations && (
           <DropdownMenuItem onClick={() => onSelect('affiliations')}>

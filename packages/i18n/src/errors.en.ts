@@ -16,6 +16,11 @@ export default {
   'import.relationship-date-format':
     'Enter dates as YYYY-MM-DD. Leave the end date blank for an open period.',
   'import.relationship-person-missing': 'Use the source key of an imported Personnel profile.',
+  'import.employment-date-format': 'Enter a valid first day of employment in YYYY-MM-DD format.',
+  'import.employment-source-invalid':
+    'Use EmploymentAgreement, PreviousHrSystem, or OtherPersonnelRecord.',
+  'import.employment-period-conflict':
+    'This person has a conflicting employment period. Review their Employment tab before applying.',
   'import.relationship-definition-missing':
     'Use the source key of an active imported unit or location.',
   'import.relationship-manager-overlap': 'This period overlaps another direct-manager assignment.',

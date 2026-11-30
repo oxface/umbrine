@@ -31,6 +31,7 @@ internal static class PersonnelEndpoints
         PersonWriteEndpoints.Map(writes);
         HireIntakeEndpoints.Map(organization);
         BaselineImportEndpoints.MapPeople(writes);
+        BaselineImportEndpoints.MapEmployment(writes);
         BaselineImportEndpoints.MapAffiliations(writes);
         BaselineImportEndpoints.MapManagers(writes);
         ProbationEndpoints.Map(organization);
