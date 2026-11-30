@@ -1,6 +1,6 @@
 # Onboard a confirmed hire
 
-Prepare and track one onboarding checklist for the confirmed employment. HR can start the checklist before the hire has an application account.
+Prepare and track one onboarding checklist for the confirmed employment. HR can prepare the draft before the hire joins the organization.
 
 ## Set up a reusable preset
 
@@ -12,8 +12,15 @@ Set deadlines in working days relative to joining. For example, `-1` is the prev
 
 1. Someone with **Manage people** applies the [confirmed-hire handoff](/hiring/progression#help-personnel) in **Personnel → Confirmed hires**. Choose **Prepare onboarding** after recording employment. You can also open the applied Personnel profile and select **Onboarding**.
 2. If the hire needs a coordinator, someone with **Assign responsible HR** can set one on the **Responsible HR** tab. Assigned HR with **Manage assigned onboarding** chooses a preset and then **Create onboarding draft**.
-3. Choose **Edit checklist**. Tailor the activities and due dates, and choose one organization member for each activity. Save the changes.
-4. Choose **Start onboarding** when the checklist is ready. Assignees receive their pending activities in **Employee → Inbox**. They can open an exact activity from **Employee → Notifications** or from the assignment email.
+3. Choose **Edit checklist**. Tailor the activities and due dates, and choose an active organization member for each activity you can assign. You can save the draft with activities still unassigned.
+4. If the hire owns an activity, invite them and wait for them to accept before assigning it. An active member can receive checklist work before HR links their Personnel profile. Use [Link the correct account](/personnel/people#help-account-links) when the person needs workflows such as Growth.
+5. Choose **Start onboarding** once every activity has an eligible assignee. Assignees receive their pending activities in **Employee → Inbox**. They can open an exact activity from **Employee → Notifications** or from the assignment email.
+
+## Change the joining date {#joining-date}
+
+On an active checklist, choose **Change joining date** and save the new date. This updates the employment start and proposes new working-day deadlines for unfinished activities that still use their preset offsets. Completed activities and manually adjusted deadlines keep their dates.
+
+Review **Proposed deadline changes**. The existing activity deadlines stay in effect until you choose **Apply proposed deadlines**. Review any affected probation or access decision separately in its own workflow.
 
 ## Complete activities and close the case
 

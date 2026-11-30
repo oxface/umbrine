@@ -123,6 +123,8 @@ export default {
   'workflow.waitingFeedback': 'Waiting for required assessments',
   'workflow.approvalCount': '{{approved}} of {{required}} approvals',
   'workflow.openInterview': 'Open interview',
+  'workflow.interviewSharingHelp':
+    'The interview workspace is shared separately. Any reports you can review appear below.',
   'workflow.prepareInterview': 'Prepare interview',
   'workflow.results': 'Published stage assessments',
   'workflow.timeline': 'Progression history',

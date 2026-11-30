@@ -92,7 +92,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         ['Organization', organizationOrigin + root],
         ['Personnel', personnelOrigin + root + '/people'],
         ['Growth', growthOrigin + root + '/roadmap'],
-        ['Hiring', hiringOrigin + root + '/criteria'],
+        ['Hiring', hiringOrigin + root],
       ])
         await expect(
           page.getByRole('menuitem', { name: new RegExp(`^${label}\\b`) }),

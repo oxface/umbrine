@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
-import { expectScreen, openPopup } from '../readiness';
+import { expectScreen } from '../readiness';
 
 test('the Handbook shows the current and next working calendar saved by Organization', async ({
   page,
@@ -14,10 +14,27 @@ test('the Handbook shows the current and next working calendar saved by Organiza
   );
   const workingYear = `${year}-12-25`;
   const nextYear = `${year + 1}-01-01`;
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const today = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  const soon = new Date(Date.UTC(today('year'), today('month') - 1, today('day') + 1));
   const juneStarts = new Date(Date.UTC(year, 5, 1)).getUTCDay();
   const saturday = 1 + ((6 - juneStarts + 7) % 7);
   const offHoliday = `${year}-06-${String(saturday).padStart(2, '0')}`;
   const observedHoliday = `${year}-06-${String(saturday + 2).padStart(2, '0')}`;
+  while (
+    [`${year}-12-24`, workingYear, nextYear, offHoliday, observedHoliday].includes(
+      soon.toISOString().slice(0, 10),
+    )
+  )
+    soon.setUTCDate(soon.getUTCDate() + 1);
+  const upcomingHoliday = soon.toISOString().slice(0, 10);
   const dayKind = (date: string) => {
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
     return weekday >= 1 && weekday <= 4 ? /Holiday$/ : /Holiday on a regular day off$/;
@@ -35,6 +52,9 @@ test('the Handbook shows the current and next working calendar saved by Organiza
     await page.getByLabel('Holiday date', { exact: true }).fill(date);
     await page.getByRole('button', { name: 'Add holiday', exact: true }).click();
   }
+  await page.getByLabel('Holiday date', { exact: true }).fill(upcomingHoliday);
+  await page.getByLabel('Holiday name (optional)', { exact: true }).fill('Team anniversary');
+  await page.getByRole('button', { name: 'Add holiday', exact: true }).click();
   await page.getByLabel('Holiday date', { exact: true }).fill(offHoliday);
   await page.getByLabel('Holiday name (optional)', { exact: true }).fill('Foundation Day');
   await page.getByRole('button', { name: 'Add holiday', exact: true }).click();
@@ -48,12 +68,22 @@ test('the Handbook shows the current and next working calendar saved by Organiza
   await expect(page.getByText('Calendar saved.', { exact: true })).toBeVisible();
 
   const handbook = `${employeeOrigin}/organizations/${slug}/handbook/calendar`;
-  await page.goto(`${employeeOrigin}/organizations/${slug}/inbox`);
-  await openPopup(
-    page.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
-    page.getByRole('dialog'),
+  const home = `${employeeOrigin}/organizations/${slug}/home`;
+  await page.goto(employeeOrigin);
+  await expectScreen(page, home, page.getByRole('heading', { name: 'Home', exact: true }));
+  const pending = page.getByRole('region', { name: 'Pending work' });
+  await expect(pending.getByText('You have no pending tasks.')).toBeVisible();
+  await expect(pending.getByRole('link', { name: 'Open Inbox' })).toHaveAttribute(
+    'href',
+    `/organizations/${slug}/inbox`,
   );
-  await page.getByRole('link', { name: 'Handbook', exact: true }).click();
+  const upcoming = page.getByRole('region', { name: 'Upcoming holidays' });
+  const anniversary = upcoming.getByRole('listitem').filter({ hasText: 'Team anniversary' });
+  await expect(anniversary.locator('time')).toHaveAttribute('datetime', upcomingHoliday);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+  await upcoming.getByRole('link', { name: 'Working calendar' }).click();
+  await page.setViewportSize({ width: 1440, height: 960 });
   const heading = page.getByRole('heading', { name: 'Working calendar', exact: true });
   await expectScreen(page, handbook, heading);
   const sectionLinks = page.getByRole('navigation', { name: 'Handbook pages', exact: true });

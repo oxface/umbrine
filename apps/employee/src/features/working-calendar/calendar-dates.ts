@@ -23,6 +23,19 @@ export function organizationYear(timeZone: string, now = new Date()) {
   );
 }
 
+export function organizationDate(timeZone: string, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en', {
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${year}-${month}-${day}`;
+}
+
 export function calendarMonths(
   year: number,
   workingDays: number[],

@@ -14,13 +14,13 @@
     "@tanstack/react-router": "1.170.46",
     "@umbrine/app-shell": "workspace:*",
     "@umbrine/ui": "workspace:*",
-    "lucide-react": "1.62.0",
+    "lucide-react": "1.78.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@umbrine/i18n": "workspace:*"
   },
   "devDependencies": {
-    "@babel/core": "7.29.7",
+    "@babel/core": "8.0.10",
     "@rolldown/plugin-babel": "0.2.4",
     "@tailwindcss/vite": "4.3.3",
     "@types/babel__core": "7.20.5",

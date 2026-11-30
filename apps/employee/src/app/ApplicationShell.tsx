@@ -15,6 +15,6 @@ export const ApplicationShell = createPortalShell({
         currentOrganizationSlug && isPortalNavigationPath(pathname, `${current}/${candidate}`),
     );
 
-    return `/organizations/${encodeURIComponent(organizationSlug)}/${section ?? 'inbox'}`;
+    return `/organizations/${encodeURIComponent(organizationSlug)}/${section ?? 'home'}`;
   },
 });

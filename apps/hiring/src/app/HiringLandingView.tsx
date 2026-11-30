@@ -19,7 +19,7 @@ export function HiringLandingView() {
   if (organizations.data?.length === 1)
     return (
       <Navigate
-        to="/organizations/$organizationSlug/criteria"
+        to="/organizations/$organizationSlug"
         params={{ organizationSlug: organizations.data[0].slug }}
         replace
       />

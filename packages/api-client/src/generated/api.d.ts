@@ -692,6 +692,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/existing': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RecordExistingEmployment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/end': {
     parameters: {
       query?: never;
@@ -10232,6 +10248,9 @@ export interface components {
       expectedVersion: number | string;
       reason: string;
     };
+    /** @enum {unknown} */
+    ExistingEmploymentSource:
+      'EmploymentAgreement' | 'PreviousHrSystem' | 'OtherPersonnelRecord' | null;
     ExpectedExpertEffort: {
       /** Format: double */
       hours: number | string;
@@ -10789,6 +10808,7 @@ export interface components {
       history: components['schemas']['HiringPipelineEvent'][];
       availableActions: components['schemas']['HiringPipelineAction'][];
       approversMissingAccess?: string[];
+      openableInterviewSlugs?: string[];
       employmentRecorded?: boolean;
     };
     HiringPipelineEvent: {
@@ -13158,10 +13178,12 @@ export interface components {
       /** Format: date */
       endOn: null | string;
       departureReason?: null | components['schemas']['DepartureReason'];
+      existingSource?: null | components['schemas']['ExistingEmploymentSource'];
     };
     PersonEmploymentWorkspace: {
       periods: components['schemas']['PersonEmploymentPeriod'][];
       canRecordEnd: boolean;
+      canRecordExisting: boolean;
     };
     PersonHistoricalSkillBaseline: {
       sourceName: string;
@@ -13182,6 +13204,7 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonResponsibleHrChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonJobProfileAssignmentChangedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentRecordedV1']
+      | components['schemas']['PersonHistoryDetailsExistingEmploymentRecordedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentEndRecordedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentDateChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonReportingLineChangedV1']
@@ -13217,6 +13240,15 @@ export interface components {
       sourceId: string;
       /** Format: date */
       startOn: string;
+    };
+    PersonHistoryDetailsExistingEmploymentRecordedV1: {
+      /** @enum {string} */
+      kind?: 'employment.existing-recorded.v1';
+      /** Format: uuid */
+      periodId: string;
+      /** Format: date */
+      startOn: string;
+      source: components['schemas']['ExistingEmploymentSource'];
     };
     PersonHistoryDetailsPersonAccountLinkedV1: {
       /** @enum {string} */
@@ -13922,6 +13954,13 @@ export interface components {
       endOn: string;
       departureReason: components['schemas']['DepartureReason'];
       note: null | string;
+    };
+    RecordExistingEmployment: {
+      /** Format: uuid */
+      recordId: string;
+      /** Format: date */
+      startOn: string;
+      source: components['schemas']['ExistingEmploymentSource'];
     };
     RecordHiringPipelineAction: {
       /** Format: int64 */
@@ -19312,6 +19351,96 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RecordExistingEmployment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordExistingEmployment'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonEmploymentWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

@@ -35,7 +35,7 @@
     "@umbrine/auth": "workspace:*",
     "@umbrine/api-client": "workspace:*",
     "@umbrine/ui": "workspace:*",
-    "lucide-react": "1.62.0",
+    "lucide-react": "1.78.0",
     "@umbrine/i18n": "workspace:*"
   }
 }
