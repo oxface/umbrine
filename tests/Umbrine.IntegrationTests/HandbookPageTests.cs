@@ -222,6 +222,321 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task HandbookReview_OtherAuthorizedPublisherPublishes_ClosesSavedRevisionWithAttribution()
+    {
+        var subject = Guid.NewGuid().ToString();
+        var (owner, organization) = await CreateOrganizationAsync(subject);
+        await using var administration = fixture.Services(owner, organization.Id);
+        await GrantAuthorAndPublisherAsync(administration, owner);
+        var reviewer = await AdmitMemberAsync(administration);
+        await administration
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(reviewer, new(HandbookPermissions.Publish, true, 0), Token);
+        using var client = fixture.Client(subject);
+        var session = await client.GetFromJsonAsync<TestHandbookSession>("/api/session", Token);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session!.CsrfToken);
+        var pages = $"/api/organizations/{organization.Slug}/handbook/authoring/pages";
+        using var created = await client.PostAsJsonAsync(
+            pages,
+            new CreateHandbookPage("expenses", "Expenses", "Finance", 0, "# Policy"),
+            Token
+        );
+        created.EnsureSuccessStatusCode();
+        var draft = await created.Content.ReadFromJsonAsync<HandbookPageDraft>(Token);
+        var page = $"{pages}/{draft!.Slug}";
+        using var request = await client.PostAsJsonAsync(
+            $"{page}/review",
+            new { ReviewerUserId = reviewer, ExpectedVersion = draft.Version },
+            Token
+        );
+        request.EnsureSuccessStatusCode();
+        using var pending = await request.Content.ReadFromJsonAsync<JsonDocument>(Token);
+        Assert.Equal(draft.Version, pending!.RootElement.GetProperty("version").GetInt64());
+        Assert.Equal(
+            "AwaitingReview",
+            pending.RootElement.GetProperty("review").GetProperty("state").GetString()
+        );
+
+        using var publication = await client.PostAsJsonAsync(
+            $"{page}/publish",
+            new PublishHandbookPage(draft.Version),
+            Token
+        );
+        publication.EnsureSuccessStatusCode();
+        using var published = await publication.Content.ReadFromJsonAsync<JsonDocument>(Token);
+        var review = published!.RootElement.GetProperty("review");
+        Assert.Equal("Published", review.GetProperty("state").GetString());
+        Assert.Equal(owner, review.GetProperty("resolvedByUserId").GetGuid());
+        Assert.Equal(reviewer, review.GetProperty("reviewerUserId").GetGuid());
+        Assert.Equal(draft.Version, review.GetProperty("draftVersion").GetInt64());
+        Assert.Equal(
+            published.RootElement.GetProperty("publishedVersion").GetInt64(),
+            review.GetProperty("publishedVersion").GetInt64()
+        );
+        var publicationHistory = await administration
+            .GetRequiredService<HandbookDbContext>()
+            .Set<AuditRecord>()
+            .AsNoTracking()
+            .SingleAsync(entry => entry.Action == "handbook.page-published", Token);
+        Assert.Equal(owner.ToString("D"), publicationHistory.ActorKey);
+        var recorded = publicationHistory.Details.GetProperty("After").GetProperty("Review");
+        Assert.Equal(draft.Version, recorded.GetProperty("DraftVersion").GetInt64());
+        Assert.Equal(
+            review.GetProperty("publishedVersion").GetInt64(),
+            recorded.GetProperty("PublishedVersion").GetInt64()
+        );
+    }
+
+    [Fact]
+    public async Task HandbookReview_ReturnAndResubmission_UsesOnlyTheCurrentSavedRevision()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        var grants = administration.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        var reviewer = await AdmitMemberAsync(administration);
+        var otherPublisher = await AdmitMemberAsync(administration);
+        var reader = await AdmitMemberAsync(administration);
+        await grants.ChangeAsync(reviewer, new(HandbookPermissions.Publish, true, 0), Token);
+        await grants.ChangeAsync(otherPublisher, new(HandbookPermissions.Publish, true, 0), Token);
+
+        var author = administration.GetRequiredService<IHandbookAuthoring>();
+        var first = await author.CreateAsync(new("leave", "Leave", "", 0, "# Policy"), Token);
+        var available = await author.ListReviewPublishersAsync(Token);
+        Assert.Equal(
+            new[] { reviewer, otherPublisher }.Order(),
+            available.Select(member => member.UserId).Order()
+        );
+        await Assert.ThrowsAsync<HandbookValidationException>(() =>
+            author.RequestReviewAsync(first.Slug, new(reader, first.Version), Token)
+        );
+        var requested = await author.RequestReviewAsync(
+            first.Slug,
+            new(reviewer, first.Version),
+            Token
+        );
+        var pending = Assert.IsType<HandbookDraftReview>(requested.Review);
+        Assert.Equal(first.Version, requested.Version);
+        Assert.Equal(first.Version, pending.DraftVersion);
+
+        await using var readerScope = fixture.Services(reader, organization.Id);
+        Assert.Empty(await readerScope.GetRequiredService<IHandbookReader>().ListAsync(Token));
+        Assert.Empty(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(readerScope, "handbook.", Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            readerScope.GetRequiredService<IHandbookAuthoring>().GetAsync(first.Slug, Token)
+        );
+        await using var unrelated = fixture.Services(otherPublisher, organization.Id);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            unrelated
+                .GetRequiredService<IHandbookAuthoring>()
+                .ReturnReviewAsync(first.Slug, new(pending.Id, first.Version, "Unexpected"), Token)
+        );
+
+        await using var assigned = fixture.Services(reviewer, organization.Id);
+        var publisher = assigned.GetRequiredService<IHandbookAuthoring>();
+        Assert.Equal(
+            reviewer,
+            Assert.Single((await publisher.ListAsync(Token)).Pages).PendingReviewerUserId
+        );
+        await Assert.ThrowsAsync<HandbookValidationException>(() =>
+            publisher.ReturnReviewAsync(first.Slug, new(pending.Id, first.Version, "  "), Token)
+        );
+        var returned = await publisher.ReturnReviewAsync(
+            first.Slug,
+            new(pending.Id, first.Version, "  Choose a section.  "),
+            Token
+        );
+        Assert.Equal(first.Version, returned.Version);
+        Assert.Equal(HandbookDraftReviewState.Returned, returned.Review?.State);
+        Assert.Equal("Choose a section.", returned.Review?.Reason);
+        Assert.Equal(reviewer, returned.Review?.ResolvedByUserId);
+        Assert.Null(Assert.Single((await publisher.ListAsync(Token)).Pages).PendingReviewerUserId);
+
+        await using var continued = fixture.Services(owner, organization.Id);
+        var editor = continued.GetRequiredService<IHandbookAuthoring>();
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            editor.RequestReviewAsync(
+                first.Slug,
+                new(reviewer, first.Version, pending.Id, pending.State),
+                Token
+            )
+        );
+        var corrected = await editor.SaveDraftAsync(
+            first.Slug,
+            new("Leave", "Policies", 0, "# Policy", first.Version),
+            Token
+        );
+        Assert.Equal("Choose a section.", corrected.Review?.Reason);
+        var resubmitted = await editor.RequestReviewAsync(
+            first.Slug,
+            new(reviewer, corrected.Version, pending.Id, HandbookDraftReviewState.Returned),
+            Token
+        );
+        Assert.NotEqual(pending.Id, resubmitted.Review?.Id);
+        Assert.Equal(corrected.Version, resubmitted.Review?.DraftVersion);
+
+        var later = await editor.SaveDraftAsync(
+            first.Slug,
+            new("Leave", "Policies", 0, "# Final wording", corrected.Version),
+            Token
+        );
+        Assert.Equal(HandbookDraftReviewState.Superseded, later.Review?.State);
+        Assert.Equal(owner, later.Review?.ResolvedByUserId);
+        await using var freshPublisher = fixture.Services(reviewer, organization.Id);
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            freshPublisher
+                .GetRequiredService<IHandbookAuthoring>()
+                .ReturnReviewAsync(
+                    first.Slug,
+                    new(resubmitted.Review!.Id, corrected.Version, "Stale"),
+                    Token
+                )
+        );
+        Assert.Empty(await readerScope.GetRequiredService<IHandbookReader>().ListAsync(Token));
+    }
+
+    [Fact]
+    public async Task HandbookReview_ReviewerGrantIsRevoked_DraftManagerCanReassign()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        var grants = administration.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        var original = await AdmitMemberAsync(administration);
+        var replacement = await AdmitMemberAsync(administration);
+        var grant = await grants.ChangeAsync(
+            original,
+            new(HandbookPermissions.Publish, true, 0),
+            Token
+        );
+        await grants.ChangeAsync(replacement, new(HandbookPermissions.Publish, true, 0), Token);
+        var author = administration.GetRequiredService<IHandbookAuthoring>();
+        var draft = await author.CreateAsync(
+            new("security", "Security", "Policies", 0, "# Access"),
+            Token
+        );
+        var first = await author.RequestReviewAsync(
+            draft.Slug,
+            new(original, draft.Version),
+            Token
+        );
+        var request = Assert.IsType<HandbookDraftReview>(first.Review);
+
+        await grants.ChangeAsync(
+            original,
+            new(HandbookPermissions.Publish, false, grant.Version),
+            Token
+        );
+        await using var revoked = fixture.Services(original, organization.Id);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            revoked
+                .GetRequiredService<IHandbookAuthoring>()
+                .ReturnReviewAsync(
+                    draft.Slug,
+                    new(request.Id, draft.Version, "No authority"),
+                    Token
+                )
+        );
+        Assert.Equal(
+            replacement,
+            Assert.Single(await author.ListReviewPublishersAsync(Token)).UserId
+        );
+        await Assert.ThrowsAsync<HandbookValidationException>(() =>
+            author.RequestReviewAsync(
+                draft.Slug,
+                new(original, draft.Version, request.Id, request.State),
+                Token
+            )
+        );
+        var reassigned = await author.RequestReviewAsync(
+            draft.Slug,
+            new(replacement, draft.Version, request.Id, request.State),
+            Token
+        );
+        Assert.Equal(replacement, reassigned.Review?.ReviewerUserId);
+        Assert.NotEqual(request.Id, reassigned.Review?.Id);
+        Assert.Equal(draft.Version, reassigned.Version);
+    }
+
+    [Fact]
+    public async Task HandbookReview_ConcurrentReplacementAndReturn_CommitsOneTransitionAndAudit()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        var grants = administration.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        var reviewer = await AdmitMemberAsync(administration);
+        var otherPublisher = await AdmitMemberAsync(administration);
+        await grants.ChangeAsync(reviewer, new(HandbookPermissions.Publish, true, 0), Token);
+        await grants.ChangeAsync(otherPublisher, new(HandbookPermissions.Publish, true, 0), Token);
+        var author = administration.GetRequiredService<IHandbookAuthoring>();
+        var draft = await author.CreateAsync(
+            new("security", "Security", "Policies", 0, "# Access"),
+            Token
+        );
+        var requested = await author.RequestReviewAsync(
+            draft.Slug,
+            new(reviewer, draft.Version),
+            Token
+        );
+        var pending = Assert.IsType<HandbookDraftReview>(requested.Review);
+
+        await using var editorScope = fixture.Services(owner, organization.Id);
+        await using var reviewerScope = fixture.Services(reviewer, organization.Id);
+        var editor = editorScope.GetRequiredService<IHandbookAuthoring>();
+        var publisher = reviewerScope.GetRequiredService<IHandbookAuthoring>();
+        var outcomes = await Task.WhenAll(
+            TryTransitionAsync(() =>
+                editor.RequestReviewAsync(
+                    draft.Slug,
+                    new(otherPublisher, draft.Version, pending.Id, pending.State),
+                    Token
+                )
+            ),
+            TryTransitionAsync(() =>
+                publisher.ReturnReviewAsync(
+                    draft.Slug,
+                    new(pending.Id, draft.Version, "Check the access definition."),
+                    Token
+                )
+            )
+        );
+        var committed = Assert.Single(outcomes.OfType<HandbookPageDraft>());
+        Assert.Equal(draft.Version, committed.Version);
+        await using var observed = fixture.Services(owner, organization.Id);
+        Assert.Equal(
+            committed,
+            await observed.GetRequiredService<IHandbookAuthoring>().GetAsync(draft.Slug, Token)
+        );
+        var history = await observed
+            .GetRequiredService<HandbookDbContext>()
+            .Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(entry =>
+                entry.Action == "handbook.page-review-requested"
+                || entry.Action == "handbook.page-review-returned"
+            )
+            .ToArrayAsync(Token);
+        Assert.Equal(2, history.Length);
+
+        static async Task<HandbookPageDraft?> TryTransitionAsync(
+            Func<Task<HandbookPageDraft>> transition
+        )
+        {
+            try
+            {
+                return await transition();
+            }
+            catch (HandbookConflictException)
+            {
+                return null;
+            }
+        }
+    }
+
+    [Fact]
     public async Task Handbook_PublishedReadsAreTenantScopedAndRecheckAdmission_OnlyAdmittedTenantCanRead()
     {
         var (owner, organization) = await CreateOrganizationAsync();

@@ -19,6 +19,15 @@ internal sealed class HandbookPageConfiguration : IEntityTypeConfiguration<Handb
             .HasDatabaseName(SlugIndex)
             .IsUnique();
         builder.Property(page => page.Version).IsConcurrencyToken();
+        builder.Property(page => page.ReviewVersion).IsConcurrencyToken();
+        builder.ComplexProperty(
+            page => page.Review!,
+            review =>
+            {
+                review.IsRequired(false);
+                review.Property(state => state.Reason).HasMaxLength(2000);
+            }
+        );
         builder.ComplexProperty(page => page.Draft, draft => ConfigureContent(draft, "Draft"));
         builder.ComplexProperty(
             page => page.Published!,

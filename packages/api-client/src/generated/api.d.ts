@@ -4404,6 +4404,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/handbook/authoring/pages/{pageSlug}/review': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RequestHandbookDraftReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/handbook/authoring/pages/{pageSlug}/review/return': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ReturnHandbookDraftReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/handbook/authoring/review-publishers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListHandbookReviewPublishers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/skills': {
     parameters: {
       query?: never;
@@ -10715,6 +10763,31 @@ export interface components {
       proposedMarkdown: string;
       instructions: string[];
     };
+    HandbookDraftReview: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      draftVersion: number | string;
+      /** Format: uuid */
+      requestedByUserId: string;
+      requestedByName: string;
+      /** Format: uuid */
+      reviewerUserId: string;
+      reviewerName: string;
+      /** Format: date-time */
+      requestedAt: string;
+      state: components['schemas']['HandbookDraftReviewState'];
+      /** Format: date-time */
+      resolvedAt?: null | string;
+      /** Format: uuid */
+      resolvedByUserId?: null | string;
+      resolvedByName?: null | string;
+      reason?: null | string;
+      /** Format: int64 */
+      publishedVersion?: null | number | string;
+    };
+    /** @enum {unknown} */
+    HandbookDraftReviewState: 'AwaitingReview' | 'Returned' | 'Superseded' | 'Published' | null;
     HandbookDraftSummary: {
       slug: string;
       title: string;
@@ -10725,6 +10798,9 @@ export interface components {
       version: number | string;
       /** Format: int64 */
       publishedVersion: null | number | string;
+      reviewState?: null | components['schemas']['HandbookDraftReviewState'];
+      /** Format: uuid */
+      pendingReviewerUserId?: null | string;
     };
     HandbookPageDraft: {
       slug: string;
@@ -10737,6 +10813,7 @@ export interface components {
       version: number | string;
       /** Format: int64 */
       publishedVersion: null | number | string;
+      review?: null | components['schemas']['HandbookDraftReview'];
     };
     HandbookPageSummary: {
       slug: string;
@@ -10744,6 +10821,12 @@ export interface components {
       section: string;
       /** Format: int32 */
       position: number | string;
+    };
+    HandbookReviewPublisher: {
+      /** Format: uuid */
+      userId: string;
+      displayName: string;
+      roleNames: string[];
     };
     HireEmploymentHandoff: {
       /** Format: int64 */
@@ -14320,6 +14403,15 @@ export interface components {
       hours: number | string;
       description?: null | string;
     };
+    RequestHandbookDraftReview: {
+      /** Format: uuid */
+      reviewerUserId: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: uuid */
+      expectedReviewId?: null | string;
+      expectedReviewState?: null | components['schemas']['HandbookDraftReviewState'];
+    };
     RequestHistoricalBaseline: {
       skillKey: string;
       /** Format: int64 */
@@ -14357,6 +14449,13 @@ export interface components {
       explanation: string;
       evidenceKeys: string[];
       verificationQuestions: string[];
+    };
+    ReturnHandbookDraftReview: {
+      /** Format: uuid */
+      reviewId: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      reason: string;
     };
     ReturnReviewWork: {
       /** Format: int64 */
@@ -40076,6 +40175,265 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RequestHandbookDraftReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        pageSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestHandbookDraftReview'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HandbookPageDraft'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReturnHandbookDraftReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        pageSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReturnHandbookDraftReview'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HandbookPageDraft'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListHandbookReviewPublishers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HandbookReviewPublisher'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

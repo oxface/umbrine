@@ -1,8 +1,17 @@
 import { Link } from '@tanstack/react-router';
+import {
+  columnFilteringFeature,
+  createFilteredRowModel,
+  filterFn_equals,
+  tableFeatures,
+  useTable,
+  type ColumnDef,
+} from '@tanstack/react-table';
 import { ArrowLeftIcon, ChevronRightIcon, FileTextIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { ContextHelp } from '@umbrine/app-shell/help';
+import { useAccount } from '@umbrine/auth';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent } from '@umbrine/ui/components/card';
@@ -13,10 +22,21 @@ import type { HandbookDraftSummary } from './api';
 import { publicationState } from './presentation';
 import { useHandbookCatalogue } from './useHandbookAuthoring';
 
+const reviewFilters = tableFeatures({
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { equals: filterFn_equals },
+});
+const draftColumns: ColumnDef<typeof reviewFilters, HandbookDraftSummary>[] = [
+  { id: 'reviewer', accessorKey: 'pendingReviewerUserId', filterFn: 'equals' },
+];
+
 export function HandbookAuthoringLibrary({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('handbook');
+  const { user } = useAccount();
   const catalogue = useHandbookCatalogue(organizationSlug);
   const [creating, setCreating] = useState(false);
+  const [assignedOnly, setAssignedOnly] = useState(false);
 
   return (
     <PageLayout>
@@ -45,7 +65,27 @@ export function HandbookAuthoringLibrary({ organizationSlug }: { organizationSlu
         )}
       </div>
       <QueryContent state={catalogue} loading={t(($) => $.loading)}>
-        {({ pages }) => <DraftIndex organizationSlug={organizationSlug} pages={pages} />}
+        {({ pages, canPublish }) => {
+          return (
+            <>
+              {canPublish && (
+                <Button
+                  className="self-start"
+                  aria-pressed={assignedOnly}
+                  variant="outline"
+                  onClick={() => setAssignedOnly((current) => !current)}
+                >
+                  {t(($) => $.awaitingMyReview)}
+                </Button>
+              )}
+              <DraftIndex
+                organizationSlug={organizationSlug}
+                pages={pages}
+                reviewerUserId={canPublish && assignedOnly ? user.id : undefined}
+              />
+            </>
+          );
+        }}
       </QueryContent>
       {creating && catalogue.data?.canManageDrafts && !catalogue.isError && (
         <NewHandbookPage organizationSlug={organizationSlug} onClose={() => setCreating(false)} />
@@ -57,19 +97,33 @@ export function HandbookAuthoringLibrary({ organizationSlug }: { organizationSlu
 function DraftIndex({
   organizationSlug,
   pages,
+  reviewerUserId,
 }: {
   organizationSlug: string;
   pages: HandbookDraftSummary[];
+  reviewerUserId?: string;
 }) {
   const { t } = useTranslation('handbook');
+  const table = useTable({
+    features: reviewFilters,
+    data: pages,
+    columns: draftColumns,
+    getRowId: (page) => page.slug,
+    state: { columnFilters: reviewerUserId ? [{ id: 'reviewer', value: reviewerUserId }] : [] },
+  });
   const sections = new Map<string, HandbookDraftSummary[]>();
-  for (const page of pages) {
+  for (const { original: page } of table.getRowModel().rows) {
     const entries = sections.get(page.section);
     if (entries) entries.push(page);
     else sections.set(page.section, [page]);
   }
 
-  if (!pages.length) return <p className="text-muted-foreground">{t(($) => $.emptyDrafts)}</p>;
+  if (!sections.size)
+    return (
+      <p className="text-muted-foreground">
+        {t(($) => $[reviewerUserId ? 'noAssignedReviews' : 'emptyDrafts'])}
+      </p>
+    );
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -95,6 +149,9 @@ function DraftIndex({
                       {page.title || t(($) => $.untitled)}
                     </span>
                     <Badge variant="outline">{t(($) => $[publicationState(page)])}</Badge>
+                    {page.reviewState === 'AwaitingReview' && (
+                      <Badge variant="secondary">{t(($) => $.reviewAwaiting)}</Badge>
+                    )}
                     <ChevronRightIcon
                       aria-hidden="true"
                       className="size-4 shrink-0 text-muted-foreground"

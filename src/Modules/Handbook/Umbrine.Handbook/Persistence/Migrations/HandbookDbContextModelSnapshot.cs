@@ -149,6 +149,10 @@ namespace Umbrine.Handbook.Persistence.Migrations
                     b.Property<long?>("PublishedVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("ReviewVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(63)
@@ -207,6 +211,51 @@ namespace Umbrine.Handbook.Persistence.Migrations
                                 .HasMaxLength(200)
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("PublishedTitle");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Review", "Umbrine.Handbook.Pages.HandbookPage.Review#HandbookPageReview", b1 =>
+                        {
+                            b1.Property<long>("DraftVersion")
+                                .HasColumnType("bigint");
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<long?>("PublishedVersion")
+                                .HasColumnType("bigint");
+
+                            b1.Property<string>("Reason")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)");
+
+                            b1.Property<DateTimeOffset>("RequestedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<string>("RequestedByName")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<Guid>("RequestedByUserId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset?>("ResolvedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<string>("ResolvedByName")
+                                .HasColumnType("text");
+
+                            b1.Property<Guid?>("ResolvedByUserId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("ReviewerName")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<Guid>("ReviewerUserId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("State")
+                                .HasColumnType("integer");
                         });
 
                     b.HasKey("OrganizationId", "Id");
