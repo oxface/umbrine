@@ -88,7 +88,12 @@ test('Handbook draft import and explicit publication control what employees read
   await page.screenshot({ path: testInfo.outputPath('handbook-author.png'), fullPage: true });
 
   const notificationsUrl = `${employeeOrigin}/organizations/${organizationSlug}/notifications`;
-  await reader.goto(notificationsUrl);
+  const homeUrl = `${employeeOrigin}/organizations/${organizationSlug}/home`;
+  await reader.goto(employeeOrigin);
+  const updates = reader.getByRole('region', { name: 'Recent updates', exact: true });
+  await expectScreen(reader, homeUrl, updates);
+  await expect(updates.getByText('Vacation policy', { exact: true })).toBeVisible();
+  await updates.getByRole('link', { name: 'Open Notifications', exact: true }).click();
   const publication = reader.getByRole('link', { name: 'Open Handbook page', exact: true });
   await expectScreen(reader, notificationsUrl, publication);
   const publicationLink = await publication.getAttribute('href');

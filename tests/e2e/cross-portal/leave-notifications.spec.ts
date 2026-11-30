@@ -127,6 +127,18 @@ test('Planned leave notifications reach approvers, covering colleagues and reque
     }
 
     const leave = await requestLeave(firstDate);
+    const home = `${root}/home`;
+    const pending = approver.getByRole('region', { name: 'Pending work', exact: true });
+    await approver.goto(employeeOrigin);
+    await expectScreen(approver, home, pending);
+    await expect(pending.getByText('Decide leave request', { exact: true })).toBeVisible();
+    await expect(pending.getByText(privateDescription)).toHaveCount(0);
+    await pending.getByRole('link', { name: 'Open Inbox', exact: true }).click();
+    await expectScreen(
+      approver,
+      `${root}/inbox`,
+      approver.getByRole('heading', { name: 'Inbox', exact: true }),
+    );
     const approvalPanel = await openNotices(approver);
     const approval = approvalPanel
       .getByRole('listitem')
@@ -201,6 +213,9 @@ test('Planned leave notifications reach approvers, covering colleagues and reque
     ).toHaveCount(0);
     await approve.click();
     await expectSaved(approver);
+    await approver.goto(home);
+    await expectScreen(approver, home, pending);
+    await expect(pending.getByText('You have no pending tasks.', { exact: true })).toBeVisible();
     await expect(
       (await openNotices(approver)).getByText('Planned leave approval requested', { exact: true }),
     ).toHaveCount(0);

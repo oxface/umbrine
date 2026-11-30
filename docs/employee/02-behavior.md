@@ -2,7 +2,7 @@
 
 ## Navigation and personal context
 
-The combined scope includes organization switching, an application catalogue with links, personal assigned work, permitted profile/organization/project information, personal availability and notifications. Domain-specific actions use the responsible feature's experience and business rules. Home is a simple organization-scoped landing dashboard summarizing pending work, relevant dates and updates, with links to the complete views. No configurable dashboard builder is selected.
+The combined scope includes organization switching, an application catalogue with links, personal assigned work, permitted profile/organization/project information, personal availability and notifications. Domain-specific actions use the responsible feature's experience and business rules. **Home** is the default organization-scoped landing page. It shows up to three pending Inbox tasks, the next three organization holidays from the working calendar, and the latest three available notifications. Each section links to its full view. The pending work, holiday and notification data retain the source views' authorization and update rules.
 
 Account, invitation acceptance and organization creation must be reachable before organization selection. Invitation and membership administration are presented in [Organization](../organization/02-behavior.md#membership-administration), with links for authorized users. Independent browser tabs can use different organizations; [identity design](../architecture/03-identity-and-isolation.md#identity-and-admission) specifies how that context is carried.
 

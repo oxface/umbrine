@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugHandbookRouteImport } from './routes/_authenticated/organizations/$organizationSlug/handbook'
+import { Route as AuthenticatedOrganizationsOrganizationSlugHomeRouteImport } from './routes/_authenticated/organizations/$organizationSlug/home'
 import { Route as AuthenticatedOrganizationsOrganizationSlugInboxRouteImport } from './routes/_authenticated/organizations/$organizationSlug/inbox'
 import { Route as AuthenticatedOrganizationsOrganizationSlugLeaveRouteImport } from './routes/_authenticated/organizations/$organizationSlug/leave'
 import { Route as AuthenticatedOrganizationsOrganizationSlugNotificationsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/notifications'
@@ -37,6 +38,12 @@ const AuthenticatedOrganizationsOrganizationSlugHandbookRoute =
   AuthenticatedOrganizationsOrganizationSlugHandbookRouteImport.update({
     id: '/organizations/$organizationSlug/handbook',
     path: '/organizations/$organizationSlug/handbook',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationSlugHomeRoute =
+  AuthenticatedOrganizationsOrganizationSlugHomeRouteImport.update({
+    id: '/organizations/$organizationSlug/home',
+    path: '/organizations/$organizationSlug/home',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedOrganizationsOrganizationSlugInboxRoute =
@@ -121,6 +128,7 @@ const AuthenticatedOrganizationsOrganizationSlugHandbookPagesPageSlugRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/handbook': typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren
+  '/organizations/$organizationSlug/home': typeof AuthenticatedOrganizationsOrganizationSlugHomeRoute
   '/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   '/organizations/$organizationSlug/notifications': typeof AuthenticatedOrganizationsOrganizationSlugNotificationsRoute
@@ -135,6 +143,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug/home': typeof AuthenticatedOrganizationsOrganizationSlugHomeRoute
   '/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   '/organizations/$organizationSlug/notifications': typeof AuthenticatedOrganizationsOrganizationSlugNotificationsRoute
@@ -152,6 +161,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/handbook': typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren
+  '/_authenticated/organizations/$organizationSlug/home': typeof AuthenticatedOrganizationsOrganizationSlugHomeRoute
   '/_authenticated/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/_authenticated/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   '/_authenticated/organizations/$organizationSlug/notifications': typeof AuthenticatedOrganizationsOrganizationSlugNotificationsRoute
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/organizations/$organizationSlug/handbook'
+    | '/organizations/$organizationSlug/home'
     | '/organizations/$organizationSlug/inbox'
     | '/organizations/$organizationSlug/leave'
     | '/organizations/$organizationSlug/notifications'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/organizations/$organizationSlug/home'
     | '/organizations/$organizationSlug/inbox'
     | '/organizations/$organizationSlug/leave'
     | '/organizations/$organizationSlug/notifications'
@@ -199,6 +211,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/_authenticated/organizations/$organizationSlug/handbook'
+    | '/_authenticated/organizations/$organizationSlug/home'
     | '/_authenticated/organizations/$organizationSlug/inbox'
     | '/_authenticated/organizations/$organizationSlug/leave'
     | '/_authenticated/organizations/$organizationSlug/notifications'
@@ -238,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations/$organizationSlug/handbook'
       fullPath: '/organizations/$organizationSlug/handbook'
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/home': {
+      id: '/_authenticated/organizations/$organizationSlug/home'
+      path: '/organizations/$organizationSlug/home'
+      fullPath: '/organizations/$organizationSlug/home'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugHomeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/inbox': {
@@ -346,6 +366,7 @@ const AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren =
 
 interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugHandbookRoute: typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren
+  AuthenticatedOrganizationsOrganizationSlugHomeRoute: typeof AuthenticatedOrganizationsOrganizationSlugHomeRoute
   AuthenticatedOrganizationsOrganizationSlugInboxRoute: typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   AuthenticatedOrganizationsOrganizationSlugLeaveRoute: typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   AuthenticatedOrganizationsOrganizationSlugNotificationsRoute: typeof AuthenticatedOrganizationsOrganizationSlugNotificationsRoute
@@ -358,6 +379,8 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrganizationsOrganizationSlugHandbookRoute:
     AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren,
+  AuthenticatedOrganizationsOrganizationSlugHomeRoute:
+    AuthenticatedOrganizationsOrganizationSlugHomeRoute,
   AuthenticatedOrganizationsOrganizationSlugInboxRoute:
     AuthenticatedOrganizationsOrganizationSlugInboxRoute,
   AuthenticatedOrganizationsOrganizationSlugLeaveRoute:
