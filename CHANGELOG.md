@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/oxface/umbrine/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* **access:** readmit suspended members without restoring authority ([564251c](https://github.com/oxface/umbrine/commit/564251ce47763ff856c53743d1d576dc486214aa))
+* **personnel:** audit verified employment corrections ([c6bfa01](https://github.com/oxface/umbrine/commit/c6bfa0109323c78e70ff0d8d274590d2447f7061))
+* **time-reporting:** carry work context into project review ([4698d64](https://github.com/oxface/umbrine/commit/4698d6404293e053d2cfd27fa90f52a75afe7804))
+
+
+### Bug Fixes
+
+* resolve v1 Help and acceptance verification findings ([10c7793](https://github.com/oxface/umbrine/commit/10c7793809c34b988c7455a0ad97c0a630a5ed1a))
+
 ## [0.2.0](https://github.com/oxface/umbrine/compare/v0.1.0...v0.2.0) (2026-11-30)
 
 
