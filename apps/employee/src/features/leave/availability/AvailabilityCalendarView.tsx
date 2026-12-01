@@ -30,9 +30,9 @@ export function AvailabilityCalendarView({
   const [selectedMonth, setSelectedMonth] = useState<string>();
   const [selectedPerson, setSelectedPerson] = useState('');
   const month = selectedMonth ?? todayMonth;
-  const calendar = useWorkingCalendar(organizationSlug);
   const colleagues = useAvailabilityColleagues(organizationSlug);
   const colleague = colleagues.data?.find(({ personId }) => personId === selectedPerson);
+  const calendar = useWorkingCalendar(organizationSlug, colleague?.personId);
   const colleaguePeriods = useColleagueAvailability(organizationSlug, colleague?.personId, month);
   const monthLabel = new Intl.DateTimeFormat(locale, {
     timeZone: 'UTC',

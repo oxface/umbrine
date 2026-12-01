@@ -76,7 +76,7 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var calendar = await organizations.GetWorkingCalendarConfigurationAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var today = TodayIn(calendar, now);
         var range = ReportingDateRange.For(period, anchorDate ?? today);
@@ -172,6 +172,11 @@ internal sealed partial class TimeReportingOperations
                 ),
             })
             .ToDictionaryAsync(row => row.PersonId, cancellationToken);
+        var locations = await ReadLocationTimelinesAsync(
+            checkpoint.Calendar,
+            personIds,
+            cancellationToken
+        );
         var absence = await absenceReporting.ProjectAsync(
             openPeople,
             range,
@@ -179,6 +184,7 @@ internal sealed partial class TimeReportingOperations
             checkpoint.Now,
             checkpoint.Calendar,
             checkpoint.Settings,
+            locations,
             cancellationToken
         );
         var closedKeys = closedPeriods.Select(row => (row.PersonId, row.MonthStart)).ToHashSet();
@@ -247,7 +253,8 @@ internal sealed partial class TimeReportingOperations
                 var personAbsences = byPerson[person.Id];
                 var workingHours = new CalendarWorkingHours(
                     checkpoint.Calendar,
-                    checkpoint.Settings.Policy.WeeklyHoursFor(person.Id)
+                    checkpoint.Settings.Policy.WeeklyHoursFor(person.Id),
+                    locations.GetValueOrDefault(person.Id)
                 );
                 var coverage = ReportingCoverageCalculator.Measure(
                     range,

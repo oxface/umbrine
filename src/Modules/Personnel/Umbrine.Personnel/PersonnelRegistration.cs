@@ -133,6 +133,7 @@ public static class PersonnelRegistration
         services.AddScoped<IOrganizationStructureRetirementCheck, AffiliationRetirementCheck>();
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
+        services.AddScoped<IPersonnelLocationDirectory, PersonnelLocationDirectory>();
         services.AddScoped<IImportedPersonnelProfiles, PersonnelDirectory>();
         services.AddScoped<TechnologyExperienceService>();
         services.AddScoped<IMyTechnologyExperience>(provider =>

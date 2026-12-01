@@ -81,9 +81,7 @@ function SavedYearCalendar({
     ...dateOptions,
     weekday: 'short',
   });
-  const hasHolidays = calendar.holidays.some(
-    ({ date, observedOn }) => date.startsWith(`${year}-`) || observedOn?.startsWith(`${year}-`),
-  );
+  const hasHolidays = calendar.holidays.some(({ date }) => date.startsWith(`${year}-`));
 
   return (
     <section

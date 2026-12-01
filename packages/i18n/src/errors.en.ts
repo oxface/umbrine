@@ -537,7 +537,10 @@ export default {
   'organization.working-calendar.time-zone-invalid':
     'Enter a valid time zone, such as Europe/Kyiv.',
   'organization.working-calendar.working-days-invalid': 'Select at least one working day.',
-  'organization.working-calendar.holidays-invalid': 'Enter each holiday date once.',
+  'organization.working-calendar.holidays-invalid':
+    'Enter each holiday date once for the organization or selected location.',
+  'organization.working-calendar.holiday-location-invalid':
+    'Choose a work location from this organization for each location holiday.',
   'organization.working-calendar.holiday-name-invalid':
     'Use a holiday name of 200 characters or fewer.',
   'organization.working-calendar.observed-date-invalid':

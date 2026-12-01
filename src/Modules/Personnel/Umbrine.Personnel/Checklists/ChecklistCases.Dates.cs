@@ -65,9 +65,7 @@ internal sealed partial class ChecklistCases
                 cutoff = access is { IsActive: true } ? access.SuspensionAt : null;
             }
 
-            var calendar = new ChecklistDueDates(
-                await organizations.GetWorkingCalendarAsync(cancellationToken)
-            );
+            var calendar = await ReadDueDatesAsync(personId, cancellationToken);
             var previous = item.AnchorOn;
             var changes = item.ChangeAnchor(request, calendar, cutoff);
             if (purpose == ChecklistPurpose.Onboarding)
@@ -105,6 +103,18 @@ internal sealed partial class ChecklistCases
         {
             throw new PersonnelConflictException();
         }
+    }
+
+    private async Task<ChecklistDueDates> ReadDueDatesAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
+        var calendar = await organizations.GetWorkingCalendarConfigurationAsync(cancellationToken);
+        var location = calendar.LocationHolidays is { Count: > 0 }
+            ? (await locations.ReadAsync([personId], cancellationToken)).GetValueOrDefault(personId)
+            : null;
+        return new(calendar, location);
     }
 
     public Task<ChecklistWorkspace> ApplyProposedDeadlinesAsync(

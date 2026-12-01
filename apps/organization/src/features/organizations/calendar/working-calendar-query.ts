@@ -7,13 +7,18 @@ export function workingCalendarQueryKey(userId: string, organizationSlug: string
   return ['working-calendar', userId, organizationSlug];
 }
 
-export function useWorkingCalendar(organizationSlug: string) {
+export function useWorkingCalendar(organizationSlug: string, includeLocations = false) {
   const { user } = useAccount();
   const client = useQueryClient();
-  const queryKey = workingCalendarQueryKey(user.id, organizationSlug);
+  const sharedKey = workingCalendarQueryKey(user.id, organizationSlug);
+  const queryKey = includeLocations ? [...sharedKey, 'configuration'] : sharedKey;
+  const read = () =>
+    includeLocations
+      ? api.workingCalendarConfiguration(organizationSlug)
+      : api.workingCalendar(organizationSlug);
   const calendar = useQuery({
     queryKey,
-    queryFn: () => api.workingCalendar(organizationSlug),
+    queryFn: read,
     meta: { errorDisplay: 'inline' },
   });
 
@@ -28,6 +33,7 @@ export function useWorkingCalendar(organizationSlug: string) {
     onSuccess: async (result) => {
       await acceptCalendar(result);
       await Promise.all([
+        client.invalidateQueries({ queryKey: sharedKey, exact: true }),
         client.invalidateQueries({ queryKey: ['organization', user.id, organizationSlug] }),
         client.invalidateQueries({ queryKey: ['history', user.id, organizationSlug] }),
         client.invalidateQueries({ queryKey: reportingCoverageKey(user.id, organizationSlug) }),
@@ -37,7 +43,7 @@ export function useWorkingCalendar(organizationSlug: string) {
   });
 
   const reload = useMutation({
-    mutationFn: () => api.workingCalendar(organizationSlug),
+    mutationFn: read,
     meta: { errorDisplay: 'inline' },
     onSuccess: acceptCalendar,
   });

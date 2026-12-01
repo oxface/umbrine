@@ -81,6 +81,9 @@ export default {
   'workingCalendar.title': 'Working calendar',
   'workingCalendar.description':
     'Set the working week and holidays used for organization deadlines.',
+  'workingCalendar.holidayScope': 'Apply holidays to',
+  'workingCalendar.sharedHolidays': 'Everyone in the organization',
+  'workingCalendar.archivedLocation': '{{name}} (archived)',
   'workingCalendar.timeZone': 'Time zone',
   'workingCalendar.workingDays': 'Working days',
   'workingCalendar.holidays': 'Holidays',

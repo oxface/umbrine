@@ -14,6 +14,7 @@ internal sealed partial class PersonnelAbsences(
     IBusinessResponsibilityReadiness readiness,
     IOrganizationMemberDirectory members,
     IOrganizationAccess organizations,
+    IPersonnelLocationDirectory locations,
     ILeaveProjectManagerDirectory projectManagers,
     IActorContextAccessor actors,
     TimeProvider clock,

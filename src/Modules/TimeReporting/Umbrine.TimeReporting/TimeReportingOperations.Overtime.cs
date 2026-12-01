@@ -211,9 +211,15 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         var range = week.Range;
+        var locations = await ReadLocationTimelinesAsync(
+            week.Calendar,
+            [person.Id],
+            cancellationToken
+        );
         var workingHours = new CalendarWorkingHours(
             week.Calendar,
-            week.Settings.Policy.WeeklyHoursFor(person.Id)
+            week.Settings.Policy.WeeklyHoursFor(person.Id),
+            locations.GetValueOrDefault(person.Id)
         );
         var expected = workingHours.In(range);
         var absence = await absenceReporting.AcceptedActualHoursAsync(

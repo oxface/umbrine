@@ -47,13 +47,7 @@ internal sealed partial class PersonnelAbsences
         if (month == default || month.Day != 1)
             throw new PersonnelValidationException("personnel.absence.availability-month-invalid");
 
-        var person = await GetPersonAsync(personId, cancellationToken);
-        if (
-            person.LinkedUserId is not { } linkedUserId
-            || linkedUserId == UserId
-            || await members.FindAsync(linkedUserId, cancellationToken) is not { IsActive: true }
-        )
-            throw new AbsenceNotFoundException();
+        await RequireActiveColleagueAsync(personId, cancellationToken);
 
         var monthEnd = new DateOnly(
             month.Year,
@@ -88,5 +82,49 @@ internal sealed partial class PersonnelAbsences
                 item.Row.Period.Hours != null
             ))
             .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<PersonnelWorkingCalendar> GetAvailabilityCalendarAsync(
+        Guid? colleagueId,
+        CancellationToken cancellationToken
+    )
+    {
+        var calendar = await organizations.GetWorkingCalendarConfigurationAsync(cancellationToken);
+        if (colleagueId is { } colleague)
+        {
+            var grants = await permissions.ListMineAsync(cancellationToken);
+            if (!grants.Contains(AbsencePermissions.ViewAvailability))
+                throw new AccessDeniedException();
+
+            await RequireActiveColleagueAsync(colleague, cancellationToken);
+        }
+
+        var personId = colleagueId ?? (await FindLinkedPersonAsync(cancellationToken))?.Id;
+        var location =
+            personId is { } id && calendar.LocationHolidays is { Count: > 0 }
+                ? (await locations.ReadAsync([id], cancellationToken)).GetValueOrDefault(id)
+                : null;
+        return new(
+            calendar.TimeZoneId,
+            calendar.WorkingDays,
+            calendar
+                .ResolveHolidays(location is null ? null : location.LocationOn)
+                .Select(day => new PersonnelCalendarHoliday(day.Date, day.Name, day.Observes))
+                .ToArray()
+        );
+    }
+
+    private async Task RequireActiveColleagueAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await GetPersonAsync(personId, cancellationToken);
+        if (
+            person.LinkedUserId is not { } linkedUserId
+            || linkedUserId == UserId
+            || await members.FindAsync(linkedUserId, cancellationToken) is not { IsActive: true }
+        )
+            throw new AbsenceNotFoundException();
     }
 }

@@ -3,11 +3,14 @@ using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Checklists;
 
-internal sealed class ChecklistDueDates(WorkingCalendar calendar)
+internal sealed class ChecklistDueDates(
+    WorkingCalendar calendar,
+    PersonnelLocationTimeline? location
+)
 {
     private readonly HashSet<DateOnly> daysOff = calendar
-        .Holidays.Select(item => item.Date)
-        .Concat(calendar.Holidays.Select(item => item.ObservedOn).OfType<DateOnly>())
+        .ResolveHolidays(location is null ? null : location.LocationOn)
+        .Select(item => item.Date)
         .ToHashSet();
 
     internal DateOnly Offset(DateOnly anchorOn, int workingDays)

@@ -1,12 +1,23 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Access.Structure;
 
 namespace Umbrine.Access;
 
 internal sealed partial class OrganizationAccess
 {
-    public async Task<WorkingCalendar> GetWorkingCalendarAsync(CancellationToken cancellationToken)
+    public async Task<WorkingCalendar> GetWorkingCalendarAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (await GetWorkingCalendarConfigurationAsync(cancellationToken)) with
+        {
+            LocationHolidays = null,
+        };
+
+    public async Task<WorkingCalendar> GetWorkingCalendarConfigurationAsync(
+        CancellationToken cancellationToken
+    )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, cancellationToken);
@@ -29,11 +40,28 @@ internal sealed partial class OrganizationAccess
             row => row.Id == administrator.OrganizationId,
             cancellationToken
         );
+        var locationHolidays =
+            request.LocationHolidays ?? organization.GetLocationHolidays().ToArray();
+        if (
+            request.Holidays is null
+            || request.Holidays.Any(holiday => holiday is null || holiday.LocationId.HasValue)
+            || locationHolidays.Any(holiday => holiday?.LocationId is null)
+        )
+            throw new AccessValidationException("organization.working-calendar.holidays-invalid");
+
+        if (request.LocationHolidays is not null)
+            await ValidateHolidayLocationsAsync(
+                db,
+                organization.Id,
+                locationHolidays,
+                cancellationToken
+            );
+
         if (
             !organization.ChangeWorkingCalendar(
                 request.TimeZoneId,
                 request.WorkingDays,
-                request.Holidays,
+                [.. request.Holidays, .. locationHolidays],
                 request.ExpectedVersion
             )
         )
@@ -50,7 +78,7 @@ internal sealed partial class OrganizationAccess
                 calendar.Version,
                 calendar.TimeZoneId,
                 calendar.WorkingDays.ToArray(),
-                calendar.Holidays.ToArray()
+                [.. organization.GetHolidays(), .. organization.GetLocationHolidays()]
             )
         );
         await SaveAsync(db, cancellationToken);
@@ -59,11 +87,37 @@ internal sealed partial class OrganizationAccess
         return calendar;
     }
 
+    private static async Task ValidateHolidayLocationsAsync(
+        AccessDbContext db,
+        Guid organizationId,
+        IReadOnlyList<CalendarHoliday> holidays,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = holidays.Select(holiday => holiday.LocationId!.Value).Distinct().ToArray();
+        if (ids.Length == 0)
+            return;
+
+        var found = await db.Set<OrganizationStructureDefinition>()
+            .CountAsync(
+                item =>
+                    item.OrganizationId == organizationId
+                    && item.Kind == StructureDefinitionKind.Location
+                    && ids.Contains(item.Id),
+                cancellationToken
+            );
+        if (found != ids.Length)
+            throw new AccessValidationException(
+                "organization.working-calendar.holiday-location-invalid"
+            );
+    }
+
     private static WorkingCalendar ToWorkingCalendar(OrganizationRow organization) =>
         new(
             organization.TimeZoneId,
             organization.GetWorkingDays().ToArray(),
-            organization.GetHolidays().ToArray(),
-            organization.Version
+            organization.GetHolidays(),
+            organization.Version,
+            organization.GetLocationHolidays()
         );
 }

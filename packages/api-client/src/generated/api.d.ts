@@ -340,6 +340,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/working-calendar/configuration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOrganizationWorkingCalendarConfiguration'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/structure': {
     parameters: {
       query?: never;
@@ -1948,6 +1964,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['GetLeaveInboxDetails'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/absences/availability/working-calendar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPersonnelAvailabilityCalendar'];
     put?: never;
     post?: never;
     delete?: never;
@@ -9467,6 +9499,8 @@ export interface components {
       name: null | string;
       /** Format: date */
       observedOn: null | string;
+      /** Format: uuid */
+      locationId?: null | string;
     };
     CancelChecklist: {
       /** Format: int64 */
@@ -13690,6 +13724,18 @@ export interface components {
       revision: number | string;
       name: string;
     };
+    PersonnelCalendarHoliday: {
+      /** Format: date */
+      date: string;
+      name: null | string;
+      /** Format: date */
+      observes: null | string;
+    };
+    PersonnelWorkingCalendar: {
+      timeZoneId: string;
+      workingDays: components['schemas']['DayOfWeek'][];
+      holidays: components['schemas']['PersonnelCalendarHoliday'][];
+    };
     PersonProfile: {
       displayName: string;
       contactEmail: null | string;
@@ -15525,6 +15571,7 @@ export interface components {
       holidays: components['schemas']['CalendarHoliday'][];
       /** Format: int64 */
       expectedVersion: number | string;
+      locationHolidays?: null | components['schemas']['CalendarHoliday'][];
     };
     ScheduleMembershipSuspension: {
       /** Format: int64 */
@@ -16078,6 +16125,7 @@ export interface components {
       holidays: components['schemas']['CalendarHoliday'][];
       /** Format: int64 */
       version: number | string;
+      locationHolidays?: null | components['schemas']['CalendarHoliday'][];
     };
   };
   responses: never;
@@ -17819,6 +17867,62 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetOrganizationWorkingCalendarConfiguration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingCalendar'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -26989,6 +27093,73 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LeaveInboxDetails'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPersonnelAvailabilityCalendar: {
+    parameters: {
+      query?: {
+        colleagueId?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonnelWorkingCalendar'];
         };
       };
       /** @description Temporary Redirect */

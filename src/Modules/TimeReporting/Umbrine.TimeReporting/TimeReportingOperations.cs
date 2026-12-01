@@ -14,6 +14,7 @@ internal sealed partial class TimeReportingOperations(
     IPersonnelDirectory personnel,
     IProjectTimeReportingDirectory projects,
     IOrganizationAccess organizations,
+    IPersonnelLocationDirectory personnelLocations,
     IBusinessPermissions permissions,
     AbsenceReporting absenceReporting,
     IAbsenceReportingSource absenceSource,
@@ -32,12 +33,23 @@ internal sealed partial class TimeReportingOperations(
             ? id
             : throw new AccessDeniedException();
 
+    private async Task<
+        IReadOnlyDictionary<Guid, PersonnelLocationTimeline>
+    > ReadLocationTimelinesAsync(
+        WorkingCalendar calendar,
+        Guid[] personIds,
+        CancellationToken cancellationToken
+    ) =>
+        calendar.LocationHolidays is { Count: > 0 } && personIds.Length > 0
+            ? await personnelLocations.ReadAsync(personIds, cancellationToken)
+            : new Dictionary<Guid, PersonnelLocationTimeline>();
+
     public async Task<TimeReportingMonth> GetMyMonthAsync(
         DateOnly? month,
         CancellationToken cancellationToken
     )
     {
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var calendar = await organizations.GetWorkingCalendarConfigurationAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var today = TodayIn(calendar, now);
         var period = month is { } requested
@@ -72,6 +84,7 @@ internal sealed partial class TimeReportingOperations(
                 now,
                 calendar,
                 await ReadReportingSettingsAsync(cancellationToken),
+                await ReadLocationTimelinesAsync(calendar, [person.Id], cancellationToken),
                 cancellationToken
             )
             : new ProjectedAbsenceEntries(

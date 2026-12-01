@@ -84,6 +84,10 @@ export const api = {
     client.GET('/api/organizations/{organizationSlug}/working-calendar', {
       params: parameters(organizationSlug),
     }),
+  workingCalendarConfiguration: (organizationSlug: string) =>
+    client.GET('/api/organizations/{organizationSlug}/working-calendar/configuration', {
+      params: parameters(organizationSlug),
+    }),
   saveWorkingCalendar: (organizationSlug: string, body: SaveWorkingCalendar) =>
     client.PUT('/api/organizations/{organizationSlug}/working-calendar', {
       params: parameters(organizationSlug),

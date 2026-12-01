@@ -18,8 +18,16 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("ux_organizations_slug");
         builder.Property(x => x.TimeZoneId).HasMaxLength(100).HasDefaultValue("UTC");
         builder.Property<int[]>("WorkingDayNumbers").HasDefaultValueSql("ARRAY[1, 2, 3, 4, 5]");
-        builder
-            .Property<CalendarHoliday[]>("Holidays")
+        ConfigureHolidays(builder.Property<CalendarHoliday[]>("Holidays"));
+        ConfigureHolidays(builder.Property<CalendarHoliday[]>("LocationHolidays"));
+        builder.Property(x => x.IsDemo).HasDefaultValue(false);
+        builder.Property(x => x.ExpertPublishingEnabled).HasDefaultValue(true);
+        builder.Property(x => x.Version).IsConcurrencyToken();
+    }
+
+    private static void ConfigureHolidays(PropertyBuilder<CalendarHoliday[]> property)
+    {
+        property
             .HasConversion(
                 holidays => JsonSerializer.Serialize(holidays, (JsonSerializerOptions?)null),
                 json =>
@@ -36,8 +44,5 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
             )
             .HasColumnType("jsonb")
             .HasDefaultValueSql("'[]'::jsonb");
-        builder.Property(x => x.IsDemo).HasDefaultValue(false);
-        builder.Property(x => x.ExpertPublishingEnabled).HasDefaultValue(true);
-        builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

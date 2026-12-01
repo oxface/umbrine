@@ -111,6 +111,12 @@ public interface IPersonnelAbsences
         CancellationToken cancellationToken
     );
 
+    /// <summary>Reads the caller's working calendar or that of an authorized active colleague.</summary>
+    Task<PersonnelWorkingCalendar> GetAvailabilityCalendarAsync(
+        Guid? colleagueId,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists the caller's absences and their pending approval and coverage actions.</summary>
     Task<LeaveWorkspace> GetWorkspaceAsync(CancellationToken cancellationToken);
 

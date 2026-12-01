@@ -17,6 +17,7 @@ internal sealed partial class ChecklistCases(
     IOrganizationMemberDirectory directory,
     IPersonnelResponsibilities responsibilities,
     IOrganizationAccess organizations,
+    IPersonnelLocationDirectory locations,
     ChecklistAudit audit,
     OnboardingManagerResults managerResults,
     OffboardingHandoverReader handovers,
@@ -87,9 +88,7 @@ internal sealed partial class ChecklistCases(
         if (preset.Version != request.PresetVersion)
             throw new PersonnelConflictException();
 
-        var calendar = new ChecklistDueDates(
-            await organizations.GetWorkingCalendarAsync(cancellationToken)
-        );
+        var calendar = await ReadDueDatesAsync(personId, cancellationToken);
         var activities = preset
             .Activities.Select(activity => new ChecklistActivityInput(
                 null,
