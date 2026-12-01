@@ -62,9 +62,10 @@ Links to protected business records still follow the linked record's access rule
 
 ## Add holidays for a work location {#location-holidays}
 
-In **Organization → Working calendar**, choose **Apply holidays to** and select a work location.
-Add the dates, set any observed working days and choose **Save calendar**. Choose
-**Everyone in the organization** to enter shared holidays.
+Set up work locations in **Organization → Structure → Locations**. Record each employee's
+dated location affiliation in Personnel. In **Organization → Working calendar**, choose
+**Apply holidays to** and select a location. Add the dates, set any observed working days
+and choose **Save calendar**. Choose **Everyone in the organization** for shared holidays.
 
 Employee Home, Handbook and Leave show holidays for the work location recorded in Personnel
 on each date. A location holiday can also affect expected time, full-day absence hours and
