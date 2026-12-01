@@ -20,7 +20,7 @@ internal sealed class AbsenceReporting(
         DateTimeOffset now,
         WorkingCalendar calendar,
         OrganizationReportingSettings settings,
-        IReadOnlyDictionary<Guid, PersonnelLocationTimeline> locations,
+        IReadOnlyDictionary<Guid, CalendarWorkingHours> workingHours,
         CancellationToken cancellationToken
     )
     {
@@ -46,16 +46,18 @@ internal sealed class AbsenceReporting(
         foreach (var personAbsences in absences.GroupBy(absence => absence.PersonId))
         {
             var person = peopleById[personAbsences.Key];
-            var workingHours = new CalendarWorkingHours(
-                calendar,
-                policy.WeeklyHoursFor(person.Id),
-                locations.GetValueOrDefault(person.Id)
-            );
             foreach (var absence in personAbsences)
             {
                 var category = CategoryOf(absence);
                 destinations.TryGetValue(category, out var attribution);
-                foreach (var (date, hours) in HoursWithin(absence, range, horizon, workingHours))
+                foreach (
+                    var (date, hours) in HoursWithin(
+                        absence,
+                        range,
+                        horizon,
+                        workingHours[person.Id]
+                    )
+                )
                 {
                     if (attribution is null)
                     {

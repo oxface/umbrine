@@ -36,13 +36,30 @@ internal sealed partial class TimeReportingOperations
         await RequireCoverageViewerAsync(cancellationToken);
 
         var checkpoint = await ReadCoveragePeriodAsync(period, anchorDate, cancellationToken);
-        var activePeople = (await personnel.ListAsync(cancellationToken))
-            .Where(person => person.UserId.HasValue && person.IsAvailable)
+        var linkedPeople = (await personnel.ListAsync(cancellationToken))
+            .Where(person => person.UserId.HasValue)
+            .ToArray();
+        var suspendedIds = linkedPeople
+            .Where(person => !person.IsAvailable)
+            .Select(person => person.Id)
+            .ToArray();
+        var historicalPeople =
+            suspendedIds.Length == 0
+                ? []
+                : (await employment.ListAsync(suspendedIds, cancellationToken))
+                    .Where(dates =>
+                        dates.StartOn <= checkpoint.Range.EndsOn
+                        && (dates.EndOn is null || dates.EndOn >= checkpoint.Range.StartsOn)
+                    )
+                    .Select(dates => dates.PersonId)
+                    .ToHashSet();
+        var visiblePeople = linkedPeople
+            .Where(person => person.IsAvailable || historicalPeople.Contains(person.Id))
             .ToArray();
         var requestedOffset = page.Offset;
-        var lastOffset = Math.Max(0, activePeople.Length - 1) / page.PageSize * page.PageSize;
+        var lastOffset = Math.Max(0, visiblePeople.Length - 1) / page.PageSize * page.PageSize;
         var offset = Math.Min(requestedOffset, lastOffset);
-        var selectedPeople = activePeople.Skip(offset).Take(page.PageSize).ToArray();
+        var selectedPeople = visiblePeople.Skip(offset).Take(page.PageSize).ToArray();
         var rows = await MeasureCoverageAsync(
             selectedPeople,
             checkpoint,
@@ -54,7 +71,7 @@ internal sealed partial class TimeReportingOperations
             checkpoint.Today,
             checkpoint.Range.StartsOn,
             checkpoint.Range.EndsOn,
-            new(rows, offset / page.PageSize, page.PageSize, activePeople.Length),
+            new(rows, offset / page.PageSize, page.PageSize, visiblePeople.Length),
             checkpoint.Deadline
         );
     }
@@ -172,9 +189,10 @@ internal sealed partial class TimeReportingOperations
                 ),
             })
             .ToDictionaryAsync(row => row.PersonId, cancellationToken);
-        var locations = await ReadLocationTimelinesAsync(
+        var calendars = await ReadWorkingHoursAsync(
             checkpoint.Calendar,
-            personIds,
+            checkpoint.Settings.Policy,
+            openPersonIds,
             cancellationToken
         );
         var absence = await absenceReporting.ProjectAsync(
@@ -184,7 +202,7 @@ internal sealed partial class TimeReportingOperations
             checkpoint.Now,
             checkpoint.Calendar,
             checkpoint.Settings,
-            locations,
+            calendars,
             cancellationToken
         );
         var closedKeys = closedPeriods.Select(row => (row.PersonId, row.MonthStart)).ToHashSet();
@@ -251,11 +269,7 @@ internal sealed partial class TimeReportingOperations
                     );
 
                 var personAbsences = byPerson[person.Id];
-                var workingHours = new CalendarWorkingHours(
-                    checkpoint.Calendar,
-                    checkpoint.Settings.Policy.WeeklyHoursFor(person.Id),
-                    locations.GetValueOrDefault(person.Id)
-                );
+                var workingHours = calendars[person.Id];
                 var coverage = ReportingCoverageCalculator.Measure(
                     range,
                     workingHours,

@@ -32,10 +32,11 @@ To edit or submit a row from another month, open that row's reporting month.
 
 The coverage summary shows expected hours, qualifying submitted work, accepted absence,
 pending leave and hours remaining. Expectation comes from the reporting target and
-[working calendar](/organization/handbook-calendar#help-calendar). Coverage applies across
-projects for the selected month or week. Submitted and approved work count, with a separate
-subtotal for provisional hours. Drafts, returns and pending leave do not fill the submission
-gap. Your organization may set an optional weekly follow-up or month-end cutoff.
+[working calendar](/organization/handbook-calendar#help-calendar). Once Personnel records
+your employment dates, only working days during those periods count toward expected hours.
+Coverage applies across projects for the selected month or week. Submitted and approved work
+count, with a separate subtotal for provisional hours. Drafts, returns and pending leave do
+not fill the submission gap. Your organization may set an optional weekly follow-up or month-end cutoff.
 You can still submit late while your month is open.
 
 Use **Provisional hours** when submitting expected work before its date. After the work takes

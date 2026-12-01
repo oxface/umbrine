@@ -45,8 +45,9 @@ internal sealed partial class TimeReportingOperations
             checkpoint.Range,
             cancellationToken
         );
-        var locations = await ReadLocationTimelinesAsync(
+        var workingHours = await ReadWorkingHoursAsync(
             checkpoint.Calendar,
+            checkpoint.Settings.Policy,
             [personId],
             cancellationToken
         );
@@ -57,14 +58,10 @@ internal sealed partial class TimeReportingOperations
             checkpoint.Now,
             checkpoint.Calendar,
             checkpoint.Settings,
-            locations,
+            workingHours,
             cancellationToken
         );
-        var capacity = new CalendarWorkingHours(
-            checkpoint.Calendar,
-            checkpoint.Settings.Policy.WeeklyHoursFor(personId),
-            locations.GetValueOrDefault(personId)
-        );
+        var capacity = workingHours[personId];
         var coverage = ReportingCoverageCalculator.Measure(
             checkpoint.Range,
             capacity,

@@ -211,16 +211,13 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         var range = week.Range;
-        var locations = await ReadLocationTimelinesAsync(
+        var calendars = await ReadWorkingHoursAsync(
             week.Calendar,
+            week.Settings.Policy,
             [person.Id],
             cancellationToken
         );
-        var workingHours = new CalendarWorkingHours(
-            week.Calendar,
-            week.Settings.Policy.WeeklyHoursFor(person.Id),
-            locations.GetValueOrDefault(person.Id)
-        );
+        var workingHours = calendars[person.Id];
         var expected = workingHours.In(range);
         var absence = await absenceReporting.AcceptedActualHoursAsync(
             person.Id,

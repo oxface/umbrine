@@ -31,6 +31,10 @@ import {
   markRecordedClicks,
   recordHiringToEmployment,
 } from '../hiring/record-hiring-workflow';
+import {
+  copyPublishedAssessment,
+  prepareMockAssessmentRecord,
+} from '../hiring/mock-assessment-ats';
 
 type Schema = components['schemas'];
 const execute = promisify(execFile);
@@ -251,6 +255,8 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
       for (const permission of [
         'personnel.people.manage',
         'personnel.people.view',
+        'personnel.onboarding.manage',
+        'personnel.onboarding.maintain-presets',
         'personnel.probation.prepare',
       ])
         await body(
@@ -263,6 +269,8 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
       await markRecordedClicks(approver);
       await markRecordedClicks(recruiter);
       await markRecordedClicks(assessor);
+      const mockAts = await recruiter.newPage();
+      await prepareMockAssessmentRecord(mockAts, 'APP-42');
       handoffUrl = await recordHiringToEmployment({
         recruiter,
         assessor,
@@ -272,7 +280,15 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
         personSlug: person.slug,
         assessorId: mentorId,
         approverId: ready.sessions.outsider.userId,
+        onTechnicalAssessmentPublished: (page, summary) =>
+          copyPublishedAssessment(page, mockAts, employeeName, summary),
       });
+      await expect(mockAts.getByRole('listitem')).toHaveCount(2);
+      await expect(mockAts.getByRole('listitem').first()).toContainText(
+        'Technical and PM: confirmed',
+      );
+      await expect(mockAts.getByRole('listitem').last()).toContainText('PM assessment: explained');
+      await mockAts.close();
       const personPath = `${api}/personnel/people/${person.slug}`;
       const recorded = await body<Schema['PersonDetail']>(await hr.request.get(personPath));
       await body(
@@ -280,6 +296,13 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
           headers: auth,
           data: { userId: hrSession.user.id, isAssigned: true, expectedVersion: recorded.version },
         }),
+      );
+      await completeOnboarding(
+        hrPartner,
+        employee,
+        ready.sessions.maintainer.userId,
+        root,
+        person.slug,
       );
       casePreparationContext = hrPartner;
     }
@@ -756,3 +779,82 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+async function completeOnboarding(
+  hr: BrowserContext,
+  employee: BrowserContext,
+  employeeUserId: string,
+  root: string,
+  personSlug: string,
+) {
+  const api = personnelOrigin + '/api' + root + '/personnel';
+  const casePath = `${api}/people/${personSlug}/onboarding`;
+  const auth = await headers(hr);
+  const title = 'Acknowledge first-day briefing';
+  const preset = await body<Schema['ChecklistPreset']>(
+    await hr.request.post(`${api}/onboarding/presets`, {
+      headers: auth,
+      data: {
+        name: 'Hiring handoff starter',
+        activities: [{ title, kind: 'External', workingDayOffset: 0 }],
+        expectedVersion: 0,
+      },
+    }),
+  );
+  const workspace = await body<Schema['ChecklistWorkspace']>(await hr.request.get(casePath));
+  expect(workspace.employment?.startOn).toBe('2026-09-01');
+  const draft = await body<Schema['ChecklistWorkspace']>(
+    await hr.request.post(casePath, {
+      headers: auth,
+      data: {
+        employmentPeriodId: workspace.employment!.id,
+        presetId: preset.id,
+        presetVersion: preset.version,
+      },
+    }),
+  );
+  const assigned = await body<Schema['ChecklistWorkspace']>(
+    await hr.request.put(casePath, {
+      headers: auth,
+      data: {
+        expectedVersion: draft.case!.version,
+        activities: draft.case!.activities.map(({ id, title, kind, dueOn }) => ({
+          id,
+          title,
+          kind,
+          dueOn,
+          assigneeId: employeeUserId,
+        })),
+      },
+    }),
+  );
+  await body(
+    await hr.request.post(casePath + '/start', {
+      headers: auth,
+      data: { expectedVersion: assigned.case!.version },
+    }),
+  );
+
+  const inbox = await employee.newPage();
+  try {
+    await inbox.goto(employeeOrigin + root + '/inbox');
+    await inbox.getByRole('button', { name: new RegExp(title) }).click();
+    await inbox
+      .getByRole('button', { name: 'Confirm external work complete', exact: true })
+      .click();
+    await expect(
+      inbox.getByRole('status').filter({ hasText: 'Onboarding activity completed.' }),
+    ).toBeVisible();
+  } finally {
+    await inbox.close();
+  }
+
+  const observed = await body<Schema['ChecklistWorkspace']>(await hr.request.get(casePath));
+  const closed = await body<Schema['ChecklistWorkspace']>(
+    await hr.request.post(casePath + '/close', {
+      headers: auth,
+      data: { expectedVersion: observed.case!.version },
+    }),
+  );
+  expect(closed.case?.state).toBe('Closed');
+}

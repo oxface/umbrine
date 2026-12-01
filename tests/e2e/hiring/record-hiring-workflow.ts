@@ -84,6 +84,7 @@ export async function recordHiringToEmployment({
   joiningOn = '2026-09-01',
   verifyScopedRecovery = false,
   onOnboardingHandoff,
+  onTechnicalAssessmentPublished,
   assessorId,
   approverId,
 }: {
@@ -97,6 +98,7 @@ export async function recordHiringToEmployment({
   joiningOn?: string;
   verifyScopedRecovery?: boolean;
   onOnboardingHandoff?: (page: Page, link: Locator) => Promise<void>;
+  onTechnicalAssessmentPublished?: (page: Page, summary: string) => Promise<void>;
   assessorId: string;
   approverId: string;
 }) {
@@ -429,6 +431,8 @@ export async function recordHiringToEmployment({
       await expect(
         interviewerPage.getByRole('region', { name: 'Published assessment', exact: true }),
       ).toBeVisible();
+      if (label === 'Technical and PM')
+        await onTechnicalAssessmentPublished?.(interviewerPage, summary);
       await closeView(interviewerPage);
       const approverPage = await openView(approver, `04-${stagePosition + 1}-approver`);
       if (label === 'Technical and PM') {
@@ -481,6 +485,7 @@ export async function recordHiringToEmployment({
         await expect(
           pmPage.getByRole('region', { name: 'Published assessment', exact: true }),
         ).toBeVisible();
+        await onTechnicalAssessmentPublished?.(pmPage, pmSummary);
         const collected = await data<{ items: unknown[] }>(
           await approver.request.get(sessionApi + '/report/published'),
         );
