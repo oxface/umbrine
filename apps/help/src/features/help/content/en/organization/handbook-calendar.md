@@ -30,7 +30,9 @@ Holiday names carry over. Choose observed days again for the new year and save t
 
 ## Request review of a saved draft {#review}
 
-With **Manage Handbook drafts**, save the draft and choose **Request review**. Select a publisher
+For a Handbook review, save the policy draft with **Manage Handbook drafts** and choose
+**Request review**. The **Draft review** panel follows the publication review for the saved revision.
+Select a publisher
 and send the request. Use **Change reviewer** if someone else should review it.
 
 With **Publish Handbook pages**, choose **Awaiting my review** in **Handbook authoring**. Open

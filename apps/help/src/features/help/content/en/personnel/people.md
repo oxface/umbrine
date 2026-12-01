@@ -23,8 +23,9 @@ the **Application account** tab. Imported changes appear in the person's History
 
 ## Import verified employment {#employment-import}
 
-Use bulk employment import to import employment start dates for existing employees. Apply the
-[people import](#help-import) first. An operator with **Manage people** can then choose **Import CSV →
+Use bulk employment import to import employment start dates for existing employees. To bulk
+import employment start dates, apply the [people import](#help-import) first. Import existing
+employees' applied profiles before preparing their initial hire dates. An operator with **Manage people** can then choose **Import CSV →
 Import verified employment from CSV** and download the template. Use one row per Personnel source
 key, the verified first day as `YYYY-MM-DD`, and `EmploymentAgreement`, `PreviousHrSystem`, or
 `OtherPersonnelRecord` as the verification source.
@@ -34,10 +35,11 @@ split 330 employees into files of 200 and 130 rows. Preview and apply each file 
 matching period appears as **Unchanged** and shows any recorded end date. After an uncertain Apply,
 [preview the exact same file again](#help-resume-import) before proceeding.
 
-For a conflicting row, open **Employment** on the person's profile and compare the recorded date
-and verification source against your authoritative source and the CSV. If the CSV is wrong, correct
-it using the same source key and preview again. If the recorded period is disputed, hold that row
-for follow-up with responsible HR and preview the remaining rows in a new batch. Use **Record
+If an employment CSV contains a conflicting start date, open **Employment** on the person's
+profile and compare the verified start date and verification source with the authoritative record.
+Correct an inaccurate CSV using the same source key, then preview again. If the recorded period
+is disputed, hold the row, preview the remaining rows as a new batch and ask responsible HR to
+[propose a verified employment correction](#help-correct-verified-employment). Use **Record
 employment end** for a confirmed departure with its actual last day.
 
 ## Resume import batches {#resume-import}
@@ -118,7 +120,7 @@ Open **Employment** on the person's Personnel profile to see recorded periods. A
 
 Open [the offboarding checklist](/personnel/offboarding) from an ended employment period.
 
-### Correct verified employment
+### Correct employment start date or verification source {#correct-verified-employment}
 
 If the verified first day or source is wrong, assigned HR with **Manage people** can choose
 **Propose employment correction**. Enter the corrected details, a reference to the agreement or

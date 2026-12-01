@@ -65,6 +65,18 @@ for the reviewer and coordinator workflows.
 If someone cannot submit time, check their Personnel link, assignment dates, reporting
 article and whether there is an available reviewer for the project.
 
+## Reapprove project responsibilities after readmission {#reviewer-readmission}
+
+A retained designation from an earlier membership needs explicit reapproval. With **Manage
+customer accounts and projects**, open the project's **Time reporting** tab. Open **Time-report
+reviewers**, select the reapproval for the returning primary or substitute and save. Open
+**Overtime approver** separately to reapprove that designation. Review both settings if the
+person previously had both responsibilities. [Readmit the existing membership first](/organization/access#help-readmission).
+
+Check that the person's applied Personnel record is linked to their current active account.
+The reporter can check the available reviewer names in **Employee → Time reporting → My time**.
+The reviewer can confirm access to the project's queue in **Projects → Reviews → Time entries**.
+
 ## Assign selected team members {#bulk-assignments}
 
 In the project's **Teams** tab, link the team. Open **Assignments → Assign team members**, select

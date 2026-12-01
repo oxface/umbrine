@@ -10,6 +10,7 @@ import {
   UserSearchIcon,
 } from 'lucide-react';
 import type { TFunction } from '@umbrine/i18n';
+import type { hiringPermissions } from '@/shared/access/hiring-permissions';
 import { isPortalNavigationPath, type PortalNavigationItem } from '@umbrine/app-shell/portal-menu';
 
 export const navigationDefinitions = [
@@ -70,18 +71,38 @@ export const navigationDefinitions = [
   },
 ] as const;
 
+export function hiringNavigationAccess(
+  permissions: ReturnType<typeof hiringPermissions>,
+): Record<(typeof navigationDefinitions)[number]['id'], boolean> {
+  return {
+    criteria: permissions.canViewCriteria,
+    candidates: permissions.canViewCandidates,
+    openings: permissions.canViewOpenings,
+    'opening-types': permissions.canViewTypes,
+    'interview-content': permissions.canViewContent,
+    interviewers: permissions.canViewInterviewers && permissions.canViewCriteria,
+    interviews: true, // Active members can see their own and explicitly shared interviews.
+    defaults: permissions.canViewCriteria,
+    'interview-methods': permissions.canViewContent,
+  };
+}
+
 export function hiringNavigation(
   organizationSlug: string,
   pathname: string,
   t: TFunction<'hiring'>,
+  permissions: ReturnType<typeof hiringPermissions>,
 ): PortalNavigationItem[] {
-  return navigationDefinitions.map((definition) => ({
-    id: definition.id,
-    label: t(($) => $[definition.labelKey]),
-    icon: <definition.icon aria-hidden="true" className="size-4" />,
-    link: <Link to={definition.to} params={{ organizationSlug }} />,
-    current: matchesNavigation(definition, organizationSlug, pathname),
-  }));
+  const available = hiringNavigationAccess(permissions);
+  return navigationDefinitions
+    .filter(({ id }) => available[id])
+    .map((definition) => ({
+      id: definition.id,
+      label: t(($) => $[definition.labelKey]),
+      icon: <definition.icon aria-hidden="true" className="size-4" />,
+      link: <Link to={definition.to} params={{ organizationSlug }} />,
+      current: matchesNavigation(definition, organizationSlug, pathname),
+    }));
 }
 
 export function hiringOrganizationDestination(pathname: string, currentSlug?: string) {

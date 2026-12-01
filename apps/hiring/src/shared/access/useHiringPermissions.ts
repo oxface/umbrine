@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useAccount } from '@umbrine/auth';
+import { useSession } from '@umbrine/auth';
 import { accessApi } from '@/shared/access/api';
 import { hiringPermissions } from './hiring-permissions';
 export function useHiringPermissions(organizationSlug: string) {
-  const account = useAccount();
+  const userId = useSession().data?.user.id;
   const query = useQuery({
-    queryKey: ['permissions', account.user.id, organizationSlug],
+    queryKey: ['permissions', userId, organizationSlug],
     queryFn: () => accessApi.permissions(organizationSlug),
+    enabled: !!userId,
     meta: { errorDisplay: 'inline' },
   });
   return { ...query, ...hiringPermissions(query.error ? [] : (query.data ?? [])) };

@@ -193,7 +193,13 @@ export function OrganizationView({
             ) : (
               <ContextHelp
                 article="organization/access"
-                section="permissions"
+                section={
+                  selectedTab === 'membership'
+                    ? 'readmission'
+                    : selectedTab === 'support'
+                      ? 'support'
+                      : 'permissions'
+                }
                 label={t(($) => $['organizationView.organization'])}
               />
             )}
