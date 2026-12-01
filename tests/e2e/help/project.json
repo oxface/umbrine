@@ -3,12 +3,14 @@
   "name": "e2e-help",
   "tags": ["type:e2e", "suite:smoke"],
   "implicitDependencies": [
+    "@umbrine/employee",
     "@umbrine/growth",
     "@umbrine/help",
     "@umbrine/hiring",
     "@umbrine/operator",
     "@umbrine/organization",
-    "@umbrine/personnel"
+    "@umbrine/personnel",
+    "@umbrine/projects"
   ],
   "targets": {
     "batch": {
