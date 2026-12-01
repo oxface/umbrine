@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
@@ -35,9 +36,12 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
   return (
     <div className="flex flex-col gap-6 lg:border-x lg:border-border lg:px-5 lg:pb-5">
       <header className={selectedKey ? 'sr-only lg:not-sr-only' : undefined}>
-        <h1 ref={heading} tabIndex={-1} className="m-0">
-          {t(($) => $.inbox)}
-        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 ref={heading} tabIndex={-1} className="m-0">
+            {t(($) => $.inbox)}
+          </h1>
+          <ContextHelp article="employee/personal-work" section="inbox" label={t(($) => $.inbox)} />
+        </div>
       </header>
       {outcome && (
         <p role="status" className="rounded-lg border border-border bg-card px-4 py-2 text-sm">

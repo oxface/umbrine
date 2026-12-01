@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useNavigate } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -20,7 +21,10 @@ export function TeamsView({ organizationSlug }: { organizationSlug: string }) {
 
   return (
     <PageLayout>
-      <h1 className="m-0">{t(($) => $.teams)}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="m-0">{t(($) => $.teams)}</h1>
+        <ContextHelp article="projects/teams" section="roster" label={t(($) => $.teams)} />
+      </div>
       <QueryContent state={teams} loading={t(($) => $.loadingTeams)}>
         {(records) => (
           <TeamTable

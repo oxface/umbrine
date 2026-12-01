@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
@@ -30,7 +31,10 @@ export function HomeView({ organizationSlug }: { organizationSlug: string }) {
 
   return (
     <div className="grid max-w-6xl gap-6">
-      <h1 className="m-0">{t(($) => $.home)}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="m-0">{t(($) => $.home)}</h1>
+        <ContextHelp article="employee/personal-work" section="home" label={t(($) => $.home)} />
+      </div>
       <div className="grid items-start gap-4 md:grid-cols-2">
         <Card role="region" aria-label={t(($) => $['home.pendingWork'])}>
           <CardHeader className="flex flex-wrap items-center justify-between gap-2">

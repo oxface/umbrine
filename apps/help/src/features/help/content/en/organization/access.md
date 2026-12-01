@@ -40,6 +40,22 @@ To withdraw a future cutoff, choose **Cancel suspension** next to the member. To
 cutoff, cancel the existing one and schedule a new one. Open **History** to see who scheduled or
 cancelled a cutoff.
 
+## Readmit a returning employee {#readmission}
+
+To restore access after a suspension takes effect, open **Organization → Membership** and
+choose **Readmit member** on the suspended row. Only a technical administrator can make
+this decision. Enter the reason and confirm. **History** records the administrator, member
+and reason. If the cutoff is still in the future, use **Cancel suspension** instead.
+
+To reactivate account access, reinstate the existing membership so the employee can use their
+retained sign-in and Personnel account link. Readmission restores basic membership. Prior
+direct grants, role assignments, technical administration and business permission grant
+authority are withdrawn. Authorized people must deliberately grant any access needed for the
+new role. The Personnel owner records employment and prepares onboarding separately.
+
+Ask a Projects catalogue manager to [reapprove project responsibilities](/projects/setup#help-reviewer-readmission)
+for any retained primary reviewer, substitute reviewer or overtime approver designation.
+
 ## Connect a Personnel record {#people}
 
 When a workflow needs employee identity, follow [People and account links](/personnel/people).

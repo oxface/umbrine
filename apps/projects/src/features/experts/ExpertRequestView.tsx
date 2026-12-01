@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { ExpertOpportunityPanel } from './ExpertOpportunityPanel';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
@@ -91,7 +92,14 @@ export function ExpertRequestView({
             <div className="grid min-w-0 gap-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="m-0 wrap-break-word">{record.title}</h1>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="m-0 wrap-break-word">{record.title}</h1>
+                    <ContextHelp
+                      article="projects/expert-requests"
+                      section="respond"
+                      label={t(($) => $.expertRequests)}
+                    />
+                  </div>
                   <p className="m-0 mt-1 text-sm text-muted-foreground">
                     {t(
                       ($) =>

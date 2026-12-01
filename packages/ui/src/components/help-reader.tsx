@@ -31,14 +31,19 @@ export function HelpReader({
   const [category, setCategory] = useState('');
   const article = articles.find((candidate) => candidate.id === articleId);
   const documentRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const sectionId = hash?.replace(/^#/, '');
   const heading = article?.headings.find(
     (candidate) => candidate.id === sectionId || encodeURIComponent(candidate.id) === sectionId,
   );
   useEffect(() => {
-    if (!heading) return;
-    const target = document.getElementById(heading.id);
-    if (target && documentRef.current?.contains(target)) target.scrollIntoView({ block: 'start' });
+    const section = heading ? document.getElementById(heading.id) : null;
+    const target = section && documentRef.current?.contains(section) ? section : titleRef.current;
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start' });
+    }
   }, [articleId, heading]);
 
   if (article) {
@@ -54,7 +59,9 @@ export function HelpReader({
           className:
             'inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground',
         })}
-        <h1>{article.title}</h1>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {article.title}
+        </h1>
         {!!article.headings.length && (
           <nav
             aria-label={t(($) => $['help.contents'])}
@@ -88,11 +95,12 @@ export function HelpReader({
     );
   }
 
-  const terms = search.trim().toLocaleLowerCase();
+  const normalize = (text: string) => text.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+  const terms = normalize(search);
   const visible = articles.filter(
     (candidate) =>
       (!category || candidate.id.split('/')[0] === category) &&
-      `${candidate.title} ${candidate.source}`.toLocaleLowerCase().includes(terms),
+      normalize(`${candidate.title} ${candidate.source}`).includes(terms),
   );
   return (
     <div className="mx-auto max-w-5xl space-y-6">

@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -45,7 +46,14 @@ export function TeamView({
         {(record) => (
           <div className="grid gap-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="m-0 min-w-0 wrap-break-word">{record.name}</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="m-0 min-w-0 wrap-break-word">{record.name}</h1>
+                <ContextHelp
+                  article="projects/teams"
+                  section="roster"
+                  label={t(($) => $.teamSections)}
+                />
+              </div>
               {canManageAssignments && (
                 <Button size="sm" variant="outline" onClick={() => setRenaming(record)}>
                   <PencilIcon aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
@@ -36,7 +37,14 @@ export function ExpertRequestsView({ organizationSlug }: { organizationSlug: str
 
   return (
     <PageLayout>
-      <h1 className="m-0">{t(($) => $.expertRequests)}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="m-0">{t(($) => $.expertRequests)}</h1>
+        <ContextHelp
+          article="projects/expert-requests"
+          section="invite"
+          label={t(($) => $.expertRequests)}
+        />
+      </div>
       <QueryContent state={requests} loading={t(($) => $.loadingExpertRequests)}>
         {(records) => (
           <ProjectCollection

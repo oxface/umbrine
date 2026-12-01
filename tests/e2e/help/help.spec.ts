@@ -2,11 +2,14 @@ import { chooseOption, expectAddress, expectScreen, openPopup } from '../readine
 import { newAppContext, expect, test } from '../fixtures';
 import {
   helpOrigin,
+  employeeOrigin,
+  projectsOrigin,
   growthOrigin,
   hiringOrigin,
   organizationOrigin,
   personnelOrigin,
   operatorOrigin,
+  servedPortals,
 } from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
 import { register } from '../identity';
@@ -28,13 +31,17 @@ test('global Help is public, searchable and reachable from every portal @smoke',
       `${helpOrigin}/`,
       page.getByRole('heading', { name: 'Help', exact: true }),
     );
-    for (const origin of [
-      organizationOrigin,
-      personnelOrigin,
-      hiringOrigin,
-      growthOrigin,
-      operatorOrigin,
-    ]) {
+    const portalOrigins = {
+      organization: organizationOrigin,
+      personnel: personnelOrigin,
+      hiring: hiringOrigin,
+      growth: growthOrigin,
+      operator: operatorOrigin,
+      employee: employeeOrigin,
+      projects: projectsOrigin,
+    };
+    for (const [name, origin] of Object.entries(portalOrigins)) {
+      if (!servedPortals.has(name)) continue;
       const portal = await context.newPage();
       await portal.goto(origin);
       const link = portal.getByRole('link', { name: 'Help (opens in a new tab)', exact: true });
@@ -53,9 +60,19 @@ test('global Help is public, searchable and reachable from every portal @smoke',
       helpOrigin + '/personnel/probation',
       page.getByRole('heading', { name: 'Prepare and complete employee probation', exact: true }),
     );
-    await page.getByRole('link', { name: 'Prepare the Growth review', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Prepare and complete employee probation', exact: true }),
+    ).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const growthSection = page.getByRole('link', {
+      name: 'Prepare the Growth review',
+      exact: true,
+    });
+    await growthSection.focus();
+    await page.keyboard.press('Enter');
     await expectAddress(page, helpOrigin + '/personnel/probation#help-growth-review');
     await expect(page.locator('#help-growth-review')).toBeInViewport();
+    await expect(page.locator('#help-growth-review')).toBeFocused();
     await page.getByRole('link', { name: 'All guides', exact: true }).click();
 
     await search.fill('planning window');
@@ -235,10 +252,11 @@ test('verified employment import opens the specific public recovery guide', asyn
   const heading = guide.getByRole('heading', { name: 'Import verified employment', exact: true });
   await expectScreen(guide, helpOrigin + '/personnel/people#help-employment-import', heading);
   await expect(heading).toBeInViewport();
-  const conflictRecovery = guide
-    .getByRole('paragraph')
-    .filter({ hasText: /For a conflicting row/ });
-  await expect(conflictRecovery).toContainText('hold that row for follow-up');
+  const correction = guide.getByRole('link', {
+    name: 'propose a verified employment correction',
+    exact: true,
+  });
+  await expect(correction).toHaveAttribute('href', '#help-correct-verified-employment');
 });
 
 test('Handbook authoring opens the contextual publishing guide', async ({ page, context }) => {
@@ -306,4 +324,59 @@ test('Hiring progression searches lead to the bounded Personnel handoff', async 
   await expectAddress(page, helpOrigin + '/personnel/onboarding#help-joining-date');
   await expect(page.locator('#help-joining-date')).toBeInViewport();
   await expect(page.getByText(/existing activity deadlines stay in effect/)).toBeVisible();
+});
+
+test('customer searches find readmission, import corrections, work notes, and personal work', async ({
+  page,
+}) => {
+  await page.goto(helpOrigin);
+  const search = page.getByLabel('Search guides', { exact: true });
+  const access = page.getByRole('link', { name: /^Invite people and configure access/ });
+  for (const term of ['returning employee', 'reactivate account', 'reinstate', 'restore access']) {
+    await search.fill(term);
+    await expect(access).toBeVisible();
+  }
+  await access.click();
+  await page.getByRole('link', { name: 'Readmit a returning employee', exact: true }).click();
+  await expect(page.locator('#help-readmission')).toBeFocused();
+  await page.getByRole('link', { name: 'reapprove project responsibilities', exact: true }).click();
+  await expect(page.locator('#help-reviewer-readmission')).toBeFocused();
+  await page.getByRole('link', { name: 'All guides', exact: true }).click();
+
+  const people = page.getByRole('link', { name: /^People and account links/ });
+  for (const term of [
+    'employment CSV',
+    'verified start date',
+    'conflicting start date',
+    'correct employment start date',
+    'bulk import   employment start dates',
+  ]) {
+    await search.fill(term);
+    await expect(people).toBeVisible();
+  }
+  await people.click();
+  await page
+    .getByRole('link', { name: 'propose a verified employment correction', exact: true })
+    .click();
+  await expect(page.locator('#help-correct-verified-employment')).toBeFocused();
+  await page.getByRole('link', { name: 'All guides', exact: true }).click();
+
+  const reviewer = page.getByRole('link', {
+    name: /^Review time entries and monitor reporting coverage/,
+  });
+  for (const term of ['work note', 'time entry context', 'first submission']) {
+    await search.fill(term);
+    await expect(reviewer).toBeVisible();
+  }
+  await reviewer.click();
+  await expect(page.getByText('Work note', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'All guides', exact: true }).click();
+
+  const personalWork = page.getByRole('link', {
+    name: /^Find pending work and updates in Employee/,
+  });
+  for (const term of ['Employee Home', 'pending work', 'mark a notification read']) {
+    await search.fill(term);
+    await expect(personalWork).toBeVisible();
+  }
 });
