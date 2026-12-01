@@ -1,4 +1,4 @@
-import type { WorkingCalendar } from './api';
+import type { components } from '@umbrine/api-client/schema';
 
 export const mondayFirst = [1, 2, 3, 4, 5, 6, 0];
 
@@ -39,7 +39,7 @@ export function organizationDate(timeZone: string, now = new Date()) {
 export function calendarMonths(
   year: number,
   workingDays: number[],
-  holidays: WorkingCalendar['holidays'],
+  holidays: components['schemas']['PersonnelCalendarHoliday'][],
 ) {
   const working = new Set(workingDays);
   const byDate = new Map(holidays.map((holiday) => [holiday.date, holiday]));

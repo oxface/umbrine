@@ -19,7 +19,10 @@ void test('working calendar distinguishes nominal and observed holidays and keep
   const [january, february, march] = calendarMonths(
     2028,
     [1, 2, 3, 4, 5],
-    [{ date: '2028-02-27', name: 'Foundation Day', observedOn: '2028-02-28' }],
+    [
+      { date: '2028-02-27', name: 'Foundation Day', observes: null },
+      { date: '2028-02-28', name: 'Foundation Day', observes: '2028-02-27' },
+    ],
   );
   assert.equal(january?.weeks.flat().filter(Boolean).length, 31);
   const leapDay = february?.weeks.flat().find((day) => day?.key === '2028-02-29');
