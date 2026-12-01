@@ -103,6 +103,19 @@ internal static class AbsenceEndpoints
 
     private static void MapAvailability(RouteGroupBuilder records)
     {
+        records
+            .MapGet(
+                "/availability/working-calendar",
+                (
+                    string organizationSlug,
+                    Guid? colleagueId,
+                    IPersonnelAbsences service,
+                    CancellationToken cancellationToken
+                ) => service.GetAvailabilityCalendarAsync(colleagueId, cancellationToken)
+            )
+            .WithName("GetPersonnelAvailabilityCalendar")
+            .Produces(StatusCodes.Status307TemporaryRedirect)
+            .ProducesProblem(403);
         var colleagues = records.MapGroup("/availability/colleagues");
         colleagues
             .MapGet(

@@ -1,4 +1,5 @@
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.TimeReporting;
 
@@ -7,11 +8,15 @@ internal sealed class CalendarWorkingHours
     private readonly HashSet<DateOnly> holidays;
     private readonly Dictionary<DayOfWeek, decimal> dailyHours;
 
-    internal CalendarWorkingHours(WorkingCalendar calendar, decimal weeklyHours)
+    internal CalendarWorkingHours(
+        WorkingCalendar calendar,
+        decimal weeklyHours,
+        PersonnelLocationTimeline? location = null
+    )
     {
         holidays = calendar
-            .Holidays.Select(holiday => holiday.Date)
-            .Concat(calendar.Holidays.Select(holiday => holiday.ObservedOn).OfType<DateOnly>())
+            .ResolveHolidays(location is null ? null : location.LocationOn)
+            .Select(holiday => holiday.Date)
             .ToHashSet();
         var days = calendar.WorkingDays.OrderBy(day => ((int)day + 6) % 7).ToArray();
 

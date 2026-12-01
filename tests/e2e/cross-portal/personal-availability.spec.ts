@@ -53,8 +53,10 @@ test('Availability follows leave and sickness and shares only permitted calendar
     }
 
     for (const permission of [
+      'organization.structure.manage',
       'personnel.people.manage',
       'personnel.people.link-accounts',
+      'personnel.people.manage-affiliations',
       'personnel.absence.approve',
     ]) {
       await grant(ownerSession.user.id, permission);
@@ -99,6 +101,25 @@ test('Availability follows leave and sickness and shares only permitted calendar
     const sunday = 1 + ((7 - nextMonthDate.getUTCDay()) % 7);
     const holiday = dateInMonth(sunday + 7);
     const observed = dateInMonth(sunday + 8);
+    const locationHoliday = dateInMonth(sunday + 10);
+
+    const location = await owner.request.post(`${api}/structure/definitions`, {
+      headers,
+      data: { kind: 'Location', name: 'Porto', parentId: null, expectedVersion: 0 },
+    });
+    await expect(location).toBeOK();
+    const { definitions } = (await location.json()) as Schema['OrganizationStructureWorkspace'];
+    await expect(
+      await owner.request.post(`${api}/personnel/people/${person.slug}/affiliations`, {
+        headers,
+        data: {
+          definitionId: definitions[0]!.id,
+          startsOn: today,
+          endsOn: null,
+          expectedVersion: 0,
+        },
+      }),
+    ).toBeOK();
 
     const calendar = await owner.request.get(`${api}/working-calendar`);
     await expect(calendar).toBeOK();
@@ -114,6 +135,16 @@ test('Availability follows leave and sickness and shares only permitted calendar
         },
       }),
     ).toBeOK();
+    await owner.reload();
+    await owner.getByRole('tab', { name: 'Working calendar', exact: true }).click();
+    const scope = owner.getByRole('combobox', { name: 'Apply holidays to', exact: true });
+    await scope.click();
+    await chooseOption(scope, owner.getByRole('option', { name: 'Porto', exact: true }));
+    await owner.getByLabel('Holiday date', { exact: true }).fill(locationHoliday);
+    await owner.getByLabel('Holiday name (optional)', { exact: true }).fill('Porto office holiday');
+    await owner.getByRole('button', { name: 'Add holiday', exact: true }).click();
+    await owner.getByRole('button', { name: 'Save calendar', exact: true }).click();
+    await expect(owner.getByText('Calendar saved.', { exact: true })).toBeVisible();
 
     async function openLeave(page: Page) {
       await page.goto(leavePath);
@@ -180,6 +211,7 @@ test('Availability follows leave and sickness and shares only permitted calendar
     await expect(calendarDate(employee, observed)).toContainText(
       'Foundation Day · Observed holiday',
     );
+    await expect(calendarDate(employee, locationHoliday)).toContainText('Porto office holiday');
     await expect(monthAbsences(employee).getByText('Pending leave', { exact: true })).toBeVisible();
     await employee.screenshot({ path: info.outputPath('availability-my-pending-leave.png') });
 
@@ -187,6 +219,8 @@ test('Availability follows leave and sickness and shares only permitted calendar
     await calendarTab(coworker).click();
     await expect(calendarDate(coworker, today)).toBeVisible();
     await expect(coworker.getByRole('combobox', { name: 'Calendar for' })).toHaveCount(0);
+    await nextMonth(coworker);
+    await expect(calendarDate(coworker, locationHoliday)).not.toContainText('Porto office holiday');
     expect((await coworker.request.get(colleagueView(month))).status()).toBe(403);
     const permission = 'personnel.absence.view-availability';
     await grant(coworkerSession.user.id, permission);
@@ -196,6 +230,7 @@ test('Availability follows leave and sickness and shares only permitted calendar
     await nextMonth(coworker);
     await expect(calendarDate(coworker, startOn)).toContainText('Pending absence');
     await expect(calendarDate(coworker, endOn)).toContainText('Pending absence');
+    await expect(calendarDate(coworker, locationHoliday)).toContainText('Porto office holiday');
     const sanitized = await coworker.request.get(colleagueView(month));
     await expect(sanitized).toBeOK();
     expect(await sanitized.json()).toEqual([

@@ -2,6 +2,7 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Card, CardContent, CardDescription, CardHeader } from '@umbrine/ui/components/card';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { useOrganizationStructure } from '../structure/useOrganizationStructure';
 import { CalendarHolidays } from './CalendarHolidays';
 import { WorkingCalendarEditor } from './WorkingCalendarEditor';
 import { weekdayLabel, weekdays } from './calendar-dates';
@@ -16,7 +17,7 @@ export function WorkingCalendarPanel({
 }) {
   const { t } = useTranslation('organization');
   const locale = useLocale();
-  const { calendar, save, reload } = useWorkingCalendar(organizationSlug);
+  const { calendar, save, reload } = useWorkingCalendar(organizationSlug, canAdminister);
   const record = calendar.data;
 
   return (
@@ -30,7 +31,12 @@ export function WorkingCalendarPanel({
         {!record && <ErrorMessage error={calendar.error} />}
         {record &&
           (canAdminister ? (
-            <WorkingCalendarEditor calendar={record} save={save} reload={reload} />
+            <CalendarConfiguration
+              organizationSlug={organizationSlug}
+              calendar={record}
+              save={save}
+              reload={reload}
+            />
           ) : (
             <div className="grid gap-6 lg:grid-cols-2">
               <dl className="m-0 space-y-4">
@@ -56,5 +62,24 @@ export function WorkingCalendarPanel({
           ))}
       </CardContent>
     </Card>
+  );
+}
+
+function CalendarConfiguration({
+  organizationSlug,
+  ...editor
+}: { organizationSlug: string } & Omit<
+  React.ComponentProps<typeof WorkingCalendarEditor>,
+  'locations'
+>) {
+  const { query } = useOrganizationStructure(organizationSlug);
+  return (
+    <>
+      <ErrorMessage error={query.error} />
+      <WorkingCalendarEditor
+        {...editor}
+        locations={query.data?.definitions.filter((item) => item.kind === 'Location') ?? []}
+      />
+    </>
   );
 }

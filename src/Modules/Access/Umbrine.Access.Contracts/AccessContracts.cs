@@ -78,7 +78,10 @@ public interface IOrganizationAccess
     /// <summary>Reads the admitted organization's shared business calendar for an active member.</summary>
     Task<WorkingCalendar> GetWorkingCalendarAsync(CancellationToken cancellationToken);
 
-    /// <summary>Replaces the shared business calendar for an active administrator with the current organization version.</summary>
+    /// <summary>Reads shared and location holidays together from the admitted organization's calendar.</summary>
+    Task<WorkingCalendar> GetWorkingCalendarConfigurationAsync(CancellationToken cancellationToken);
+
+    /// <summary>Replaces calendar settings for an active administrator with the current organization version.</summary>
     Task<WorkingCalendar> SaveWorkingCalendarAsync(
         SaveWorkingCalendar request,
         CancellationToken cancellationToken

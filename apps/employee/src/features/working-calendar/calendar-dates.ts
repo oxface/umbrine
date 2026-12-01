@@ -1,4 +1,4 @@
-import type { components } from '@umbrine/api-client/schema';
+import type { WorkingCalendar } from './api';
 
 export const mondayFirst = [1, 2, 3, 4, 5, 6, 0];
 
@@ -39,15 +39,10 @@ export function organizationDate(timeZone: string, now = new Date()) {
 export function calendarMonths(
   year: number,
   workingDays: number[],
-  holidays: components['schemas']['CalendarHoliday'][],
+  holidays: WorkingCalendar['holidays'],
 ) {
   const working = new Set(workingDays);
   const byDate = new Map(holidays.map((holiday) => [holiday.date, holiday]));
-  const observedDates = new Map(
-    holidays.flatMap((holiday) =>
-      holiday.observedOn ? [[holiday.observedOn, holiday] as const] : [],
-    ),
-  );
   return Array.from({ length: 12 }, (_, month) => {
     const first = new Date(Date.UTC(year, month, 1));
     const dayCount = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -56,14 +51,13 @@ export function calendarMonths(
       const number = index + 1;
       const date = new Date(Date.UTC(year, month, number));
       const key = date.toISOString().slice(0, 10);
-      const original = byDate.get(key);
-      const observed = observedDates.get(key);
+      const holiday = byDate.get(key);
       const normallyWorking = working.has(date.getUTCDay());
       let kind: CalendarDayKind = normallyWorking ? 'working' : 'off';
-      if (original) kind = normallyWorking ? 'holiday' : 'holidayOnDayOff';
-      if (observed) kind = 'observedHoliday';
+      if (holiday) kind = normallyWorking ? 'holiday' : 'holidayOnDayOff';
+      if (holiday?.observes) kind = 'observedHoliday';
 
-      return { date, key, number, kind, holidayName: (original ?? observed)?.name ?? undefined };
+      return { date, key, number, kind, holidayName: holiday?.name ?? undefined };
     });
 
     const weeks = Array.from({ length: Math.ceil((offset + dayCount) / 7) }, (_, week) =>

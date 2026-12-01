@@ -20,6 +20,17 @@ internal static class OrganizationWorkingCalendarEndpoints
             .WithName("GetOrganizationWorkingCalendar")
             .Produces(StatusCodes.Status307TemporaryRedirect);
         calendar
+            .MapGet(
+                "/configuration",
+                (
+                    string organizationSlug,
+                    IOrganizationAccess access,
+                    CancellationToken cancellationToken
+                ) => access.GetWorkingCalendarConfigurationAsync(cancellationToken)
+            )
+            .WithName("GetOrganizationWorkingCalendarConfiguration")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        calendar
             .MapPut(
                 "",
                 (

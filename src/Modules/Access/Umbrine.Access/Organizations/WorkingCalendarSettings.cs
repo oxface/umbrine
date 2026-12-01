@@ -46,7 +46,7 @@ internal sealed class WorkingCalendarSettings
         if (holidays is null || holidays.Any(holiday => holiday is null))
             throw new AccessValidationException("organization.working-calendar.holidays-invalid");
 
-        var occupied = holidays.Select(holiday => holiday.Date).ToHashSet();
+        var occupied = holidays.Select(holiday => (holiday.LocationId, holiday.Date)).ToHashSet();
         if (occupied.Count != holidays.Length)
             throw new AccessValidationException("organization.working-calendar.holidays-invalid");
 
@@ -65,7 +65,7 @@ internal sealed class WorkingCalendarSettings
                     workingDays.Contains(holiday.Date.DayOfWeek)
                     || observed <= holiday.Date
                     || !workingDays.Contains(observed.DayOfWeek)
-                    || !occupied.Add(observed)
+                    || !occupied.Add((holiday.LocationId, observed))
                 )
             )
                 throw new AccessValidationException(
@@ -78,7 +78,10 @@ internal sealed class WorkingCalendarSettings
         return new(
             timeZone,
             workingDays.Order().ToArray(),
-            normalized.OrderBy(holiday => holiday.Date).ToArray()
+            normalized
+                .OrderBy(holiday => holiday.LocationId)
+                .ThenBy(holiday => holiday.Date)
+                .ToArray()
         );
     }
 }

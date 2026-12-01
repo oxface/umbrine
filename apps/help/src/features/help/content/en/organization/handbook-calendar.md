@@ -59,3 +59,14 @@ Open **Employee → Handbook**. The built-in working calendar shows the current 
 in the organization's time zone. Open published pages from the sectioned navigation. On a
 narrow screen, use **Handbook pages**. Active organization members can read published pages.
 Links to protected business records still follow the linked record's access rules.
+
+## Add holidays for a work location {#location-holidays}
+
+In **Organization → Working calendar**, choose **Apply holidays to** and select a work location.
+Add the dates, set any observed working days and choose **Save calendar**. Choose
+**Everyone in the organization** to enter shared holidays.
+
+Employee Home, Handbook and Leave show holidays for the work location recorded in Personnel
+on each date. A location holiday can also affect expected time, full-day absence hours and
+working-day offsets on onboarding and offboarding checklists. Organization-wide deadlines
+follow the shared calendar.

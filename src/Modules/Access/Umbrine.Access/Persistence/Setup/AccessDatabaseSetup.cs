@@ -46,7 +46,7 @@ public static class AccessDatabaseSetup
                 GRANT SELECT, INSERT ON access.organization_unit_leads TO umbrine_customer;
                 GRANT UPDATE ("EndsOn", "CancelledAt") ON access.organization_unit_leads TO umbrine_customer;
                 REVOKE UPDATE ON access.organizations FROM umbrine_customer;
-                GRANT UPDATE ("Name", "Slug", "TimeZoneId", "WorkingDayNumbers", "Holidays", "Version", "ExpertPublishingEnabled") ON access.organizations TO umbrine_customer;
+                GRANT UPDATE ("Name", "Slug", "TimeZoneId", "WorkingDayNumbers", "Holidays", "LocationHolidays", "Version", "ExpertPublishingEnabled") ON access.organizations TO umbrine_customer;
                 GRANT SELECT, INSERT, UPDATE ON access.workflow_notice_receipts, access.workflow_email_preferences TO umbrine_customer;
                 GRANT SELECT, INSERT ON access.organization_addresses, access.history, access.outbox_messages TO umbrine_customer;
                 """,

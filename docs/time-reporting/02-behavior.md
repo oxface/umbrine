@@ -30,8 +30,10 @@ To regard a week or month as fully reported, account for all applicable expected
 
 Keep work and absence distinguishable within reporting totals. Recording an absence category or paid/unpaid designation does not calculate entitlement or pay. [Personnel](../personnel/02-absence.md) remains authoritative for absence records; [corresponding reporting entries are generated automatically](#absence-derived-reporting).
 
-Holidays in the [organization's working calendar](../platform/02-shared-conventions.md#dates-business-time-and-calendars) reduce expected reporting hours when they fall on a normal working day. An observed holiday
-reduces expected hours on the configured working day. Sickness and paid/unpaid leave continue to account for expected capacity through categorized absence.
+Shared holidays and holidays for the person's dated work location reduce expected reporting hours
+when they fall on a normal working day. An observed holiday reduces expected hours on its
+configured working day. The same calendar supplies full-day absence hours. Organization-wide
+submission deadlines follow the [shared working calendar](../platform/02-shared-conventions.md#dates-business-time-and-calendars).
 
 For initial expected-total calculations, spread each person's weekly target evenly across the organization's normal working days. Use those daily shares to derive monthly expectations from the working days in that month and to deduct applicable holidays. For example, a 20-hour target across five working days gives a four-hour share per working day.
 

@@ -11,6 +11,7 @@ internal sealed class OrganizationRow
     public string TimeZoneId { get; private set; } = "UTC";
     private int[] WorkingDayNumbers { get; set; } = [1, 2, 3, 4, 5];
     private CalendarHoliday[] Holidays { get; set; } = [];
+    private CalendarHoliday[] LocationHolidays { get; set; } = [];
     public long Version { get; set; } = 1;
     public bool IsDemo { get; init; }
     public bool ExpertPublishingEnabled { get; private set; } = true;
@@ -42,6 +43,9 @@ internal sealed class OrganizationRow
 
     internal IReadOnlyList<CalendarHoliday> GetHolidays() => Array.AsReadOnly(Holidays);
 
+    internal IReadOnlyList<CalendarHoliday> GetLocationHolidays() =>
+        Array.AsReadOnly(LocationHolidays);
+
     internal bool ChangeWorkingCalendar(
         string? timeZoneId,
         DayOfWeek[]? workingDays,
@@ -54,16 +58,24 @@ internal sealed class OrganizationRow
 
         var settings = WorkingCalendarSettings.Create(timeZoneId, workingDays, holidays);
         var dayNumbers = settings.WorkingDays.Select(day => (int)day).ToArray();
+        var sharedHolidays = settings
+            .Holidays.Where(holiday => holiday.LocationId is null)
+            .ToArray();
+        var locationHolidays = settings
+            .Holidays.Where(holiday => holiday.LocationId is not null)
+            .ToArray();
         if (
             TimeZoneId == settings.TimeZoneId
             && WorkingDayNumbers.SequenceEqual(dayNumbers)
-            && Holidays.SequenceEqual(settings.Holidays)
+            && Holidays.SequenceEqual(sharedHolidays)
+            && LocationHolidays.SequenceEqual(locationHolidays)
         )
             return false;
 
         TimeZoneId = settings.TimeZoneId;
         WorkingDayNumbers = dayNumbers;
-        Holidays = settings.Holidays.ToArray();
+        Holidays = sharedHolidays;
+        LocationHolidays = locationHolidays;
         Version++;
         return true;
     }

@@ -330,7 +330,12 @@ filtering only the latest 100 history entries must not be presented as a complet
 
 Use UTC instants for audit timestamps, submissions and approvals. Keep date-only business values without converting them to UTC midnight or shifting them for a viewer. One named organization time zone controls local business rules; the user's system zone provides display defaults. A numeric offset is not the organization time-zone identity. This does not require a time-zone field on every object.
 
-The organization working calendar defines working week and manually maintained holidays. Personal availability derives from that calendar and module-owned absence data. Exact types/library choice, scheduling, zone changes and daylight-saving edge cases await focused design; narrower regional/personal/process/project overrides are deferred.
+Access stores shared and location holidays in separate columns of its organization calendar and saves configuration
+with the organization version and audit record in one transaction. Personnel owns dated location
+affiliations and supplies the affiliation effective on each holiday date. Employee availability
+and checklist date offsets compose those records with the calendar. Time Reporting uses the same
+dates for capacity and full-day absence hours, and captures the applied day-by-day basis at month
+closure. Organization-wide deadlines use the shared calendar.
 
 Microsoft distinguishes instants represented by DateTimeOffset from DateOnly business dates, which remain the same date rather than shifting with a time-zone conversion. A numeric UTC offset also does not identify a named zone or capture its daylight-saving rules. These support the proposed distinction without selecting an additional date/time library. [Microsoft: choosing date/time types](https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime)
 

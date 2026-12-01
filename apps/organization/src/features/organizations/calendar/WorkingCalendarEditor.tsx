@@ -1,13 +1,15 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { CheckIcon, RefreshCwIcon, SaveIcon } from 'lucide-react';
-import { useId, useLayoutEffect } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { Input } from '@umbrine/ui/components/input';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { ApiError, type WorkingCalendar } from '../api';
+import type { StructureWorkspace } from '../structure/api';
 import { CalendarHolidays } from './CalendarHolidays';
 import { weekdayLabel, weekdays } from './calendar-dates';
 import type { useWorkingCalendar } from './working-calendar-query';
@@ -16,16 +18,19 @@ const timeZones = ['UTC', ...Intl.supportedValuesOf('timeZone')];
 
 export function WorkingCalendarEditor({
   calendar,
+  locations,
   save,
   reload,
 }: {
   calendar: WorkingCalendar;
+  locations: StructureWorkspace['definitions'];
   save: ReturnType<typeof useWorkingCalendar>['save'];
   reload: ReturnType<typeof useWorkingCalendar>['reload'];
 }) {
   const { t } = useTranslation('organization');
   const locale = useLocale();
   const timeZoneId = useId();
+  const [holidayScope, setHolidayScope] = useState('organization');
   const pending = save.isPending || reload.isPending;
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   const form = useForm({
@@ -36,6 +41,7 @@ export function WorkingCalendarEditor({
           timeZoneId: value.timeZoneId.trim(),
           workingDays: value.workingDays,
           holidays: value.holidays,
+          locationHolidays: value.locationHolidays ?? [],
           expectedVersion: value.version,
         });
         form.reset(saved);
@@ -147,16 +153,59 @@ export function WorkingCalendarEditor({
           </form.Field>
         </div>
         <div className="min-w-0 border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-          <form.Field name="holidays">
-            {(field) => (
-              <CalendarHolidays
-                holidays={field.state.value}
-                workingDays={workingDays}
-                onChange={field.handleChange}
+          <div className="space-y-4">
+            {locations.length > 0 && (
+              <FieldSelect
+                label={t(($) => $['workingCalendar.holidayScope'])}
+                value={holidayScope}
+                onChange={setHolidayScope}
                 disabled={pending}
+                options={[
+                  { value: 'organization', label: t(($) => $['workingCalendar.sharedHolidays']) },
+                  ...locations.map((location) => ({
+                    value: location.id,
+                    label: location.archivedAt
+                      ? t(($) => $['workingCalendar.archivedLocation'], { name: location.name })
+                      : location.name,
+                  })),
+                ]}
               />
             )}
-          </form.Field>
+            {holidayScope === 'organization' ? (
+              <form.Field name="holidays">
+                {(field) => (
+                  <CalendarHolidays
+                    key="organization"
+                    holidays={field.state.value}
+                    workingDays={workingDays}
+                    onChange={field.handleChange}
+                    disabled={pending}
+                  />
+                )}
+              </form.Field>
+            ) : (
+              <form.Field name="locationHolidays">
+                {(field) => (
+                  <CalendarHolidays
+                    key={holidayScope}
+                    holidays={(field.state.value ?? []).filter(
+                      (holiday) => holiday.locationId === holidayScope,
+                    )}
+                    workingDays={workingDays}
+                    onChange={(holidays) =>
+                      field.handleChange([
+                        ...(field.state.value ?? []).filter(
+                          (holiday) => holiday.locationId !== holidayScope,
+                        ),
+                        ...holidays.map((holiday) => ({ ...holiday, locationId: holidayScope })),
+                      ])
+                    }
+                    disabled={pending}
+                  />
+                )}
+              </form.Field>
+            )}
+          </div>
         </div>
       </div>
 

@@ -18,7 +18,7 @@ internal sealed partial class TimeReportingOperations
         if (!person.IsAvailable)
             return;
 
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var calendar = await organizations.GetWorkingCalendarConfigurationAsync(cancellationToken);
         var today = TodayIn(calendar, now);
         var settings = await ReadReportingSettingsAsync(cancellationToken);
         var cycles = Enumerable

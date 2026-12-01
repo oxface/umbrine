@@ -101,13 +101,9 @@ export function HomeView({ organizationSlug }: { organizationSlug: string }) {
             <QueryContent state={calendar} loading={t(($) => $['handbook.calendar.loading'])}>
               {({ timeZoneId, holidays }) => {
                 const today = organizationDate(timeZoneId);
+                const observed = new Set(holidays.flatMap(({ observes }) => observes ?? []));
                 const upcoming = holidays
-                  .map((holiday) => ({
-                    ...holiday,
-                    displayedOn: holiday.observedOn ?? holiday.date,
-                  }))
-                  .filter((holiday) => holiday.displayedOn >= today)
-                  .sort((first, second) => first.displayedOn.localeCompare(second.displayedOn))
+                  .filter(({ date }) => date >= today && !observed.has(date))
                   .slice(0, previewSize);
                 return upcoming.length === 0 ? (
                   <p className="m-0 text-muted-foreground">{t(($) => $['home.emptyCalendar'])}</p>
@@ -120,14 +116,14 @@ export function HomeView({ organizationSlug }: { organizationSlug: string }) {
                       >
                         <span className="font-medium">
                           {holiday.name ?? t(($) => $['handbook.calendar.holiday'])}
-                          {holiday.observedOn && (
+                          {holiday.observes && (
                             <span className="block text-xs font-normal text-muted-foreground">
                               {t(($) => $['handbook.calendar.observedHoliday'])}
                             </span>
                           )}
                         </span>
-                        <time className="text-muted-foreground" dateTime={holiday.displayedOn}>
-                          {displayDate(holiday.displayedOn)}
+                        <time className="text-muted-foreground" dateTime={holiday.date}>
+                          {displayDate(holiday.date)}
                         </time>
                       </li>
                     ))}

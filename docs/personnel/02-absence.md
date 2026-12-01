@@ -15,13 +15,14 @@ and reported sickness supply [hours in Time Reporting](../time-reporting/03-repo
 ## Personal availability
 
 Under **Leave → Calendar**, the employee sees pending leave, confirmed leave and reported sickness
-against the organization working calendar. Cancelled and rejected requests disappear from the
+against the shared working week and holidays for their dated work location. Cancelled and rejected requests disappear from the
 calendar. An open-ended sickness report is shown through the current organization date, or on its
 start date if it starts later, until a recorded end date replaces that display boundary.
 
 An active member with **View coworker availability** can choose an active colleague with a linked
 Personnel profile. The coworker view shows date ranges within the selected month, whether the
-absence is pending or unavailable, and whether it covers part of the day. It omits the absence
+absence is pending or unavailable, and whether it covers part of the day. It uses the selected
+colleague's calendar. It omits the absence
 category, hours, pay classification, descriptions and decision details. The permission does not
 grant access to absence records or approval actions. Date-only periods stay on the same date for
 all viewers.
