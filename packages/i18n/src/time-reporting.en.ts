@@ -261,7 +261,7 @@ export default {
   deadlineCompletedLate: 'Completed late',
   coverageLoading: 'Loading reporting coverage…',
   coverageDate: 'Date in period',
-  coverageNoPeople: 'No active employees with linked accounts.',
+  coverageNoPeople: 'No people with linked accounts for this reporting period.',
   coverageUnmapped: 'Absence mapping missing',
   expectedHours: 'Expected hours',
   submittedWorkHours: 'Submitted work',

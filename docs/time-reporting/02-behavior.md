@@ -39,7 +39,7 @@ For initial expected-total calculations, spread each person's weekly target even
 
 Those shares are a calculation aid. Reporting coverage is checked by week and month; a person can vary the hours actually worked from day to day without a requirement to match the daily share.
 
-Partial first/last months, target changes within a period and treatment of work on holidays remain focused design. [Month closure](#closed-periods-and-later-adjustments) requires approvals and overtime decisions in addition to full reporting coverage.
+When Personnel has recorded employment, count working days within those periods, including both the first and last day. This applies to expected hours, full-day absence hours and the weekly regular-work allowance. Dates between employment periods contribute zero capacity. A linked profile awaiting its first recorded period uses the normal calendar and weekly target. Reporting coordinators can see a departed person's reporting period when recorded employment overlaps it, including after the person's workspace access is suspended. [Month closure](#closed-periods-and-later-adjustments) requires approvals and overtime decisions in addition to full reporting coverage.
 
 ## Project and article attribution
 
@@ -252,7 +252,7 @@ Detailed source-change handling, reconciliation timing and mapping administratio
 
 ## Open product questions
 
-- [Completeness rules](#reporting-coverage-and-completeness) for partial first/last months, target changes within a period and work on holidays.
+- [Completeness rules](#reporting-coverage-and-completeness) for target changes within a period and work on holidays.
 - Authority for configuring weekly targets and when target changes take effect.
 - [Overtime](#weekly-expectation-and-overtime) approver assignment, request grouping, detailed advance/retrospective handling and follow-up after refusal; reconciliation of attributed overtime with calculated weekly excess and effects of attribution changes.
 - Detailed employee/management/coordinator views, readership and additional coordination responsibilities.

@@ -224,6 +224,17 @@ pnpm exec nx run e2e-personnel:batch
 pnpm test:e2e --no-build --environment Playwright__Portals=personnel,growth,operator --environment Playwright__Test=personnel/probation.spec.ts
 ```
 
+For the full Hiring to Personnel handoff, enable the acceptance variant. It copies both
+published assessments to a local mock candidate record, completes the employee's onboarding
+activity, and continues through formal probation.
+
+```sh
+pnpm test:e2e --no-build \
+  --environment UMBRINE_E2E_HIRE_THROUGH_PROBATION=1 \
+  --environment Playwright__Portals=personnel,hiring,growth,employee,operator \
+  --environment Playwright__Test=personnel/probation.spec.ts
+```
+
 The disposable environment preflight checks the selected portals through their HTTPS endpoints.
 A failed font probe retains a Playwright trace beside its browser environment report.
 

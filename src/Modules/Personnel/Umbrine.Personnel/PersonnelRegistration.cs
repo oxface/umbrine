@@ -135,6 +135,7 @@ public static class PersonnelRegistration
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
         services.AddScoped<IPersonnelLocationDirectory, PersonnelLocationDirectory>();
         services.AddScoped<IImportedPersonnelProfiles, PersonnelDirectory>();
+        services.AddScoped<IPersonnelEmploymentDates, PersonnelDirectory>();
         services.AddScoped<TechnologyExperienceService>();
         services.AddScoped<IMyTechnologyExperience>(provider =>
             provider.GetRequiredService<TechnologyExperienceService>()

@@ -8,7 +8,7 @@ namespace Umbrine.Personnel.Directory;
 internal sealed class PersonnelDirectory(
     PersonnelDbContext db,
     IOrganizationMemberDirectory members
-) : IPersonnelDirectory, IImportedPersonnelProfiles
+) : IPersonnelDirectory, IImportedPersonnelProfiles, IPersonnelEmploymentDates
 {
     public async Task<PersonnelDirectoryEntry?> FindByUserAsync(
         Guid userId,
@@ -86,6 +86,20 @@ internal sealed class PersonnelDirectory(
                 item.ImportSourceKey!,
                 item.Id,
                 item.RecordedProfile!.DisplayName
+            ))
+            .ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PersonnelEmploymentDates>> ListAsync(
+        Guid[] personIds,
+        CancellationToken cancellationToken
+    ) =>
+        await db.Set<EmploymentPeriodRow>()
+            .AsNoTracking()
+            .Where(period => personIds.Contains(period.PersonId))
+            .Select(period => new PersonnelEmploymentDates(
+                period.PersonId,
+                period.StartOn,
+                period.EndOn
             ))
             .ToArrayAsync(cancellationToken);
 }

@@ -6,7 +6,8 @@ Finalize an employee's month and review changes in a later open month.
 
 With **View reporting coverage**, open **Organization → Reporting coverage → People**, select
 a month and choose **Review closure** for the employee. **Close reporting months** allows
-you to finalize it.
+you to finalize it. A departed employee still appears for periods that overlap their
+recorded employment, even after their linked account is suspended.
 
 Resolve drafts and returns, obtain project approvals and overtime decisions, and make sure
 expected hours are covered. Resolve missing absence mappings in

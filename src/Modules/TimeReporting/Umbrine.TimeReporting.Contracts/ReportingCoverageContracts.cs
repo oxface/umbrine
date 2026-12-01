@@ -54,7 +54,7 @@ public interface ITimeReportingCoverage
         CancellationToken cancellationToken
     );
 
-    /// <summary>Reads coverage totals for a page of active linked people as an authorized coordinator.</summary>
+    /// <summary>Reads coverage totals for linked people who are active or employed during the selected period.</summary>
     Task<OrganizationReportingCoverage> ListPeopleAsync(
         ReportingCoveragePeriod period,
         DateOnly? anchorDate,

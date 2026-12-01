@@ -12,6 +12,7 @@ namespace Umbrine.TimeReporting;
 internal sealed partial class TimeReportingOperations(
     TimeReportingDbContext db,
     IPersonnelDirectory personnel,
+    IPersonnelEmploymentDates employment,
     IProjectTimeReportingDirectory projects,
     IOrganizationAccess organizations,
     IPersonnelLocationDirectory personnelLocations,
@@ -33,16 +34,33 @@ internal sealed partial class TimeReportingOperations(
             ? id
             : throw new AccessDeniedException();
 
-    private async Task<
-        IReadOnlyDictionary<Guid, PersonnelLocationTimeline>
-    > ReadLocationTimelinesAsync(
+    private async Task<Dictionary<Guid, CalendarWorkingHours>> ReadWorkingHoursAsync(
         WorkingCalendar calendar,
+        ReportingPolicy policy,
         Guid[] personIds,
         CancellationToken cancellationToken
-    ) =>
-        calendar.LocationHolidays is { Count: > 0 } && personIds.Length > 0
+    )
+    {
+        if (personIds.Length == 0)
+            return [];
+
+        var periods = (await employment.ListAsync(personIds, cancellationToken)).ToLookup(period =>
+            period.PersonId
+        );
+        var locations = calendar.LocationHolidays is { Count: > 0 }
             ? await personnelLocations.ReadAsync(personIds, cancellationToken)
-            : new Dictionary<Guid, PersonnelLocationTimeline>();
+            : null;
+
+        return personIds.ToDictionary(
+            id => id,
+            id => new CalendarWorkingHours(
+                calendar,
+                policy.WeeklyHoursFor(id),
+                locations?.GetValueOrDefault(id),
+                periods[id].ToArray()
+            )
+        );
+    }
 
     public async Task<TimeReportingMonth> GetMyMonthAsync(
         DateOnly? month,
@@ -76,23 +94,37 @@ internal sealed partial class TimeReportingOperations(
         var reviewRoutes = closing is null
             ? await ReadOwnEntryReviewRoutesAsync(person.Id, entries, cancellationToken)
             : new Dictionary<Guid, TimeEntryReviewRoute>();
-        var absence = closing is null
-            ? await absenceReporting.ProjectAsync(
+        ProjectedAbsenceEntries absence;
+        if (closing is null)
+        {
+            var settings = await ReadReportingSettingsAsync(cancellationToken);
+            var workingHours = await ReadWorkingHoursAsync(
+                calendar,
+                settings.Policy,
+                [person.Id],
+                cancellationToken
+            );
+            absence = await absenceReporting.ProjectAsync(
                 [person],
                 ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate),
                 today,
                 now,
                 calendar,
-                await ReadReportingSettingsAsync(cancellationToken),
-                await ReadLocationTimelinesAsync(calendar, [person.Id], cancellationToken),
+                settings,
+                workingHours,
                 cancellationToken
-            )
-            : new ProjectedAbsenceEntries(
+            );
+        }
+        else
+        {
+            absence = new ProjectedAbsenceEntries(
                 closing
                     .Absences.Select(entry => entry.ToEntry(person.Id, person.DisplayName))
                     .ToArray(),
                 new HashSet<Guid>()
             );
+        }
+
         var adjustments = await db
             .AbsenceReconciliations.AsNoTracking()
             .Where(proposal =>
