@@ -94,6 +94,7 @@ export async function publish(candidate, { repository, number, head, allowedPath
   const pr = await api(`/pulls/${number}`);
   requireDependabot(pr, repository);
   if (pr.state !== 'open') return { skipped: 'PR is closed' };
+  if (pr.draft) return { skipped: 'PR is a draft' };
   const source = await api(`/git/commits/${head}`);
   const tree = await api('/git/trees', {
     base_tree: source.tree.sha,
@@ -121,6 +122,7 @@ export async function publish(candidate, { repository, number, head, allowedPath
     const commit = await api('/git/commits', { message, tree: tree.sha, parents: [head] });
     const latest = await api(`/pulls/${number}`);
     requireDependabot(latest, repository);
+    if (latest.draft) return { skipped: 'PR is a draft' };
     if (latest.state !== 'open' || latest.head.sha !== head || latest.head.ref !== pr.head.ref)
       return { skipped: 'PR head changed' };
     const branch = pr.head.ref.split('/').map(encodeURIComponent).join('/');
