@@ -75,15 +75,15 @@ accounts or requested local review with manual sign-in, read the
 [browser skill](.agents/skills/umbrine-browser/SKILL.md). Use the pinned npm Aspire CLI and
 target the intended AppHost explicitly when more than one exists.
 
-## Agent skills
+## Workflows and domain guidance
 
-### Issue tracker
+### Work intake and delivery
 
-For issue and spec workflows, use GitHub Issues in `oxface/umbrine`. See [issue tracker](docs/agents/issue-tracker.md).
+For triage, Kanban cards or PR delivery, read [work intake and delivery](docs/agents/issue-tracker.md).
 
 ### Triage labels
 
-For triage and ticket publishing, use the [default triage labels](docs/agents/triage-labels.md).
+For GitHub issue triage, use the [triage label mapping](docs/agents/triage-labels.md).
 
 ### Domain docs
 
