@@ -3,6 +3,48 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readProductVersion } from '../build-info.ts';
+
+function verifyReleaseMetadata(git, base, head, paths, includeWorktree) {
+  const versionPath = 'Version.props';
+  const manifestPath = '.release-please-manifest.json';
+  if (
+    !paths.includes(versionPath) ||
+    !paths.includes(manifestPath) ||
+    paths.some((path) => ![versionPath, manifestPath, 'CHANGELOG.md'].includes(path))
+  )
+    return false;
+
+  try {
+    if (
+      includeWorktree &&
+      git('--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=normal')
+    )
+      return false;
+
+    const diff = git('diff', '--raw', '--no-renames', '-z', base, head).split('\0');
+    if (
+      diff.length !== paths.length * 2 + 1 ||
+      paths.some((_, index) => !/^:100644 100644 [0-9a-f]+ [0-9a-f]+ M$/.test(diff[index * 2]))
+    )
+      return false;
+
+    const read = (ref) => {
+      const props = git('show', `${ref}:${versionPath}`);
+      const version = readProductVersion(props);
+      const manifest = git('show', `${ref}:${manifestPath}`);
+      // Release Please has one root package; refuse extra or duplicate keys.
+      assert.match(manifest, /^\s*\{\s*"\."\s*:\s*"[^"\\]+"\s*\}\s*$/);
+      assert.equal(JSON.parse(manifest)['.'], version);
+      return { version, propsShape: props.replace(`<Version>${version}</Version>`, '<Version/>') };
+    };
+    const before = read(base);
+    const after = read(head);
+    return before.version !== after.version && before.propsShape === after.propsShape;
+  } catch {
+    return false;
+  }
+}
 
 export function readChanges(
   root,
@@ -15,8 +57,9 @@ export function readChanges(
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   const head = git('rev-parse', 'HEAD').trim();
+  const compareRevisions = !paths;
   let fallback;
-  if (!paths) {
+  if (compareRevisions) {
     paths = [];
     try {
       if (!base || /^0+$/.test(base)) throw new Error('No comparison revision');
@@ -42,7 +85,9 @@ export function readChanges(
       fallback = 'Comparison revision unavailable: full coverage for the selected policy';
     }
   }
-  return { head, base: base ?? null, paths, fallback };
+  const releaseMetadataOnly =
+    compareRevisions && !!base && verifyReleaseMetadata(git, base, head, paths, includeWorktree);
+  return { head, base: base ?? null, paths, fallback, releaseMetadataOnly };
 }
 
 function nx(root, args, paths) {
@@ -152,7 +197,14 @@ function readSmokeCases(root) {
 }
 
 export function selectChecks(
-  { paths, event = 'pull_request', suite = 'affected', fallback, shardsPerGroup = 1 },
+  {
+    paths,
+    event = 'pull_request',
+    suite = 'affected',
+    fallback,
+    releaseMetadataOnly = false,
+    shardsPerGroup = 1,
+  },
   repository,
 ) {
   assert(['affected', 'full', 'smoke', 'release', 'ci'].includes(suite), 'Unknown CI suite');
@@ -162,11 +214,12 @@ export function selectChecks(
   );
   const { root, groups, projects, smokeCases } = repository;
   const extended = (event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci';
+  const narrowRelease = !extended && releaseMetadataOnly && !fallback;
   const smokeOnly = extended && suite === 'smoke';
   const releaseOnly = extended && suite === 'release';
   const reasons = [];
   const changedPaths = [];
-  let backend = false;
+  let backend = narrowRelease;
   let allWeb = false;
   let full = false;
 
@@ -178,12 +231,15 @@ export function selectChecks(
   };
   if (fallback) requestFull(fallback);
   if (extended && suite !== 'affected') requestFull(`Explicit ${event} ${suite} coverage`);
+  if (narrowRelease)
+    reasons.push('Verified release metadata only: version checks and Debug architecture smoke');
 
   for (const path of [...new Set(paths)].sort((left, right) => left.localeCompare(right))) {
     assert(
       !path.startsWith('/') && !path.split('/').includes('..'),
       'Paths must be repository-relative',
     );
+    if (narrowRelease) continue;
     if (
       path.startsWith('docs/') ||
       path === 'README.md' ||

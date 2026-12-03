@@ -15,7 +15,7 @@ const { values } = parseArgs({
   },
 });
 const root = resolve(import.meta.dirname, '../..');
-const { head, base, paths, fallback } = readChanges(root, {
+const { head, base, paths, fallback, releaseMetadataOnly } = readChanges(root, {
   base: values.base ?? process.env.CI_BASE_SHA,
   event: values.event,
   paths: values.path,
@@ -38,6 +38,7 @@ const plan = {
       event: values.event,
       suite: values.suite,
       fallback,
+      releaseMetadataOnly,
       shardsPerGroup: Number(values['shards-per-group']),
     },
     repository,
