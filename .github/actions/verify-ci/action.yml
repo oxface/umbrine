@@ -1,0 +1,37 @@
+name: Verify CI coverage
+description: Reconcile job results and selected browser reports against the CI plan.
+inputs:
+  job-results:
+    description: JSON needs result from the calling aggregate job.
+    required: true
+  browser:
+    description: Whether the plan selected browser batches.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24.21.0
+    - uses: actions/download-artifact@v8
+      with:
+        name: ci-plan
+        path: .artifacts/ci/
+    - uses: actions/download-artifact@v8
+      if: inputs.browser == 'true'
+      with:
+        pattern: browser-results-*
+        merge-multiple: true
+        path: .artifacts/ci/browser-results/
+    - name: Verify selected jobs and browser coverage
+      env:
+        CI_JOB_RESULTS: ${{ inputs.job-results }}
+      shell: bash
+      run: node eng/ci/verify.mjs
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() && hashFiles('.artifacts/ci/coverage.json') != '' }}
+      with:
+        name: ci-coverage
+        path: .artifacts/ci/coverage.json
+        include-hidden-files: true
+        if-no-files-found: error

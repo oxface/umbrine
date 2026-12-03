@@ -161,9 +161,9 @@ export function selectChecks(
     'Shards per group must be an integer from 1 to 16',
   );
   const { root, groups, projects, smokeCases } = repository;
-  const manual = event === 'workflow_dispatch' && suite !== 'ci';
-  const smokeOnly = manual && suite === 'smoke';
-  const releaseOnly = manual && suite === 'release';
+  const extended = (event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci';
+  const smokeOnly = extended && suite === 'smoke';
+  const releaseOnly = extended && suite === 'release';
   const reasons = [];
   const changedPaths = [];
   let backend = false;
@@ -177,7 +177,7 @@ export function selectChecks(
     reasons.push(reason);
   };
   if (fallback) requestFull(fallback);
-  if (manual && suite !== 'affected') requestFull(`Explicit ${event} ${suite} coverage`);
+  if (extended && suite !== 'affected') requestFull(`Explicit ${event} ${suite} coverage`);
 
   for (const path of [...new Set(paths)].sort((left, right) => left.localeCompare(right))) {
     assert(
@@ -231,7 +231,7 @@ export function selectChecks(
       : [],
   );
   let selectedGroups =
-    manual && !releaseOnly ? groups.filter((group) => full || affected.has(group.name)) : [];
+    extended && !releaseOnly ? groups.filter((group) => full || affected.has(group.name)) : [];
   if (smokeOnly) {
     assert(smokeCases, 'Smoke coverage requires the Playwright inventory');
     selectedGroups = selectedGroups
@@ -251,7 +251,7 @@ export function selectChecks(
     .sort((left, right) => left.localeCompare(right));
   const webBuilds = projects
     .filter(
-      (pkg) => manual && !releaseOnly && (allWeb || affected.has(pkg.name)) && pkg.targets.build,
+      (pkg) => extended && !releaseOnly && (allWeb || affected.has(pkg.name)) && pkg.targets.build,
     )
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
@@ -273,9 +273,9 @@ export function selectChecks(
   }
 
   return {
-    backend: manual && !releaseOnly && backend,
-    backendSmoke: !manual && backend,
-    releaseBuild: manual && (backend || testFiles.length > 0),
+    backend: extended && !releaseOnly && backend,
+    backendSmoke: !extended && backend,
+    releaseBuild: extended && (backend || testFiles.length > 0),
     webChecks,
     webBuilds,
     testFiles,

@@ -5,7 +5,7 @@ Use the intended customer deployment configuration with synthetic company data a
 ## Establish the candidate
 
 1. Match the immutable tag commit to the version in `Version.props` and the Release Please manifest. Record the published artifact digests and the deployed revision for the customer host, workforce host, worker, migrator and portals. Verify the configured callback and portal origins against the deployed HTTPS addresses.
-2. Dispatch the repository **CI** workflow with **full** on that revision. Keep the resulting build, browser and backend report links with the rehearsal record. Run the supported hosted browser selection when isolating a failure. Record whether each check used isolated or deployed resources. [CI workflow](../../.github/workflows/ci.yml) · [Testing and performance](03-testing-and-performance.md#continuous-integration)
+2. Dispatch **Extended validation** with **full** on that revision. Keep the resulting build, browser and backend report links with the rehearsal record. Run the supported hosted browser selection when isolating a failure. Record whether each check used isolated or deployed resources. [Extended workflow](../../.github/workflows/extended-validation.yml) · [Testing and performance](03-testing-and-performance.md#continuous-integration)
 3. In the rehearsal environment, verify health and sign-in using a synthetic customer tenant and the permitted workforce directory. Record which deployment, mail route and test identities were used. Use the approved restore destination and inference allowance for the rehearsal. Retain evidence in the authorized test location with credentials and invitation links omitted.
 
 ## Exercise customer admission and delivery

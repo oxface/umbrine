@@ -238,7 +238,7 @@ void test('adding changed inputs or both sides of a move cannot reduce coverage'
   assert.deepEqual(groupNames(moved), ['common', 'hiring', 'personnel']);
 });
 
-void test('Release-only, full, and hosted smoke plans require manual dispatch', () => {
+void test('extended coverage is isolated from ready PR and main push plans', () => {
   const release = manual([], { suite: 'release' });
   assert.equal(release.releaseBuild, true);
   assert.equal(release.backend, false);
@@ -257,7 +257,9 @@ void test('Release-only, full, and hosted smoke plans require manual dispatch', 
       .testFiles,
     smokeFiles,
   );
-  for (const event of ['pull_request', 'push', 'schedule']) {
+  const scheduled = select([], { event: 'schedule', suite: 'full' });
+  assert.deepEqual(scheduled, { ...full, reasons: ['Explicit schedule full coverage'] });
+  for (const event of ['pull_request', 'push']) {
     const plan = select([], { event, suite: 'full', fallback: 'Missing history' });
     assert.equal(plan.releaseBuild, false);
     assert.equal(plan.backendSmoke, true);
