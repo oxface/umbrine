@@ -1,0 +1,339 @@
+{
+  "checkpointVersion": "interview-report-authoring-v1",
+  "sessionId": "3fd780cdab3d4a688dd22706e3ac2a43",
+  "requestId": "c348db7b42ae4f0cbc1ffb3b52021554",
+  "state": {
+    "stepNumber": 3,
+    "workflow": {
+      "executors": {
+        "draft-input": {
+          "executorType": {
+            "assemblyName": "Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "typeName": "Umbrine.Hiring.Authoring.ReviewedDraftWorkflow\u002BPrepareInput\u00601[[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportDraftInput, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+          },
+          "executorId": "draft-input"
+        },
+        "HiringInterviewReport_hiring_interview_report_v1": {
+          "executorType": {
+            "assemblyName": "Microsoft.Agents.AI.Workflows, Version=1.28.0.0, Culture=neutral, PublicKeyToken=f300afd708cefcd3",
+            "typeName": "Microsoft.Agents.AI.Workflows.Specialized.AIAgentHostExecutor"
+          },
+          "executorId": "HiringInterviewReport_hiring_interview_report_v1"
+        },
+        "draft-result": {
+          "executorType": {
+            "assemblyName": "Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "typeName": "Umbrine.Hiring.Authoring.ReviewedDraftWorkflow\u002BPrepareReview\u00603[[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportDraftInput, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null],[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportContent, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null],[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportReviewRequest, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+          },
+          "executorId": "draft-result"
+        },
+        "draft-review": {
+          "executorType": {
+            "assemblyName": "Microsoft.Agents.AI.Workflows, Version=1.28.0.0, Culture=neutral, PublicKeyToken=f300afd708cefcd3",
+            "typeName": "Microsoft.Agents.AI.Workflows.Specialized.RequestInfoExecutor"
+          },
+          "executorId": "draft-review"
+        },
+        "draft-decision": {
+          "executorType": {
+            "assemblyName": "Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "typeName": "Umbrine.Hiring.Authoring.AuthoringReviewExecutor\u00602[[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportDraftInput, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null],[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportContent, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+          },
+          "executorId": "draft-decision"
+        }
+      },
+      "edges": {
+        "draft-input": [
+          {
+            "$type": 0,
+            "hasCondition": false,
+            "kind": 0,
+            "connection": {
+              "sourceIds": [
+                "draft-input"
+              ],
+              "sinkIds": [
+                "HiringInterviewReport_hiring_interview_report_v1"
+              ]
+            }
+          }
+        ],
+        "HiringInterviewReport_hiring_interview_report_v1": [
+          {
+            "$type": 0,
+            "hasCondition": false,
+            "kind": 0,
+            "connection": {
+              "sourceIds": [
+                "HiringInterviewReport_hiring_interview_report_v1"
+              ],
+              "sinkIds": [
+                "draft-result"
+              ]
+            }
+          }
+        ],
+        "draft-result": [
+          {
+            "$type": 0,
+            "hasCondition": false,
+            "kind": 0,
+            "connection": {
+              "sourceIds": [
+                "draft-result"
+              ],
+              "sinkIds": [
+                "draft-review"
+              ]
+            }
+          }
+        ],
+        "draft-review": [
+          {
+            "$type": 0,
+            "hasCondition": false,
+            "kind": 0,
+            "connection": {
+              "sourceIds": [
+                "draft-review"
+              ],
+              "sinkIds": [
+                "draft-decision"
+              ]
+            }
+          }
+        ],
+        "draft-decision": [
+          {
+            "$type": 0,
+            "hasCondition": false,
+            "kind": 0,
+            "connection": {
+              "sourceIds": [
+                "draft-decision"
+              ],
+              "sinkIds": [
+                "draft-input"
+              ]
+            }
+          }
+        ]
+      },
+      "requestPorts": [
+        {
+          "requestType": {
+            "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "typeName": "Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportReviewRequest"
+          },
+          "responseType": {
+            "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "typeName": "Umbrine.Hiring.Contracts.Authoring.AuthoringReviewResponse\u00601[[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportDraftInput, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+          },
+          "portId": "draft-review"
+        }
+      ],
+      "startExecutorId": "draft-input",
+      "outputExecutorIds": {
+        "draft-decision": []
+      }
+    },
+    "runnerData": {
+      "instantiatedExecutors": [
+        "HiringInterviewReport_hiring_interview_report_v1",
+        "draft-review",
+        "draft-result",
+        "draft-input"
+      ],
+      "queuedMessages": {},
+      "outstandingRequests": [
+        {
+          "portInfo": {
+            "requestType": {
+              "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "typeName": "Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportReviewRequest"
+            },
+            "responseType": {
+              "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "typeName": "Umbrine.Hiring.Contracts.Authoring.AuthoringReviewResponse\u00601[[Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportDraftInput, Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+            },
+            "portId": "draft-review"
+          },
+          "requestId": "c348db7b42ae4f0cbc1ffb3b52021554",
+          "data": {
+            "typeId": {
+              "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "typeName": "Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportReviewRequest"
+            },
+            "value": {
+              "proposal": {
+                "summary": "Observed an API recovery test.",
+                "findings": [
+                  {
+                    "criterionSlug": "backend",
+                    "levelKey": "good",
+                    "evidence": "Observed an API recovery test.",
+                    "comment": "",
+                    "sourceKeys": [
+                      "general-notes"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stateData": {
+      "draft-input|@interview-report-authoring-v1|input": {
+        "typeId": {
+          "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "typeName": "Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportDraftInput"
+        },
+        "value": {
+          "candidateName": "Synthetic candidate",
+          "openingName": "Backend role",
+          "criteria": [
+            {
+              "slug": "backend",
+              "revision": 1,
+              "content": {
+                "name": "Backend",
+                "description": "Build services",
+                "levels": [
+                  {
+                    "key": "good",
+                    "label": "Good",
+                    "description": "Explains recovery"
+                  }
+                ]
+              },
+              "targetLevelKey": "good",
+              "assessmentNotes": ""
+            }
+          ],
+          "sources": [
+            {
+              "key": "general-notes",
+              "label": "My notes",
+              "text": "The candidate demonstrated an API recovery test."
+            }
+          ],
+          "currentDraft": {
+            "summary": "",
+            "findings": [
+              {
+                "criterionSlug": "backend",
+                "evidence": "",
+                "comment": "",
+                "sourceKeys": []
+              }
+            ]
+          },
+          "feedback": "Draft my assessment.",
+          "impressionComment": "",
+          "methods": {
+            "organizationInstructions": "",
+            "personalInstructions": ""
+          },
+          "openingDescription": ""
+        }
+      },
+      "draft-input|@interview-report-authoring-v1|proposal": {
+        "typeId": {
+          "assemblyName": "Umbrine.Hiring.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "typeName": "Umbrine.Hiring.Contracts.Interviews.Reports.InterviewReportContent"
+        },
+        "value": {
+          "summary": "Observed an API recovery test.",
+          "findings": [
+            {
+              "criterionSlug": "backend",
+              "levelKey": "good",
+              "evidence": "Observed an API recovery test.",
+              "comment": "",
+              "sourceKeys": [
+                "general-notes"
+              ]
+            }
+          ]
+        }
+      },
+      "HiringInterviewReport_hiring_interview_report_v1||AIAgentHostState": {
+        "typeId": {
+          "assemblyName": "Microsoft.Agents.AI.Workflows, Version=1.28.0.0, Culture=neutral, PublicKeyToken=f300afd708cefcd3",
+          "typeName": "Microsoft.Agents.AI.Workflows.Specialized.AIAgentHostState"
+        },
+        "value": {
+          "threadState": {
+            "stateBag": {
+              "InMemoryChatHistoryProvider": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "contents": [
+                      {
+                        "$type": "text",
+                        "text": "{\u0022candidateName\u0022:\u0022Synthetic candidate\u0022,\u0022openingName\u0022:\u0022Backend role\u0022,\u0022criteria\u0022:[{\u0022slug\u0022:\u0022backend\u0022,\u0022revision\u0022:1,\u0022content\u0022:{\u0022name\u0022:\u0022Backend\u0022,\u0022description\u0022:\u0022Build services\u0022,\u0022levels\u0022:[{\u0022key\u0022:\u0022good\u0022,\u0022label\u0022:\u0022Good\u0022,\u0022description\u0022:\u0022Explains recovery\u0022}]},\u0022targetLevelKey\u0022:\u0022good\u0022,\u0022assessmentNotes\u0022:\u0022\u0022}],\u0022sources\u0022:[{\u0022key\u0022:\u0022general-notes\u0022,\u0022label\u0022:\u0022My notes\u0022,\u0022text\u0022:\u0022The candidate demonstrated an API recovery test.\u0022}],\u0022currentDraft\u0022:{\u0022summary\u0022:\u0022\u0022,\u0022findings\u0022:[{\u0022criterionSlug\u0022:\u0022backend\u0022,\u0022levelKey\u0022:null,\u0022evidence\u0022:\u0022\u0022,\u0022comment\u0022:\u0022\u0022,\u0022requirementGap\u0022:null,\u0022sourceKeys\u0022:[]}]},\u0022feedback\u0022:\u0022Draft my assessment.\u0022,\u0022previousProposal\u0022:null,\u0022overallRating\u0022:null,\u0022impressionComment\u0022:\u0022\u0022,\u0022methods\u0022:{\u0022organizationInstructions\u0022:\u0022\u0022,\u0022personalInstructions\u0022:\u0022\u0022},\u0022openingDescription\u0022:\u0022\u0022}"
+                      }
+                    ]
+                  },
+                  {
+                    "authorName": "HiringInterviewReport",
+                    "role": "assistant",
+                    "contents": [
+                      {
+                        "$type": "text",
+                        "text": "{\u0022summary\u0022:\u0022Observed an API recovery test.\u0022,\u0022findings\u0022:[{\u0022criterionSlug\u0022:\u0022backend\u0022,\u0022levelKey\u0022:\u0022good\u0022,\u0022evidence\u0022:\u0022Observed an API recovery test.\u0022,\u0022comment\u0022:\u0022\u0022,\u0022requirementGap\u0022:null,\u0022sourceKeys\u0022:[\u0022general-notes\u0022]}]}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "HiringInterviewReport_hiring_interview_report_v1||_userInputHandler_PendingRequests": {
+        "typeId": {
+          "assemblyName": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+          "typeName": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Extensions.AI.ToolApprovalRequestContent, Microsoft.Extensions.AI.Abstractions, Version=10.11.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]"
+        },
+        "value": {}
+      },
+      "HiringInterviewReport_hiring_interview_report_v1||_functionCallHandler_PendingRequests": {
+        "typeId": {
+          "assemblyName": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+          "typeName": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Extensions.AI.FunctionCallContent, Microsoft.Extensions.AI.Abstractions, Version=10.11.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]"
+        },
+        "value": {}
+      },
+      "HiringInterviewReport_hiring_interview_report_v1||AIAgentHostExecutor.State": {
+        "typeId": {
+          "assemblyName": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+          "typeName": "System.Collections.Generic.List\u00601[[Microsoft.Extensions.AI.ChatMessage, Microsoft.Extensions.AI.Abstractions, Version=10.11.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]"
+        },
+        "value": []
+      },
+      "draft-result||PrepareReview\u00603.State": {
+        "typeId": {
+          "assemblyName": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+          "typeName": "System.Collections.Generic.List\u00601[[Microsoft.Extensions.AI.ChatMessage, Microsoft.Extensions.AI.Abstractions, Version=10.11.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]"
+        },
+        "value": []
+      },
+      "draft-review||WrappedRequestsStateKey": {
+        "typeId": {
+          "assemblyName": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+          "typeName": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Agents.AI.Workflows.ExternalRequest, Microsoft.Agents.AI.Workflows, Version=1.28.0.0, Culture=neutral, PublicKeyToken=f300afd708cefcd3]]"
+        },
+        "value": {}
+      }
+    },
+    "edgeStateData": {},
+    "parent": {
+      "sessionId": "3fd780cdab3d4a688dd22706e3ac2a43",
+      "checkpointId": "bc41a26396c84336a8b383e9720b32ba"
+    }
+  }
+}

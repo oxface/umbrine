@@ -25,6 +25,7 @@ public static class HiringDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON hiring.opening_workflow_selections, hiring.pipeline_cases TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.pipeline_assessments TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.organization_interview_methods, hiring.personal_interview_methods TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.interview_report_format_defaults TO umbrine_customer;
             GRANT SELECT, INSERT ON hiring.interview_report_completions, hiring.interview_report_completion_findings, hiring.interview_report_completion_sources TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.interview_reports, hiring.interview_report_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_report_findings TO umbrine_customer;

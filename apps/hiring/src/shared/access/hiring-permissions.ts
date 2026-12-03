@@ -17,6 +17,7 @@ export function hiringPermissions(effective: readonly string[]) {
       canViewCandidates && canViewOpenings && has('hiring.considerations.maintain'),
     canDecideConsiderations: canViewConsiderations && has('hiring.considerations.decide'),
     canMaintainContent: has('hiring.interview-content.maintain'),
+    canConfigureInterviewReportFormat: has('hiring.interview-report-format.configure'),
     canViewContent:
       has('hiring.interview-content.view') || has('hiring.interview-content.maintain'),
     canMaintainInterviewers: has('hiring.interviewers.maintain'),

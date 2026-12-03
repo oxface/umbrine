@@ -272,6 +272,9 @@ export default {
 
   'hiring.report.invalid':
     'Check the assessment draft, retained criterion levels and selected source references.',
+  'hiring.report.layout-conflict':
+    'Your saved assessment and pending proposal cannot be combined for a layout-only change. Choose Refine content and layout to reconcile them, or review the conflicting text, judgments and source references manually.',
+  'hiring.report-format.invalid': 'Keep each format within 16,000 characters and use plain text.',
 
   'hiring.methods.invalid': 'Keep interview method instructions within 16,000 characters.',
   'hiring.preparation.usage-guide-required':

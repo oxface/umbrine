@@ -73,6 +73,8 @@ public sealed class HiringDbContext(
     internal DbSet<InterviewReportCompletion> InterviewReportCompletions =>
         Set<InterviewReportCompletion>();
     internal DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
+    internal DbSet<InterviewReportFormatDefaultsRow> InterviewReportFormatDefaults =>
+        Set<InterviewReportFormatDefaultsRow>();
     internal DbSet<InterviewReportConversationRow> InterviewReportConversations =>
         Set<InterviewReportConversationRow>();
 
@@ -186,6 +188,13 @@ public sealed class HiringDbContext(
             );
         modelBuilder
             .Entity<InterviewReportConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewReportFormatDefaultsRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

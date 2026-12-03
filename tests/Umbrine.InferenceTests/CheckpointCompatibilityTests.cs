@@ -16,7 +16,7 @@ using Umbrine.InferenceTests.Hiring.Criteria;
 
 namespace Umbrine.InferenceTests;
 
-public sealed class CheckpointCompatibilityTests
+public sealed partial class CheckpointCompatibilityTests
 {
     private static readonly JsonSerializerOptions FixtureJson = new(JsonSerializerDefaults.Web)
     {

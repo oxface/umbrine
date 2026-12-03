@@ -146,6 +146,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.hiring.interview-content.view']);
     case 'hiring.interview-content.maintain':
       return translate(($) => $['permission.hiring.interview-content.maintain']);
+    case 'hiring.interview-report-format.configure':
+      return translate(($) => $['permission.hiring.interview-report-format.configure']);
     case 'growth.roadmap.manage-own':
       return translate(($) => $['permission.growth.roadmap.manage-own']);
     case 'growth.mentoring.coordinate':

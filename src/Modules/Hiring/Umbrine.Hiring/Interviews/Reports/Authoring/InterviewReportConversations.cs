@@ -15,6 +15,7 @@ internal sealed class InterviewReportConversations(
     HiringDbContext db,
     IInterviewReportAuthoring authoring,
     InterviewSessionAccess authorization,
+    InterviewReportFormatDefaultsService formatDefaults,
     IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
@@ -76,7 +77,7 @@ internal sealed class InterviewReportConversations(
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
         target.EnsureDraft();
-        var input = CreateDraftInput(target, request.Instruction);
+        var input = await CreateTurnInputAsync(target, request.Instruction, cancellationToken);
         // Validate packed input before reserving quota or recording a conversation.
         ValidateInput(input);
         var row = new InterviewReportConversationRow
@@ -147,13 +148,15 @@ internal sealed class InterviewReportConversations(
     {
         await authorization.EnsureActiveMemberAsync(cancellationToken);
         ValidateInstruction(request.Instruction);
+        if (!Enum.IsDefined(request.Scope))
+            throw new HiringValidationException("hiring.report.invalid");
+
         var target = await authoring.GetTargetAsync(interviewSlug, cancellationToken);
         var version = target.Version;
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
         target.EnsureDraft();
-        var input = CreateDraftInput(target, request.Instruction);
-        ValidateInput(input);
+        var input = await CreateTurnInputAsync(target, request.Instruction, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetOwnedConversationForUpdateAsync(
             target.SessionId,
@@ -167,7 +170,28 @@ internal sealed class InterviewReportConversations(
             ) >= AuthoringHistoryPolicy.MaximumConversationTurns
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
-        input = input with { PreviousProposal = row.Proposal };
+
+        var layoutOnly = request.Scope != InterviewReportRefinementScope.General;
+        if (
+            layoutOnly
+            && (
+                row.Proposal is null
+                || row.InputVersion != version
+                || row.InputSourceVersion != target.SourceVersion
+                || target.Detail.IsSourceChanged
+            )
+        )
+            throw new HiringConflictException();
+
+        input = input with
+        {
+            PreviousProposal = row.Proposal,
+            LayoutScope = layoutOnly ? request.Scope : null,
+        };
+        if (layoutOnly)
+            _ = InterviewReportRules.CreateLayoutBaseline(input);
+
+        ValidateInput(input);
         row.InputVersion = version;
         row.InputSourceVersion = target.SourceVersion;
         await AppendTranscriptEntryAsync(
@@ -355,6 +379,21 @@ internal sealed class InterviewReportConversations(
     {
         if (string.IsNullOrWhiteSpace(instruction))
             throw new HiringValidationException("hiring.assistance.instruction-invalid");
+    }
+
+    private async Task<InterviewReportDraftInput> CreateTurnInputAsync(
+        InterviewReportTarget target,
+        string instruction,
+        CancellationToken cancellationToken
+    )
+    {
+        // Presentation defaults belong to this model turn, not the report or its source fingerprint.
+        var formats = await formatDefaults.ReadForAuthorizedUseAsync(cancellationToken);
+        return CreateDraftInput(target, instruction) with
+        {
+            OverallSummaryFormat = formats.OverallSummary,
+            CriterionFindingFormat = formats.CriterionFinding,
+        };
     }
 
     private static InterviewReportDraftInput CreateDraftInput(

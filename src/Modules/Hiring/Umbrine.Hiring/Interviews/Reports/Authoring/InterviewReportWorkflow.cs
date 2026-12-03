@@ -12,7 +12,7 @@ public static class InterviewReportWorkflow
 
     /// <summary>Provenance for new operations; compatible edits must not change CheckpointVersion or executor identities.</summary>
     public static AuthoringExecutionRevision ExecutionRevision { get; } =
-        new(CheckpointVersion, 2, [InterviewReportDraftAgent.PromptVersion]);
+        new(CheckpointVersion, 8, [InterviewReportDraftAgent.PromptVersion]);
 
     public static Workflow Build(
         IChatClient client,

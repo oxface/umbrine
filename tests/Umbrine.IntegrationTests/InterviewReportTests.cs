@@ -216,6 +216,21 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             )
         );
         Assert.Equal("Human draft", (await reports.GetAsync(slug, Token)).Content.Summary);
+        var callsBeforeScopedRefinement = fixture.InferenceClients.Calls;
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            conversations.RefineProposalAsync(
+                slug,
+                proposal.Id,
+                new(
+                    report.Version,
+                    proposal.Version,
+                    "Use a paragraph.",
+                    InterviewReportRefinementScope.SummaryLayout
+                ),
+                Token
+            )
+        );
+        Assert.Equal(callsBeforeScopedRefinement, fixture.InferenceClients.Calls);
         proposal = await conversations.RefineProposalAsync(
             slug,
             proposal.Id,
@@ -223,6 +238,19 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             Token
         );
         Assert.False(proposal.IsStale);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            conversations.RefineProposalAsync(
+                slug,
+                proposal.Id,
+                new(
+                    report.Version,
+                    proposal.Version,
+                    "Use a paragraph.",
+                    InterviewReportRefinementScope.SummaryLayout
+                ),
+                Token
+            )
+        );
         report = await conversations.ApplyProposalAsync(
             slug,
             proposal.Id,

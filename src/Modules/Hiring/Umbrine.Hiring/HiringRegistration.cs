@@ -69,6 +69,13 @@ public static class HiringRegistration
             sp.GetRequiredService<InterviewReports>()
         );
         services.AddScoped<IInterviewReportConversations, InterviewReportConversations>();
+        services.AddScoped<InterviewReportFormatDefaultsService>();
+        services.AddScoped<IInterviewReportFormatDefaults>(sp =>
+            sp.GetRequiredService<InterviewReportFormatDefaultsService>()
+        );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(InterviewReportFormatPermissions.Configure)
+        );
         services.AddScoped<InterviewReportWorkflowRunner>();
         services.AddScoped<InterviewSessionAccess>();
         services.AddScoped<IInterviewMethods, InterviewMethodsService>();
