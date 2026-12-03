@@ -48,7 +48,7 @@ function verifyReleaseMetadata(git, base, head, paths, includeWorktree) {
 
 export function readChanges(
   root,
-  { base, event = 'pull_request', paths, includeWorktree = false },
+  { base, event = 'pull_request', paths, includeWorktree = false, classifyRelease = true },
 ) {
   const git = (...args) =>
     execFileSync('git', args, {
@@ -86,7 +86,10 @@ export function readChanges(
     }
   }
   const releaseMetadataOnly =
-    compareRevisions && !!base && verifyReleaseMetadata(git, base, head, paths, includeWorktree);
+    classifyRelease &&
+    compareRevisions &&
+    !!base &&
+    verifyReleaseMetadata(git, base, head, paths, includeWorktree);
   return { head, base: base ?? null, paths, fallback, releaseMetadataOnly };
 }
 
@@ -102,15 +105,19 @@ function nx(root, args, paths) {
   );
 }
 
+export function readBrowserFiles(root) {
+  return readdirSync(join(root, 'tests/e2e'), { recursive: true })
+    .map((file) => `tests/e2e/${file.replaceAll('\\', '/')}`)
+    .filter((file) => file.endsWith('.spec.ts'));
+}
+
 export function readRepository(root, { discoverSmoke = false } = {}) {
   const graph = nx(root, ['graph', '--print']).graph;
   const nodes = Object.values(graph.nodes);
   const projects = nodes
     .filter(({ data }) => /^(apps|packages)\//.test(data.root))
     .map(({ name, data }) => ({ name, path: data.root, targets: data.targets ?? {} }));
-  const specs = readdirSync(join(root, 'tests/e2e'), { recursive: true })
-    .map((file) => `tests/e2e/${file.replaceAll('\\', '/')}`)
-    .filter((file) => file.endsWith('.spec.ts'));
+  const specs = readBrowserFiles(root);
   const groups = nodes
     .filter(({ data }) => data.tags?.includes('type:e2e'))
     .map(({ name, data }) => ({
@@ -203,6 +210,7 @@ export function selectChecks(
     suite = 'affected',
     fallback,
     releaseMetadataOnly = false,
+    releaseCandidate = false,
     shardsPerGroup = 1,
   },
   repository,
@@ -213,7 +221,14 @@ export function selectChecks(
     'Shards per group must be an integer from 1 to 16',
   );
   const { root, groups, projects, smokeCases } = repository;
-  const extended = (event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci';
+  if (releaseCandidate)
+    assert(
+      suite === 'full' && ['pull_request', 'push'].includes(event),
+      'Invalid release candidate policy',
+    );
+
+  const extended =
+    releaseCandidate || ((event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci');
   const narrowRelease = !extended && releaseMetadataOnly && !fallback;
   const smokeOnly = extended && suite === 'smoke';
   const releaseOnly = extended && suite === 'release';

@@ -267,6 +267,21 @@ void test('extended coverage is isolated from ready PR and main push plans', () 
   }
 });
 
+void test('release proposal and qualification plans require full proof despite release-only metadata', () => {
+  const paths = ['Version.props', '.release-please-manifest.json', 'CHANGELOG.md'];
+  const expected = manual(paths, { suite: 'full' });
+  for (const event of ['pull_request', 'push']) {
+    const plan = select(paths, {
+      event,
+      suite: 'full',
+      releaseCandidate: true,
+      releaseMetadataOnly: true,
+    });
+    assert.deepEqual({ ...plan, reasons: expected.reasons }, expected);
+  }
+  assert.throws(() => select(paths, { suite: 'affected', releaseCandidate: true }));
+});
+
 void test('lock-repair CI dispatch preserves automatic checks without Release or hosted journeys', () => {
   for (const paths of [
     ['Directory.Packages.props'],
@@ -511,10 +526,21 @@ void test('large selections retain full diagnostics in the artifact and a compac
   try {
     execFileSync(
       process.execPath,
-      ['eng/ci/plan.mjs', '--output', directory, ...paths.flatMap((path) => ['--path', path])],
+      [
+        'eng/ci/plan.mjs',
+        '--event',
+        'push',
+        '--output',
+        directory,
+        ...paths.flatMap((path) => ['--path', path]),
+      ],
       {
         cwd: root,
-        env: { ...process.env, GITHUB_STEP_SUMMARY: resolve(directory, 'summary') },
+        env: {
+          ...process.env,
+          GITHUB_OUTPUT: '',
+          GITHUB_STEP_SUMMARY: resolve(directory, 'summary'),
+        },
         stdio: 'pipe',
       },
     );

@@ -7,6 +7,9 @@ inputs:
   browser:
     description: Whether the plan selected browser batches.
     required: true
+  require-release:
+    description: Whether this caller must verify the full release-candidate suite.
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -26,6 +29,8 @@ runs:
     - name: Verify selected jobs and browser coverage
       env:
         CI_JOB_RESULTS: ${{ inputs.job-results }}
+        CI_EXPECTED_HEAD: ${{ github.sha }}
+        CI_REQUIRE_RELEASE: ${{ inputs.require-release }}
       shell: bash
       run: node eng/ci/verify.mjs
     - uses: actions/upload-artifact@v7

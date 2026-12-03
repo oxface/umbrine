@@ -1,0 +1,92 @@
+name: 'Reusable: Run planned browser batches'
+on:
+  workflow_call:
+    inputs:
+      matrix:
+        type: string
+        required: true
+      release_artifact_id:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  browsers:
+    name: Browser batch ${{ matrix.id }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    env:
+      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-plan
+          path: .artifacts/ci/
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.release_artifact_id }}
+          path: .artifacts/ci/dotnet-build/
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Restore Release outputs
+        run: |
+          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
+          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
+            echo '::error::Release outputs require the same checkout path as the build job.'
+            exit 1
+          }
+          tar --extract --gzip --file "$archive" --no-same-owner
+      - name: Prepare Aspire runtime for browser journeys
+        run: dotnet msbuild orchestration/e2e/Umbrine.E2E.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
+      - name: Trust development HTTPS certificate
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libnss3-tools
+          pnpm test:certs
+      - run: pnpm test:e2e:install
+      - name: Run planned browser journeys
+        env:
+          CI_PROJECT: ${{ matrix.project }}
+          CI_SHARD: ${{ matrix.shard }}
+          CI_TEST_LIST: ${{ matrix.testList }}
+        run: pnpm ci:browser
+      - name: Retain the batch result
+        if: always()
+        env:
+          CI_BATCH: ${{ matrix.id }}
+        run: |
+          mkdir -p ".artifacts/ci/browser-results/$CI_BATCH"
+          cp ".artifacts/test-runs/$UMBRINE_TEST_RUN_ID/browser/test-results/results.json" ".artifacts/ci/browser-results/$CI_BATCH/results.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: browser-results-${{ matrix.id }}
+          path: .artifacts/ci/browser-results/
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-diagnostics-${{ matrix.id }}
+          if-no-files-found: ignore
+          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/browser/

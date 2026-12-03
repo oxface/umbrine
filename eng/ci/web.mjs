@@ -36,6 +36,8 @@ if (commands.length) commands.push(['test:web:unit']);
 if (
   plan.event !== 'workflow_dispatch' &&
   plan.event !== 'schedule' &&
+  !plan.backend &&
+  !plan.testFiles.length &&
   (commands.length || plan.paths.some((path) => path.startsWith('tests/e2e/')))
 )
   commands.push(['check:e2e']);

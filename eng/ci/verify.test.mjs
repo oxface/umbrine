@@ -210,6 +210,39 @@ void test('required gate accepts only deliberate skips and successful selected j
   );
 });
 
+void test('release proof rejects an abbreviated plan, a different head, or skipped work', () => {
+  const release = {
+    ...plan,
+    releaseCandidate: true,
+    suite: 'full',
+    full: true,
+    backend: true,
+    releaseBuild: true,
+    smokeOnly: false,
+    webChecks: ['portal'],
+    webBuilds: ['portal'],
+  };
+  const jobs = Object.fromEntries(
+    ['changes', 'build', 'checks', 'browsers'].map((name) => [name, { result: 'success' }]),
+  );
+  const options = { expectedHead: release.head, releaseBrowserFiles: release.testFiles };
+  verifyJobs(release, jobs, options);
+  assert.throws(() => verifyJobs({ ...release, head: 'different' }, jobs, options), /revision/);
+  assert.throws(() => verifyJobs({ ...release, testFiles: [] }, jobs, options), /full backend/);
+  assert.throws(
+    () =>
+      verifyJobs(release, jobs, {
+        ...options,
+        releaseBrowserFiles: [...release.testFiles, 'omitted.spec.ts'],
+      }),
+    /full browser inventory/,
+  );
+  assert.throws(
+    () => verifyJobs(release, { ...jobs, browsers: { result: 'skipped' } }, options),
+    /browser jobs/,
+  );
+});
+
 void test('failed verification publishes fresh failure diagnostics and keeps the gate red', () => {
   const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-coverage-failure-'));
   const planPath = resolve(directory, 'plan.json');
@@ -226,7 +259,11 @@ void test('failed verification publishes fresh failure diagnostics and keeps the
       ],
       {
         encoding: 'utf8',
-        env: { ...process.env, CI_JOB_RESULTS: jobResults ? JSON.stringify(jobResults) : '' },
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: 'push',
+          CI_JOB_RESULTS: jobResults ? JSON.stringify(jobResults) : '',
+        },
       },
     );
   const jobs = {

@@ -1,4 +1,4 @@
-name: CI
+name: Validate pull requests and main
 on:
   push:
     branches: [main]
@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       e2e_suite:
-        description: Fast checks for Dependabot lock repair (other suites use Extended validation)
+        description: Fast checks for Dependabot lock repair (other suites use Full validation)
         type: choice
         options: [ci]
         default: ci
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-required-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   changes:
@@ -27,16 +27,38 @@ jobs:
     with:
       suite: ${{ github.event_name == 'workflow_dispatch' && 'ci' || 'affected' }}
 
+  build:
+    name: Build Release binaries
+    needs: changes
+    if: needs.changes.outputs.release_build == 'true'
+    uses: ./.github/workflows/ci-release-build.yml
+    with:
+      full_solution: ${{ needs.changes.outputs.backend == 'true' }}
+
   checks:
     name: Required repository checks
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.result == 'success' }}
+    needs: [changes, build]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     uses: ./.github/workflows/ci-checks.yml
+    with:
+      extended: ${{ needs.changes.outputs.release_candidate == 'true' }}
+      backend: ${{ needs.changes.outputs.backend == 'true' }}
+      browser: ${{ needs.changes.outputs.browser == 'true' }}
+      release_artifact_id: ${{ needs.build.outputs.artifact }}
+
+  browsers:
+    name: Run browser batches
+    needs: [changes, build]
+    if: needs.changes.outputs.browser == 'true'
+    uses: ./.github/workflows/ci-browsers.yml
+    with:
+      matrix: ${{ needs.changes.outputs.matrix }}
+      release_artifact_id: ${{ needs.build.outputs.artifact }}
 
   verify-foundation:
     # A skipped draft job must not report under the merge-check name.
     name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'foundation (draft)' || 'foundation' }}
-    needs: [changes, checks]
+    needs: [changes, build, checks, browsers]
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -46,8 +68,9 @@ jobs:
         run: exit 1
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/verify-ci
         with:
           job-results: ${{ toJSON(needs) }}
-          browser: 'false'
+          browser: ${{ needs.changes.outputs.browser }}

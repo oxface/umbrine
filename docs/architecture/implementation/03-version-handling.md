@@ -11,12 +11,12 @@ development version is `0.1.0-dev`. A numbered candidate uses an explicit versio
 versions and private pnpm workspace versions have independent purposes.
 
 Release Please follows Conventional Commits on `main`. Its release PR updates the product
-version, the changelog, and the release
-manifest. The first proposal uses `0.1.0`. Merging a release PR creates the GitHub release and
-its `v<version>` tag at the release commit. Use the optional Actions secret
-`RELEASE_PLEASE_TOKEN` for normal CI triggering on the release PR. If the workflow uses the
-repository token, enable Actions pull request creation and check whether GitHub requires approval
-of the generated PR's CI run. [Release Please action](https://github.com/googleapis/release-please-action)
+version, changelog and root release manifest. Merging the PR records a numbered source candidate,
+not a published release. **Update release PR (Release Please)** runs in proposal-only mode:
+it does not create a `v<version>` tag or GitHub Release. The existing optional Actions secret
+`RELEASE_PLEASE_TOKEN` is used if configured; otherwise the bot uses the repository token and
+GitHub may require workflow approval on the generated PR. Follow the
+[qualification and recovery runbook](../03-release-rehearsal.md#qualify-a-numbered-source-candidate).
 
 `Directory.Build.props` imports this file for all .NET projects. `VersionPrefix` derives the
 numeric file version from `Version`. `AssemblyInformationalVersion` is
