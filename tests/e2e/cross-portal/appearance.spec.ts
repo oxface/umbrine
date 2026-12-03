@@ -1,11 +1,9 @@
 import { expect, test } from '../fixtures';
-import { hiringOrigin, personnelOrigin, operatorOrigin } from '../environment';
+import { helpOrigin, hiringOrigin, personnelOrigin, operatorOrigin } from '../environment';
 import { mkdir } from 'node:fs/promises';
 import { expectNoHorizontalOverflow } from '../layout';
 
-test('appearance follows system, persists explicit choices across portals and keeps footer below content', async ({
-  page,
-}) => {
+test('appearance follows system and persists explicit choices across portals', async ({ page }) => {
   await mkdir('.artifacts/appearance', { recursive: true });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
@@ -33,21 +31,29 @@ test('appearance follows system, persists explicit choices across portals and ke
   await expect(root).not.toHaveClass(/dark/);
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(root).toHaveClass(/dark/);
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const footer = document.querySelector('footer')!.getBoundingClientRect();
-        return (
-          Math.abs(footer.bottom + scrollY - document.documentElement.scrollHeight) < 2 &&
-          footer.bottom >= innerHeight - 2
-        );
-      }),
-    )
-    .toBe(true);
   await page.screenshot({ path: '.artifacts/appearance/dark-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: '.artifacts/appearance/dark-mobile.png', fullPage: true });
   await choose('Light');
   await page.screenshot({ path: '.artifacts/appearance/light-mobile.png', fullPage: true });
+});
+
+test('the Help shell keeps its footer below content', async ({ page }) => {
+  await page.goto(helpOrigin);
+  const footer = page.getByRole('contentinfo');
+  await expect(footer).toBeVisible();
+  await expect
+    .poll(() =>
+      footer.evaluateAll(([element]) => {
+        if (!element) return false;
+        const bounds = element.getBoundingClientRect();
+        return (
+          bounds.height > 0 &&
+          Math.abs(bounds.bottom + scrollY - document.documentElement.scrollHeight) < 2 &&
+          bounds.bottom >= innerHeight - 2
+        );
+      }),
+    )
+    .toBe(true);
 });

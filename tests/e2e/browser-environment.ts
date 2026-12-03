@@ -21,6 +21,7 @@ export async function recordBrowserEnvironment(config: FullConfig) {
     project.use;
   const browser = await chromium.launch(launchOptions);
   const portals: Record<string, unknown>[] = [];
+  const stages: { portal: string; phase: string; elapsedMs: number; passed: boolean }[] = [];
   const environment = {
     os: {
       platform: platform(),
@@ -46,6 +47,7 @@ export async function recordBrowserEnvironment(config: FullConfig) {
       globalTimeout: config.globalTimeout,
     },
     portals,
+    stages,
   };
   try {
     const context = await browser.newContext({
@@ -77,41 +79,43 @@ export async function recordBrowserEnvironment(config: FullConfig) {
         if (!servedPortals.has(portal)) continue;
         console.log(`[e2e setup] Checking bundled fonts for ${portal}`);
         const started = performance.now();
-        await page.goto(origin);
-        await expect(page.locator('body')).toHaveCSS('font-family', /Inter Variable/, {
-          timeout: transitionTimeout,
-        });
-        const rendering = await page.evaluate(async (timeout) => {
-          const sample = 'Umbrine ÅßЇЄҐ · Selected: 0 min known · 0 unknown estimates';
-          const font = '400 16px "Inter Variable"';
-          const probe = document.createElement('span');
-          probe.id = 'e2e-font-probe';
-          probe.textContent = sample;
-          document.body.append(probe);
-          const faces = await new Promise<FontFace[]>((resolve, reject) => {
-            const timer = setTimeout(
-              () => reject(new Error('Bundled font rendering timed out')),
-              timeout,
-            );
-            void document.fonts
-              .load(font, sample)
-              .then(async (loaded) => {
-                await document.fonts.ready;
-                resolve(loaded);
-              })
-              .catch(reject)
-              .finally(() => clearTimeout(timer));
-          });
-          return {
-            fontFamily: getComputedStyle(probe).fontFamily,
-            loadedFaces: faces.map((face) => ({ family: face.family, status: face.status })),
-            language: navigator.language,
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            viewport: { width: innerWidth, height: innerHeight, scale: devicePixelRatio },
-            scrollbarWidth: innerWidth - document.documentElement.clientWidth,
-            userAgent: navigator.userAgent,
-          };
-        }, transitionTimeout);
+        // The proof is actual font rendering, not the document's load event.
+        await probe(portal, 'document response', () => page.goto(origin, { waitUntil: 'commit' }));
+        await probe(portal, 'portal stylesheet', () =>
+          expect(page.locator('body')).toHaveCSS('font-family', /Inter Variable/, {
+            timeout: transitionTimeout,
+          }),
+        );
+        const rendering = await probe(portal, 'bundled font rendering', () =>
+          page.evaluate(async (timeout) => {
+            const sample = 'Umbrine ÅßЇЄҐ · Selected: 0 min known · 0 unknown estimates';
+            const font = '400 16px "Inter Variable"';
+            const probe = document.createElement('span');
+            probe.id = 'e2e-font-probe';
+            probe.textContent = sample;
+            document.body.append(probe);
+            const faces = await new Promise<FontFace[]>((resolve, reject) => {
+              const timer = setTimeout(
+                () => reject(new Error('Bundled font rendering timed out')),
+                timeout,
+              );
+              void document.fonts
+                .load(font, sample)
+                .then(resolve)
+                .catch(reject)
+                .finally(() => clearTimeout(timer));
+            });
+            return {
+              fontFamily: getComputedStyle(probe).fontFamily,
+              loadedFaces: faces.map((face) => ({ family: face.family, status: face.status })),
+              language: navigator.language,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              viewport: { width: innerWidth, height: innerHeight, scale: devicePixelRatio },
+              scrollbarWidth: innerWidth - document.documentElement.clientWidth,
+              userAgent: navigator.userAgent,
+            };
+          }, transitionTimeout),
+        );
         const { root } = await cdp.send('DOM.getDocument');
         const { nodeId } = await cdp.send('DOM.querySelector', {
           nodeId: root.nodeId,
@@ -157,6 +161,20 @@ export async function recordBrowserEnvironment(config: FullConfig) {
       );
     } finally {
       await browser.close();
+    }
+  }
+
+  async function probe<T>(portal: string, phase: string, run: () => Promise<T>): Promise<T> {
+    const started = performance.now();
+    let passed = false;
+    try {
+      const result = await run();
+      passed = true;
+      return result;
+    } catch (cause) {
+      throw new Error(`[e2e setup] ${portal}: ${phase} failed`, { cause });
+    } finally {
+      stages.push({ portal, phase, elapsedMs: Math.round(performance.now() - started), passed });
     }
   }
 }

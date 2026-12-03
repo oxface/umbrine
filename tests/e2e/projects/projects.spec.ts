@@ -67,6 +67,8 @@ test('a coordinator configures reporting and manages dated participation in Proj
   page,
   browser,
 }, testInfo) => {
+  // This journey provisions two real accounts before exercising catalogue, reporting and participation.
+  test.slow();
   await page.goto('/');
   await register(page, `projects-coordinator-${Date.now()}`);
   const slug = await createOrganization(page, 'Aster Studio');

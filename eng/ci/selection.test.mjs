@@ -122,14 +122,17 @@ void test('shared package and generated-route changes use native transitive cons
   assert.equal(assistant.backend, false);
   const generated = manual(['apps/help/src/routeTree.gen.ts']);
   assert.deepEqual(generated.webChecks, ['@umbrine/help']);
-  assert.deepEqual(groupNames(generated), ['common', 'growth', 'help']);
+  assert.deepEqual(groupNames(generated), ['common', 'cross-portal', 'growth', 'help']);
 });
 
 void test('native affected batch tasks cover generated routes, shared helpers and backend changes', () => {
   const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-native-tasks-'));
   try {
     for (const { path, expected } of [
-      { path: 'apps/help/src/routeTree.gen.ts', expected: ['common', 'growth', 'help'] },
+      {
+        path: 'apps/help/src/routeTree.gen.ts',
+        expected: ['common', 'cross-portal', 'growth', 'help'],
+      },
       { path: 'tests/e2e/hiring/interviewer-pools.spec.ts', expected: ['common', 'hiring'] },
       { path: 'tests/e2e/tsconfig.json', expected: repository.groups.map(({ group }) => group) },
       {

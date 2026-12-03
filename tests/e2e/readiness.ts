@@ -10,9 +10,23 @@ export function deferred() {
   return { promise, resolve };
 }
 
-/** A destination needs a settled route and a semantic landmark, not just its address. */
+/** Use for journeys that need the screen's initial reads to finish. */
 export async function expectScreen(page: Page, url: string | RegExp, landmark: Locator) {
-  await test.step(`Screen ready: ${url}`, async () => {
+  await expectRouteContent(page, url, landmark, 'screen');
+}
+
+/** Use when only this content is needed; unrelated panels may still be loading. */
+export async function expectDestination(page: Page, url: string | RegExp, landmark: Locator) {
+  await expectRouteContent(page, url, landmark, 'destination');
+}
+
+async function expectRouteContent(
+  page: Page,
+  url: string | RegExp,
+  landmark: Locator,
+  scope: 'screen' | 'destination',
+) {
+  await test.step(`${scope === 'screen' ? 'Screen ready' : 'Destination content'}: ${url}`, async () => {
     const deadline = Date.now() + transitionTimeout;
     const remaining = () => Math.max(1, deadline - Date.now());
     await expect(page).toHaveURL(url, { timeout: remaining() });
@@ -21,7 +35,9 @@ export async function expectScreen(page: Page, url: string | RegExp, landmark: L
     await expect(main).toHaveAttribute('data-route', destination.pathname + destination.search, {
       timeout: remaining(),
     });
-    await expect(main).toHaveAttribute('aria-busy', 'false', { timeout: remaining() });
+    await expect(main).toHaveAttribute('data-route-state', 'settled', { timeout: remaining() });
+    if (scope === 'screen')
+      await expect(main).toHaveAttribute('aria-busy', 'false', { timeout: remaining() });
     await expect(landmark).toBeVisible({ timeout: remaining() });
   });
 }
