@@ -143,6 +143,17 @@ void test('closed, advanced and concurrently updated PRs retain their existing b
   assert(!calls.some(({ route }) => route.endsWith('/dispatches')));
 });
 
+void test('draft conversion stops lock repair before updating the branch or dispatching CI', async () => {
+  for (const draftRead of [1, 2]) {
+    const { api, calls } = server({ pull: (read) => ({ ...pull(), draft: read === draftRead }) });
+    assert.deepEqual(await publish(candidate(), { ...options(), api }), {
+      skipped: 'PR is a draft',
+    });
+    assert(!calls.some(({ method }) => method === 'PATCH'));
+    assert(!calls.some(({ route }) => route.endsWith('/dispatches')));
+  }
+});
+
 void test('retrying a failed dispatch reuses the exact existing repair without another commit', async () => {
   const failed = server({ dispatchFailure: true });
   await assert.rejects(publish(candidate(), { ...options(), api: failed.api }), /Dispatch/);
