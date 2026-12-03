@@ -121,8 +121,7 @@ switch (suite) {
       readFileSync(resolve(root, values.plan ?? `${directory}/plan.json`), 'utf8'),
     );
     if (plan.backend) {
-      const fullBackend =
-        plan.fallback || (plan.event === 'workflow_dispatch' && plan.suite !== 'affected');
+      const fullBackend = plan.fallback || plan.suite !== 'affected';
       const affectedProjects = (target) =>
         plan.paths.length
           ? JSON.parse(

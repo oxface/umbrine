@@ -193,6 +193,13 @@ void test('required gate accepts only deliberate skips and successful selected j
     for (const result of ['failure', 'cancelled', 'skipped'])
       assert.throws(() => verifyJobs(plan, { ...jobs, [name]: { result } }));
   const docs = { ...plan, releaseBuild: false, testFiles: [], matrix: { include: [] } };
+  const fast = { changes: jobs.changes, checks: jobs.checks };
+  verifyJobs(docs, fast);
+  assert.throws(() => verifyJobs({ ...docs, releaseBuild: true }, fast), /Selected Release build/);
+  assert.throws(
+    () => verifyJobs({ ...docs, testFiles: plan.testFiles }, fast),
+    /Selected browser jobs/,
+  );
   verifyJobs(docs, { ...jobs, build: { result: 'skipped' }, browsers: { result: 'skipped' } });
   verifyJobs({ ...docs, releaseBuild: true }, { ...jobs, browsers: { result: 'skipped' } });
   assert.deepEqual(verifyBrowserResults(docs, []), { files: 0, tests: 0, batches: 0 });

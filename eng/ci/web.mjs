@@ -35,6 +35,7 @@ for (const [command, packages] of [
 if (commands.length) commands.push(['test:web:unit']);
 if (
   plan.event !== 'workflow_dispatch' &&
+  plan.event !== 'schedule' &&
   (commands.length || plan.paths.some((path) => path.startsWith('tests/e2e/')))
 )
   commands.push(['check:e2e']);

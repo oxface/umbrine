@@ -7,13 +7,13 @@ import { parseArgs } from 'node:util';
 export function verifyJobs(plan, jobs) {
   assert.equal(jobs.changes?.result, 'success', 'changes must succeed');
   assert.equal(
-    jobs.build?.result,
+    jobs.build?.result ?? 'skipped',
     plan.releaseBuild ? 'success' : 'skipped',
     'Selected Release build must succeed',
   );
   assert.equal(jobs.checks?.result, 'success', 'checks must succeed');
   assert.equal(
-    jobs.browsers?.result,
+    jobs.browsers?.result ?? 'skipped',
     plan.testFiles.length ? 'success' : 'skipped',
     'Selected browser jobs must succeed',
   );

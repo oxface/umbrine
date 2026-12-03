@@ -7,300 +7,36 @@ on:
   workflow_dispatch:
     inputs:
       e2e_suite:
-        description: Verification scope (ci uses automatic checks)
+        description: Fast checks for Dependabot lock repair (other suites use Extended validation)
         type: choice
-        options: [release, smoke, affected, full, ci]
-        default: release
+        options: [ci]
+        default: ci
 permissions:
   contents: read
 concurrency:
-  group: >-
-    ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_suite != 'ci' && 'ci-extended' || 'ci' }}-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   changes:
     name: Select checks
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
     permissions:
       contents: read
       actions: read
-    outputs:
-      backend: ${{ steps.plan.outputs.backend }}
-      release_build: ${{ steps.plan.outputs.release_build }}
-      browser: ${{ steps.plan.outputs.browser }}
-      matrix: ${{ steps.plan.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Find the last successful main push
-        if: github.event_name == 'push'
-        id: last_green
-        continue-on-error: true
-        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
-        with:
-          workflow-id: ci.yml
-          fallback-sha: ${{ github.sha }}
-          set-environment-variables-for-job: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - uses: pnpm/action-setup@v6
-        with:
-          cache: true
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:ci
-      - name: Plan complete changed-path coverage
-        id: plan
-        env:
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || (steps.last_green.outcome == 'success' && steps.last_green.outputs.base) || (github.event_name != 'push' && 'origin/main') || '' }}
-          CI_SUITE: ${{ inputs.e2e_suite || 'affected' }}
-        run: node eng/ci/plan.mjs --suite "$CI_SUITE"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ci-plan
-          path: .artifacts/ci/
-          include-hidden-files: true
-          if-no-files-found: error
-
-  build:
-    name: Build selected Release binaries
-    outputs:
-      artifact: ${{ steps.release.outputs.artifact-id }}
-    needs: changes
-    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.release_build == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - name: Build the full solution
-        if: needs.changes.outputs.backend == 'true' || inputs.e2e_suite == 'release'
-        run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
-      - name: Build the browser host
-        if: needs.changes.outputs.backend != 'true' && inputs.e2e_suite != 'release'
-        run: dotnet build tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --no-restore --configuration Release -m:1
-      - name: Archive Release outputs
-        run: |
-          mkdir -p .artifacts/ci
-          printf '%s\n' "$GITHUB_WORKSPACE" > .artifacts/ci/build-workspace.txt
-          outputs=(.artifacts/openapi .artifacts/ci/build-workspace.txt)
-          release_outputs=0
-          while IFS= read -r -d '' project; do
-            directory="$(dirname "$project")"
-            if [[ -d "$directory/bin/Release" ]]; then
-              outputs+=("$directory/bin/Release")
-              release_outputs=$((release_outputs + 1))
-            fi
-            if [[ -d "$directory/obj" ]]; then outputs+=("$directory/obj"); fi
-          done < <(git ls-files --cached --others --exclude-standard -z -- '*.csproj')
-          test "$release_outputs" -gt 0
-          test -s .artifacts/openapi/umbrine.json
-          test -s .artifacts/openapi/operator.json
-          printf '%s\0' "${outputs[@]}" | sort -zu | \
-            tar --create --gzip --file .artifacts/ci/dotnet-release.tar.gz --null --files-from -
-      - uses: actions/upload-artifact@v7
-        id: release
-        with:
-          path: .artifacts/ci/dotnet-release.tar.gz
-          archive: false
-          if-no-files-found: error
-          retention-days: 1
+    uses: ./.github/workflows/ci-plan.yml
+    with:
+      suite: ${{ github.event_name == 'workflow_dispatch' && 'ci' || 'affected' }}
 
   checks:
-    name: Repository and selected checks
-    needs: [changes, build]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_suite != 'ci' && 40 || 12 }}
-    env:
-      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-checks
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: ci-plan
-          path: .artifacts/ci/
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - uses: pnpm/action-setup@v6
-        with:
-          cache: true
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:web:check
-      - run: pnpm lint
-      - run: pnpm version:check
-      - run: pnpm test:version
-      - name: Check conventional commits
-        if: github.event_name == 'pull_request' || inputs.e2e_suite == 'ci'
-        env:
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
-          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: pnpm exec commitlint --from "$CI_BASE_SHA" --to "$CI_HEAD_SHA" --verbose
-      - run: npm ci --prefix orchestration/local
-        if: needs.changes.outputs.backend == 'true'
-      - run: dotnet tool restore
-        if: needs.changes.outputs.backend == 'true'
-      - run: pnpm format:dotnet:check
-        if: needs.changes.outputs.backend == 'true'
-      - uses: actions/download-artifact@v8
-        if: needs.changes.outputs.backend == 'true'
-        with:
-          artifact-ids: ${{ needs.build.outputs.artifact }}
-          path: .artifacts/ci/dotnet-build/
-          skip-decompress: true
-          digest-mismatch: error
-      - name: Restore Release outputs
-        run: |
-          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
-          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
-            echo '::error::Release outputs require the same checkout path as the build job.'
-            exit 1
-          }
-          tar --extract --gzip --file "$archive" --no-same-owner
-        if: needs.changes.outputs.backend == 'true'
-      - run: pnpm generate:api:check
-        if: needs.changes.outputs.backend == 'true'
-      - name: Trust development HTTPS certificate
-        if: needs.changes.outputs.backend == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libnss3-tools
-          pnpm test:certs
-      - name: Prepare Aspire runtime for integration tests
-        if: needs.changes.outputs.backend == 'true'
-        run: dotnet msbuild orchestration/integration/Umbrine.Integration.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
-      - run: pnpm test:affected --plan .artifacts/ci/plan.json --backend-only --no-build
-        if: needs.changes.outputs.backend == 'true'
-      - name: Run frontend checks and Debug smoke tests
-        run: pnpm ci:web
-      - run: pnpm check:e2e
-        if: needs.changes.outputs.browser == 'true' || needs.changes.outputs.backend == 'true'
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' }}
-        with:
-          name: offline-evaluation-reports
-          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/evaluation*/
-          include-hidden-files: true
-          if-no-files-found: ignore
-
-  browsers:
-    name: Browser batch ${{ matrix.id }}
-    needs: [changes, build]
-    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.browser == 'true'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
-    env:
-      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.id }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: ci-plan
-          path: .artifacts/ci/
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: pnpm/action-setup@v6
-        with:
-          cache: true
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ needs.build.outputs.artifact }}
-          path: .artifacts/ci/dotnet-build/
-          skip-decompress: true
-          digest-mismatch: error
-      - name: Restore Release outputs
-        run: |
-          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
-          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
-            echo '::error::Release outputs require the same checkout path as the build job.'
-            exit 1
-          }
-          tar --extract --gzip --file "$archive" --no-same-owner
-      - name: Prepare Aspire runtime for browser journeys
-        run: dotnet msbuild orchestration/e2e/Umbrine.E2E.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
-      - name: Trust development HTTPS certificate
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libnss3-tools
-          pnpm test:certs
-      - run: pnpm test:e2e:install
-      - name: Run planned browser journeys
-        env:
-          CI_PROJECT: ${{ matrix.project }}
-          CI_SHARD: ${{ matrix.shard }}
-          CI_TEST_LIST: ${{ matrix.testList }}
-        run: pnpm ci:browser
-      - name: Retain the batch result
-        if: always()
-        env:
-          CI_BATCH: ${{ matrix.id }}
-        run: |
-          mkdir -p ".artifacts/ci/browser-results/$CI_BATCH"
-          cp ".artifacts/test-runs/$UMBRINE_TEST_RUN_ID/browser/test-results/results.json" ".artifacts/ci/browser-results/$CI_BATCH/results.json"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: browser-results-${{ matrix.id }}
-          path: .artifacts/ci/browser-results/
-          include-hidden-files: true
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-diagnostics-${{ matrix.id }}
-          if-no-files-found: ignore
-          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/browser/
+    name: Required repository checks
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result == 'success' }}
+    uses: ./.github/workflows/ci-checks.yml
 
   verify-foundation:
-    # Only fast validation reports the merge-check name, including lock repair's ci dispatch.
-    name: >-
-      ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'foundation (draft)'
-        || github.event_name == 'workflow_dispatch' && inputs.e2e_suite != 'ci' && 'extended foundation'
-        || 'foundation' }}
-    needs: [changes, build, checks, browsers]
+    # A skipped draft job must not report under the merge-check name.
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'foundation (draft)' || 'foundation' }}
+    needs: [changes, checks]
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -311,27 +47,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/verify-ci
         with:
-          node-version: 24.21.0
-      - uses: actions/download-artifact@v8
-        with:
-          name: ci-plan
-          path: .artifacts/ci/
-      - uses: actions/download-artifact@v8
-        if: needs.changes.outputs.browser == 'true'
-        with:
-          pattern: browser-results-*
-          merge-multiple: true
-          path: .artifacts/ci/browser-results/
-      - name: Verify selected jobs and browser coverage
-        env:
-          CI_JOB_RESULTS: ${{ toJSON(needs) }}
-        run: node eng/ci/verify.mjs
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && hashFiles('.artifacts/ci/coverage.json') != '' }}
-        with:
-          name: ci-coverage
-          path: .artifacts/ci/coverage.json
-          include-hidden-files: true
-          if-no-files-found: error
+          job-results: ${{ toJSON(needs) }}
+          browser: 'false'

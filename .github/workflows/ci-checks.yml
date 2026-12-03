@@ -1,0 +1,102 @@
+name: CI checks (shared)
+on:
+  workflow_call:
+    inputs:
+      extended:
+        type: boolean
+        default: false
+      backend:
+        type: boolean
+        default: false
+      browser:
+        type: boolean
+        default: false
+      release_artifact_id:
+        type: string
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: Repository and selected checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: ${{ inputs.extended && 40 || 12 }}
+    env:
+      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-checks
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-plan
+          path: .artifacts/ci/
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:web:check
+      - run: pnpm lint
+      - run: pnpm version:check
+      - run: pnpm test:version
+      - name: Check conventional commits
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.extended)
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: pnpm exec commitlint --from "$CI_BASE_SHA" --to "$CI_HEAD_SHA" --verbose
+      - run: npm ci --prefix orchestration/local
+        if: inputs.backend
+      - run: dotnet tool restore
+        if: inputs.backend
+      - run: pnpm format:dotnet:check
+        if: inputs.backend
+      - uses: actions/download-artifact@v8
+        if: inputs.backend
+        with:
+          artifact-ids: ${{ inputs.release_artifact_id }}
+          path: .artifacts/ci/dotnet-build/
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Restore Release outputs
+        run: |
+          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
+          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
+            echo '::error::Release outputs require the same checkout path as the build job.'
+            exit 1
+          }
+          tar --extract --gzip --file "$archive" --no-same-owner
+        if: inputs.backend
+      - run: pnpm generate:api:check
+        if: inputs.backend
+      - name: Trust development HTTPS certificate
+        if: inputs.backend
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libnss3-tools
+          pnpm test:certs
+      - name: Prepare Aspire runtime for integration tests
+        if: inputs.backend
+        run: dotnet msbuild orchestration/integration/Umbrine.Integration.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
+      - run: pnpm test:affected --plan .artifacts/ci/plan.json --backend-only --no-build
+        if: inputs.backend
+      - name: Run frontend checks and Debug smoke tests
+        run: pnpm ci:web
+      - run: pnpm check:e2e
+        if: inputs.browser || inputs.backend
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && inputs.backend }}
+        with:
+          name: offline-evaluation-reports
+          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/evaluation*/
+          include-hidden-files: true
+          if-no-files-found: ignore

@@ -54,11 +54,11 @@ never stop the developer stack or unrelated projects without authorization.
 
 ## Continuous integration
 
-The stable `CI / foundation` required check reconciles selection, repository checks and every
-selected browser batch. It runs after its dependencies even when they fail or skip. A failed
-selector, failed/cancelled selected job, unexpected skip, missing report or incomplete browser
-coverage fails that gate. Feature-branch pushes do not duplicate the PR workflow; concurrency
-cancels superseded runs for the same PR or branch.
+The fast [CI workflow](../../.github/workflows/ci.yml) validates ready PRs, `main` pushes and
+the `ci` dispatch used by Dependabot lock repair. Draft events allocate no CI runners;
+marking a draft ready starts validation, and returning it to draft cancels superseded work.
+Use the exact GitHub Actions check `foundation` as the single required check on `main`.
+It fails when selection or a selected check fails, is cancelled or is unexpectedly skipped.
 
 `eng/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
 Main pushes compare against the last successful push of this CI workflow, so changes from
@@ -75,8 +75,11 @@ Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
 Local base comparisons also include staged, unstaged and untracked inputs without changing them.
 
 Pull requests and pushes gate on repository checks, affected frontend checks, and Debug
-module-boundary smoke tests for backend changes. Release builds, production frontend bundles
-and hosted journeys run on manual dispatch through **Actions → CI → Run workflow**.
+module-boundary smoke tests for backend changes. The [Extended validation workflow](../../.github/workflows/extended-validation.yml)
+runs `full` nightly at 04:23 UTC and accepts `release`, `smoke`, `affected` or `full` through
+**Actions → Extended validation → Run workflow**. It shares plan, check and verification logic
+with fast CI, but reports `extended foundation` and cannot cancel or satisfy the fast gate.
+Performance and Release Please remain separate workflows.
 
 | Changed input | Selected verification |
 | --- | --- |
@@ -133,7 +136,8 @@ install and Nx discovery in each CI graph execution job: test-project detection 
 Frontend-only changes still skip backend build/test suites, while their graph discovery needs
 the .NET SDK and restore. Aspire continues to own runtime resources, readiness, endpoints and cleanup.
 
-Manual CI builds Release binaries once per selected run. Backend coverage builds the full solution.
+Extended validation builds Release binaries once per selected run. Backend coverage builds the
+full solution.
 Browser-only coverage builds the AppHost test project and its dependencies. Checks and browser
 jobs restore that run's artifact and execute native
 commands with `--no-build`. The archive contains project `bin/Release` and `obj` directories and
@@ -146,13 +150,14 @@ locked NuGet restore, so a package-download cache miss does not make the artifac
 Hosted-test consumers also run the selected AppHost's `ResolveAspireCliBundlePaths` MSBuild target
 before execution. This prepares DCP and the Aspire bundle through the pinned SDK without compiling;
 `--no-build` cannot install these runtime dependencies, which live outside project outputs.
-The foundation gate requires a successful selected build, including on backend-only runs.
+The extended aggregate requires a successful selected build and complete reports from every
+selected browser batch. Missing, incomplete or stale reports fail that job.
 Build artifacts are retained for one day and shared only within their producing workflow run.
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
 `eng/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
 Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact case
-selectors for manual `smoke` runs and complete file selectors for manual `full` or `affected`
+selectors for manual `smoke` runs and complete file selectors for `full` or `affected`
 runs. Nx scopes the .NET test projects separately.
 
 The nine projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
