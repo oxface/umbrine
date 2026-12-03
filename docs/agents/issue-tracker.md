@@ -1,41 +1,63 @@
-# GitHub issue tracker
+# Work intake and delivery
 
-Issues and specs live in GitHub Issues for `oxface/umbrine`. Use the GitHub CLI and pass
-`--repo oxface/umbrine` to issue commands so they target this repository from any checkout.
+GitHub Issues in `oxface/umbrine` hold reports, reporter conversations and resolution links.
+The work board holds agreed scope, ownership, dependencies and delivery progress. The owning
+repository docs hold durable behavior and architecture decisions. Link between them rather than
+mirroring the issue inbox or duplicating a spec in a card.
 
-## Issue operations
+## Assess intake
 
-- Publish a spec or ticket with `gh issue create --title "..." --body-file <file> --repo oxface/umbrine`.
-- Read a ticket with `gh issue view <number> --json number,title,body,labels,comments --repo oxface/umbrine`.
-- List issues with `gh issue list --state open --repo oxface/umbrine`. Add `--label <label>` as needed.
-- Apply or remove [triage labels](triage-labels.md) with `gh issue edit <number> --add-label <label>` or `--remove-label <label>`.
-- Post the resolution with `gh issue comment <number> --body-file <file>`, then close it with `gh issue close <number>`.
+- For a report, read the conversation, check the owning slice and look for duplicates. Return a
+  disposition, a question or a scoped brief. Keep reporter communication on the issue.
+- For a research finding, use its stable ID and confirm ownership and evidence before admitting work.
+  Keep private evidence in the approved project location.
+- For an internal change, go directly to a scoped brief when the ask is clear. Use a separate spec,
+  ticket breakdown or Wayfinding map only when it helps resolve or coordinate decisions.
 
-## Parent issues and dependencies
+Intake and triage labels do not authorize implementation or publishing. PRs are for delivery
+and review, not intake.
 
-- Attach a child with `gh issue edit <parent> --add-sub-issue <child> --repo oxface/umbrine`.
-  On older CLI versions, use
-  `gh api --method POST repos/oxface/umbrine/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>`.
-- Add a blocker with `gh issue edit <child> --add-blocked-by <blocker> --repo oxface/umbrine`.
-  On older CLI versions, use
-  `gh api --method POST repos/oxface/umbrine/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`.
-- Obtain a numeric database ID with `gh api repos/oxface/umbrine/issues/<number> --jq .id`.
-  Count open blockers with
-  `gh api repos/oxface/umbrine/issues/<child> --jq .issue_dependencies_summary.blocked_by`.
-- If GitHub sub-issues or dependencies are unavailable, record the relationship with
-  `Part of #<parent>` or `Blocked by: #<blocker>` at the top of the child issue body.
+## Scope, hand off and close
 
-## Pull requests as a triage surface
+1. Record the problem, non-goals, acceptance checks, owning docs and real prerequisites once. Link the
+   GitHub issue if there is one. Review the brief before assigning or decomposing it for execution.
+2. For authorized PR delivery, commit only the task changes on a topic branch and hand back a draft
+   PR with local evidence. The maintainer marks it ready and merges. Verify the GitHub Actions
+   check `foundation` on the PR's current head; verify the merge separately in GitHub.
+3. Post the verified resolution on the originating issue and close it when authorized.
 
-**PRs as a request surface: no.**
+### Hermes mapping
 
-GitHub shares issue and PR numbers. For a review referencing a bare number, check
-`gh pr view <number> --repo oxface/umbrine`, then use `gh issue view` if the number is an issue.
+- Use board `umbrine` and project `umbrine`. Use Manual Triage for intake, Ready with an assignee
+  for approved single-card work, and Todo for real dependencies. Decompose an approved brief only
+  when it needs splitting: generated assigned children can become runnable immediately.
+- At creation, set `completion_contract: oxface/umbrine` for each PR-delivery card. For a card already
+  bound to a particular PR, use the exact PR URL. Use `local-only` for intake or intentionally local
+  work, not to bypass validation. Verify the persisted contract and the worker's worktree base
+  before dispatch. Check each child separately; it may not inherit its parent's contract.
+- Hand back the draft URL and head without marking the card Done or polling for promotion. Supply
+  the URL as `metadata.published_pr` at completion. The contract needs repository-required checks
+  on the current PR head; it does not mark a PR ready, authorize publishing or perform the merge.
 
-## Wayfinding operations
+## GitHub operations
 
-- Store the map as a GitHub issue labeled `wayfinder:map`. Link its tickets as sub-issues and label
-  them `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling` or `wayfinder:task`.
-- In map order, pick the first open child with zero open blockers and no assignee. Claim it with
-  `gh issue edit <number> --add-assignee @me --repo oxface/umbrine` before starting work.
-- Resolve the ticket with a comment and close it. Add a summary and a link to the map's decisions.
+Use `--repo oxface/umbrine` from any checkout. Apply [triage labels](triage-labels.md) as needed.
+
+- Read: `gh issue view <number> --json number,title,body,labels,comments --repo oxface/umbrine`.
+- List: `gh issue list --state open --repo oxface/umbrine`; add `--label <label>` as needed.
+- Publish an approved issue: `gh issue create --title "..." --body-file <file> --repo oxface/umbrine`.
+- Label: `gh issue edit <number> --add-label <label> --repo oxface/umbrine`; use `--remove-label`
+  to remove it.
+- Resolve: `gh issue comment <number> --body-file <file> --repo oxface/umbrine`, then
+  `gh issue close <number> --repo oxface/umbrine`.
+- For a bare number, resolve whether it is a PR with `gh pr view <number> --repo oxface/umbrine`
+  before using `gh issue view <number> --repo oxface/umbrine`.
+
+### Optional planning and GitHub dependencies
+
+Use `gh issue edit <parent> --add-sub-issue <child> --repo oxface/umbrine` for hierarchy and
+`gh issue edit <child> --add-blocked-by <blocker> --repo oxface/umbrine` for real prerequisites.
+When unavailable, record `Part of #<parent>` or `Blocked by: #<blocker>` in the child body.
+
+When using Wayfinding, link the decision tickets as sub-issues and record each resolved decision on
+its map. Use existing `wayfinder:*` labels if available; ask the maintainer before creating labels.

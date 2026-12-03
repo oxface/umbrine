@@ -15,8 +15,8 @@ A documentation folder does not imply a matching backend or deployment boundary.
 
 ## Agent workflows
 
-The Matt Pocock engineering skills use the [GitHub issue tracker](agents/issue-tracker.md),
-[triage labels](agents/triage-labels.md) and [domain docs guide](agents/domain.md).
+Use [work intake and delivery](agents/issue-tracker.md) for GitHub issues, Kanban work and PRs.
+See [triage labels](agents/triage-labels.md) and [domain docs](agents/domain.md) for their mappings.
 
 ## Levels and ownership
 

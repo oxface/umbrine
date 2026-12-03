@@ -1,6 +1,8 @@
 # Triage labels
 
-Use this mapping when a skill refers to a triage role.
+Use one triage state for an active issue; add `bug` or `enhancement` when it describes the report.
+Treat conflicting triage states as unresolved. Labels describe issue disposition; authorization
+to start implementation is recorded separately in the [delivery workflow](issue-tracker.md).
 
 | Label in mattpocock/skills | Label in our tracker | Meaning |
 | --- | --- | --- |
