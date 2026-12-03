@@ -88,7 +88,13 @@ Performance and Release Please remain separate workflows.
 | Individual browser spec | Browser test type check |
 | Shared frontend source | Nx affected consumer type checks and frontend unit tests |
 | Shared browser helpers | Browser test types and all frontend checks |
+| Verified release metadata only | Repository and version checks plus Debug architecture smoke; no frontend suite |
 | Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Debug architecture smoke and all frontend checks |
+
+Fast CI narrows a release-metadata diff only when Git confirms that the only changes are the
+`Version.props` version value, the matching Release Please root version, and optionally the
+changelog. Other edits to either metadata file, mixed changes, or an unverifiable comparison
+retain normal coverage. Extended validation keeps its existing selection.
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
