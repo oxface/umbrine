@@ -135,6 +135,18 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     internal ProjectTimeReportReviewer Reviewers() =>
         new(TimeReportReviewerPersonId, TimeReportSubstituteReviewerPersonId);
 
+    internal static void ValidateTimeReportReviewers(ProjectTimeReportReviewer reviewers)
+    {
+        if (reviewers.SubstitutePersonId is not { } substitute)
+            return;
+
+        if (reviewers.PersonId is null)
+            throw new ProjectValidationException("projects.reviewer.primary-required");
+
+        if (reviewers.PersonId == substitute)
+            throw new ProjectValidationException("projects.reviewer.duplicate");
+    }
+
     internal bool ConfigureTimeReportReviewers(
         ProjectTimeReportReviewer next,
         ProjectTimeReportReviewer expected,
@@ -142,14 +154,7 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         Guid? substituteReadmissionId
     )
     {
-        if (next.SubstitutePersonId is { } substitute)
-        {
-            if (next.PersonId is null)
-                throw new ProjectValidationException("projects.reviewer.primary-required");
-
-            if (next.PersonId == substitute)
-                throw new ProjectValidationException("projects.reviewer.duplicate");
-        }
+        ValidateTimeReportReviewers(next);
 
         var current = Reviewers();
         if (

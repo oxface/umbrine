@@ -88,6 +88,8 @@ internal sealed partial class ProjectCatalogueOperations
             ?? throw new ProjectNotFoundException();
 
         var next = new ProjectTimeReportReviewer(request.PersonId, request.SubstitutePersonId);
+        ProjectDefinition.ValidateTimeReportReviewers(next);
+
         var expected = new ProjectTimeReportReviewer(
             request.ExpectedPersonId,
             request.ExpectedSubstitutePersonId
