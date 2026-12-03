@@ -458,11 +458,11 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   ).toBeVisible();
   await hiring.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
   await hiring.getByRole('option', { name: `Hiring ${stamp}`, exact: true }).click();
-  // With no current area at the portal root, selection opens the first day-to-day work area.
+  // A criteria maintainer lands on assessment criteria when switching from the portal root.
   await expectScreen(
     hiring,
-    `${hiringOrigin}/organizations/${slug}/openings`,
-    hiring.getByRole('heading', { name: 'Openings', exact: true }),
+    `${hiringOrigin}/organizations/${slug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
   );
   await hiring.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
   await hiring.getByRole('button', { name: 'Manage organizations', exact: true }).click();

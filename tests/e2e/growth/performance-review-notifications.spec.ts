@@ -8,7 +8,6 @@ import {
   employeeOrigin,
   growthOrigin,
   hiringOrigin,
-  mailOrigin,
   organizationOrigin,
   personnelOrigin,
 } from '../environment';
@@ -21,7 +20,7 @@ import {
   type Page,
 } from '../fixtures';
 import { expectNoHorizontalOverflow } from '../layout';
-import { readMail } from '../mail';
+import { openMail, readMail } from '../mail';
 import { expectScreen } from '../readiness';
 
 const execute = promisify(execFile);
@@ -249,11 +248,10 @@ test('Review notices follow assessment, consolidation, approval and result relea
       employeePage,
       'review-maintainer@example.test',
       /^Performance review assessment assigned$/,
+      selfUrl,
     );
-    expect(selfMail.Text).toContain(selfUrl);
     const mailbox = await employee.newPage();
-    await mailbox.goto(mailOrigin);
-    await mailbox.getByText(assigned, { exact: true }).click();
+    await openMail(mailbox, selfMail);
     await expect(
       mailbox.getByText('Open your assessment in Umbrine:', { exact: false }).first(),
     ).toBeVisible();
@@ -287,12 +285,12 @@ test('Review notices follow assessment, consolidation, approval and result relea
     await expect(
       assessmentNotice.getByRole('link', { name: 'Resume assessment', exact: true }),
     ).toHaveAttribute('href', assessorUrl);
-    const assessorMail = await readMail(
+    await readMail(
       assessorPage,
       'review-reader@example.test',
       /^Performance review assessment assigned$/,
+      assessorUrl,
     );
-    expect(assessorMail.Text).toContain(assessorUrl);
     await assessorPage.screenshot({
       path: info.outputPath('independent-assessment-notification.png'),
       animations: 'disabled',
@@ -325,8 +323,8 @@ test('Review notices follow assessment, consolidation, approval and result relea
       assessorPage,
       'review-reader@example.test',
       /^Performance review assessment returned$/,
+      assessorUrl,
     );
-    expect(revisionMail.Text).toContain(assessorUrl);
     expect(revisionMail.Text).not.toContain('Clarify the service recovery evidence.');
     await assessorPage.screenshot({
       path: info.outputPath('assessment-returned-notification.png'),
@@ -343,12 +341,12 @@ test('Review notices follow assessment, consolidation, approval and result relea
     const toResult = (page: Page) =>
       page.getByRole('link', { name: 'Open review result', exact: true });
     await expect(toResult(hrNotices)).toHaveAttribute('href', workUrl);
-    const consolidateMail = await readMail(
+    await readMail(
       hrNotices,
       'review-owner@example.test',
       /^Performance review needs consolidation$/,
+      workUrl,
     );
-    expect(consolidateMail.Text).toContain(workUrl);
     await hrNotices.screenshot({
       path: info.outputPath('review-consolidation-notification.png'),
       animations: 'disabled',
@@ -400,8 +398,8 @@ test('Review notices follow assessment, consolidation, approval and result relea
       assessorPage,
       'review-reader@example.test',
       /^Performance review needs approval$/,
+      workUrl,
     );
-    expect(approvalMail.Text).toContain(workUrl);
     expect(approvalMail.Text).not.toContain(combined);
     await assessorPage.screenshot({
       path: info.outputPath('review-approval-notification.png'),
@@ -432,8 +430,8 @@ test('Review notices follow assessment, consolidation, approval and result relea
       employeePage,
       'review-maintainer@example.test',
       /^Performance review result released$/,
+      workUrl,
     );
-    expect(resultMail.Text).toContain(workUrl);
     expect(resultMail.Text).not.toContain(combined);
     await employeePage.screenshot({
       path: info.outputPath('review-result-released-notification.png'),
@@ -441,8 +439,7 @@ test('Review notices follow assessment, consolidation, approval and result relea
     });
 
     const resultMailbox = await employee.newPage();
-    await resultMailbox.goto(mailOrigin);
-    await resultMailbox.getByText('Performance review result released', { exact: true }).click();
+    await openMail(resultMailbox, resultMail);
     await expect(
       resultMailbox.getByText('Open your review result in Umbrine:', { exact: false }).first(),
     ).toBeVisible();

@@ -27,6 +27,7 @@ export default async function verifyEnvironment(config: FullConfig) {
       operator: operatorOrigin,
     })) {
       if (!servedPortals.has(portal)) continue;
+      console.log(`[e2e setup] Checking ${portal} environment marker`);
       const response = await client.get(`${origin}/api/development/browser-environment`);
       if (!response.ok()) throw new Error('E2E requires a development environment marker.');
       const marker = (await response.json()) as {

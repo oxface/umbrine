@@ -7,7 +7,7 @@ export async function readMail(
   subject: RegExp,
   textIncludes?: string,
 ) {
-  let found: { Text: string } | undefined;
+  let found: { id: string; Text: string } | undefined;
   await expect
     .poll(
       async () => {
@@ -22,7 +22,7 @@ export async function readMail(
             await page.request.get(`${mailOrigin}/api/v1/message/${entry.ID}`)
           ).json();
           if (!textIncludes || message.Text.includes(textIncludes)) {
-            found = message;
+            found = { id: entry.ID, Text: message.Text };
             return true;
           }
         }
@@ -33,4 +33,9 @@ export async function readMail(
     )
     .toBe(true);
   return found!;
+}
+
+/** Open the same message the API matched, not a mailbox row with a duplicate subject. */
+export async function openMail(page: Page, message: { id: string }) {
+  await page.goto(`${mailOrigin}/view/${encodeURIComponent(message.id)}`);
 }

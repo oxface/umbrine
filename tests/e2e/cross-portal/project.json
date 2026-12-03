@@ -5,6 +5,7 @@
   "implicitDependencies": [
     "@umbrine/employee",
     "@umbrine/growth",
+    "@umbrine/help",
     "@umbrine/hiring",
     "@umbrine/operator",
     "@umbrine/organization",

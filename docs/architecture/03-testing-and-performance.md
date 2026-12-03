@@ -270,9 +270,11 @@ explicit test timeout. Diagnose a whole-test timeout against total journey work 
 timeout against the awaited state; keep individual journey budgets separate from the suite deadline
 and retain zero retries.
 
-Use `expectScreen(page, destination, landmark)` from `tests/e2e/readiness.ts` after navigation.
-It gives the transition one fifteen-second budget for its address, the shared shell's resolved
-route and initial-read state, and a visible destination landmark. The shell's `main` exposes
+Use `expectDestination(page, destination, landmark)` when the journey needs specific visible
+content, not all of the screen's initial reads. Use `expectScreen(page, destination, landmark)`
+when those initial reads are part of the behavior under test or are needed by the next action.
+Both give the transition one fifteen-second budget for its address, settled route and destination
+landmark. `expectScreen` also requires `aria-busy="false"`. The shell's `main` exposes
 `data-route`, `data-route-state`, `data-pending-queries` and `aria-busy`. A lazy route can leave
 the old screen visible after the address changes; a resolved route can still be waiting for data.
 Active first reads block readiness until success, error or unmount. Cached refreshes, disabled
@@ -283,10 +285,14 @@ Use `expectAddress` only for address behavior itself, such as an identity redire
 prevented navigation. Synchronous value assertions remain immediate; latency thresholds belong to the performance suite.
 
 Use `createOrganization(page, name)` from `tests/e2e/organizations.ts` for shared UI setup.
-It returns the new slug after the detail screen passes `expectScreen`. The delayed-detail
-regression calls this same helper without an earlier HTTP-response wait, so it exercises the
-boundary used by domain journeys. CI rejects direct creation clicks in other test files and
+It returns the new slug once the organization details render. The regression holds the real
+details response to verify the loading state, then holds the independent history request to show
+that it need not block creation. CI rejects direct creation clicks in other test files and
 checks file-relative runtime module URLs, including paths affected by moving specs.
+
+When multiple journeys use the same inbox, match mail on recipient, subject and a link specific
+to the current record. Use the matched message ID when opening Mailpit's preview; subjects are
+not unique even within one disposable AppHost.
 
 Before leaving an edited form, use `expectSaved(editor)` when the next action requires save
 acknowledgement. It checks every visible `SaveStatus` in that scope through `data-save-state`, including autosave completion; an API
@@ -326,6 +332,9 @@ temporary directory outside the report tree. `test-results/environment.json` rec
 Node/package-manager/Playwright/Chromium versions, run selection, viewport, locale, timezone,
 scrollbars and actual rendered fonts. Global setup verifies the disposable environment first,
 then checks that the selected application portals load bundled Inter, including Latin and Ukrainian characters.
+The font probe records the document response, stylesheet and bundled font rendering separately;
+it does not wait for the unrelated window `load` event. Compare these phases with AppHost health
+logs before classifying a setup failure as a journey failure.
 The font is served by the application; no external font service or system installation is required.
 CI pins Ubuntu 26.04. Browser locale, timezone and initial color scheme are explicit in Playwright.
 Both environments install Chromium and its OS dependencies through `pnpm test:e2e:install`.
@@ -333,8 +342,8 @@ Both environments install Chromium and its OS dependencies through `pnpm test:e2
 For CI-only failures, compare the environment artifact before calling a local pass equivalent.
 Repeat the affected journey with `Playwright__RepeatEach=3`; every repetition runs and must pass,
 with no retry hiding a failure. Keep repeated selections small enough for the normal suite budget.
-The authentication-recovery and content-library journeys intentionally hold their real API
-responses for six seconds to exercise readiness beyond the former five-second assertion timeout.
+The content-library journey intentionally holds its real API response for six seconds to
+exercise readiness beyond the former five-second assertion timeout.
 The common UI-contract journey holds first reads after route resolution and edits a real
 autosaved record during an in-flight save. The History tab fetches its own audit data when
 opened, and its refresh does not delay profile autosave acknowledgement. Fast frontend

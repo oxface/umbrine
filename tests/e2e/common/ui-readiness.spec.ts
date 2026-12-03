@@ -45,13 +45,17 @@ test('settled routes remain busy until initial reads finish', async ({ page }) =
   try {
     await page.reload();
     await requested.promise;
-    const main = page.getByRole('main');
+    // A cold portal exposes startup feedback while its inert shell tracks the pending read.
+    const opening = page.getByText('Opening your workspace…', { exact: true });
+    await expect(opening).toBeVisible();
+    const main = page.getByRole('main', { includeHidden: true });
     await expect(main).toHaveAttribute('data-route-state', 'settled');
     await expect(main).toHaveAttribute('data-pending-queries', /^[1-9]\d*$/);
     await expect(main).toHaveAttribute('aria-busy', 'true');
     const name = page.getByRole('textbox', { name: 'Display name', exact: true });
     await expect(name).toHaveCount(0);
     release.resolve();
+    await expect(opening).toBeHidden();
     await expect(name).toBeVisible();
     await expectScreen(page, url, name);
   } finally {

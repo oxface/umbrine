@@ -8,7 +8,6 @@ import {
   employeeOrigin,
   growthOrigin,
   hiringOrigin,
-  mailOrigin,
   organizationOrigin,
   personnelOrigin,
 } from '../environment';
@@ -21,7 +20,7 @@ import {
   type Page,
 } from '../fixtures';
 import { expectNoHorizontalOverflow } from '../layout';
-import { readMail } from '../mail';
+import { openMail, readMail } from '../mail';
 import { expectScreen } from '../readiness';
 
 const execute = promisify(execFile);
@@ -165,12 +164,12 @@ test('Objective notices follow agreement, completion, return and resubmission @s
       notificationsUrl,
       card(assessorPage).getByText('Review objective agreement', { exact: true }),
     );
-    const agreementMail = await readMail(
+    await readMail(
       assessorPage,
       'review-owner@example.test',
       /^Objective agreement requested$/,
+      assignedUrl,
     );
-    expect(agreementMail.Text).toContain(assignedUrl);
     await assessorPage.screenshot({
       path: info.outputPath('objective-agreement-notification.png'),
       animations: 'disabled',
@@ -206,8 +205,8 @@ test('Objective notices follow agreement, completion, return and resubmission @s
       employeePage,
       'review-maintainer@example.test',
       /^Objective agreement returned$/,
+      ownUrl,
     );
-    expect(agreementReturn.Text).toContain(ownUrl);
     expect(agreementReturn.Text).not.toContain('Clarify the rehearsal outcomes.');
     const requestedAgain = await body<Review>(await requestAgreement(returnedAgreement.version));
     const agreed = await body<Review>(await decideAgreement(requestedAgain, true));
@@ -242,8 +241,8 @@ test('Objective notices follow agreement, completion, return and resubmission @s
       assessorPage,
       'review-owner@example.test',
       /^Objective completion claim submitted$/,
+      assignedUrl,
     );
-    expect(claimMail.Text).toContain(assignedUrl);
     expect(claimMail.Text).not.toContain(description);
     await assessorPage.screenshot({
       path: info.outputPath('objective-claim-notification.png'),
@@ -279,8 +278,8 @@ test('Objective notices follow agreement, completion, return and resubmission @s
       employeePage,
       'review-maintainer@example.test',
       /^Objective completion claim returned$/,
+      ownUrl,
     );
-    expect(revisionMail.Text).toContain(ownUrl);
     expect(revisionMail.Text).not.toContain(returnReason);
     await expectNoHorizontalOverflow(employeePage);
     await employeePage.screenshot({
@@ -289,8 +288,7 @@ test('Objective notices follow agreement, completion, return and resubmission @s
     });
 
     const mailbox = await employee.newPage();
-    await mailbox.goto(mailOrigin);
-    await mailbox.getByText('Objective completion claim returned', { exact: true }).click();
+    await openMail(mailbox, revisionMail);
     await expect(
       mailbox.getByText('Open your objective in Umbrine:', { exact: false }).first(),
     ).toBeVisible();

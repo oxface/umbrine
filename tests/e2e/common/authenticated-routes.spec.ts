@@ -1,5 +1,5 @@
 import { createOrganization } from '../organizations';
-import { expectAddress } from '../readiness';
+import { deferred, expectAddress } from '../readiness';
 import { expect, test } from '../fixtures';
 import { register } from '../identity';
 import {
@@ -9,7 +9,6 @@ import {
   growthOrigin,
   operatorOrigin,
 } from '../environment';
-import { setTimeout } from 'node:timers/promises';
 
 test('protected deep links start sign-in in the correct realm before child data loads @smoke', async ({
   page,
@@ -47,21 +46,7 @@ test('session permission failures and outages stay in recovery UI without a logi
   const stamp = Date.now();
   const organization = `Auth recovery ${stamp}`;
   await register(page, `auth-recovery-${stamp}`);
-  // Keep the real detail response pending beyond the former five-second UI assertion budget.
-  let delayedDetails = false;
-  await page.route(
-    (url) =>
-      url.origin === organizationOrigin && /^\/api\/organizations\/[^/]+$/.test(url.pathname),
-    async (route) => {
-      const response = await route.fetch();
-      await setTimeout(6000);
-      delayedDetails = true;
-      await route.fulfill({ response });
-    },
-    { times: 1 },
-  );
   await createOrganization(page, organization);
-  expect(delayedDetails).toBe(true);
   const destination = page.url();
   const businessRequests: string[] = [];
   page.on('request', (request) => {
@@ -83,4 +68,47 @@ test('session permission failures and outages stay in recovery UI without a logi
     businessRequests.length = 0;
   }
   expect(businessRequests).toEqual([]);
+});
+
+test('organization creation waits for details without waiting for history', async ({ page }) => {
+  const stamp = Date.now();
+  const name = `Organization readiness ${stamp}`;
+  await page.goto('/');
+  await register(page, `organization-readiness-${stamp}`);
+
+  const releaseDetails = deferred();
+  const historyRequested = deferred();
+  const releaseHistory = deferred();
+  await page.route('**/api/organizations/*', async (route) => {
+    await releaseDetails.promise;
+    await route.continue();
+  });
+  await page.route('**/api/organizations/*/history', async (route) => {
+    historyRequested.resolve();
+    await releaseHistory.promise;
+    await route.continue();
+  });
+
+  const heading = page.getByRole('heading', { name, exact: true });
+  try {
+    await Promise.all([
+      (async () => {
+        await expect(page.getByText('Opening organization…', { exact: true })).toBeVisible();
+        await expect(heading).toBeHidden();
+        releaseDetails.resolve();
+        await historyRequested.promise;
+      })(),
+      createOrganization(page, name),
+    ]);
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+    const history = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith('/history'),
+    );
+    releaseHistory.resolve();
+    expect((await history).ok()).toBe(true);
+  } finally {
+    releaseDetails.resolve();
+    releaseHistory.resolve();
+  }
 });

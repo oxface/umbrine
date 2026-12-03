@@ -12,7 +12,8 @@
     "batch": {
       "options": {
         "env": {
-          "Playwright__Test": "hiring/"
+          "Playwright__Test": "hiring/",
+          "Playwright__Portals": "organization,employee,hiring,operator"
         }
       }
     }
