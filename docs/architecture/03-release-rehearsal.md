@@ -1,11 +1,42 @@
-# Production-like release rehearsal
+# Release qualification and production-like rehearsal
 
-Use the intended customer deployment configuration with synthetic company data and dedicated customer and workforce test identities. Rehearse the exact revision and deployable artifacts intended for release. Record the revision, product version, build and test reports, image digests and migration artifact before testing. A Release Please tag identifies source and release metadata. The deployment artifact record identifies the binaries and images exercised. [Operations](03-operations.md) · [Release and persistence versions](adr/0010-independent-release-and-persistence-versions.md)
+## Qualify a numbered source candidate
+
+1. On the ready Release Please PR into `main`, require a fresh `foundation` pass for its
+   current head. Confirm the run included the Release build, backend and offline evaluations,
+   frontend checks and builds, and every planned browser batch. If GitHub holds the bot's run,
+   use **Approve workflows to run** after reviewing the change. After a CI policy update, refresh
+   the PR against `main` and use the resulting run; rerunning a pre-cutover run uses older code.
+2. Merge the release PR and record its merge SHA. In **Actions → Qualify release candidate**,
+   open the push run at that SHA. It verifies the exact Release Please merge and matching
+   committed version, manifest and changelog, then builds and tests that revision. Look for
+   **Require all release proofs** and `release-qualification-<attempt>` from the successful run.
+   The receipt identifies the source SHA, PR, workflow revision, run/attempt, Release build
+   artifact ID, job results and browser coverage. A PR pass or nightly run is not a substitute.
+3. Record the receipt with the candidate. This is the end of automation: no tag, GitHub Release,
+   package publication or deployment. The Release archive is a CI test handoff, not a deployable bundle.
+
+### Retry or leave the candidate unpublished
+
+- Retry a transient qualification failure on the original run. If the source or validation code
+  needs a fix, qualify a newly merged proposal instead. A skipped, failed or missing receipt is
+  not evidence of qualification.
+- Release Please's pinned version stops opening proposals while a merged `autorelease: pending`
+  proposal remains untagged. Leave that label as an explicit hold during the first qualification
+  pilot. Before resuming proposals without a tag, have the maintainer reconcile the version,
+  changelog and pending label. For an abandoned candidate, first confirm no tag or release exists;
+  review any metadata revert as a PR. Clearing the label alone does not trigger the bot; inspect
+  the next eligible `main` run and verify the proposed version and notes. Do not mark an untagged
+  candidate as tagged.
+
+## Rehearse a deployment when deployment is in scope
+
+Use the intended customer deployment configuration with synthetic company data and dedicated customer and workforce test identities. Rehearse the exact revision and deployable artifacts intended for release. Record the revision, product version, build and test reports, image digests and migration artifact before testing. [Operations](03-operations.md) · [Release and persistence versions](adr/0010-independent-release-and-persistence-versions.md)
 
 ## Establish the candidate
 
-1. Match the immutable tag commit to the version in `Version.props` and the Release Please manifest. Record the published artifact digests and the deployed revision for the customer host, workforce host, worker, migrator and portals. Verify the configured callback and portal origins against the deployed HTTPS addresses.
-2. Dispatch **Extended validation** with **full** on that revision. Keep the resulting build, browser and backend report links with the rehearsal record. Run the supported hosted browser selection when isolating a failure. Record whether each check used isolated or deployed resources. [Extended workflow](../../.github/workflows/extended-validation.yml) · [Testing and performance](03-testing-and-performance.md#continuous-integration)
+1. Start from the qualified commit and match its product version and Release Please manifest. Record the artifact digests and deployed revision for the customer host, workforce host, worker, migrator and portals. Verify the configured callback and portal origins against the deployed HTTPS addresses.
+2. Keep the qualification, build, browser and backend report links with the rehearsal record. Run the supported hosted browser selection when isolating a failure. Record whether each check used isolated or deployed resources. [Testing and performance](03-testing-and-performance.md#continuous-integration)
 3. In the rehearsal environment, verify health and sign-in using a synthetic customer tenant and the permitted workforce directory. Record which deployment, mail route and test identities were used. Use the approved restore destination and inference allowance for the rehearsal. Retain evidence in the authorized test location with credentials and invitation links omitted.
 
 ## Exercise customer admission and delivery

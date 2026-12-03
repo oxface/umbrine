@@ -54,11 +54,12 @@ never stop the developer stack or unrelated projects without authorization.
 
 ## Continuous integration
 
-The fast [CI workflow](../../.github/workflows/ci.yml) validates ready PRs, `main` pushes and
+The [Validate pull requests and main workflow](../../.github/workflows/ci.yml) validates ready PRs, `main` pushes and
 the `ci` dispatch used by Dependabot lock repair. Draft events allocate no CI runners;
 marking a draft ready starts validation, and returning it to draft cancels superseded work.
-Use the exact GitHub Actions check `foundation` as the single required check on `main`.
-It fails when selection or a selected check fails, is cancelled or is unexpectedly skipped.
+Use the exact GitHub Actions check `foundation` as the merge signal on `main`. The workflow does
+not configure branch protection. The check fails when selection or a selected check fails,
+is cancelled or is unexpectedly skipped.
 
 `eng/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
 Main pushes compare against the last successful push of this CI workflow, so changes from
@@ -74,12 +75,16 @@ Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
 `pnpm ci:plan --path apps/help/src/features/help/content/en/growth/planning.md`.
 Local base comparisons also include staged, unstaged and untracked inputs without changing them.
 
-Pull requests and pushes gate on repository checks, affected frontend checks, and Debug
-module-boundary smoke tests for backend changes. The [Extended validation workflow](../../.github/workflows/extended-validation.yml)
-runs `full` nightly at 04:23 UTC and accepts `release`, `smoke`, `affected` or `full` through
-**Actions → Extended validation → Run workflow**. It shares plan, check and verification logic
-with fast CI, but reports `extended foundation` and cannot cancel or satisfy the fast gate.
-Performance and Release Please remain separate workflows.
+Ordinary pull requests and pushes select repository checks, affected frontend checks, and Debug
+module-boundary smoke tests for backend changes. Ready same-repository Release Please PRs into
+`main` instead select the full suite under the same `foundation` check. The exact merge push is
+tested separately by [Qualify release candidate](03-release-rehearsal.md#qualify-a-numbered-source-candidate).
+
+The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
+runs `full` nightly at 04:23 UTC and accepts `full`, `smoke`, `affected` or build-only `release`
+through **Actions → Full validation (nightly and manual) → Run workflow**. It shares plan, build,
+check and verification logic, but reports `extended foundation` and cannot cancel or satisfy the
+PR gate. Performance stays on demand.
 
 | Changed input | Selected verification |
 | --- | --- |
@@ -94,7 +99,8 @@ Performance and Release Please remain separate workflows.
 Fast CI narrows a release-metadata diff only when Git confirms that the only changes are the
 `Version.props` version value, the matching Release Please root version, and optionally the
 changelog. Other edits to either metadata file, mixed changes, or an unverifiable comparison
-retain normal coverage. Extended validation keeps its existing selection.
+retain normal coverage. Hosted fast CI uses the classifier from the verified comparison base;
+if it cannot load that classifier it keeps normal coverage. Full release checks take precedence.
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
@@ -142,7 +148,7 @@ install and Nx discovery in each CI graph execution job: test-project detection 
 Frontend-only changes still skip backend build/test suites, while their graph discovery needs
 the .NET SDK and restore. Aspire continues to own runtime resources, readiness, endpoints and cleanup.
 
-Extended validation builds Release binaries once per selected run. Backend coverage builds the
+The release and extended workflows build Release binaries once per selected run. Backend coverage builds the
 full solution.
 Browser-only coverage builds the AppHost test project and its dependencies. Checks and browser
 jobs restore that run's artifact and execute native
@@ -189,8 +195,9 @@ from package imports. `pnpm check:editor` aliases the discovered frontend checks
 `pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
 the local task cache between machines; remote caching remains a separate change.
 
-Manual dispatch defaults to `release`, which compiles and archives the Release solution.
-`full` selects every browser project, `affected` runs all journeys in affected projects,
+Manual dispatch defaults to `full`, which selects every browser project and the complete backend
+and frontend suites. `release` only compiles and archives the Release solution.
+`affected` runs all journeys in affected projects,
 and `smoke` runs every tagged smoke case.
 An affected project with no smoke cases, such as cross-portal, runs its complete journeys
 on manual dispatch. Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
@@ -357,10 +364,6 @@ the servicing group includes the framework-versioned cryptography packages. Aspi
 retain their own groups. Major upgrades remain individual proposals with the longer cooldown.
 Review Aspire SDK/integration/CLI compatibility together and apply the
 [Gloaming upgrade checks](implementation/03-gloaming-adoption.md) to its package updates. This policy controls automated proposals, not developer install commands.
-
-Release Please and automatic application version bumps remain deferred. Before enabling them,
-choose the shared application version/release convention and bot authentication that allows
-release PRs to trigger normal required CI checks.
 
 ### NuGet lock maintenance
 

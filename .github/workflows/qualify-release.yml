@@ -1,0 +1,128 @@
+name: Qualify release candidate
+on:
+  push:
+    branches: [main]
+    paths: [.release-please-manifest.json]
+permissions:
+  contents: read
+concurrency:
+  group: qualify-release-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  candidate:
+    name: Identify the exact release merge
+    if: github.repository == 'oxface/umbrine' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.candidate.outputs.number }}
+      version: ${{ steps.candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - name: Verify the release PR and committed metadata
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls?per_page=100" \
+            | jq 'add // []' \
+            | node eng/ci/release-candidate.mjs
+
+  changes:
+    name: Select full release checks
+    needs: candidate
+    if: needs.candidate.outputs.number != ''
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci-plan.yml
+    with:
+      qualification: true
+      suite: full
+
+  build:
+    name: Build Release binaries
+    needs: changes
+    if: needs.changes.outputs.release_build == 'true'
+    uses: ./.github/workflows/ci-release-build.yml
+    with:
+      full_solution: true
+
+  checks:
+    name: Verify backend and frontend
+    needs: [changes, build]
+    uses: ./.github/workflows/ci-checks.yml
+    with:
+      extended: true
+      backend: true
+      browser: true
+      release_artifact_id: ${{ needs.build.outputs.artifact }}
+
+  browsers:
+    name: Run browser batches
+    needs: [changes, build]
+    if: needs.changes.outputs.browser == 'true'
+    uses: ./.github/workflows/ci-browsers.yml
+    with:
+      matrix: ${{ needs.changes.outputs.matrix }}
+      release_artifact_id: ${{ needs.build.outputs.artifact }}
+
+  qualify:
+    name: Require all release proofs
+    needs: [candidate, changes, build, checks, browsers]
+    if: ${{ !cancelled() && needs.candidate.result == 'success' && needs.candidate.outputs.number != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Require successful selection
+        if: needs.changes.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/verify-ci
+        with:
+          job-results: ${{ toJSON(needs) }}
+          browser: 'true'
+          require-release: 'true'
+      - name: Record the qualified source revision
+        env:
+          RELEASE_PR: ${{ needs.candidate.outputs.number }}
+          RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
+          RELEASE_ARTIFACT_ID: ${{ needs.build.outputs.artifact }}
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
+            --arg version "$RELEASE_VERSION" --argjson releasePr "$RELEASE_PR" \
+            --arg workflow "$GITHUB_WORKFLOW_REF" --arg workflowSha "$GITHUB_WORKFLOW_SHA" \
+            --arg event "$GITHUB_EVENT_NAME" --argjson runId "$GITHUB_RUN_ID" \
+            --argjson attempt "$GITHUB_RUN_ATTEMPT" --argjson buildArtifactId "$RELEASE_ARTIFACT_ID" \
+            --argjson jobs "$JOB_RESULTS" --slurpfile coverage .artifacts/ci/coverage.json \
+            '{repository:$repository, sha:$sha, version:$version, releasePr:$releasePr,
+              workflow:$workflow, workflowSha:$workflowSha, event:$event, runId:$runId,
+              attempt:$attempt, buildArtifactId:$buildArtifactId, jobs:($jobs | map_values(.result)),
+              coverage:$coverage[0]}' > .artifacts/ci/release-qualification.json
+          {
+            printf '## Qualified Umbrine v%s\n\n' "$RELEASE_VERSION"
+            printf 'Source `%s` · Release PR #%s · Attempt %s\n' "$GITHUB_SHA" "$RELEASE_PR" "$GITHUB_RUN_ATTEMPT"
+            printf '\nSource validation only. No tag, publication, or deployment was performed.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-qualification-${{ github.run_attempt }}
+          path: .artifacts/ci/release-qualification.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

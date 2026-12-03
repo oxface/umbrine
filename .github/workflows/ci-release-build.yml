@@ -1,0 +1,65 @@
+name: 'Reusable: Build Release binaries'
+on:
+  workflow_call:
+    inputs:
+      full_solution:
+        type: boolean
+        required: true
+    outputs:
+      artifact:
+        value: ${{ jobs.build.outputs.artifact }}
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build selected Release binaries
+    outputs:
+      artifact: ${{ steps.release.outputs.artifact-id }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+      - name: Build the full solution
+        if: inputs.full_solution
+        run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
+      - name: Build the browser host
+        if: ${{ !inputs.full_solution }}
+        run: dotnet build tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --no-restore --configuration Release -m:1
+      - name: Archive Release outputs
+        run: |
+          mkdir -p .artifacts/ci
+          printf '%s\n' "$GITHUB_WORKSPACE" > .artifacts/ci/build-workspace.txt
+          outputs=(.artifacts/openapi .artifacts/ci/build-workspace.txt)
+          release_outputs=0
+          while IFS= read -r -d '' project; do
+            directory="$(dirname "$project")"
+            if [[ -d "$directory/bin/Release" ]]; then
+              outputs+=("$directory/bin/Release")
+              release_outputs=$((release_outputs + 1))
+            fi
+            if [[ -d "$directory/obj" ]]; then outputs+=("$directory/obj"); fi
+          done < <(git ls-files --cached --others --exclude-standard -z -- '*.csproj')
+          test "$release_outputs" -gt 0
+          test -s .artifacts/openapi/umbrine.json
+          test -s .artifacts/openapi/operator.json
+          printf '%s\0' "${outputs[@]}" | sort -zu | \
+            tar --create --gzip --file .artifacts/ci/dotnet-release.tar.gz --null --files-from -
+      - uses: actions/upload-artifact@v7
+        id: release
+        with:
+          path: .artifacts/ci/dotnet-release.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 1

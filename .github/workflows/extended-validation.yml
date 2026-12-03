@@ -1,14 +1,14 @@
-name: Extended validation
+name: Full validation (nightly and manual)
 on:
   schedule:
     - cron: '23 4 * * *'
   workflow_dispatch:
     inputs:
       e2e_suite:
-        description: Verification scope
+        description: Verification scope (the 'release' option only builds binaries)
         type: choice
         options: [release, smoke, affected, full]
-        default: release
+        default: full
 permissions:
   contents: read
 concurrency:
@@ -25,58 +25,12 @@ jobs:
       suite: ${{ github.event_name == 'schedule' && 'full' || inputs.e2e_suite }}
 
   build:
-    name: Build selected Release binaries
-    outputs:
-      artifact: ${{ steps.release.outputs.artifact-id }}
+    name: Build Release binaries
     needs: changes
     if: needs.changes.outputs.release_build == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - name: Build the full solution
-        if: needs.changes.outputs.backend == 'true' || inputs.e2e_suite == 'release'
-        run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
-      - name: Build the browser host
-        if: needs.changes.outputs.backend != 'true' && inputs.e2e_suite != 'release'
-        run: dotnet build tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --no-restore --configuration Release -m:1
-      - name: Archive Release outputs
-        run: |
-          mkdir -p .artifacts/ci
-          printf '%s\n' "$GITHUB_WORKSPACE" > .artifacts/ci/build-workspace.txt
-          outputs=(.artifacts/openapi .artifacts/ci/build-workspace.txt)
-          release_outputs=0
-          while IFS= read -r -d '' project; do
-            directory="$(dirname "$project")"
-            if [[ -d "$directory/bin/Release" ]]; then
-              outputs+=("$directory/bin/Release")
-              release_outputs=$((release_outputs + 1))
-            fi
-            if [[ -d "$directory/obj" ]]; then outputs+=("$directory/obj"); fi
-          done < <(git ls-files --cached --others --exclude-standard -z -- '*.csproj')
-          test "$release_outputs" -gt 0
-          test -s .artifacts/openapi/umbrine.json
-          test -s .artifacts/openapi/operator.json
-          printf '%s\0' "${outputs[@]}" | sort -zu | \
-            tar --create --gzip --file .artifacts/ci/dotnet-release.tar.gz --null --files-from -
-      - uses: actions/upload-artifact@v7
-        id: release
-        with:
-          path: .artifacts/ci/dotnet-release.tar.gz
-          archive: false
-          if-no-files-found: error
-          retention-days: 1
+    uses: ./.github/workflows/ci-release-build.yml
+    with:
+      full_solution: ${{ needs.changes.outputs.backend == 'true' || inputs.e2e_suite == 'release' }}
 
   checks:
     name: Extended repository checks
@@ -90,85 +44,13 @@ jobs:
       release_artifact_id: ${{ needs.build.outputs.artifact }}
 
   browsers:
-    name: Browser batch ${{ matrix.id }}
+    name: Run browser batches
     needs: [changes, build]
     if: needs.changes.outputs.browser == 'true'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
-    env:
-      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.id }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: ci-plan
-          path: .artifacts/ci/
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: pnpm/action-setup@v6
-        with:
-          cache: true
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ needs.build.outputs.artifact }}
-          path: .artifacts/ci/dotnet-build/
-          skip-decompress: true
-          digest-mismatch: error
-      - name: Restore Release outputs
-        run: |
-          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
-          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
-            echo '::error::Release outputs require the same checkout path as the build job.'
-            exit 1
-          }
-          tar --extract --gzip --file "$archive" --no-same-owner
-      - name: Prepare Aspire runtime for browser journeys
-        run: dotnet msbuild orchestration/e2e/Umbrine.E2E.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
-      - name: Trust development HTTPS certificate
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libnss3-tools
-          pnpm test:certs
-      - run: pnpm test:e2e:install
-      - name: Run planned browser journeys
-        env:
-          CI_PROJECT: ${{ matrix.project }}
-          CI_SHARD: ${{ matrix.shard }}
-          CI_TEST_LIST: ${{ matrix.testList }}
-        run: pnpm ci:browser
-      - name: Retain the batch result
-        if: always()
-        env:
-          CI_BATCH: ${{ matrix.id }}
-        run: |
-          mkdir -p ".artifacts/ci/browser-results/$CI_BATCH"
-          cp ".artifacts/test-runs/$UMBRINE_TEST_RUN_ID/browser/test-results/results.json" ".artifacts/ci/browser-results/$CI_BATCH/results.json"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: browser-results-${{ matrix.id }}
-          path: .artifacts/ci/browser-results/
-          include-hidden-files: true
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-diagnostics-${{ matrix.id }}
-          if-no-files-found: ignore
-          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/browser/
+    uses: ./.github/workflows/ci-browsers.yml
+    with:
+      matrix: ${{ needs.changes.outputs.matrix }}
+      release_artifact_id: ${{ needs.build.outputs.artifact }}
 
   verify-extended:
     name: extended foundation
@@ -182,6 +64,7 @@ jobs:
         run: exit 1
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/verify-ci
         with:

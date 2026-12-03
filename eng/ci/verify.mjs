@@ -3,8 +3,32 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { isReleaseProposal } from './release-candidate.mjs';
+import { readBrowserFiles } from './selection.mjs';
 
-export function verifyJobs(plan, jobs) {
+export function verifyJobs(plan, jobs, { expectedHead, releaseBrowserFiles } = {}) {
+  if (expectedHead)
+    assert.equal(plan.head, expectedHead, 'CI plan belongs to a different revision');
+  if (releaseBrowserFiles) {
+    assert(
+      plan.releaseCandidate === true &&
+        plan.suite === 'full' &&
+        plan.full === true &&
+        plan.backend === true &&
+        plan.releaseBuild === true &&
+        plan.smokeOnly === false &&
+        plan.webChecks.length > 0 &&
+        plan.webBuilds.length > 0 &&
+        plan.testFiles.length > 0,
+      'Release candidate requires a full backend, frontend and browser plan',
+    );
+    assert.deepEqual(
+      [...plan.testFiles].sort((left, right) => left.localeCompare(right)),
+      [...releaseBrowserFiles].sort((left, right) => left.localeCompare(right)),
+      'Release plan must cover the full browser inventory',
+    );
+  }
+
   assert.equal(jobs.changes?.result, 'success', 'changes must succeed');
   assert.equal(
     jobs.build?.result ?? 'skipped',
@@ -151,7 +175,29 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let result;
   try {
     plan = JSON.parse(readFileSync(values.plan, 'utf8'));
-    if (process.env.CI_JOB_RESULTS) verifyJobs(plan, JSON.parse(process.env.CI_JOB_RESULTS));
+    const {
+      CI_JOB_RESULTS,
+      CI_REQUIRE_RELEASE,
+      CI_EXPECTED_HEAD,
+      GITHUB_EVENT_NAME,
+      GITHUB_EVENT_PATH,
+      GITHUB_REPOSITORY,
+    } = process.env;
+    if (CI_JOB_RESULTS || CI_EXPECTED_HEAD) {
+      const pull =
+        GITHUB_EVENT_NAME === 'pull_request' && GITHUB_EVENT_PATH
+          ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request
+          : undefined;
+      const requireRelease =
+        CI_REQUIRE_RELEASE === 'true' ||
+        isReleaseProposal(GITHUB_EVENT_NAME, GITHUB_REPOSITORY, pull);
+      verifyJobs(plan, JSON.parse(CI_JOB_RESULTS), {
+        expectedHead: CI_EXPECTED_HEAD,
+        releaseBrowserFiles: requireRelease
+          ? readBrowserFiles(resolve(import.meta.dirname, '../..'))
+          : undefined,
+      });
+    }
     const reports = plan.testFiles.length
       ? readdirSync(values.reports, { withFileTypes: true })
           .filter((entry) => entry.isDirectory())
