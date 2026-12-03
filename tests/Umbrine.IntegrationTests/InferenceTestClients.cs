@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Inference;
 using Umbrine.Server.Testing;
@@ -13,9 +14,15 @@ public sealed class InferenceTestClients : IInferenceChatClients
     private int calls;
     public System.Collections.Concurrent.ConcurrentQueue<string?> Models { get; } = new();
     public System.Collections.Concurrent.ConcurrentQueue<ChatMessage[]> Requests { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<string?> InterviewReportInstructions { get; } =
+        new();
     public int Calls => Volatile.Read(ref calls);
     public bool IsAvailable => true;
     public Func<CancellationToken, Task>? BeforeResponse { get; set; }
+    public Func<
+        InterviewReportDraftInput,
+        InterviewReportContent
+    >? CreateInterviewReportProposal { get; set; }
 
     public Func<
         Umbrine.Hiring.Contracts.OpeningTypes.OpeningTypeProposal,
@@ -62,7 +69,25 @@ public sealed class InferenceTestClients : IInferenceChatClients
             if (InterviewPreparationFixtureResponses.IsPreparation(messages))
                 return InterviewPreparationFixtureResponses.Respond(messages);
             if (InterviewReportFixtureResponses.IsReport(messages))
-                return InterviewReportFixtureResponses.Respond(messages);
+            {
+                owner.InterviewReportInstructions.Enqueue(options?.Instructions);
+                if (owner.CreateInterviewReportProposal is not { } create)
+                    return InterviewReportFixtureResponses.Respond(messages);
+                var report = JsonSerializer.Deserialize<InterviewReportDraftInput>(
+                    messages.Last(x => x.Role == ChatRole.User).Text,
+                    JsonSerializerOptions.Web
+                )!;
+                return new ChatResponse(
+                    new ChatMessage(
+                        ChatRole.Assistant,
+                        JsonSerializer.Serialize(create(report), JsonSerializerOptions.Web)
+                    )
+                )
+                {
+                    FinishReason = ChatFinishReason.Stop,
+                };
+            }
+
             if (CandidateBriefFixtureResponses.IsBrief(messages))
                 return CandidateBriefFixtureResponses.Respond(messages);
             if (OpeningBlueprintFixtureResponses.IsBlueprint(messages))

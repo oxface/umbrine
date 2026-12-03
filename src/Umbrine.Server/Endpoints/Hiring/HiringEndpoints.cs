@@ -17,6 +17,7 @@ internal static class HiringEndpoints
     {
         CriterionDefaultsEndpoints.Map(organization);
         InterviewMethodEndpoints.Map(organization);
+        InterviewReportFormatDefaultsEndpoints.Map(organization);
         OpeningTypeEndpoints.Map(organization);
         OpeningEndpoints.Map(organization);
         HiringWorkflowEndpoints.Map(organization);

@@ -4,6 +4,16 @@ import { useAccount } from '@umbrine/auth';
 import { reportApi as api, type InterviewReportConversation as Conversation } from './api';
 import type { InterviewReportEditor } from './useInterviewReportEditor';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import type { components } from '@umbrine/api-client/schema';
+
+type RefinementScope = components['schemas']['InterviewReportRefinementScope'];
+type DraftTurn =
+  | { kind: 'generate'; request: components['schemas']['GenerateInterviewReportProposal'] }
+  | {
+      kind: 'refine';
+      conversationId: string;
+      request: components['schemas']['RefineInterviewReportProposal'];
+    };
 
 export function useInterviewReportConversation(
   organizationSlug: string,
@@ -20,6 +30,7 @@ export function useInterviewReportConversation(
     slug,
   ];
   const [newConversationRequested, setNewConversationRequested] = useState(false);
+  const [scope, setScope] = useState<RefinementScope>('General');
   const assistanceStatusQuery = useQuery({
     queryKey: ['interview-report-assistance', account.user.id, organizationSlug],
     queryFn: () => api.getAssistanceStatus(organizationSlug),
@@ -34,25 +45,41 @@ export function useInterviewReportConversation(
     meta: { errorDisplay: 'inline' },
   });
   const conversation = newConversationRequested ? null : conversationQuery.data;
+  const stale =
+    conversation?.status === 'review' &&
+    (conversation.isStale || String(conversation.inputVersion) !== String(editor.record.version));
+  const canRefineLayout =
+    conversation?.status === 'review' && !stale && !editor.record.isSourceChanged;
+  const layoutSendBlocked = scope !== 'General' && !canRefineLayout;
+
   const generateOrRefine = useMutation({
     meta: { errorDisplay: 'inline', activity: 'work' },
-    mutationFn: (instruction: string) =>
-      conversation?.status === 'review'
-        ? api.refineProposal(organizationSlug, slug, conversation.id, {
-            instruction,
-            expectedVersion: editor.record.version,
-            conversationVersion: conversation.version,
-          })
-        : api.generateProposal(organizationSlug, slug, {
-            instruction,
-            expectedVersion: editor.record.version,
-          }),
+    mutationFn: (turn: DraftTurn) =>
+      turn.kind === 'refine'
+        ? api.refineProposal(organizationSlug, slug, turn.conversationId, turn.request)
+        : api.generateProposal(organizationSlug, slug, turn.request),
     onSuccess: (result: Conversation) => {
       client.setQueryData(conversationQueryKey, result);
       setNewConversationRequested(false);
+      setScope('General');
     },
     onError: () => client.invalidateQueries({ queryKey: conversationQueryKey }),
   });
+  const send = async (instruction: string) => {
+    if (layoutSendBlocked) throw new Error('Layout-only refinement is unavailable.');
+
+    const request = { instruction, expectedVersion: editor.record.version };
+    // Capture the operation and concurrency tokens at submission, not when a queued mutation runs.
+    return generateOrRefine.mutateAsync(
+      conversation?.status === 'review'
+        ? {
+            kind: 'refine',
+            conversationId: conversation.id,
+            request: { ...request, conversationVersion: conversation.version, scope },
+          }
+        : { kind: 'generate', request },
+    );
+  };
   const apply = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => {
@@ -80,18 +107,19 @@ export function useInterviewReportConversation(
   useUnsavedChanges(pending);
   return {
     conversation,
+    layoutSendBlocked,
+    scope,
+    setScope,
     pending,
     available: assistanceStatusQuery.data?.isAvailable ?? false,
-    stale:
-      conversation?.status === 'review' &&
-      (conversation.isStale || String(conversation.inputVersion) !== String(editor.record.version)),
+    stale,
     error:
       generateOrRefine.error ??
       apply.error ??
       discard.error ??
       conversationQuery.error ??
       assistanceStatusQuery.error,
-    send: generateOrRefine.mutateAsync,
+    send,
     apply: () => apply.mutate(),
     discard: () => discard.mutate(),
     startFresh: () => {

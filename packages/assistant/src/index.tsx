@@ -30,6 +30,7 @@ export function AssistantPanel({
   reviewing,
   stale,
   blocked,
+  sendBlockedReason,
   applyBlocked = false,
   allowEmptyInitialInstruction = false,
   scope,
@@ -48,6 +49,7 @@ export function AssistantPanel({
   reviewing: boolean;
   stale: boolean;
   blocked: boolean;
+  sendBlockedReason?: string;
   applyBlocked?: boolean;
   allowEmptyInitialInstruction?: boolean;
   scope?: string;
@@ -63,6 +65,12 @@ export function AssistantPanel({
   const [instruction, setInstruction] = useState('');
   useUnsavedChanges(instruction.trim().length > 0);
   const instructionRequired = reviewing || !allowEmptyInitialInstruction;
+  const sendDisabled =
+    pending ||
+    blocked ||
+    !!sendBlockedReason ||
+    !available ||
+    (instructionRequired && !instruction.trim());
   // The active proposal has its own review area; earlier proposals stay in history.
   const activeProposalMessageId = proposal
     ? messages.filter((message) => message.role === 'assistant' && message.content).at(-1)?.id
@@ -125,8 +133,7 @@ export function AssistantPanel({
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if ((instructionRequired && !instruction.trim()) || pending || blocked || !available)
-              return;
+            if (sendDisabled) return;
             const submitted = instruction;
             void onSend(submitted)
               .then(() => setInstruction((current) => (current === submitted ? '' : current)))
@@ -156,12 +163,7 @@ export function AssistantPanel({
               placeholder={t(($) => $['placeholder'])}
             />
             <InputGroupAddon align="block-end" className="justify-end">
-              <Button
-                type="submit"
-                disabled={
-                  pending || blocked || !available || (instructionRequired && !instruction.trim())
-                }
-              >
+              <Button type="submit" disabled={sendDisabled}>
                 <SendIcon aria-hidden="true" className="size-4" />
                 {pending
                   ? t(($) => $['working'])
@@ -173,6 +175,11 @@ export function AssistantPanel({
           </InputGroup>
           <p className="m-0 text-xs text-muted-foreground">{t(($) => $['contextUnchanged'])}</p>
 
+          {sendBlockedReason && (
+            <p role="status" className="m-0 text-xs text-muted-foreground">
+              {sendBlockedReason}
+            </p>
+          )}
           {blocked && (
             <p className="m-0 text-xs text-muted-foreground">{t(($) => $['saveFirst'])}</p>
           )}

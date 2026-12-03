@@ -2148,6 +2148,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/interview-report-format-defaults': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetInterviewReportFormatDefaults'];
+    put: operations['SaveInterviewReportFormatDefaults'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/opening-types': {
     parameters: {
       query?: never;
@@ -11823,6 +11839,12 @@ export interface components {
       requirementGap?: null | string;
       sourceKeys: string[];
     };
+    InterviewReportFormatDefaults: {
+      /** Format: int64 */
+      version: number | string;
+      overallSummary: null | string;
+      criterionFinding: null | string;
+    };
     InterviewReportMessage: {
       /** Format: uuid */
       id: string;
@@ -11832,6 +11854,11 @@ export interface components {
       at: string;
       proposal: null | components['schemas']['InterviewReportContent'];
     };
+    /**
+     * @default General
+     * @enum {unknown}
+     */
+    InterviewReportRefinementScope: 'General' | 'SummaryLayout' | 'FindingsLayout' | 'ReportLayout';
     InterviewReportSource: {
       key: string;
       label: string;
@@ -14429,6 +14456,7 @@ export interface components {
       /** Format: int64 */
       conversationVersion: number | string;
       instruction: string;
+      scope?: components['schemas']['InterviewReportRefinementScope'];
     };
     RefineObjectiveAssistance: {
       instruction: string;
@@ -15429,6 +15457,12 @@ export interface components {
       impressionComment: string;
       sources: components['schemas']['InterviewReportSources'];
       overallRating?: null | components['schemas']['InterviewOverallRating'];
+    };
+    SaveInterviewReportFormatDefaults: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      overallSummary?: null | string;
+      criterionFinding?: null | string;
     };
     SaveObjectiveClaimDraft: {
       description: string;
@@ -28110,6 +28144,126 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['InterviewMethodProfile'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetInterviewReportFormatDefaults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewReportFormatDefaults'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveInterviewReportFormatDefaults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveInterviewReportFormatDefaults'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewReportFormatDefaults'];
         };
       };
       /** @description Unauthorized */

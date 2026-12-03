@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Umbrine.Hiring.Contracts.InterviewMethods;
 
 namespace Umbrine.Hiring.Contracts.Interviews.Reports;
@@ -22,10 +23,20 @@ public sealed record InterviewReportConversation(
 
 public sealed record GenerateInterviewReportProposal(long ExpectedVersion, string Instruction);
 
+[JsonConverter(typeof(JsonStringEnumConverter<InterviewReportRefinementScope>))]
+public enum InterviewReportRefinementScope
+{
+    General = 1,
+    SummaryLayout = 2,
+    FindingsLayout = 3,
+    ReportLayout = 4,
+}
+
 public sealed record RefineInterviewReportProposal(
     long ExpectedVersion,
     long ConversationVersion,
-    string Instruction
+    string Instruction,
+    InterviewReportRefinementScope Scope = InterviewReportRefinementScope.General
 );
 
 public sealed record ApplyInterviewReportProposal(long ExpectedVersion, long ConversationVersion);
@@ -48,6 +59,15 @@ public sealed record InterviewReportDraftInput(
     public string ImpressionComment { get; init; } = "";
     public InterviewMethodContext Methods { get; init; } = new("", "");
     public string OpeningDescription { get; init; } = "";
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OverallSummaryFormat { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CriterionFindingFormat { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public InterviewReportRefinementScope? LayoutScope { get; init; }
 }
 
 public sealed record InterviewReportReviewRequest(InterviewReportContent Proposal);
@@ -70,6 +90,11 @@ public interface IInterviewReportConversations
         GenerateInterviewReportProposal request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Refines the pending proposal without changing the saved report.</summary>
+    /// <remarks>Layout-only scope is explicit for this turn and requires a current proposal and
+    /// acknowledged saved sources. Incompatible findings are rejected before inference without
+    /// changing the conversation. General refinement can reconcile differences or changed inputs.</remarks>
     Task<InterviewReportConversation> RefineProposalAsync(
         string interviewSlug,
         Guid conversationId,

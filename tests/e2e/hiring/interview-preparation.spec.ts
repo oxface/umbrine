@@ -1455,12 +1455,148 @@ test('Candidate interview preparation selects named people and published materia
           await expect(
             participantPage.getByRole('button', { name: 'Apply proposal', exact: true }),
           ).toBeEnabled();
-          await participantPage
-            .getByRole('textbox', { name: 'Instructions', exact: true })
-            .fill('Clarify the summary, preserving uncertainty.');
-          await participantPage
-            .getByRole('button', { name: 'Refine proposal', exact: true })
-            .click();
+          const pendingReport = () =>
+            participantPage.request
+              .get(`${reportApi}/conversation`)
+              .then(body<Schema['InterviewReportConversation']>);
+          const beforeRefine = await pendingReport();
+          const citedFinding = beforeRefine.proposal!.findings[0]!;
+          expect(citedFinding.sourceKeys).toContain('general-notes');
+          const reportScope = participantPage.getByRole('combobox', { name: 'Change scope' });
+          const reportInstruction = participantPage.getByRole('textbox', {
+            name: 'Instructions',
+            exact: true,
+          });
+          const refineReport = participantPage.getByRole('button', {
+            name: 'Refine proposal',
+            exact: true,
+          });
+          await reportScope.click();
+          await participantPage.getByRole('option', { name: 'Summary layout only' }).click();
+          const layoutInstruction = 'Reformat the summary as a paragraph, preserving uncertainty.';
+          await reportInstruction.fill(layoutInstruction);
+          await refineReport.click();
+          await expect(
+            participantPage.getByText(/Choose Refine content and layout to reconcile them/),
+          ).toBeVisible();
+          await expect(reportInstruction).toHaveValue(layoutInstruction);
+          expect(await pendingReport()).toEqual(beforeRefine);
+          expect(
+            (
+              await body<Schema['InterviewReportDetail']>(
+                await participantPage.request.get(reportApi),
+              )
+            ).content.findings[0],
+          ).toMatchObject({
+            levelKey: null,
+            evidence: 'Observed a concrete discussion example; limits remain.',
+            sourceKeys: [],
+          });
+
+          await test.step('A stale proposal retains the requested scope until the author chooses General', async () => {
+            await expect(reportScope).toHaveValue('Summary layout only');
+            const instruction = 'Use bullets in Summary only.';
+            await reportInstruction.fill(instruction);
+            const current = await body<Schema['InterviewReportDetail']>(
+              await participantPage.request.get(reportApi),
+            );
+            const { csrfToken } = await body<Schema['SessionResponse']>(
+              await participantPage.request.get(`${hiringOrigin}/api/session`),
+            );
+            const comment = 'Manual criterion uncertainty must remain outside the selected scope.';
+            const saved = await body<Schema['InterviewReportDetail']>(
+              await participantPage.request.put(reportApi, {
+                headers: { 'X-CSRF-TOKEN': csrfToken },
+                data: {
+                  expectedVersion: current.version,
+                  expectedSourceVersion: current.sourceVersion,
+                  content: {
+                    ...current.content,
+                    findings: current.content.findings.map((finding) => ({ ...finding, comment })),
+                  },
+                  impressionComment: current.impressionComment,
+                  overallRating: current.overallRating,
+                  sources: current.sources,
+                } satisfies Schema['SaveInterviewReport'],
+              }),
+            );
+            expect(saved.content.findings[0]?.comment).toBe(comment);
+
+            // Keep the composer mounted while the real query sees the other save.
+            const refreshed = participantPage.waitForResponse(
+              async (response) =>
+                response.url() === reportApi &&
+                response.request().method() === 'GET' &&
+                response.ok() &&
+                (await response.json()).version === saved.version,
+            );
+            await participantPage.evaluate(() =>
+              window.dispatchEvent(new Event('visibilitychange')),
+            );
+            await refreshed;
+            await expect(
+              participantPage.getByText(/The draft or its saved sources have changed/),
+            ).toBeVisible();
+            await expect(reportScope).toHaveValue('Summary layout only');
+            await expect(reportInstruction).toHaveValue(instruction);
+            await expect(refineReport).toBeDisabled();
+            await expect(
+              participantPage.getByText(/Layout-only refinement needs a current proposal/),
+            ).toBeVisible();
+
+            const conversationsUrl = `${reportApi}/conversations`;
+            const refineUrl = `${conversationsUrl}/${beforeRefine.id}/refine`;
+            const sent: Array<{ url: string; body: unknown }> = [];
+            participantPage.on('request', (request) => {
+              if (request.method() === 'POST' && request.url().startsWith(conversationsUrl)) {
+                sent.push({ url: request.url(), body: request.postDataJSON() });
+              }
+            });
+            // Also exercise submission directly without the disabled button.
+            await reportInstruction.evaluate((element) =>
+              (element as HTMLTextAreaElement).form!.requestSubmit(),
+            );
+            expect(await pendingReport()).toMatchObject({
+              id: beforeRefine.id,
+              version: beforeRefine.version,
+              proposal: beforeRefine.proposal,
+              messages: beforeRefine.messages,
+            });
+            expect(sent).toEqual([]);
+
+            await reportScope.click();
+            await participantPage
+              .getByRole('option', { name: 'Refine content and layout' })
+              .click();
+            await expect(reportScope).toHaveValue('Refine content and layout');
+            await expect(reportInstruction).toHaveValue(instruction);
+            await expect(refineReport).toBeEnabled();
+            const recovered = participantPage.waitForResponse(
+              (response) => response.url() === refineUrl && response.request().method() === 'POST',
+            );
+            await refineReport.click();
+            expect((await recovered).ok()).toBe(true);
+            expect(sent).toEqual([
+              {
+                url: refineUrl,
+                body: {
+                  expectedVersion: saved.version,
+                  conversationVersion: beforeRefine.version,
+                  instruction,
+                  scope: 'General',
+                },
+              },
+            ]);
+            const stillSaved = await body<Schema['InterviewReportDetail']>(
+              await participantPage.request.get(reportApi),
+            );
+            expect(stillSaved.version).toBe(saved.version);
+            expect(stillSaved.content).toEqual(saved.content);
+            expect(stillSaved.latestCompletion).toEqual(saved.latestCompletion);
+          });
+          await expect
+            .poll(async () => (await pendingReport()).proposal?.summary)
+            .toContain('Revised private summary');
           await expect(
             participantPage.getByRole('button', { name: 'Apply proposal', exact: true }),
           ).toBeEnabled();
@@ -1496,6 +1632,17 @@ test('Candidate interview preparation selects named people and published materia
               )
             ).overallRating,
           ).toBe('StrongYes');
+          expect(
+            (
+              await body<Schema['InterviewReportDetail']>(
+                await participantPage.request.get(reportApi),
+              )
+            ).content.findings[0],
+          ).toMatchObject({
+            levelKey: null,
+            evidence: citedFinding.evidence,
+            sourceKeys: citedFinding.sourceKeys,
+          });
           await participantPage.setViewportSize({ width: 1600, height: 1000 });
           await participantPage.screenshot({
             path: '.artifacts/hiring/preparation/private-assessment-desktop.png',

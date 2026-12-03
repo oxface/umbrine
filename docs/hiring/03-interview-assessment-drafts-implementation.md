@@ -25,8 +25,8 @@ CV/screening, candidate-case data, another interviewer's notes and private
 conversations never enter this agent's input. Organization interview-method instructions and
 only the current author's personal method guide assessment summary style. An admitted shared
 interviewer can use that context without library permissions; another person's method stays private.
-Methods cannot authorize invented evidence or suppress relevant risks. No candidate-case or library permission is required
-for an explicitly shared, currently linked interviewer to prepare their own report.
+Methods cannot authorize invented evidence or suppress relevant risks. No candidate-case or library
+permission is required for an explicitly shared, currently linked interviewer to prepare their own report.
 
 The shared Assistant workspace provides Content/Assistant/Split views on desktop and the existing
 two-view mobile switch. TanStack Form drives autosave; the shared TanStack collection opens a
@@ -49,8 +49,41 @@ known criteria/level keys, finding completeness and citations; semantic fidelity
 calibrated model judge and human review. The author’s rating/impression are intent, not evidence.
 The assistant should express the stated impression accurately while retaining contrary evidence and
 explicit gaps in its summary and findings. It cannot reverse the human opinion or downgrade supported
-skills to match a negative impression. Methods guide summary structure and tone, with current human
-instructions able to override style. Applying a proposal never edits the rating or impression notes.
+skills to match a negative impression. Applying a proposal never edits the rating or impression notes.
+
+**Interview assessment format** is an organization setting for this assistant only. The selected
+organization's `hiring.interview-report-format.configure` grant authorizes reading and saving it;
+interview participation and publish or approval authority do not. The versioned settings record
+stores optional plain-text instructions for the overall summary and per-criterion finding separately.
+Explicit Save replaces both values; a blank value clears only its target's default.
+
+Generate and Refine read the current defaults into the existing typed workflow input. The current
+author instruction can override layout; otherwise the dedicated default takes precedence over
+conflicting Interview Methods. Compatible method guidance still applies. Without a finding default,
+Methods guide only the summary, as before. Format settings are not part of the report or its source
+fingerprint, so changing them does not rewrite reports or make pending proposals stale.
+
+Refine's existing composer offers a layout-only scope for the summary, findings, or both. These
+scopes require a current pending proposal and acknowledged saved sources. The baseline preserves
+both versions where they agree or fill empty fields. Only a finding with no level, evidence,
+comment, source references or requirement gap is a placeholder; a comment-only Unassessed finding
+still has a judgment. When both findings have evidence, gaps or source references, their ordered
+references must match so that one version's prose cannot inherit the other's citations. Different
+nonblank evidence, comments or requirement gaps, and different levels in substantive findings,
+require reconciliation. Findings-only refinement also refuses competing nonblank summaries rather
+than replacing one with the other; when Summary is in scope the assistant receives both versions
+and must retain their material content. The baseline must pass ordinary proposal validation,
+which can reject incomplete saved content such as an uncited gap. Refine refuses an incompatible
+or invalid baseline before inference, leaving the saved draft, pending proposal and transcript
+intact for manual review or **Refine content and layout**. The workflow restores out-of-scope
+content and rejects changes to in-scope rubric levels, citations, or the presence of evidence,
+comments and requirement gaps. The scope applies to one turn; General refinement can still
+make substantive suggestions or reconcile stale inputs.
+If the proposal becomes stale while composing, the assistant keeps the selected layout scope
+and typed instruction. It blocks a layout-only submission and offers an explicit switch to
+**Refine content and layout** without changing the instruction or the saved report.
+The model and author still review prose meaning and attribution. The typed response and Apply
+evidence checks are unchanged; no separate formatting action or additional model call is involved.
 
 Apply adopts the suggestion into the current editable report, marks that conversation applied and
 records its provenance in private history. It does not complete or submit the author's assessment,

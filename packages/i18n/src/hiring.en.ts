@@ -154,6 +154,12 @@ export default {
   'requirements.state': 'State and warnings',
   'requirements.excluded': 'Excluded',
   'report.assessment': 'My assessment',
+  'report.refineScope.general': 'Refine content and layout',
+  'report.refineScope.summaryLayout': 'Summary layout only',
+  'report.refineScope.findingsLayout': 'Finding layouts only',
+  'report.refineScope.reportLayout': 'Summary and finding layouts only',
+  'report.refineScope.layoutUnavailable':
+    'Layout-only refinement needs a current proposal and reviewed sources. Choose Refine content and layout to continue with this instruction.',
   'report.complete': 'Publish assessment',
   'report.completeHelp':
     'Publishing shares your saved recommendation, summary and findings with this interview’s participants immediately. Review the content before publishing; preparation notes and assistant history stay private.',
@@ -271,6 +277,19 @@ export default {
   'methods.saved': 'Method saved',
   'methods.readOnly':
     'Interview-content maintenance is required to change the organization method.',
+  'assessmentFormat.title': 'Interview assessment format',
+  'assessmentFormat.description':
+    'Set organization-wide layout defaults for AI-assisted drafts of individual interview assessments. They take precedence over Interview methods for layout, unless the author asks for a different layout on the current turn.',
+  'assessmentFormat.help':
+    'Use plain-text headings, labels, paragraphs or bullets. Leave either field blank to keep the usual layout. Changes do not rewrite saved assessments or pending proposals.',
+  'assessmentFormat.overallSummary': 'Overall summary',
+  'assessmentFormat.criterionFinding': 'Per-criterion finding',
+  'assessmentFormat.criterionHelp':
+    'Guide the wording of Evidence, Comment and Requirement gap without combining them or changing what they mean.',
+  'assessmentFormat.loading': 'Loading format defaults…',
+  'assessmentFormat.save': 'Save formats',
+  'assessmentFormat.saved': 'Formats saved',
+  'assessmentFormat.reload': 'Reload saved formats',
   'interviewPreparation.discussionGuide': 'Discussion guide',
   'interviewPreparation.materialGroup': 'Selected material: {{name}}',
   'interviewPreparation.discussionGuideHelp':

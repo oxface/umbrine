@@ -69,6 +69,12 @@ export const navigationDefinitions = [
     icon: Settings2Icon,
     to: '/organizations/$organizationSlug/settings/interview-methods',
   },
+  {
+    id: 'interview-assessment-format',
+    labelKey: 'assessmentFormat.title',
+    icon: Settings2Icon,
+    to: '/organizations/$organizationSlug/settings/interview-assessment-format',
+  },
 ] as const;
 
 export function hiringNavigationAccess(
@@ -84,6 +90,7 @@ export function hiringNavigationAccess(
     interviews: true, // Active members can see their own and explicitly shared interviews.
     defaults: permissions.canViewCriteria,
     'interview-methods': permissions.canViewContent,
+    'interview-assessment-format': permissions.canConfigureInterviewReportFormat,
   };
 }
 

@@ -2,6 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hiringPermissions } from '../../apps/hiring/src/shared/access/hiring-permissions.ts';
 
+void test('assessment format configuration depends only on its workflow grant', () => {
+  assert.equal(
+    hiringPermissions(['hiring.openings.review', 'hiring.interview-content.maintain'])
+      .canConfigureInterviewReportFormat,
+    false,
+  );
+  assert.equal(
+    hiringPermissions(['hiring.interview-report-format.configure'])
+      .canConfigureInterviewReportFormat,
+    true,
+  );
+});
+
 void test('case maintenance and decisions require candidate and Opening access', () => {
   const actions = ['hiring.considerations.maintain', 'hiring.considerations.decide'];
   for (const grants of [

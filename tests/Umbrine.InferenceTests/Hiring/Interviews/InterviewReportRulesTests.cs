@@ -1,7 +1,12 @@
+using System.Text.Json;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Interviews.Reports;
+using Umbrine.Hiring.Interviews.Reports.Authoring;
+using Umbrine.Inference;
 
 namespace Umbrine.InferenceTests.Hiring.Interviews;
 
@@ -149,6 +154,160 @@ public sealed class InterviewReportRulesTests
                     ]
                 ),
                 Input
+            )
+        );
+
+    [Theory]
+    [InlineData("good", null)]
+    [InlineData(null, "good")]
+    public void InterviewReportRules_ConflictingSubstantiveJudgments_RefusesLayoutBaseline(
+        string? savedLevel,
+        string? pendingLevel
+    )
+    {
+        var error = Assert.Throws<HiringValidationException>(() =>
+            InterviewReportRules.CreateLayoutBaseline(
+                Input with
+                {
+                    CurrentDraft = Content(savedLevel, "Observed recovery.", "general-notes"),
+                    PreviousProposal = Content(pendingLevel, "Observed recovery.", "general-notes"),
+                }
+            )
+        );
+        Assert.Equal("hiring.report.layout-conflict", error.Code);
+    }
+
+    [Fact]
+    public void InterviewReportRules_UncitedManualGap_RefusesLayoutBaseline()
+    {
+        var pending = Content(null, "");
+        var gap = pending.Findings[0] with
+        {
+            RequirementGap = "No production example demonstrated.",
+        };
+        var error = Assert.Throws<HiringValidationException>(() =>
+            InterviewReportRules.CreateLayoutBaseline(
+                Input with
+                {
+                    CurrentDraft = pending with { Findings = [gap] },
+                    PreviousProposal = pending,
+                }
+            )
+        );
+        Assert.Equal("hiring.report.layout-conflict", error.Code);
+    }
+
+    [Theory]
+    [InlineData("level")]
+    [InlineData("sources")]
+    [InlineData("drop-gap")]
+    [InlineData("add-gap")]
+    public void InterviewReportDraftAgent_FindingLayoutChangesProtectedContent_RejectsProposal(
+        string change
+    )
+    {
+        var original = Content("good", "Observed recovery.", "general-notes").Findings[0] with
+        {
+            RequirementGap = change == "add-gap" ? null : "No production example demonstrated.",
+        };
+        var edited = change switch
+        {
+            "level" => original with { LevelKey = "none" },
+            "sources" => original with { SourceKeys = ["transcript"] },
+            "drop-gap" => original with { RequirementGap = null },
+            "add-gap" => original with { RequirementGap = "An invented gap." },
+            _ => throw new ArgumentOutOfRangeException(nameof(change)),
+        };
+        var previous = new InterviewReportContent("A pending summary.", [original]);
+        var input = Input with
+        {
+            Sources =
+            [
+                .. Input.Sources,
+                new("transcript", "My transcript", "Discussed operations."),
+            ],
+            PreviousProposal = previous,
+        };
+        var response = Respond(new("A reformatted summary.", [edited]));
+
+        Assert.Equal(
+            edited.LevelKey,
+            InterviewReportDraftAgent.ReadProposal(response, input).Findings[0].LevelKey
+        );
+        var error = Assert.Throws<InferenceException>(() =>
+            InterviewReportDraftAgent.ReadProposal(
+                response,
+                input with
+                {
+                    LayoutScope = InterviewReportRefinementScope.ReportLayout,
+                }
+            )
+        );
+        Assert.Equal(InferenceFailure.InvalidOutput, error.Failure);
+    }
+
+    [Fact]
+    public void InterviewReportDraftAgent_FindingsOnlyLayout_KeepsManualSummaryAndAdoptsFindingProse()
+    {
+        var previous = Content("good", "Observed recovery.", "general-notes") with
+        {
+            Summary = "My manual summary.",
+        };
+        var response = Respond(
+            new(
+                "Do not replace the author's summary.",
+                [previous.Findings[0] with { Evidence = "Observation: recovery demonstrated." }]
+            )
+        );
+        var result = InterviewReportDraftAgent.ReadProposal(
+            response,
+            Input with
+            {
+                CurrentDraft = new("My manual summary.", []),
+                PreviousProposal = previous,
+                LayoutScope = InterviewReportRefinementScope.FindingsLayout,
+            }
+        );
+
+        Assert.Equal("My manual summary.", result.Summary);
+        Assert.Equal(
+            "Observation: recovery demonstrated.",
+            Assert.Single(result.Findings).Evidence
+        );
+    }
+
+    [Fact]
+    public void InterviewReportDraftAgent_SummaryLayoutWithManualComment_PreservesPendingEvidenceAndGap()
+    {
+        var unassessed = Content(null, "Observed recovery.", "general-notes").Findings[0] with
+        {
+            RequirementGap = "No production example demonstrated.",
+        };
+        var result = InterviewReportDraftAgent.ReadProposal(
+            Respond(
+                new("Reformatted summary.", [unassessed with { SourceKeys = ["unavailable"] }])
+            ),
+            Input with
+            {
+                LayoutScope = InterviewReportRefinementScope.SummaryLayout,
+                PreviousProposal = new("Pending summary.", [unassessed]),
+                CurrentDraft = new("", [new("backend", null, "", "Manual comment.", [])]),
+            }
+        );
+
+        var finding = Assert.Single(result.Findings);
+        Assert.Null(finding.LevelKey);
+        Assert.Equal("Observed recovery.", finding.Evidence);
+        Assert.Equal("Manual comment.", finding.Comment);
+        Assert.Equal("general-notes", Assert.Single(finding.SourceKeys));
+        Assert.Equal("No production example demonstrated.", finding.RequirementGap);
+    }
+
+    private static AgentResponse Respond(InterviewReportContent proposal) =>
+        new(
+            new ChatMessage(
+                ChatRole.Assistant,
+                JsonSerializer.Serialize(proposal, JsonSerializerOptions.Web)
             )
         );
 
