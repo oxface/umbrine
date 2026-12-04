@@ -87,6 +87,11 @@ function violations(path, source) {
     )
       failures.push(`${path}: Use the trusted development certificate for HTTPS`);
     if (
+      (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) &&
+      (node.text.startsWith('/@fs') || node.text.startsWith('/src/') || node.text === 'tsr-split')
+    )
+      failures.push(`${path}: Browser journeys run on built assets, not Vite dev-server URLs`);
+    if (
       ts.isNewExpression(node) &&
       node.expression.getText(file) === 'URL' &&
       node.arguments?.[0] &&
@@ -117,12 +122,15 @@ void test('readiness guard detects unsafe boundaries without matching comments o
     await page.getByRole('button', { name: 'Apps' }).click();
     await page.getByRole('button', { name: 'Create organization' }).click();
     const moduleUrl = new URL('./missing-runtime-module.ts', import.meta.url);
+    const entry = '/src/main.tsx';
+    const module = \`/@fs\${sourcePath}\`;
+    url.searchParams.has('tsr-split');
     const actor = await browser.newContext();
     const insecure = { ignoreHTTPSErrors: true };
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   `,
     ).length,
-    10,
+    13,
   );
   assert.deepEqual(
     violations(

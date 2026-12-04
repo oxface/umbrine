@@ -1,13 +1,12 @@
 import { createOrganization } from '../organizations';
 import { openPopup } from '../readiness';
 import { expect, test } from '../fixtures';
-import { fileURLToPath } from 'node:url';
+import type {} from '../../../apps/personnel/e2e-localization';
 import { register } from '../identity';
 
 test('locale changes update mounted UI, preserve a pending draft and use English fallback', async ({
   page,
 }) => {
-  const moduleUrl = `/@fs${fileURLToPath(new URL('../../../packages/i18n/src/index.ts', import.meta.url))}`;
   await page.goto('/');
   await register(page, `localization-${Date.now()}`);
   await createOrganization(page, 'Locale Studio');
@@ -38,10 +37,14 @@ test('locale changes update mounted UI, preserve a pending draft and use English
   await page.getByLabel('Display name', { exact: true }).fill('Draft retained');
   await saving;
   try {
-    const result = await page.evaluate(async (url) => {
-      const { i18n, formatNumber, problemMessage } = await import(url);
+    const result = await page.evaluate(async () => {
+      const localization = window.__umbrineE2ELocalization;
+      if (!localization) throw new Error('Personnel E2E locale fixture is missing.');
+      const { i18n, formatNumber, problemMessage } = localization;
       // A test-only partial language bundle proves the runtime path without shipping an unreviewed locale.
-      i18n.options.supportedLngs.push('de');
+      const supported = i18n.options.supportedLngs;
+      if (!Array.isArray(supported)) throw new Error('Personnel has no configured locales.');
+      supported.push('de');
       i18n.addResourceBundle('de', 'personnel', {
         'personView.displayName': 'Anzeigename',
         'personView.personDraft': 'Personenentwurf',
@@ -73,7 +76,7 @@ test('locale changes update mounted UI, preserve a pending draft and use English
         }),
         unknownError: problemMessage('future.unknown'),
       };
-    }, moduleUrl);
+    });
     expect(result).toEqual({
       number: '1.234,5',
       one: '1 Ergebnis',
@@ -93,10 +96,11 @@ test('locale changes update mounted UI, preserve a pending draft and use English
     release();
   }
   await expect(page.getByRole('status').filter({ hasText: 'Entwurf gespeichert' })).toBeVisible();
-  await page.evaluate(async (url) => {
-    const { i18n } = await import(url);
-    await i18n.changeLanguage('en');
-  }, moduleUrl);
+  await page.evaluate(async () => {
+    const localization = window.__umbrineE2ELocalization;
+    if (!localization) throw new Error('Personnel E2E locale fixture is missing.');
+    await localization.i18n.changeLanguage('en');
+  });
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Draft retained');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

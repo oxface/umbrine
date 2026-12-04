@@ -184,24 +184,28 @@ test('Candidate context and brief support manual authoring, native refinement, h
     .getByRole('combobox', { name: 'Find an Opening', exact: true })
     .fill('Backend engineer');
   await hiring.getByRole('option', { name: 'Backend engineer', exact: true }).click();
-  // Hold the destination module until the previous screen reports that navigation is pending.
+  // The current record is settled; hold the scripts requested by the next navigation.
+  const previousPath = new URL(hiring.url()).pathname;
+  const main = hiring.getByRole('main');
+  await expect(main).toHaveAttribute('data-route', previousPath);
+  await expect(main).toHaveAttribute('data-route-state', 'settled');
   const releaseRoute = deferred();
   let moduleRequested = false;
-  await hiring.route(
-    (url) => url.pathname.includes('/considerations/') && url.searchParams.has('tsr-split'),
-    async (route) => {
-      moduleRequested = true;
-      await releaseRoute.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
+  const hiringApp = new URL(hiringOrigin).origin;
+  const script = (url: URL) => url.origin === hiringApp && url.pathname.endsWith('.js');
+  await hiring.route(script, async (route) => {
+    if (route.request().resourceType() !== 'script') return route.fallback();
+    moduleRequested = true;
+    await releaseRoute.promise;
+    await route.continue();
+  });
   try {
     await hiring.getByRole('button', { name: 'Add to Opening', exact: true }).click();
     await expectAddress(hiring, /\/considerations\/case-/);
     await expect.poll(() => moduleRequested).toBe(true);
-    await expect(hiring.getByRole('main')).toHaveAttribute('aria-busy', 'true');
-    await expect(hiring.getByRole('main')).not.toHaveAttribute('data-route', /\/considerations\//);
+    await expect(main).toHaveAttribute('aria-busy', 'true');
+    await expect(main).toHaveAttribute('data-route-state', 'pending');
+    await expect(main).toHaveAttribute('data-route', previousPath);
     await expect(hiring.getByRole('status', { name: 'Activity', exact: true })).toHaveAttribute(
       'data-state',
       'loading',
@@ -214,6 +218,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
     /\/considerations\/case-/,
     hiring.getByRole('tab', { name: 'Candidate context', exact: true }),
   );
+  await hiring.unroute(script);
   const caseSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
   const endpoint = `${root}/considerations/${caseSlug}`;
   const getCase = async () => (await (await hiring.request.get(endpoint)).json()) as Consideration;

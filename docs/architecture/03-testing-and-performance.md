@@ -230,10 +230,23 @@ upload error.
 
 ### Hosted browser runner
 
-`Umbrine.BrowserTests` uses `DistributedApplicationTestingBuilder` to build and start the E2E
-AppHost, waits for healthy portals and the worker, and launches native Playwright. It requires
-a successful exit and a native report containing at least one passing journey. The test owns
-process and AppHost cleanup. Each project or shard uses its own disposable application data.
+`Umbrine.BrowserTests` uses `DistributedApplicationTestingBuilder` to start the E2E AppHost
+with its portals stopped. Once Aspire has allocated the public origins, the runner builds the
+selected portals serially into a private run directory. The native Vite preview servers serve
+those bundles over the same HTTPS endpoints and API/OIDC proxies as before; a browser never
+triggers development module transforms. The interactive E2E and developer AppHosts still use
+Vite's development server. No deployment or publication is involved.
+
+Browser regressions should not assume Vite dev-server source URLs or generated chunk filenames.
+Hold script requests by origin and resource type when exercising a pending route or startup.
+Personnel's test-only locale fixture is included only in the E2E build to exercise the mounted
+portal's locale instance without exposing it in normal builds.
+
+The runner starts the selected portals, waits for their health checks and the worker, and then
+launches native Playwright. Backend-backed portals must also pass an environment-marker health
+check through their public proxy. The runner requires a successful exit and a native report
+containing at least one passing journey. It owns process, build-directory and AppHost cleanup.
+Each project or shard uses its own disposable application data.
 
 ```sh
 pnpm test:certs
@@ -253,16 +266,21 @@ pnpm test:e2e --no-build \
   --environment Playwright__Test=personnel/probation.spec.ts
 ```
 
-The disposable environment preflight checks the selected portals through their HTTPS endpoints.
-A failed font probe retains a Playwright trace beside its browser environment report.
+The disposable environment preflight verifies the environment marker and matches the served asset
+version and revision to the checkout metadata over HTTPS. `test-results/portal-setup.json` records
+each check, elapsed time, HTTP status when available, and a failure category without response
+bodies. If native setup fails before Playwright, `browser-startup.json` records the phase and the
+last resource states and health checks. Per-portal `build-*.log` files distinguish bundling failures
+from startup or browser navigation failures. A failed font probe retains a Playwright trace.
 
 ### Browser deadlines
 
-Repository and browser jobs each have a forty-minute budget. The hosted browser test has a thirty-five-minute overall
-deadline, including its three-minute startup deadline. Playwright uses the same defaults locally
-and in CI: one worker, no automatic retries, a thirty-minute suite budget and stopping after the first failure. Exclusive tests are
-rejected in both environments. The Playwright deadline leaves time for report writing
-and native AppHost cleanup before the outer test deadline. A canceled or timed-out run is incomplete.
+Repository and browser jobs each have a forty-minute budget. The native browser test uses the CI
+batch deadline, or thirty-five minutes when run locally. Asset builds count against it, and host
+start and portal readiness have separate three-minute limits. Playwright gets at most thirty
+minutes of the remaining time, reserving fifteen seconds for report finalization and forty-five
+seconds for native AppHost cleanup. Both environments use one worker, reject exclusive tests,
+disable retries and stop after the first failure. A canceled or timed-out run is incomplete.
 
 The default whole-journey budget is sixty seconds, including test-owned browser setup and cleanup.
 Actions, navigation and retrying UI assertions share one fifteen-second operation budget. Longer business journeys declare their own

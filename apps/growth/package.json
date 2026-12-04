@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "preview": "vite preview --host 127.0.0.1 --strictPort",
     "build": "tsr generate && tsc --noEmit && vite build",
     "check": "tsr generate && tsc --noEmit",
     "generate:routes": "tsr generate"
