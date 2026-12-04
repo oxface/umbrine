@@ -61,8 +61,9 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
             );
         var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
         using var run = new HostedTestRun(repository, "browser");
+        var results = Directory.CreateDirectory(Path.Combine(run.Reports, "test-results"));
         foreach (var result in new[] { "results.json", "portal-setup.json", "environment.json" })
-            File.Delete(Path.Combine(run.Reports, "test-results", result));
+            File.Delete(Path.Combine(results.FullName, result));
 
         File.Delete(Path.Combine(run.Reports, "browser-startup.json"));
         BrowserPortals.Configure(builder, Portals, servedPortals, run);
