@@ -68,14 +68,15 @@ test('each portal selects a sole organization and switches organization without 
   );
   await expect(page.getByRole('heading', { name: first, exact: true })).toBeVisible();
   const startup = deferred();
-  const peopleRequested = deferred();
   const peopleResponse = deferred();
+  let startupScriptRequested = false;
+  let peopleRequested = false;
   await page.route(
     (url) =>
       url.origin === new URL(personnelOrigin).origin &&
       url.pathname === `/api/organizations/${firstSlug}/personnel/people`,
     async (request) => {
-      peopleRequested.resolve();
+      peopleRequested = true;
       await peopleResponse.promise;
       await request.continue();
     },
@@ -85,18 +86,21 @@ test('each portal selects a sole organization and switches organization without 
     (url) => url.origin === new URL(personnelOrigin).origin && url.pathname.endsWith('.js'),
     async (request) => {
       if (request.request().resourceType() !== 'script') return request.fallback();
+      startupScriptRequested = true;
       await startup.promise;
       await request.continue();
     },
   );
   const switching = switchApp('Personnel');
   try {
+    await expect.poll(() => startupScriptRequested).toBe(true);
+    await expect(page.locator('#root')).toBeEmpty();
     await expect(page.locator('#portal-startup')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('portal-startup.png') });
     startup.resolve();
     await switching;
 
-    await peopleRequested.promise;
+    await expect.poll(() => peopleRequested).toBe(true);
     await expect(page.locator('main')).toHaveAttribute('aria-busy', 'true');
     await page.screenshot({ path: testInfo.outputPath('portal-during-first-read.png') });
     await expect(page.locator('#portal-startup')).toBeVisible();

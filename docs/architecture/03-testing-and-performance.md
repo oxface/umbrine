@@ -269,9 +269,10 @@ pnpm test:e2e --no-build \
 The disposable environment preflight verifies the environment marker and matches the served asset
 version and revision to the checkout metadata over HTTPS. `test-results/portal-setup.json` records
 each check, elapsed time, HTTP status when available, and a failure category without response
-bodies. If native setup fails before Playwright, `browser-startup.json` records the phase and the
-last resource states and health checks. Per-portal `build-*.log` files distinguish bundling failures
-from startup or browser navigation failures. A failed font probe retains a Playwright trace.
+bodies. If AppHost startup, portal asset builds or resource readiness fail, `browser-startup.json`
+records the phase and the last resource states and health checks. Per-portal `build-*.log` files
+distinguish bundling failures from startup or browser navigation failures. A failed font probe
+retains a Playwright trace.
 
 ### Browser deadlines
 

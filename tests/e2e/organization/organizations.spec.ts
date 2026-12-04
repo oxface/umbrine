@@ -4,7 +4,6 @@ import { expect, newAppContext, test, type Browser, type Page } from '../fixture
 import { password, register, signOut } from '../identity';
 
 test('native sign-in, organizations, history, suspension and logout', async ({ page, browser }) => {
-  test.slow(); // Covers two real identity registrations, organization history and re-login.
   const user = `foundation-${Date.now()}`;
   await page.goto('/');
   await register(page, user);
