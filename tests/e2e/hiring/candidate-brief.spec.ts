@@ -185,9 +185,10 @@ test('Candidate context and brief support manual authoring, native refinement, h
     .fill('Backend engineer');
   await hiring.getByRole('option', { name: 'Backend engineer', exact: true }).click();
   // The current record is settled; hold the scripts requested by the next navigation.
-  const previousPath = new URL(hiring.url()).pathname;
+  const previous = new URL(hiring.url());
+  const previousRoute = previous.pathname + previous.search;
   const main = hiring.getByRole('main');
-  await expect(main).toHaveAttribute('data-route', previousPath);
+  await expect(main).toHaveAttribute('data-route', previousRoute);
   await expect(main).toHaveAttribute('data-route-state', 'settled');
   const releaseRoute = deferred();
   let moduleRequested = false;
@@ -205,7 +206,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
     await expect.poll(() => moduleRequested).toBe(true);
     await expect(main).toHaveAttribute('aria-busy', 'true');
     await expect(main).toHaveAttribute('data-route-state', 'pending');
-    await expect(main).toHaveAttribute('data-route', previousPath);
+    await expect(main).toHaveAttribute('data-route', previousRoute);
     await expect(hiring.getByRole('status', { name: 'Activity', exact: true })).toHaveAttribute(
       'data-state',
       'loading',
