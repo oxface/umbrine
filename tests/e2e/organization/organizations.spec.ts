@@ -1,9 +1,10 @@
 import { createOrganization } from '../organizations';
 import { expectScreen } from '../readiness';
-import { expect, test } from '../fixtures';
+import { expect, newAppContext, test, type Browser, type Page } from '../fixtures';
 import { password, register, signOut } from '../identity';
 
-test('native sign-in, organizations, history, suspension and logout', async ({ page }) => {
+test('native sign-in, organizations, history, suspension and logout', async ({ page, browser }) => {
+  test.slow(); // Covers two real identity registrations, organization history and re-login.
   const user = `foundation-${Date.now()}`;
   await page.goto('/');
   await register(page, user);
@@ -79,7 +80,11 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
     throw new Error('The mobile organization screen overflows horizontally.');
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('tab', { name: 'Membership', exact: true }).click();
-  const suspend = page.getByRole('button', { name: 'Suspend', exact: true });
+  const founder = page.locator('.member').filter({ hasText: user });
+  const suspend = founder.getByRole('button', { name: 'Suspend', exact: true });
+  await expect(suspend).toBeDisabled();
+  await admitSuccessor(page, browser, `successor-${Date.now()}`);
+  await expect(suspend).toBeEnabled();
   await suspend.click();
   const confirmation = page.getByRole('alertdialog', { name: 'Suspend membership?' });
   await expect(confirmation).toContainText('They will lose access to this organization.');
@@ -113,3 +118,39 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
     page.getByRole('heading', { name: `${secondName} revised`, exact: true }),
   ).toBeVisible();
 });
+
+async function admitSuccessor(founder: Page, browser: Browser, username: string) {
+  const email = `${username}@example.test`;
+  await founder.getByLabel('Recipient email').fill(email);
+  await founder.getByRole('button', { name: 'Send invitation', exact: true }).click();
+  const invite = founder.getByLabel('Invitation link', { exact: true });
+  await expect(invite).toBeVisible();
+
+  const context = await newAppContext(browser);
+  try {
+    const successor = await context.newPage();
+    await successor.goto(await invite.inputValue());
+    await register(successor, username, email);
+    await successor.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+    await expect(
+      successor.getByRole('link', { name: 'Open organization', exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+
+  await founder.reload();
+  await founder.getByRole('tab', { name: 'Membership', exact: true }).click();
+  const member = founder.locator('.member').filter({ hasText: username });
+  for (const label of [
+    'Grant technical administration',
+    'Grant business permission grant authority',
+  ]) {
+    await member.getByRole('button', { name: label, exact: true }).click();
+    const decision = founder.getByRole('alertdialog', { name: 'Change administrative authority?' });
+    await decision.getByRole('button', { name: label, exact: true }).click();
+    await expect(decision).toBeHidden();
+  }
+  await expect(member.getByText('Administrator', { exact: true })).toBeVisible();
+  await expect(member.getByText('Business grant authority', { exact: true })).toBeVisible();
+}

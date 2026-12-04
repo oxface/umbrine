@@ -82,12 +82,12 @@ test('each portal selects a sole organization and switches organization without 
     { times: 1 },
   );
   await page.route(
-    (url) => url.origin === new URL(personnelOrigin).origin && url.pathname === '/src/main.tsx',
+    (url) => url.origin === new URL(personnelOrigin).origin && url.pathname.endsWith('.js'),
     async (request) => {
+      if (request.request().resourceType() !== 'script') return request.fallback();
       await startup.promise;
       await request.continue();
     },
-    { times: 1 },
   );
   const switching = switchApp('Personnel');
   try {

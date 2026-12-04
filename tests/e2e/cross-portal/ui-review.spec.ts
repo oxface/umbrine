@@ -41,7 +41,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await screenshot('organization-general-desktop');
   await page.getByRole('tab', { name: 'General', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Membership', exact: true })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Structure', exact: true })).toBeFocused();
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });

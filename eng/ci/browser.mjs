@@ -6,13 +6,15 @@ const { CI_PROJECT, CI_SHARD, CI_TEST_LIST } = process.env;
 if (!id || !CI_PROJECT || !CI_SHARD || !CI_TEST_LIST)
   throw new Error('The selected browser batch must provide a plan, project, shard and test list.');
 
+const minutes = smokeOnly ? 15 : 32;
+const deadline = Date.now() + minutes * 60_000;
 // Leave the hosted runner time to upload diagnostics even if Aspire or the browser hangs.
 const result = spawnSync(
   'timeout',
   [
     '--verbose',
     '--kill-after=30s',
-    smokeOnly ? '15m' : '32m',
+    `${minutes}m`,
     'pnpm',
     'exec',
     'nx',
@@ -27,6 +29,8 @@ const result = spawnSync(
     `Playwright__Shard=${CI_SHARD}`,
     '--environment',
     `Playwright__PlanId=${id}`,
+    '--environment',
+    `Playwright__DeadlineUnixMs=${deadline}`,
   ],
   { stdio: 'inherit' },
 );
