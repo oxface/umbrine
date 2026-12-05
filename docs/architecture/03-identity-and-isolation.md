@@ -29,11 +29,35 @@ value, for example `12:00:00` for twelve hours, or set the environment variable
 Activity does not renew the session; increase this setting to fit the intended operating shift.
 
 Every request checks the ticket's issue time against the configured lifetime, including cookies
-with a longer stored expiry. Tickets without an issue time require a fresh sign-in. Staff roles
-remain those admitted at sign-in, so directory account or role revocation can take up to the
-remaining configured session lifetime to affect an existing cookie. A fresh OIDC sign-in must
-establish current workforce authority after expiry. Immediate directory revocation and centrally
-revocable staff sessions remain separate production identity work.
+with a longer stored expiry. Tickets without an issue time require a fresh sign-in. For the
+deployed Operator host, an authenticated session must also match the configured Workforce Entra
+tenant and have a directory snapshot no more than five minutes old. Operator intersects the
+ticket's roles with the enabled roles currently assigned for its own enterprise application.
+Removing one role denies that capability without changing the other grants or renewing the cookie.
+Removing `umbrine.operations`, disabling the staff account, or deleting it denies Operator access.
+A directory failure after expiry of the cached snapshot returns `503` for protected requests;
+neither reads nor writes depend on stale roles. Local Keycloak and isolated test hosts retain
+sign-in roles when no directory tenant is configured.
+
+Configure `WorkforceDirectory:TenantId` in the deployed Operator host, with matching
+`Oidc:Authority` (`https://login.microsoftonline.com/{tenant-id}/v2.0`) and `Oidc:ClientId`
+(the Workforce Operator application ID). Set `WorkforceDirectory:ServicePrincipalId` to the
+Object ID of the corresponding **enterprise application** in that tenant, not the app registration
+Object ID. Operator verifies that object before reading staff accounts or grants. The default is
+the host's system-assigned managed identity; set `WorkforceDirectory:ManagedIdentityClientId`
+to use a dedicated user-assigned one.
+The managed identity must belong to the Workforce tenant. Microsoft Graph documents
+[`Directory.Read.All`](https://learn.microsoft.com/en-us/graph/api/user-list-approleassignments?view=graph-rest-1.0#permissions)
+as the minimum application permission for the user app-role assignment query. It is tenant-wide
+read access; approve it for a dedicated Operator identity only. Do not grant directory write
+permissions for this check. Prefer direct assignments and rehearse the actual assignment model
+and account-availability read with the staging identity before rollout. Missing configuration
+for an Entra issuer prevents startup in every environment; only local Workforce Keycloak and
+the isolated test issuer can use sign-in roles without directory configuration.
+
+Five minutes is the maximum cache age, not a hard deadline from a directory change. Entra
+replication can delay what Graph reports. A hard deadline would need a separate Operator-side
+revocation control that is effective across replicas as part of offboarding.
 
 The application cookie lifetime is independent of the identity provider's token lifetime; native
 [`UseTokenLifetime`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.openidconnect.openidconnectoptions.usetokenlifetime?view=aspnetcore-10.0)

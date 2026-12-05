@@ -14,6 +14,15 @@
           "OpenTelemetry.Extensions.Hosting": "1.17.0"
         }
       },
+      "Azure.Identity": {
+        "type": "Direct",
+        "requested": "[1.21.0, 1.21.0]",
+        "resolved": "1.21.0",
+        "contentHash": "GeFv8sGwRKvDKwI2WFy8r0mhmlxEVZg24Sit2NogTjiSO8RVjllWM65OT6e1sKjOvG8V74y7hAbaELUUPjZQSw==",
+        "dependencies": {
+          "Azure.Core": "1.53.0"
+        }
+      },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
         "type": "Direct",
         "requested": "[10.0.15, 10.0.15]",
@@ -352,13 +361,13 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.access.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.contracts": {
@@ -372,7 +381,7 @@
           "Azure.Storage.Blobs": "[12.30.2, 12.30.2]",
           "MailKit": "[4.18.2, 4.18.2]",
           "System.Security.Cryptography.Pkcs": "[10.0.15, )",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.inference": {
@@ -385,7 +394,7 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "OpenAI": "[2.15.0, 2.15.0]",
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.servicedefaults": {
@@ -408,15 +417,6 @@
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Storage.Blobs": "12.26.0"
-        }
-      },
-      "Azure.Identity": {
-        "type": "CentralTransitive",
-        "requested": "[1.21.0, 1.21.0]",
-        "resolved": "1.21.0",
-        "contentHash": "GeFv8sGwRKvDKwI2WFy8r0mhmlxEVZg24Sit2NogTjiSO8RVjllWM65OT6e1sKjOvG8V74y7hAbaELUUPjZQSw==",
-        "dependencies": {
-          "Azure.Core": "1.53.0"
         }
       },
       "Azure.Storage.Blobs": {
