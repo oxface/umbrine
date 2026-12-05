@@ -2,17 +2,69 @@ using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
 public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
 {
+    [Theory]
+    [InlineData(null, "/")]
+    [InlineData("/organizations/demo?tab=~/history", "/organizations/demo?tab=~/history")]
+    [InlineData("~/organizations/demo", "/organizations/demo")]
+    [InlineData("https://example.invalid/organizations/demo", "/")]
+    public async Task WorkforceLogin_ReturnDestination_UsesLocalPathOrRoot(
+        string? returnUrl,
+        string expected
+    )
+    {
+        const string issuer = "https://workforce.test";
+        string? returnDestination = null;
+        await using var application = new OperatorApplication(fixture.OperatorConnectionString);
+        await using var login = application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+                services.Configure<OpenIdConnectOptions>(
+                    "workforce",
+                    options =>
+                    {
+                        options.Configuration = new OpenIdConnectConfiguration
+                        {
+                            Issuer = issuer,
+                            AuthorizationEndpoint = issuer + "/authorize",
+                        };
+                        options.Events.OnRedirectToIdentityProvider = context =>
+                        {
+                            returnDestination = context.Properties.RedirectUri;
+                            context.Response.StatusCode = StatusCodes.Status204NoContent;
+                            context.HandleResponse();
+                            return Task.CompletedTask;
+                        };
+                    }
+                )
+            )
+        );
+        using var client = login.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+        );
+        var query = returnUrl is null
+            ? QueryString.Empty
+            : QueryString.Create("returnUrl", returnUrl);
+        using var response = await client.GetAsync(
+            "/auth/login" + query,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(expected, returnDestination);
+    }
+
     [Theory]
     [InlineData(null, 8, false)]
     [InlineData(null, 8, true)]
