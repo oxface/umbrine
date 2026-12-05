@@ -19,15 +19,22 @@ internal static class OperationsEndpoints
         app.MapGet(
                 "/auth/login",
                 (string? returnUrl) =>
-                    Results.Challenge(
+                {
+                    var destination =
+                        returnUrl?.StartsWith("~/", StringComparison.Ordinal) == true
+                            ? returnUrl[1..]
+                            : returnUrl;
+
+                    return Results.Challenge(
                         new AuthenticationProperties
                         {
-                            RedirectUri = RedirectHttpResult.IsLocalUrl(returnUrl)
-                                ? returnUrl!.Replace("~/", "/", StringComparison.Ordinal)
+                            RedirectUri = RedirectHttpResult.IsLocalUrl(destination)
+                                ? destination
                                 : "/",
                         },
                         [StaffAuthentication.Oidc]
-                    )
+                    );
+                }
             )
             .ExcludeFromDescription();
         app.MapPost(
