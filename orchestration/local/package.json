@@ -11,5 +11,10 @@
   "devDependencies": {
     "@microsoft/aspire-cli": "13.6.5",
     "cross-env": "10.1.0"
+  },
+  "overrides": {
+    "cross-env": {
+      "cross-spawn": "7.1.2"
+    }
   }
 }
