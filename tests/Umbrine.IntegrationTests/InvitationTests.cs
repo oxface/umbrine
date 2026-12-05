@@ -1,8 +1,14 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using OpenTelemetry;
+using OpenTelemetry.Trace;
 using Umbrine.Access.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -11,6 +17,33 @@ namespace Umbrine.IntegrationTests;
 public sealed class InvitationTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task InvitationTelemetry_TokenRoutesAreRequested_OnlyOrdinaryRequestsAreTraced()
+    {
+        var processor = new RequestTraceRecorder();
+        await using var app = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+                services.AddOpenTelemetry().WithTracing(tracing => tracing.AddProcessor(processor))
+            )
+        );
+        using var client = app.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+        );
+        const string marker = "synthetic-invitation-marker";
+        using var preview = await client.GetAsync($"/api/invitations/{marker}", Token);
+        using var accept = await client.PostAsync($"/api/invitations/{marker}/accept", null, Token);
+        using var alive = await client.GetAsync("/alive", Token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, preview.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, accept.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, alive.StatusCode);
+        Assert.Contains("/alive", processor.Paths);
+        Assert.DoesNotContain(
+            processor.Paths,
+            path => path.Contains(marker, StringComparison.Ordinal)
+        );
+    }
 
     [Fact]
     public async Task InvitationDoesNotCreateMembershipUntilVerifiedRecipientExplicitlyAccepts()
@@ -540,6 +573,17 @@ public sealed class InvitationTests(FoundationFixture fixture)
                 .GetRequiredService<IOrganizationAccess>()
                 .CreateAsync($"Invites {Guid.NewGuid():N}", Token)
         );
+    }
+
+    private sealed class RequestTraceRecorder : BaseProcessor<Activity>
+    {
+        internal ConcurrentQueue<string> Paths { get; } = new();
+
+        public override void OnEnd(Activity activity)
+        {
+            if (activity.GetTagItem("url.path") is string path)
+                Paths.Enqueue(path);
+        }
     }
 
     private sealed class MutableClock(DateTimeOffset now) : TimeProvider

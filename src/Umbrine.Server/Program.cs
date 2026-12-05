@@ -31,7 +31,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 if (!generatingOpenApi)
-    builder.AddServiceDefaults();
+    builder.AddServiceDefaults(context =>
+        !context.Request.Path.StartsWithSegments("/api/invitations")
+    );
 
 builder.Services.AddProblemDetails();
 

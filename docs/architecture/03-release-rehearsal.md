@@ -42,10 +42,13 @@ Use the intended customer deployment configuration with synthetic company data a
 ## Exercise customer admission and delivery
 
 - Register a synthetic customer user and create a regular organization. Send a personal invitation to a dedicated external test mailbox. Record delivery and the invitation worker's correlated outcome. Confirm refusal with an account that does not match the recipient, then sign in as the intended recipient and accept. Verify the membership, assigned responsibility and separately linked Personnel record in their normal UI.
+- Verify invitation telemetry through the portal, sign-in, preview and acceptance paths using synthetic data. Inspect the effective application, ingress and collector outputs for the marker without retaining raw invitation links. Record the redaction, retention and reader-access controls; a passing application trace test does not establish those deployment controls.
 - Publish a Handbook policy or assign checklist work to the admitted member. Follow the notification link as that member from the external mailbox. Confirm the link lands in the correct tenant and that another tenant member is refused access. Record the accepted actions and their history. [Identity and admission](03-identity-and-isolation.md#identity-and-admission) · [Notification delivery](03-operations.md#notification-delivery)
 - Sign in as a separate workforce operator. Request access to one published Handbook revision. A separate customer approver selects that revision, an ordinary effective member and a short duration. Verify the workforce view is read-only, revoke access, and verify the read action is refused afterward. Save customer history identifying requester, approver, effective member and revision. Repeat only with authorized synthetic content. [Operator support rules](../operator/02-behavior.md#customer-support)
 
 ## Exercise migration and recovery
+
+Verify the effective Data Protection Blob locations, network rules and workload identity grants before release. The customer Server and Worker must share the intended customer ring while Operator and other environments use separate rings. Confirm each workload can use its own ring but cannot read or write another ring. Preserve the existing customer keys during any cutover until pending invitation delivery no longer needs them; rehearse session continuity and invitation delivery before switching storage.
 
 Record the source and target revisions and a few attributable business events before taking the approved rehearsal backup. Include resource identifiers for the database, attachment storage and shared keys where the configuration uses them. Apply the release's finite migrator and confirm completion and the expected module migration history. Record whether the prior runtime revision is compatible with the resulting schema under the selected deployment procedure.
 
@@ -57,4 +60,4 @@ Use the selected provider, model and an explicit call cap. Record the suite, cas
 
 ## Record the decision
 
-Keep one outcome for each of release identity and artifact, customer admission and external delivery, tenant isolation, workforce support, migration and restore, and bounded live assistance. Record the relevant actor, environment, time, expected result, observed result and evidence link. Keep isolated CI and local fixtures as supporting evidence. Report any unverified deployed outcome as open before release sign-off.
+Keep one outcome for each of release identity and artifact, customer admission and external delivery, invitation telemetry, keyring isolation, tenant isolation, workforce support, migration and restore, and bounded live assistance. Record the relevant actor, environment, time, expected result, observed result and evidence link. Keep isolated CI and local fixtures as supporting evidence. Report any unverified deployed outcome as open before release sign-off.
