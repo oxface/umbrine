@@ -78,7 +78,7 @@ Local base comparisons also include staged, unstaged and untracked inputs withou
 Ordinary pull requests and pushes select repository checks, affected frontend checks, and Debug
 module-boundary smoke tests for backend changes. Ready same-repository Release Please PRs into
 `main` instead select the full suite under the same `foundation` check. The exact merge push is
-tested separately by [Qualify release candidate](03-release-rehearsal.md#qualify-a-numbered-source-candidate).
+tested before publication by [Qualify and publish releases](03-release-rehearsal.md#qualify-and-publish-a-numbered-release).
 
 The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
 runs `full` nightly at 04:23 UTC and accepts `full`, `smoke`, `affected` or build-only `release`

@@ -1,33 +1,36 @@
 # Release qualification and production-like rehearsal
 
-## Qualify a numbered source candidate
+## Qualify and publish a numbered release
 
 1. On the ready Release Please PR into `main`, require a fresh `foundation` pass for its
    current head. Confirm the run included the Release build, backend and offline evaluations,
    frontend checks and builds, and every planned browser batch. If GitHub holds the bot's run,
    use **Approve workflows to run** after reviewing the change. After a CI policy update, refresh
    the PR against `main` and use the resulting run; rerunning a pre-cutover run uses older code.
-2. Merge the release PR and record its merge SHA. In **Actions → Qualify release candidate**,
-   open the push run at that SHA. It verifies the exact Release Please merge and matching
-   committed version, manifest and changelog, then builds and tests that revision. Look for
-   **Require all release proofs** and `release-qualification-<attempt>` from the successful run.
-   The receipt identifies the source SHA, PR, workflow revision, run/attempt, Release build
-   artifact ID, job results and browser coverage. A PR pass or nightly run is not a substitute.
-3. Record the receipt with the candidate. This is the end of automation: no tag, GitHub Release,
-   package publication or deployment. The Release archive is a CI test handoff, not a deployable bundle.
+2. Squash-merge the release PR to authorize publication. In **Actions → Qualify and publish releases**,
+   open the push run for its merge SHA. It verifies the exact Release Please merge and matching
+   version, manifest and changelog, then builds and tests that revision. **Require all release proofs**
+   must succeed and record `release-qualification-<attempt>`; a PR pass or nightly run is not a substitute.
+3. On the same run, **Tag and publish the qualified release** creates `v<version>` at the tested SHA
+   and publishes the GitHub Release with that commit's changelog notes. It marks the PR
+   `autorelease: tagged` only after readback. There is no separate publish approval or manual tag.
+   This publishes a source release, not packages or a deployment. The Release archive remains a CI
+   test handoff, not a deployable bundle.
 
 ### Retry or leave the candidate unpublished
 
-- Retry a transient qualification failure on the original run. If the source or validation code
-  needs a fix, qualify a newly merged proposal instead. A skipped, failed or missing receipt is
-  not evidence of qualification.
+- Use **Re-run failed jobs** on the original run for a transient qualification or publication
+  failure. Publication accepts an existing lightweight tag only when it points to the qualified
+  SHA; it never moves a tag. Check the tag, release and labels before retrying a partial publication.
+- If the source or validation code needs a fix and nothing shipped, replace the candidate. First
+  verify that neither the tag nor the GitHub Release exists. Revert only the abandoned proposal's
+  version, manifest and changelog in a reviewed PR. After that revert lands, remove
+  `autorelease: pending` from the abandoned PR. Clearing the label does not run Release Please:
+  check the next eligible `main` push or rerun **Update release PR (Release Please)** on the current
+  `main` push. Verify the fresh proposal's versions and changelog before merging it.
 - Release Please's pinned version stops opening proposals while a merged `autorelease: pending`
-  proposal remains untagged. Leave that label as an explicit hold during the first qualification
-  pilot. Before resuming proposals without a tag, have the maintainer reconcile the version,
-  changelog and pending label. For an abandoned candidate, first confirm no tag or release exists;
-  review any metadata revert as a PR. Clearing the label alone does not trigger the bot; inspect
-  the next eligible `main` run and verify the proposed version and notes. Do not mark an untagged
-  candidate as tagged.
+  proposal remains untagged. Do not mark an unpublished candidate as tagged or use the latest
+  `main` commit as a substitute for the qualified SHA.
 
 ## Rehearse a deployment when deployment is in scope
 
