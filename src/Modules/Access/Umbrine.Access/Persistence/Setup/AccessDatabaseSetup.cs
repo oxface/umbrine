@@ -62,6 +62,7 @@ public static class AccessDatabaseSetup
                 GRANT USAGE ON SCHEMA access TO umbrine_access_worker;
                 GRANT SELECT, UPDATE ON access.outbox_messages TO umbrine_access_worker;
                 GRANT SELECT ON access.invitations TO umbrine_access_worker;
+                GRANT EXECUTE ON FUNCTION access.invitation_superseded_by_readmission(uuid, uuid) TO umbrine_access_worker;
                 """,
                 connection
             );

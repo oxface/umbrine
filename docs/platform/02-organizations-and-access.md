@@ -91,6 +91,8 @@ A readmitted member signs in through their existing trusted identity and may act
 
 A pending invitation issued before the decision cannot be accepted by the returning member. An address previously proven by that membership also cannot be used to claim a pending invitation from its suspended or earlier admission on another account. An already accepted invitation remains bound to its original user and only reports current admission. Other organization memberships and sign-in stay independent.
 
+If readmission has already committed when delivery checks a queued invitation for that previously proven address in the same organization, it skips the superseded email. An email already in flight can still arrive; accepting the link still checks current admission.
+
 ## Independent capability controls
 
 Separate organization administration, commercial access and controlled rollout. Organization administration enables/disables capabilities and configures their use. Umbrine manages commercial entitlements through the Operator application, alongside the separate inference allowance controls. Organization administrators cannot grant themselves commercial entitlements merely by activating a capability. Entitlements describe permitted use under applicable terms and do not inherently imply a charge. Operator also manages organization-level preview/rollout eligibility; code deployment remains in the deployment workflow. Individual resource permissions and inference allowances remain separate from all three. Do not build a generalized licensing or rollout engine before concrete implementation needs establish its shape.

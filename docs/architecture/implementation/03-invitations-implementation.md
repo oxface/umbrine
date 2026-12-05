@@ -39,7 +39,7 @@ or use separate hosts when scaling, resource requirements or credentials differ.
 handlers/outboxes remain separate from host composition; no generic job platform is required
 by the present slice.
 
-Before sending, the module checks the invitation's identity and organization and suppresses revoked, accepted or expired invitations. An already in-flight message can still arrive after a change; acceptance always rechecks current business state. Dispatch completion can therefore mean either SMTP acceptance or deliberate suppression. No delivery-status UI or completed-message pruning job is selected yet.
+Before sending, the module checks the invitation's identity and organization and suppresses revoked, accepted or expired invitations. The same query checks for [committed readmission](../../platform/02-organizations-and-access.md#membership-readmission) using the stored invitation's organization, normalized email and creation time. Dispatch completion can mean either SMTP acceptance or deliberate suppression. No delivery-status UI or completed-message pruning job is selected yet.
 
 The shared `Umbrine.Hosting` adapter uses MailKit, with required STARTTLS by default, optional SMTP credentials and a ten-second attempt timeout. Local Aspire explicitly selects plaintext SMTP to its isolated Mailpit inbox. Links use the validated HTTPS `Email:PublicOrigin`, never an incoming Host header. Invitation SMTP settings belong to the worker. The server uses its own managed SMTP configuration when review preparation emails are enabled. Exceptions/logs omit credentials, recipient and usable tokens.
 
@@ -48,6 +48,9 @@ Delivery is at least once. SMTP acceptance followed by uncertain outbox completi
 The finite migrator provisions separate host credentials. `umbrine_customer` can select/insert
 outbox rows but cannot update/delete dispatch state. `umbrine_access_worker` can select/update
 the outbox and read invitations; it cannot read memberships/accounts/history or alter the schema.
+The Access migration installs a readmission function that returns only a boolean for an organization
+and invitation ID. Setup grants execution to the worker; external provisioning must grant the same
+function access before deploying the updated worker, without granting membership reads.
 Setup credentials stay in the migrator. The [foundation guide](03-foundation-implementation.md#identity-admission-and-accountable-writes)
 owns the current shared customer-Server credential composition.
 
