@@ -2,6 +2,7 @@ using System.Reflection;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -15,7 +16,10 @@ namespace Umbrine.ServiceDefaults;
 
 public static class Extensions
 {
-    public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
+    public static TBuilder AddServiceDefaults<TBuilder>(
+        this TBuilder builder,
+        Func<HttpContext, bool>? filterRequestTrace = null
+    )
         where TBuilder : IHostApplicationBuilder
     {
         builder.Logging.AddOpenTelemetry(options =>
@@ -40,6 +44,7 @@ public static class Extensions
                     .AddAspNetCoreInstrumentation(options =>
                         options.Filter = context =>
                             !context.Request.Path.StartsWithSegments("/health")
+                            && (filterRequestTrace?.Invoke(context) ?? true)
                     )
                     .AddHttpClientInstrumentation()
             )
