@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gloaming.Messaging.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Access.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -92,6 +94,71 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Worker_ReadmissionSupersedesQueuedInvitation_CompletesWithoutSending()
+    {
+        const string email = "returning@example.test";
+        var (owner, organization) = await Organization();
+        var (otherOwner, otherOrganization) = await Organization();
+        var user = await fixture.Account(Guid.NewGuid().ToString());
+        await using var admin = fixture.Services(owner, organization.Id);
+        await using var otherAdmin = fixture.Services(otherOwner, otherOrganization.Id);
+        await using var recipient = fixture.Services(user.Id, null, email);
+        var invitations = admin.GetRequiredService<IOrganizationInvitations>();
+        var access = admin.GetRequiredService<IOrganizationAccess>();
+        var original = await invitations.CreateAsync(email, Token);
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(original.Token, Token);
+        await access.SuspendMembershipAsync(user.Id, 1, Token);
+        var beforeReadmission = await invitations.CreateAsync(email, Token);
+        await fixture.DrainEmails();
+        Assert.Single(fixture.Emails.Messages, message => message.Token == beforeReadmission.Token);
+        await invitations.RevokeAsync(
+            beforeReadmission.Invitation.Id,
+            beforeReadmission.Invitation.Version,
+            Token
+        );
+
+        var superseded = await invitations.CreateAsync("Returning@EXAMPLE.test", Token);
+        var differentRecipient = await invitations.CreateAsync("other@example.test", Token);
+        var differentOrganization = await otherAdmin
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, Token);
+        await access.ReadmitMembershipAsync(user.Id, new(2, "Confirmed return"), Token);
+
+        await using var delivery = fixture.DeliveryServices();
+        await using var scope = delivery.CreateAsyncScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<
+            IOutboxDispatcher<AccessDbContext>
+        >();
+        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+        Assert.Equal(OutboxDispatchResult.NoWork, await dispatcher.DispatchNextAsync(Token));
+        Assert.DoesNotContain(
+            fixture.Emails.Messages,
+            message => message.Token == superseded.Token
+        );
+        Assert.Single(
+            fixture.Emails.Messages,
+            message => message.Token == differentRecipient.Token
+        );
+        Assert.Single(
+            fixture.Emails.Messages,
+            message => message.Token == differentOrganization.Token
+        );
+
+        await invitations.RevokeAsync(
+            superseded.Invitation.Id,
+            superseded.Invitation.Version,
+            Token
+        );
+        var fresh = await invitations.CreateAsync(email, Token);
+        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+        Assert.Single(fixture.Emails.Messages, message => message.Token == fresh.Token);
+    }
+
+    [Fact]
     public async Task WorkerAndProducerHaveSeparateRestrictedDatabasePermissions()
     {
         foreach (
@@ -104,6 +171,14 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
                 ),
                 (fixture.ConnectionString, "UPDATE access.outbox_messages SET attempts = attempts"),
                 (fixture.WorkerConnectionString, "DELETE FROM access.outbox_messages"),
+                (
+                    fixture.ConnectionString,
+                    "SELECT access.invitation_superseded_by_readmission(uuidv7(), uuidv7())"
+                ),
+                (
+                    fixture.OperatorConnectionString,
+                    "SELECT access.invitation_superseded_by_readmission(uuidv7(), uuidv7())"
+                ),
             }
         )
         {
