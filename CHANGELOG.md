@@ -1,32 +1,5 @@
 # Changelog
 
-## [0.4.0](https://github.com/oxface/umbrine/compare/v0.3.0...v0.4.0) (2026-12-04)
-
-
-### Features
-
-* **access:** keep workspace administration available through succession ([0cdcca3](https://github.com/oxface/umbrine/commit/0cdcca33db49abbd4f95a16acb378f7ec869c0e3))
-* **calendar:** apply location holidays to employee workflows ([bbb868e](https://github.com/oxface/umbrine/commit/bbb868e84112aa69e31eb567f0d629259e20deb4))
-* **ci:** qualify exact release candidates ([c99151b](https://github.com/oxface/umbrine/commit/c99151b8a86640d5eb6a5130e6eadd126e390f90))
-* **hiring:** configure interview assessment draft formats ([261fec6](https://github.com/oxface/umbrine/commit/261fec682187a6a998bab6ef20771fe08d61dffe))
-
-
-### Bug Fixes
-
-* **calendar:** use the resolved holiday schema in frontend tests ([d13fb6d](https://github.com/oxface/umbrine/commit/d13fb6d329d0655f9c4a4a25ac71ec71fef691a0))
-* **ci:** declare Employee and Projects for the Help smoke test ([bee4c3e](https://github.com/oxface/umbrine/commit/bee4c3e7f5541bfdb9519c6acff523e6013be763))
-* **ci:** defer hosted checks on draft pull requests ([6b2ad2f](https://github.com/oxface/umbrine/commit/6b2ad2f16bfdbe975d7a994327dedc4f5f8d8ba1))
-* **ci:** narrow verified release-only changes ([aa51d6b](https://github.com/oxface/umbrine/commit/aa51d6bd0f0fd994f7428d1fa832384f6ce4a4ec))
-* **ci:** reserve foundation for fast validation ([f0bc6af](https://github.com/oxface/umbrine/commit/f0bc6afc27c68ca8e8b1980a2c7fc6f0de1b44ea))
-* **e2e:** initialize report directories for fresh runs ([07a5c5a](https://github.com/oxface/umbrine/commit/07a5c5a0fc67f1bd3b4d9f7bc756215f21383575))
-* **e2e:** run browser validation against built portals ([b9cabda](https://github.com/oxface/umbrine/commit/b9cabdaa617278a13db791fd1217e811a795091e))
-* **e2e:** verify readiness at browser journey boundaries ([de707c4](https://github.com/oxface/umbrine/commit/de707c4e6f95418a9ceab43eb622a1f008140d5e))
-* **help:** make customer acceptance workflows easier to find ([295adbd](https://github.com/oxface/umbrine/commit/295adbd3a95925cab90dcc46b3914ccbc6ed9012))
-* **operator:** require fresh support consent after readmission ([dc40d8a](https://github.com/oxface/umbrine/commit/dc40d8abe43872a57c86cff4f8b64b2095c9e02f))
-* **projects:** reapprove substitute reviewers independently ([c7d75df](https://github.com/oxface/umbrine/commit/c7d75df79df88affcfa68ceacc8a269bf4f46676))
-* **projects:** validate reviewer selection before eligibility ([6eaf118](https://github.com/oxface/umbrine/commit/6eaf118af9d820c29befab7ed4c94dc48f5c68ad))
-* **time-reporting:** honor employment dates and verify v1 handoffs ([dbd5d5b](https://github.com/oxface/umbrine/commit/dbd5d5b5c38498b774c80b568ee91661d2aff652))
-
 ## [0.3.0](https://github.com/oxface/umbrine/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
