@@ -1266,13 +1266,13 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.access.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.contracts": {
@@ -1291,16 +1291,16 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Growth.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Inference": "[0.1.0-dev, )",
-          "Umbrine.Personnel.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Growth.Contracts": "[0.4.0, )",
+          "Umbrine.Inference": "[0.4.0, )",
+          "Umbrine.Personnel.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.growth.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.handbook": {
@@ -1312,9 +1312,9 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Handbook.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Inference": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Handbook.Contracts": "[0.4.0, )",
+          "Umbrine.Inference": "[0.4.0, )"
         }
       },
       "umbrine.handbook.contracts": {
@@ -1334,16 +1334,16 @@
           "Microsoft.Agents.AI.Workflows": "[1.28.0, 1.28.0]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Hiring.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Inference": "[0.1.0-dev, )",
-          "Umbrine.Personnel.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Hiring.Contracts": "[0.4.0, )",
+          "Umbrine.Inference": "[0.4.0, )",
+          "Umbrine.Personnel.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.hiring.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.hosting": {
@@ -1354,7 +1354,7 @@
           "Azure.Storage.Blobs": "[12.30.2, 12.30.2]",
           "MailKit": "[4.18.2, 4.18.2]",
           "System.Security.Cryptography.Pkcs": "[10.0.15, )",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.inference": {
@@ -1367,7 +1367,7 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "OpenAI": "[2.15.0, 2.15.0]",
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.integration.apphost": {
@@ -1381,12 +1381,13 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql": "[13.6.5, 13.6.5]",
+          "Azure.Identity": "[1.21.0, 1.21.0]",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, 10.0.15]",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, 10.0.15]",
-          "Umbrine.Access": "[0.1.0-dev, )",
-          "Umbrine.Hosting": "[0.1.0-dev, )",
-          "Umbrine.Inference": "[0.1.0-dev, )",
-          "Umbrine.ServiceDefaults": "[0.1.0-dev, )"
+          "Umbrine.Access": "[0.4.0, )",
+          "Umbrine.Hosting": "[0.4.0, )",
+          "Umbrine.Inference": "[0.4.0, )",
+          "Umbrine.ServiceDefaults": "[0.4.0, )"
         }
       },
       "umbrine.personnel": {
@@ -1398,16 +1399,16 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Growth.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Inference": "[0.1.0-dev, )",
-          "Umbrine.Personnel.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Growth.Contracts": "[0.4.0, )",
+          "Umbrine.Inference": "[0.4.0, )",
+          "Umbrine.Personnel.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.personnel.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.projects": {
@@ -1419,15 +1420,15 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Personnel.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Projects.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Personnel.Contracts": "[0.4.0, )",
+          "Umbrine.Projects.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.projects.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.server": {
@@ -1438,16 +1439,16 @@
           "Gloaming.Tenancy.AspNetCore": "[0.1.1, 0.1.1]",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, 10.0.15]",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, 10.0.15]",
-          "Umbrine.Access": "[0.1.0-dev, )",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Growth": "[0.1.0-dev, )",
-          "Umbrine.Handbook": "[0.1.0-dev, )",
-          "Umbrine.Hiring": "[0.1.0-dev, )",
-          "Umbrine.Hosting": "[0.1.0-dev, )",
-          "Umbrine.Personnel": "[0.1.0-dev, )",
-          "Umbrine.Projects": "[0.1.0-dev, )",
-          "Umbrine.ServiceDefaults": "[0.1.0-dev, )",
-          "Umbrine.TimeReporting": "[0.1.0-dev, )"
+          "Umbrine.Access": "[0.4.0, )",
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Growth": "[0.4.0, )",
+          "Umbrine.Handbook": "[0.4.0, )",
+          "Umbrine.Hiring": "[0.4.0, )",
+          "Umbrine.Hosting": "[0.4.0, )",
+          "Umbrine.Personnel": "[0.4.0, )",
+          "Umbrine.Projects": "[0.4.0, )",
+          "Umbrine.ServiceDefaults": "[0.4.0, )",
+          "Umbrine.TimeReporting": "[0.4.0, )"
         }
       },
       "umbrine.servicedefaults": {
@@ -1471,17 +1472,17 @@
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
-          "Umbrine.Access.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Inference": "[0.1.0-dev, )",
-          "Umbrine.Personnel.Contracts": "[0.1.0-dev, )",
-          "Umbrine.Projects.Contracts": "[0.1.0-dev, )",
-          "Umbrine.TimeReporting.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Access.Contracts": "[0.4.0, )",
+          "Umbrine.Inference": "[0.4.0, )",
+          "Umbrine.Personnel.Contracts": "[0.4.0, )",
+          "Umbrine.Projects.Contracts": "[0.4.0, )",
+          "Umbrine.TimeReporting.Contracts": "[0.4.0, )"
         }
       },
       "umbrine.timereporting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.4.0, )"
         }
       },
       "Aspire.Hosting.AppHost": {
