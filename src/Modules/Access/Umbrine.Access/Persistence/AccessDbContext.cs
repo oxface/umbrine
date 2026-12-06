@@ -21,6 +21,14 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
     internal DbSet<InvitationRow> Invitations => Set<InvitationRow>();
     internal DbSet<MembershipRow> Memberships => Set<MembershipRow>();
 
+    /// <summary>
+    /// Translates to the worker's invitation-scoped readmission check; only valid in EF queries.
+    /// </summary>
+    internal static bool InvitationSupersededByReadmission(
+        Guid organizationId,
+        Guid invitationId
+    ) => throw new NotSupportedException();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         this.ValidateAuditChanges();
@@ -41,6 +49,11 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("access");
+        modelBuilder
+            .HasDbFunction(() => InvitationSupersededByReadmission(default, default))
+            .HasName("invitation_superseded_by_readmission")
+            .HasSchema("access")
+            .IsNullable(false);
         modelBuilder.ConfigurePostgresOutbox("access", "outbox_messages");
         modelBuilder
             .ConfigureAudit("access", "history")

@@ -30,20 +30,18 @@ internal sealed class InvitationEmailPublisher(
         var payload =
             message.Payload.Deserialize<InvitationEmailDeliveryV1>()
             ?? throw new InvalidOperationException("Missing invitation delivery payload.");
-        // Scope the lookup to the stored invitation; the database check uses its recipient and creation time.
+
         var now = clock.GetUtcNow();
         var eligible = await db
-            .Invitations.FromSql(
-                $"""
-                SELECT * FROM access.invitations AS invitation
-                WHERE invitation."OrganizationId" = {organizationId}
-                  AND invitation."Id" = {payload.InvitationId}
-                  AND NOT access.invitation_superseded_by_readmission(invitation."OrganizationId", invitation."Id")
-                """
-            )
-            .AsNoTracking()
+            .Invitations.AsNoTracking()
             .PendingAt(now)
-            .AnyAsync(cancellationToken);
+            .NotSupersededByReadmission()
+            .AnyAsync(
+                invitation =>
+                    invitation.OrganizationId == organizationId
+                    && invitation.Id == payload.InvitationId,
+                cancellationToken
+            );
         if (!eligible)
             return;
 
