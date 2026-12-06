@@ -13,4 +13,14 @@ internal static class InvitationFilters
         this IQueryable<InvitationRow> query,
         DateTimeOffset now
     ) => query.Unresolved().Where(x => x.ExpiresAt > now);
+
+    /// <summary>
+    /// Filters out superseded invitations. Executing the query requires the worker's function grant.
+    /// </summary>
+    internal static IQueryable<InvitationRow> NotSupersededByReadmission(
+        this IQueryable<InvitationRow> query
+    ) =>
+        query.Where(x =>
+            !AccessDbContext.InvitationSupersededByReadmission(x.OrganizationId, x.Id)
+        );
 }
