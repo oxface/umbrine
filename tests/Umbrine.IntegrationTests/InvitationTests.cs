@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,38 +25,42 @@ public sealed class InvitationTests(FoundationFixture fixture)
     {
         var processor = new RequestTraceRecorder();
         const string marker = "synthetic-invitation-marker";
-        await using (
-            var app = fixture.Application.WithWebHostBuilder(builder =>
-                builder.ConfigureServices(services =>
-                    services
-                        .AddOpenTelemetry()
-                        .WithTracing(tracing =>
-                            tracing.SetSampler(new AlwaysOnSampler()).AddProcessor(processor)
-                        )
-                )
-            )
-        )
-        {
-            using var client = app.CreateClient(
-                new WebApplicationFactoryClientOptions
-                {
-                    BaseAddress = new Uri("https://localhost"),
-                }
-            );
-            using var preview = await client.GetAsync($"/api/invitations/{marker}", Token);
-            using var accept = await client.PostAsync(
-                $"/api/invitations/{marker}/accept",
-                null,
-                Token
-            );
-            using var alive = await client.GetAsync("/alive", Token);
+        var previewPath = $"/api/invitations/{marker}";
+        var acceptPath = $"/api/invitations/{marker}/accept";
+        var completed = new Dictionary<string, TaskCompletionSource>(StringComparer.Ordinal);
+        foreach (var path in new[] { previewPath, acceptPath, "/alive" })
+            completed[path] = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, preview.StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, accept.StatusCode);
-            Assert.Equal(HttpStatusCode.OK, alive.StatusCode);
-            await processor.AliveRecorded.WaitAsync(TimeSpan.FromSeconds(5), Token);
-        }
+        await using var app = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+            {
+                services.AddSingleton<IHttpContextFactory>(
+                    provider => new RequestCompletionRecorder(
+                        new DefaultHttpContextFactory(provider),
+                        completed
+                    )
+                );
+                services
+                    .AddOpenTelemetry()
+                    .WithTracing(tracing =>
+                        tracing.SetSampler(new AlwaysOnSampler()).AddProcessor(processor)
+                    );
+            })
+        );
+        using var client = app.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+        );
+        using var preview = await client.GetAsync(previewPath, Token);
+        using var accept = await client.PostAsync(acceptPath, null, Token);
+        using var alive = await client.GetAsync("/alive", Token);
 
+        Assert.Equal(HttpStatusCode.Unauthorized, preview.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, accept.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, alive.StatusCode);
+        await Task.WhenAll(completed.Values.Select(source => source.Task))
+            .WaitAsync(TimeSpan.FromSeconds(5), Token);
+
+        Assert.Contains("/alive", processor.Paths);
         Assert.DoesNotContain(
             processor.Paths,
             path => path.Contains(marker, StringComparison.Ordinal)
@@ -593,21 +599,31 @@ public sealed class InvitationTests(FoundationFixture fixture)
 
     private sealed class RequestTraceRecorder : BaseProcessor<Activity>
     {
-        private readonly TaskCompletionSource aliveRecorded = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-
         internal ConcurrentQueue<string> Paths { get; } = new();
-        internal Task AliveRecorded => aliveRecorded.Task;
 
         public override void OnEnd(Activity activity)
         {
-            if (activity.GetTagItem("url.path") is not string path)
-                return;
+            if (activity.GetTagItem("url.path") is string path)
+                Paths.Enqueue(path);
+        }
+    }
 
-            Paths.Enqueue(path);
-            if (path == "/alive")
-                aliveRecorded.TrySetResult();
+    private sealed class RequestCompletionRecorder(
+        IHttpContextFactory inner,
+        IReadOnlyDictionary<string, TaskCompletionSource> completed
+    ) : IHttpContextFactory
+    {
+        public HttpContext Create(IFeatureCollection featureCollection) =>
+            inner.Create(featureCollection);
+
+        public void Dispose(HttpContext context)
+        {
+            var path = context.Request.Path.Value;
+            inner.Dispose(context);
+
+            // Hosting ends request diagnostics before disposing the context.
+            if (path is not null && completed.TryGetValue(path, out var completion))
+                completion.TrySetResult();
         }
     }
 
