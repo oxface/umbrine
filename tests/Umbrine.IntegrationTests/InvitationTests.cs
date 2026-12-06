@@ -22,23 +22,39 @@ public sealed class InvitationTests(FoundationFixture fixture)
     public async Task InvitationTelemetry_TokenRoutesAreRequested_OnlyOrdinaryRequestsAreTraced()
     {
         var processor = new RequestTraceRecorder();
-        await using var app = fixture.Application.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services =>
-                services.AddOpenTelemetry().WithTracing(tracing => tracing.AddProcessor(processor))
-            )
-        );
-        using var client = app.CreateClient(
-            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
-        );
         const string marker = "synthetic-invitation-marker";
-        using var preview = await client.GetAsync($"/api/invitations/{marker}", Token);
-        using var accept = await client.PostAsync($"/api/invitations/{marker}/accept", null, Token);
-        using var alive = await client.GetAsync("/alive", Token);
+        await using (
+            var app = fixture.Application.WithWebHostBuilder(builder =>
+                builder.ConfigureServices(services =>
+                    services
+                        .AddOpenTelemetry()
+                        .WithTracing(tracing =>
+                            tracing.SetSampler(new AlwaysOnSampler()).AddProcessor(processor)
+                        )
+                )
+            )
+        )
+        {
+            using var client = app.CreateClient(
+                new WebApplicationFactoryClientOptions
+                {
+                    BaseAddress = new Uri("https://localhost"),
+                }
+            );
+            using var preview = await client.GetAsync($"/api/invitations/{marker}", Token);
+            using var accept = await client.PostAsync(
+                $"/api/invitations/{marker}/accept",
+                null,
+                Token
+            );
+            using var alive = await client.GetAsync("/alive", Token);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, preview.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, accept.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, alive.StatusCode);
-        Assert.Contains("/alive", processor.Paths);
+            Assert.Equal(HttpStatusCode.Unauthorized, preview.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, accept.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, alive.StatusCode);
+            await processor.AliveRecorded.WaitAsync(TimeSpan.FromSeconds(5), Token);
+        }
+
         Assert.DoesNotContain(
             processor.Paths,
             path => path.Contains(marker, StringComparison.Ordinal)
@@ -577,12 +593,21 @@ public sealed class InvitationTests(FoundationFixture fixture)
 
     private sealed class RequestTraceRecorder : BaseProcessor<Activity>
     {
+        private readonly TaskCompletionSource aliveRecorded = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
         internal ConcurrentQueue<string> Paths { get; } = new();
+        internal Task AliveRecorded => aliveRecorded.Task;
 
         public override void OnEnd(Activity activity)
         {
-            if (activity.GetTagItem("url.path") is string path)
-                Paths.Enqueue(path);
+            if (activity.GetTagItem("url.path") is not string path)
+                return;
+
+            Paths.Enqueue(path);
+            if (path == "/alive")
+                aliveRecorded.TrySetResult();
         }
     }
 

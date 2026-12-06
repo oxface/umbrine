@@ -515,14 +515,19 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
             }
         }
 
-        Assert.Single(await Task.WhenAll(RegisterAsync(), RegisterAsync()), x => x);
+        // A request that sees the committed profile can return it without another write.
+        Assert.Contains(true, await Task.WhenAll(RegisterAsync(), RegisterAsync()));
+
         await using var read = fixture.Services(data.Owner, data.Organization);
-        Assert.Single(
-            (
-                await read.GetRequiredService<IInterviewersService>()
-                    .GetExpertiseHistoryAsync(person.Slug, new(), Token)
-            ).Items
+        var registry = read.GetRequiredService<IInterviewersService>();
+        var profile = Assert.Single(
+            (await registry.ListAsync(new(), "Concurrent", null, false, Token)).Items
         );
+        Assert.Equal(person.Id, profile.PersonId);
+        var audit = Assert.Single(
+            (await registry.GetExpertiseHistoryAsync(person.Slug, new(), Token)).Items
+        );
+        Assert.Equal("interviewer.registered", audit.Action);
     }
 
     [Fact]
