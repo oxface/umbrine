@@ -1,6 +1,14 @@
 import type { components } from '../../../packages/api-client/src/generated/api';
 import { employeeOrigin, organizationOrigin, projectsOrigin } from '../environment';
-import { expect, newAppContext, test, type Locator, type Page } from '../fixtures';
+import {
+  expect,
+  newAppContext,
+  test,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { readMail } from '../mail';
@@ -83,6 +91,7 @@ async function prepareEntry(
   hours: number,
   attribution: { projectId: string; articleId: string },
   submit = false,
+  approveWith?: { reviewer: Page; headers: Record<string, string> },
 ) {
   const month = workDate.slice(0, 7) + '-01';
   const monthApi = `${organizationApi}/time-reporting/months/${month}`;
@@ -92,198 +101,282 @@ async function prepareEntry(
     data: { workDate, hours, ...attribution, isProvisional: false },
   });
   await expect(created).toBeOK();
-  if (submit) {
+  if (submit || approveWith) {
     const entry = (await created.json()) as Schema['TimeEntry'];
-    await expect(
-      await reporter.request.post(`${monthApi}/submit`, {
-        headers,
-        data: { entries: [{ entryId: entry.id, expectedVersion: entry.version }] },
-      }),
-    ).toBeOK();
+    const submitted = await reporter.request.post(`${monthApi}/submit`, {
+      headers,
+      data: { entries: [{ entryId: entry.id, expectedVersion: entry.version }] },
+    });
+    await expect(submitted).toBeOK();
+    if (approveWith) {
+      const [updated] = (await submitted.json()) as Schema['TimeEntry'][];
+      await expect(
+        await approveWith.reviewer.request.post(
+          `${organizationApi}/time-reporting/reviews/${entry.id}/approve`,
+          { headers: approveWith.headers, data: { expectedVersion: updated.version } },
+        ),
+      ).toBeOK();
+    }
   }
 }
 
-test('an employee corrects returned project time and the designated reviewer approves it', async ({
-  page: reviewer,
-  browser,
-}, testInfo) => {
-  test.slow();
+async function setLowWeeklyTarget(
+  reviewer: Page,
+  organizationApi: string,
+  headers: Record<string, string>,
+) {
+  const url = `${organizationApi}/time-reporting/settings`;
+  const response = await reviewer.request.get(url);
+  await expect(response).toBeOK();
+  const { settings } = (await response.json()) as Schema['TimeReportingSettingsWorkspace'];
+  await expect(
+    await reviewer.request.put(url, {
+      headers,
+      data: {
+        defaultWeeklyHours: 1,
+        personalTargets: settings.personalTargets,
+        mappings: settings.mappings,
+        deadlines: settings.deadlines,
+        expectedVersion: settings.version,
+      } satisfies Schema['SaveTimeReportingSettings'],
+    }),
+  ).toBeOK();
+}
+
+async function prepareReportingScenario(
+  reviewer: Page,
+  reporterContext: BrowserContext,
+  testInfo: TestInfo,
+) {
   const stamp = Date.now();
   const today = new Date(stamp).toISOString().slice(0, 10);
   const previous = new Date(stamp);
   previous.setUTCDate(0);
   const previousWorkDate = previous.toISOString().slice(0, 10);
-  const reporterContext = await newAppContext(browser);
-  try {
-    await reviewer.goto('/');
-    await register(reviewer, `time-reviewer-${stamp}`);
-    const organizationName = 'Time Reporting Studio';
-    const slug = await createOrganization(reviewer, organizationName);
-    const organizationApi = `/api/organizations/${slug}`;
-    const owner = await getSession(reviewer);
-    const headers = { 'X-CSRF-TOKEN': owner.csrfToken };
-    const grantVersions = new Map<string, Schema['BusinessPermissionGrant']['version']>();
-    for (const permission of [
-      'projects.catalogue.manage',
-      'projects.assignments.manage',
-      'personnel.people.manage',
-      'personnel.people.link-accounts',
-      'time-reporting.settings.manage',
-      'time-reporting.coverage.view',
-      'time-reporting.months.close',
-    ]) {
-      const response = await reviewer.request.put(
-        `${organizationApi}/business-grants/${owner.user.id}`,
-        { headers, data: { permission, isGranted: true, expectedVersion: 0 } },
-      );
-      await expect(response).toBeOK();
-      const grant = (await response.json()) as Schema['BusinessPermissionGrant'];
-      grantVersions.set(permission, grant.version);
-    }
-
-    await reviewer.getByRole('tab', { name: 'Membership', exact: true }).click();
-    const reporterName = `time-reporter-${stamp}`;
-    const email = `${reporterName}@example.test`;
-    await reviewer.getByLabel('Recipient email').fill(email);
-    await reviewer.getByRole('button', { name: 'Send invitation', exact: true }).click();
-    const invitation = reviewer.getByLabel('Invitation link', { exact: true });
-    await expect(invitation).toBeVisible();
-
-    const reporter = await reporterContext.newPage();
-    await reporter.goto(await invitation.inputValue());
-    await register(reporter, reporterName, email);
-    await expect(
-      reporter.getByRole('heading', { name: `Join ${organizationName}`, exact: true }),
-    ).toBeVisible();
-    await reporter.getByRole('button', { name: 'Accept invitation', exact: true }).click();
-    await expect(
-      reporter.getByRole('link', { name: 'Open organization', exact: true }),
-    ).toBeVisible();
-    const employee = await getSession(reporter);
-
-    const reviewerPersonId = await linkPerson(
-      reviewer,
-      organizationApi,
-      headers,
-      'Morgan Reed',
-      owner.user.id,
+  await reviewer.goto('/');
+  await register(reviewer, `time-reviewer-${stamp}`);
+  const organizationName = `Time Reporting Studio ${stamp}`;
+  const slug = await createOrganization(reviewer, organizationName);
+  const organizationApi = `/api/organizations/${slug}`;
+  const owner = await getSession(reviewer);
+  const headers = { 'X-CSRF-TOKEN': owner.csrfToken };
+  const grantVersions = new Map<string, Schema['BusinessPermissionGrant']['version']>();
+  for (const permission of [
+    'projects.catalogue.manage',
+    'projects.assignments.manage',
+    'personnel.people.manage',
+    'personnel.people.link-accounts',
+    'time-reporting.settings.manage',
+    'time-reporting.coverage.view',
+    'time-reporting.months.close',
+  ]) {
+    const response = await reviewer.request.put(
+      `${organizationApi}/business-grants/${owner.user.id}`,
+      { headers, data: { permission, isGranted: true, expectedVersion: 0 } },
     );
-    const reporterPersonId = await linkPerson(
-      reviewer,
-      organizationApi,
+    await expect(response).toBeOK();
+    const grant = (await response.json()) as Schema['BusinessPermissionGrant'];
+    grantVersions.set(permission, grant.version);
+  }
+
+  await reviewer.getByRole('tab', { name: 'Membership', exact: true }).click();
+  const reporterName = `time-reporter-${stamp}`;
+  const email = `${reporterName}@example.test`;
+  await reviewer.getByLabel('Recipient email').fill(email);
+  await reviewer.getByRole('button', { name: 'Send invitation', exact: true }).click();
+  const invitation = reviewer.getByLabel('Invitation link', { exact: true });
+  await expect(invitation).toBeVisible();
+
+  const reporter = await reporterContext.newPage();
+  await reporter.goto(await invitation.inputValue());
+  await register(reporter, reporterName, email);
+  await expect(
+    reporter.getByRole('heading', { name: `Join ${organizationName}`, exact: true }),
+  ).toBeVisible();
+  await reporter.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+  await expect(
+    reporter.getByRole('link', { name: 'Open organization', exact: true }),
+  ).toBeVisible();
+  const employee = await getSession(reporter);
+
+  const reviewerPersonId = await linkPerson(
+    reviewer,
+    organizationApi,
+    headers,
+    'Morgan Reed',
+    owner.user.id,
+  );
+  const reporterPersonId = await linkPerson(
+    reviewer,
+    organizationApi,
+    headers,
+    'Riley Chen',
+    employee.user.id,
+  );
+  const projectsApi = `${organizationApi}/projects`;
+  const accountName = 'Northwind';
+  const customerAccount = await reviewer.request.post(`${projectsApi}/customer-accounts`, {
+    headers,
+    data: { name: accountName },
+  });
+  await expect(customerAccount).toBeOK();
+  const account = (await customerAccount.json()) as Schema['CustomerAccount'];
+  const extraAttributions = new Map<string, { projectId: string; articleId: string }>();
+  for (const name of ['Boreal', 'Atlas', 'Mentoring']) {
+    const created = await reviewer.request.post(projectsApi, {
       headers,
-      'Riley Chen',
-      employee.user.id,
-    );
-    const projectsApi = `${organizationApi}/projects`;
-    const accountName = 'Northwind';
-    const customerAccount = await reviewer.request.post(`${projectsApi}/customer-accounts`, {
-      headers,
-      data: { name: accountName },
+      data: { name, customerAccountId: name === 'Mentoring' ? null : account.id },
     });
-    await expect(customerAccount).toBeOK();
-    const account = (await customerAccount.json()) as Schema['CustomerAccount'];
-    const extraAttributions = new Map<string, { projectId: string; articleId: string }>();
-    for (const name of ['Boreal', 'Atlas', 'Mentoring']) {
-      const created = await reviewer.request.post(projectsApi, {
+    await expect(created).toBeOK();
+    const project = (await created.json()) as Schema['Project'];
+    const projectApi = `${projectsApi}/${project.id}`;
+    const articles = name === 'Atlas' ? ['Development', 'Testing'] : ['Coaching'];
+    for (const articleName of articles) {
+      const response = await reviewer.request.post(`${projectApi}/articles`, {
         headers,
-        data: { name, customerAccountId: name === 'Mentoring' ? null : account.id },
+        data: { name: articleName },
       });
-      await expect(created).toBeOK();
-      const project = (await created.json()) as Schema['Project'];
-      const projectApi = `${projectsApi}/${project.id}`;
-      const articles = name === 'Atlas' ? ['Development', 'Testing'] : ['Coaching'];
-      for (const articleName of articles) {
-        const response = await reviewer.request.post(`${projectApi}/articles`, {
-          headers,
-          data: { name: articleName },
-        });
-        await expect(response).toBeOK();
-        const article = (await response.json()) as Schema['ProjectArticle'];
-        extraAttributions.set(articleName, { projectId: project.id, articleId: article.id });
-      }
-
-      if (name !== 'Boreal') {
-        await expect(
-          await reviewer.request.post(`${projectApi}/assignments`, {
-            headers,
-            data: {
-              personId: reporterPersonId,
-              responsibility: 'Developer',
-              startsOn: previousWorkDate,
-              endsOn: null,
-            },
-          }),
-        ).toBeOK();
-        await expect(
-          await reviewer.request.put(`${projectApi}/time-report-reviewer`, {
-            headers,
-            data: { personId: reviewerPersonId, expectedPersonId: null },
-          }),
-        ).toBeOK();
-      }
-      if (name === 'Atlas') {
-        await expect(
-          await reviewer.request.post(`${projectApi}/assignments`, {
-            headers,
-            data: {
-              personId: reviewerPersonId,
-              responsibility: 'Coordinator',
-              startsOn: previousWorkDate,
-              endsOn: null,
-            },
-          }),
-        ).toBeOK();
-      }
+      await expect(response).toBeOK();
+      const article = (await response.json()) as Schema['ProjectArticle'];
+      extraAttributions.set(articleName, { projectId: project.id, articleId: article.id });
     }
 
-    const atlasId = extraAttributions.get('Testing')!.projectId;
-    const atlasSettings = `${projectsOrigin}/organizations/${slug}/projects/${atlasId}?tab=time-reporting`;
-    await reviewer.goto(atlasSettings);
-    await expectScreen(
-      reviewer,
-      atlasSettings,
-      reviewer.getByRole('heading', { name: 'Overtime approver', exact: true }),
-    );
-    await reviewer.getByRole('button', { name: 'Change overtime approver', exact: true }).click();
-    const approverEditor = reviewer.getByRole('dialog', {
-      name: 'Change overtime approver',
-      exact: true,
-    });
-    const approverField = approverEditor.getByRole('combobox', {
-      name: 'Overtime approver',
-      exact: true,
-    });
-    await approverField.click();
-    await chooseOption(approverField, reviewer.getByRole('option', { name: /^Morgan Reed/ }));
-    await approverEditor
-      .getByRole('button', { name: 'Save overtime approver', exact: true })
-      .click();
-    await expect(approverEditor).toBeHidden();
-    await expect(
-      reviewer
-        .getByRole('region', { name: 'Overtime approver', exact: true })
-        .getByText('Morgan Reed', { exact: true }),
-    ).toBeVisible();
-    await reviewer.screenshot({
-      path: testInfo.outputPath('overtime-approver-settings.png'),
-      animations: 'disabled',
-    });
-
-    for (const permission of ['projects.catalogue.manage', 'projects.assignments.manage']) {
+    if (name !== 'Boreal') {
       await expect(
-        await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
+        await reviewer.request.post(`${projectApi}/assignments`, {
           headers,
-          data: { permission, isGranted: false, expectedVersion: grantVersions.get(permission)! },
+          data: {
+            personId: reporterPersonId,
+            responsibility: 'Developer',
+            startsOn: previousWorkDate,
+            endsOn: null,
+          },
+        }),
+      ).toBeOK();
+      await expect(
+        await reviewer.request.put(`${projectApi}/time-report-reviewer`, {
+          headers,
+          data: { personId: reviewerPersonId, expectedPersonId: null },
         }),
       ).toBeOK();
     }
-    expect((await reviewer.request.get(`${projectsApi}/catalogue`)).status()).toBe(403);
+    if (name === 'Atlas') {
+      await expect(
+        await reviewer.request.post(`${projectApi}/assignments`, {
+          headers,
+          data: {
+            personId: reviewerPersonId,
+            responsibility: 'Coordinator',
+            startsOn: previousWorkDate,
+            endsOn: null,
+          },
+        }),
+      ).toBeOK();
+    }
+  }
 
-    const employeeArea = `${employeeOrigin}/organizations/${slug}`;
-    const projectsArea = `${projectsOrigin}/organizations/${slug}`;
-    const timeReporting = `${employeeArea}/time-reporting`;
-    const reviewsPath = `${projectsArea}/reviews`;
+  const atlasId = extraAttributions.get('Testing')!.projectId;
+  const atlasSettings = `${projectsOrigin}/organizations/${slug}/projects/${atlasId}?tab=time-reporting`;
+  await reviewer.goto(atlasSettings);
+  await expectScreen(
+    reviewer,
+    atlasSettings,
+    reviewer.getByRole('heading', { name: 'Overtime approver', exact: true }),
+  );
+  await reviewer.getByRole('button', { name: 'Change overtime approver', exact: true }).click();
+  const approverEditor = reviewer.getByRole('dialog', {
+    name: 'Change overtime approver',
+    exact: true,
+  });
+  const approverField = approverEditor.getByRole('combobox', {
+    name: 'Overtime approver',
+    exact: true,
+  });
+  await approverField.click();
+  await chooseOption(approverField, reviewer.getByRole('option', { name: /^Morgan Reed/ }));
+  await approverEditor.getByRole('button', { name: 'Save overtime approver', exact: true }).click();
+  await expect(approverEditor).toBeHidden();
+  await expect(
+    reviewer
+      .getByRole('region', { name: 'Overtime approver', exact: true })
+      .getByText('Morgan Reed', { exact: true }),
+  ).toBeVisible();
+  await reviewer.screenshot({
+    path: testInfo.outputPath('overtime-approver-settings.png'),
+    animations: 'disabled',
+  });
+
+  for (const permission of ['projects.catalogue.manage', 'projects.assignments.manage']) {
+    await expect(
+      await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
+        headers,
+        data: { permission, isGranted: false, expectedVersion: grantVersions.get(permission)! },
+      }),
+    ).toBeOK();
+  }
+  expect((await reviewer.request.get(`${projectsApi}/catalogue`)).status()).toBe(403);
+
+  const employeeArea = `${employeeOrigin}/organizations/${slug}`;
+  const projectsArea = `${projectsOrigin}/organizations/${slug}`;
+  const timeReporting = `${employeeArea}/time-reporting`;
+  const reviewsPath = `${projectsArea}/reviews`;
+  return {
+    stamp,
+    today,
+    previousWorkDate,
+    reviewer,
+    reporter,
+    employee,
+    owner,
+    email,
+    slug,
+    organizationName,
+    organizationApi,
+    headers,
+    grantVersions,
+    accountName,
+    extraAttributions,
+    employeeArea,
+    projectsArea,
+    timeReporting,
+    reviewsPath,
+  };
+}
+
+const timeReportingTest = test.extend<{
+  reporting: Awaited<ReturnType<typeof prepareReportingScenario>>;
+}>({
+  reporting: async ({ page: reviewer, browser }, use, testInfo) => {
+    const reporterContext = await newAppContext(browser);
+    try {
+      await use(await prepareReportingScenario(reviewer, reporterContext, testInfo));
+    } finally {
+      await reporterContext.close();
+    }
+  },
+});
+
+timeReportingTest(
+  'an employee corrects returned project time and the designated reviewer approves it',
+  async ({ reporting }, testInfo) => {
+    test.slow();
+    const {
+      stamp,
+      today,
+      previousWorkDate,
+      reviewer,
+      reporter,
+      employee,
+      email,
+      slug,
+      organizationApi,
+      extraAttributions,
+      employeeArea,
+      projectsArea,
+      timeReporting,
+      reviewsPath,
+    } = reporting;
+
     await reporter.goto(reviewsPath);
     await expectScreen(
       reporter,
@@ -531,6 +624,77 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(mobileSummary.getByText('1.5 h', { exact: true })).toHaveCount(2);
     await reporter.screenshot({ path: testInfo.outputPath('time-reporting-mobile.png') });
 
+    await reporter.setViewportSize({ width: 1440, height: 1000 });
+    const laterMonth = `${timeReporting}?month=${month}`;
+    await reporter.goto(laterMonth);
+    await expectScreen(reporter, laterMonth, myEntries);
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      today,
+      1.25,
+      extraAttributions.get('Coaching')!,
+    );
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, myEntries);
+    await chooseTimeFilter(reporter, 'Project', 'Mentoring');
+    const selectSubmittable = reporter.getByRole('checkbox', {
+      name: 'Select submittable entries in view',
+    });
+    const coachingDraft = myEntries.getByRole('checkbox', { name: /^Select Mentoring.*0.75 h/ });
+    await coachingDraft.check();
+    await expect(selectSubmittable).toHaveAttribute('aria-checked', 'mixed');
+    await expect(
+      reporter.getByRole('status').filter({ hasText: '1 row selected · 0.75 h' }),
+    ).toBeVisible();
+    await selectSubmittable.click();
+    await expect(selectSubmittable).toBeChecked();
+    await expect(
+      reporter.getByRole('status').filter({ hasText: '2 rows selected · 2 h' }),
+    ).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('employee-bulk-submit.png'),
+      animations: 'disabled',
+    });
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(myEntries.locator('tbody').getByText('Submitted', { exact: true })).toHaveCount(2);
+  },
+);
+
+timeReportingTest(
+  'reporting deadlines and coverage show what needs approval and respect coordinator access',
+  async ({ reporting }, testInfo) => {
+    test.slow();
+    const {
+      stamp,
+      previousWorkDate,
+      reviewer,
+      reporter,
+      employee,
+      owner,
+      slug,
+      organizationName,
+      organizationApi,
+      headers,
+      grantVersions,
+      accountName,
+      extraAttributions,
+      timeReporting,
+      reviewsPath,
+    } = reporting;
+
+    const myEntries = reporter.getByRole('table', { name: 'My time entries', exact: true });
+    const records = reviewer.getByRole('table', { name: 'Project time reports', exact: true });
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      previousWorkDate,
+      1.5,
+      extraAttributions.get('Testing')!,
+      true,
+    );
     await reviewer.setViewportSize({ width: 1440, height: 1000 });
     await reviewer.goto(`${organizationOrigin}/organizations/${slug}`);
     await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
@@ -815,6 +979,157 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(pendingAtlas).toBeVisible();
     await reviewer.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(reviewer);
+
+    await reviewer.goto(organizationUrl);
+    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+    async function chooseDeadlineOption(label: string, option: string) {
+      const control = reviewer.getByRole('combobox', { name: label, exact: true });
+      await control.click();
+      await chooseOption(control, reviewer.getByRole('option', { name: option, exact: true }));
+    }
+    await chooseDeadlineOption('Cutoff relative to month end', 'After month end');
+    await reviewer.getByLabel('Days after month end', { exact: true }).fill('2');
+    await chooseDeadlineOption('Count days as', 'Working days');
+    let previewYear = new Date(stamp).getUTCFullYear() + 1;
+    while (new Date(Date.UTC(previewYear, 0, 31)).getUTCDay() !== 5) previewYear++;
+    const previewAnchor = `${previewYear}-01-31`;
+    const overrideDate = `${previewYear}-02-06`;
+    const previewDate = reviewer.getByLabel('Date in preview period', { exact: true });
+    await previewDate.fill(previewAnchor);
+    const preview = reviewer.getByRole('button', { name: 'Preview deadline', exact: true });
+    await preview.click();
+    const deadlineResult = reviewer.getByRole('status').filter({ has: reviewer.locator('time') });
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${previewYear}-02-04T16:30:00`),
+    );
+
+    await chooseDeadlineOption('Weekly deadline day', 'Monday');
+    await chooseDeadlineOption('Cutoff week', 'Following week');
+    await chooseDeadlineOption('Weekly non-working day', 'Next working day');
+    await chooseDeadlineOption('Preview period', 'Week');
+    await preview.click();
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${previewYear}-02-03T12:00:00`),
+    );
+    await chooseDeadlineOption('Weekly deadline day', 'Disabled');
+    await preview.click();
+    await expect(
+      reviewer.getByRole('status').filter({ hasText: 'No deadline for this period.' }),
+    ).toBeVisible();
+
+    await reviewer.getByRole('button', { name: 'Add one-off deadline', exact: true }).click();
+    const overrides = reviewer.getByRole('group', { name: 'One-off deadlines' });
+    await overrides.getByLabel('Date in period', { exact: true }).fill(previewAnchor);
+    await reviewer.getByLabel('Override date', { exact: true }).fill(overrideDate);
+    await reviewer.getByLabel('Override time', { exact: true }).fill('15:30');
+    await chooseDeadlineOption('Preview period', 'Reporting month');
+    await preview.click();
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${overrideDate}T15:30:00`),
+    );
+    await reviewer.getByRole('button', { name: 'Save reporting settings', exact: true }).click();
+    await expectSaved(reviewer);
+    await reviewer.reload();
+    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+    await expect(weeklyDeadline).toHaveValue('Disabled');
+    await expect(reviewer.getByLabel('Override date', { exact: true })).toHaveValue(overrideDate);
+    await previewDate.fill(previewAnchor);
+    await preview.click();
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${overrideDate}T15:30:00`),
+    );
+    await reviewer.getByText('Reporting deadlines', { exact: true }).scrollIntoViewIfNeeded();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('flexible-deadline-settings.png'),
+      animations: 'disabled',
+      fullPage: true,
+    });
+
+    const coveragePermission = 'time-reporting.coverage.view';
+    await expect(
+      await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
+        headers,
+        data: {
+          permission: coveragePermission,
+          isGranted: false,
+          expectedVersion: grantVersions.get(coveragePermission)!,
+        },
+      }),
+    ).toBeOK();
+    await reviewer.setViewportSize({ width: 1440, height: 1000 });
+    await reviewer.goto(priorReviews);
+    await expectScreen(reviewer, priorReviews, records);
+    await expect(peopleCoverageLink).toHaveCount(0);
+    await reviewer.goto(peopleCoverageUrl);
+    await expectScreen(
+      reviewer,
+      peopleCoverageUrl,
+      reviewer.getByRole('heading', { name: organizationName, exact: true }),
+    );
+    await expect(
+      reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }),
+    ).toHaveCount(0);
+    expect(
+      (
+        await reviewer.request.get(`${organizationApi}/time-reporting/coverage/people`, {
+          params: { period: 'Week', date: previousWorkDate },
+        })
+      ).status(),
+    ).toBe(403);
+  },
+);
+
+timeReportingTest(
+  'a coordinator closes a reporting month and reviewers resolve later adjustments and reallocations',
+  async ({ reporting }, testInfo) => {
+    test.slow();
+    const {
+      today,
+      previousWorkDate,
+      reviewer,
+      reporter,
+      employee,
+      slug,
+      organizationApi,
+      headers,
+      extraAttributions,
+      timeReporting,
+      reviewsPath,
+    } = reporting;
+
+    const myEntries = reporter.getByRole('table', { name: 'My time entries', exact: true });
+    const records = reviewer.getByRole('table', { name: 'Project time reports', exact: true });
+    const priorMonth = previousWorkDate.slice(0, 7) + '-01';
+    const priorReviews = `${reviewsPath}?month=${priorMonth}&tab=entries`;
+    const organizationUrl = `${organizationOrigin}/organizations/${slug}`;
+    const periodDate = reviewer.getByLabel('Date in period', { exact: true });
+    const coordinatorCoverage = reviewer.getByRole('table', { name: 'Reporting coverage' });
+    const employeeRow = coordinatorCoverage.getByRole('row', { name: /Riley Chen/ });
+    const lateMonth = `${timeReporting}?month=${previousWorkDate.slice(0, 7)}-01`;
+    await setLowWeeklyTarget(reviewer, organizationApi, headers);
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      previousWorkDate,
+      8,
+      extraAttributions.get('Testing')!,
+      true,
+      { reviewer, headers },
+    );
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      previousWorkDate,
+      1.5,
+      extraAttributions.get('Testing')!,
+      true,
+    );
 
     await reporter.goto(lateMonth);
     const overtimeTab = reporter.getByRole('tab', { name: 'Overtime', exact: true });
@@ -1199,142 +1514,41 @@ test('an employee corrects returned project time and the designated reviewer app
       path: testInfo.outputPath('reallocation-article-applied.png'),
       animations: 'disabled',
     });
+  },
+);
 
-    await prepareEntry(
+timeReportingTest(
+  'an employee applies advance overtime approved by the designated approver',
+  async ({ reporting }, testInfo) => {
+    test.slow();
+    const {
+      today,
+      reviewer,
       reporter,
       employee,
       organizationApi,
-      today,
-      1.25,
-      extraAttributions.get('Coaching')!,
-    );
-    await reporter.reload();
-    await expectScreen(reporter, laterMonth, myEntries);
-    await chooseTimeFilter(reporter, 'Project', 'Mentoring');
-    const selectSubmittable = reporter.getByRole('checkbox', {
-      name: 'Select submittable entries in view',
+      headers,
+      extraAttributions,
+      timeReporting,
+      reviewsPath,
+    } = reporting;
+
+    const myEntries = reporter.getByRole('table', { name: 'My time entries', exact: true });
+    const ownOvertime = reporter.getByRole('table', { name: 'Overtime requests', exact: true });
+    const approvalQueue = reviewer.getByRole('table', { name: 'Overtime requests', exact: true });
+    const overtimeDecision = reviewer.getByRole('dialog', {
+      name: 'Overtime request details',
+      exact: true,
     });
-    const coachingDraft = myEntries.getByRole('checkbox', { name: /^Select Mentoring.*0.75 h/ });
-    await coachingDraft.check();
-    await expect(selectSubmittable).toHaveAttribute('aria-checked', 'mixed');
-    await expect(
-      reporter.getByRole('status').filter({ hasText: '1 row selected · 0.75 h' }),
-    ).toBeVisible();
-    await selectSubmittable.click();
-    await expect(selectSubmittable).toBeChecked();
-    await expect(
-      reporter.getByRole('status').filter({ hasText: '2 rows selected · 2 h' }),
-    ).toBeVisible();
-    await reporter.screenshot({
-      path: testInfo.outputPath('employee-bulk-submit.png'),
-      animations: 'disabled',
-    });
-    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
-    await expect(myEntries.locator('tbody').getByText('Submitted', { exact: true })).toHaveCount(2);
-
-    await reviewer.goto(organizationUrl);
-    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
-    async function chooseDeadlineOption(label: string, option: string) {
-      const control = reviewer.getByRole('combobox', { name: label, exact: true });
-      await control.click();
-      await chooseOption(control, reviewer.getByRole('option', { name: option, exact: true }));
-    }
-    await chooseDeadlineOption('Cutoff relative to month end', 'After month end');
-    await reviewer.getByLabel('Days after month end', { exact: true }).fill('2');
-    await chooseDeadlineOption('Count days as', 'Working days');
-    let previewYear = new Date(stamp).getUTCFullYear() + 1;
-    while (new Date(Date.UTC(previewYear, 0, 31)).getUTCDay() !== 5) previewYear++;
-    const previewAnchor = `${previewYear}-01-31`;
-    const overrideDate = `${previewYear}-02-06`;
-    const previewDate = reviewer.getByLabel('Date in preview period', { exact: true });
-    await previewDate.fill(previewAnchor);
-    const preview = reviewer.getByRole('button', { name: 'Preview deadline', exact: true });
-    await preview.click();
-    const deadlineResult = reviewer.getByRole('status').filter({ has: reviewer.locator('time') });
-    await expect(deadlineResult.locator('time')).toHaveAttribute(
-      'datetime',
-      new RegExp(`^${previewYear}-02-04T16:30:00`),
-    );
-
-    await chooseDeadlineOption('Weekly deadline day', 'Monday');
-    await chooseDeadlineOption('Cutoff week', 'Following week');
-    await chooseDeadlineOption('Weekly non-working day', 'Next working day');
-    await chooseDeadlineOption('Preview period', 'Week');
-    await preview.click();
-    await expect(deadlineResult.locator('time')).toHaveAttribute(
-      'datetime',
-      new RegExp(`^${previewYear}-02-03T12:00:00`),
-    );
-    await chooseDeadlineOption('Weekly deadline day', 'Disabled');
-    await preview.click();
-    await expect(
-      reviewer.getByRole('status').filter({ hasText: 'No deadline for this period.' }),
-    ).toBeVisible();
-
-    await reviewer.getByRole('button', { name: 'Add one-off deadline', exact: true }).click();
-    const overrides = reviewer.getByRole('group', { name: 'One-off deadlines' });
-    await overrides.getByLabel('Date in period', { exact: true }).fill(previewAnchor);
-    await reviewer.getByLabel('Override date', { exact: true }).fill(overrideDate);
-    await reviewer.getByLabel('Override time', { exact: true }).fill('15:30');
-    await chooseDeadlineOption('Preview period', 'Reporting month');
-    await preview.click();
-    await expect(deadlineResult.locator('time')).toHaveAttribute(
-      'datetime',
-      new RegExp(`^${overrideDate}T15:30:00`),
-    );
-    await reviewer.getByRole('button', { name: 'Save reporting settings', exact: true }).click();
-    await expectSaved(reviewer);
-    await reviewer.reload();
-    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
-    await expect(weeklyDeadline).toHaveValue('Disabled');
-    await expect(reviewer.getByLabel('Override date', { exact: true })).toHaveValue(overrideDate);
-    await previewDate.fill(previewAnchor);
-    await preview.click();
-    await expect(deadlineResult.locator('time')).toHaveAttribute(
-      'datetime',
-      new RegExp(`^${overrideDate}T15:30:00`),
-    );
-    await reviewer.getByText('Reporting deadlines', { exact: true }).scrollIntoViewIfNeeded();
-    await reviewer.screenshot({
-      path: testInfo.outputPath('flexible-deadline-settings.png'),
-      animations: 'disabled',
-      fullPage: true,
-    });
-
-    const coveragePermission = 'time-reporting.coverage.view';
-    await expect(
-      await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
-        headers,
-        data: {
-          permission: coveragePermission,
-          isGranted: false,
-          expectedVersion: grantVersions.get(coveragePermission)!,
-        },
-      }),
-    ).toBeOK();
-    await reviewer.goto(laterReviews);
-    await expectScreen(reviewer, laterReviews, records);
-    await expect(peopleCoverageLink).toHaveCount(0);
-    await reviewer.goto(peopleCoverageUrl);
-    await expectScreen(
-      reviewer,
-      peopleCoverageUrl,
-      reviewer.getByRole('heading', { name: organizationName, exact: true }),
-    );
-    await expect(
-      reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }),
-    ).toHaveCount(0);
-    expect(
-      (
-        await reviewer.request.get(`${organizationApi}/time-reporting/coverage/people`, {
-          params: { period: 'Week', date: previousWorkDate },
-        })
-      ).status(),
-    ).toBe(403);
-
+    const requestEditor = reporter.getByRole('dialog', { name: 'Request overtime', exact: true });
+    const overtimeTab = reporter.getByRole('tab', { name: 'Overtime', exact: true });
+    const targetMonth = today.slice(0, 7) + '-01';
+    const laterMonth = `${timeReporting}?month=${targetMonth}`;
+    const laterReviews = `${reviewsPath}?month=${targetMonth}&tab=entries`;
+    await setLowWeeklyTarget(reviewer, organizationApi, headers);
     await reporter.goto(laterMonth);
-    await expectScreen(reporter, laterMonth, myEntries);
-    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    await expectScreen(reporter, laterMonth, overtimeTab);
+    await overtimeTab.click();
     const startPlan = reporter.getByRole('button', {
       name: 'Request planned overtime',
       exact: true,
@@ -1371,8 +1585,9 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(ownPlan.getByText('Awaiting authorization', { exact: true })).toBeVisible();
 
     await reviewer.goto(laterReviews);
-    await expectScreen(reviewer, laterReviews, records);
-    await reviewer.getByRole('tab', { name: 'Overtime approvals', exact: true }).click();
+    const approvalsTab = reviewer.getByRole('tab', { name: 'Overtime approvals', exact: true });
+    await expectScreen(reviewer, laterReviews, approvalsTab);
+    await approvalsTab.click();
     const planInQueue = approvalQueue.getByRole('row', {
       name: /Riley Chen.*Atlas.*Planned overtime/,
     });
@@ -1401,6 +1616,16 @@ test('an employee corrects returned project time and the designated reviewer app
       animations: 'disabled',
     });
 
+    // Cover the weekly target before reporting the hours under the advance approval.
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      today,
+      1,
+      extraAttributions.get('Coaching')!,
+      true,
+    );
     await prepareEntry(
       reporter,
       employee,
@@ -1450,10 +1675,8 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(
       myEntries.getByRole('row', { name: /Atlas.*Testing.*4.*Submitted/ }),
     ).toBeVisible();
-  } finally {
-    await reporterContext.close();
-  }
-});
+  },
+);
 
 test('employee AI drafts can be refined, applied selectively and submitted separately', async ({
   page: employee,
