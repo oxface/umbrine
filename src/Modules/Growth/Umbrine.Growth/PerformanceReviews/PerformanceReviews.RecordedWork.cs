@@ -133,8 +133,7 @@ internal sealed partial class PerformanceReviews
             var proposal in work.Experience.Where(x => request.SkillSlugs.Contains(x.SkillSlug))
         )
         {
-            var finding =
-                findings.GetValueOrDefault(proposal.SkillSlug)
+            var finding = findings.GetValueOrDefault(proposal.SkillSlug)
                 ?? new(
                     proposal.SkillSlug,
                     ReviewFindingOutcome.NotAssessed,

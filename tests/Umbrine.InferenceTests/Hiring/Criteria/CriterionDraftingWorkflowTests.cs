@@ -33,9 +33,8 @@ public sealed class CriterionDraftingWorkflowTests
         );
 
         Assert.Equal<string>(["first", "second"], result.Results.Select(x => x.Key));
-        Assert.All(
-            result.Results,
-            x => Assert.Equal(CriterionExamples.Draft.Description, x.Content.Description)
+        Assert.All(result.Results, x =>
+            Assert.Equal(CriterionExamples.Draft.Description, x.Content.Description)
         );
         Assert.Equal(2, client.Requests.Count);
         Assert.Single(client.Requests[0]);

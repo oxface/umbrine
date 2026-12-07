@@ -65,14 +65,12 @@ public sealed class DatedPersonnelImportTests(FoundationFixture fixture)
             latest
         );
         Assert.Equal(3, latest.Count);
-        Assert.All(
-            (await importer.PreviewAsync(new(correction), Token)).Rows,
-            row => Assert.Equal(BaselineImportAction.Unchanged, row.Action)
+        Assert.All((await importer.PreviewAsync(new(correction), Token)).Rows, row =>
+            Assert.Equal(BaselineImportAction.Unchanged, row.Action)
         );
         var history = await scope.GetRequiredService<IPeople>().HistoryAsync(riley.Slug, Token);
-        Assert.Contains(
-            history,
-            entry => entry.Details is PersonAffiliationImportedV1 { SourceKey: "unit-b" }
+        Assert.Contains(history, entry =>
+            entry.Details is PersonAffiliationImportedV1 { SourceKey: "unit-b" }
         );
 
         var movedStart = Affiliations + "unit-a,riley,engineering,2024-12-31,2025-02-28\n";
@@ -121,9 +119,8 @@ public sealed class DatedPersonnelImportTests(FoundationFixture fixture)
         Assert.Equal(original.Id, corrected.Id);
         Assert.Equal("Taylor Lane", corrected.Manager.DisplayName);
         Assert.Equal(new DateOnly(2025, 2, 15), corrected.EndsOn);
-        Assert.Contains(
-            await people.HistoryAsync(riley.Slug, Token),
-            entry => entry.Details is PersonManagerImportedV1 { SourceKey: "m1" }
+        Assert.Contains(await people.HistoryAsync(riley.Slug, Token), entry =>
+            entry.Details is PersonManagerImportedV1 { SourceKey: "m1" }
         );
         Assert.Equal(
             BaselineImportAction.Unchanged,

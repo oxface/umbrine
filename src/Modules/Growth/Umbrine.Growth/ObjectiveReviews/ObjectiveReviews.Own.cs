@@ -19,8 +19,7 @@ internal sealed partial class ObjectiveReviews
             {
                 await RequireOwnerAsync(objective, cancellationToken);
                 objective.RequireNoCancellation();
-                var review =
-                    existing
+                var review = existing
                     ?? new ObjectiveReview
                     {
                         OrganizationId = db.RequiredOrganization,

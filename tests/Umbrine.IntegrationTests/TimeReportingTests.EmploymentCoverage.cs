@@ -121,9 +121,8 @@ public sealed partial class TimeReportingTests
         Assert.Equal(0, gap.Coverage.ExpectedHours);
 
         var access = admin.GetRequiredService<IOrganizationAccess>();
-        var member = Assert.Single(
-            await access.ListMembersAsync(Token),
-            row => row.UserId == employee.Id
+        var member = Assert.Single(await access.ListMembersAsync(Token), row =>
+            row.UserId == employee.Id
         );
         await access.SuspendMembershipAsync(employee.Id, member.Version, Token);
         using var denied = await employeeClient.GetAsync(

@@ -14,9 +14,8 @@ public sealed class OrganizationOperationsDbContext(
     internal DbSet<SupportSessionRecord> SupportSessions => Set<SupportSessionRecord>();
 
     internal static void Configure(DbContextOptionsBuilder options, string connection) =>
-        options.UseNpgsql(
-            connection,
-            postgres => postgres.MigrationsHistoryTable("__operations_migrations", "access")
+        options.UseNpgsql(connection, postgres =>
+            postgres.MigrationsHistoryTable("__operations_migrations", "access")
         );
 
     internal static OrganizationOperationsDbContext Create(string connection)

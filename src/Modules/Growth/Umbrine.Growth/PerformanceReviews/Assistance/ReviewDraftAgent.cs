@@ -94,8 +94,7 @@ public static class ReviewDraftAgent
         ChatOptions? options = null
     )
     {
-        var request =
-            options?.Clone()
+        var request = options?.Clone()
             ?? new ChatOptions
             {
                 MaxOutputTokens = 16384,

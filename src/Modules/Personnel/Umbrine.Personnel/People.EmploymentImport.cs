@@ -107,10 +107,9 @@ internal sealed partial class People : IPersonnelEmploymentImport
 
                 var (startOn, source) = ReadVerifiedEmploymentFields(row.Fields[1], row.Fields[2]);
                 var timeline = recorded[person.Id];
-                var match =
-                    timeline.FirstOrDefault(period =>
-                        period.StartOn == startOn && period.ExistingSource == source
-                    )
+                var match = timeline.FirstOrDefault(period =>
+                    period.StartOn == startOn && period.ExistingSource == source
+                )
                     ?? timeline.FirstOrDefault(period =>
                         period.OriginalVerifiedStartOn == startOn
                         && period.OriginalVerifiedSource == source

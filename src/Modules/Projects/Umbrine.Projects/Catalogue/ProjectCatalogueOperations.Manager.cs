@@ -12,9 +12,9 @@ internal sealed partial class ProjectCatalogueOperations
     {
         await EnsureCanManageCatalogueAsync(cancellationToken);
         return await db
-                .Projects.Where(project => project.Id == projectId)
-                .Select(project => new ProjectManager(project.ManagerPersonId))
-                .SingleOrDefaultAsync(cancellationToken)
+            .Projects.Where(project => project.Id == projectId)
+            .Select(project => new ProjectManager(project.ManagerPersonId))
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new ProjectNotFoundException();
     }
 

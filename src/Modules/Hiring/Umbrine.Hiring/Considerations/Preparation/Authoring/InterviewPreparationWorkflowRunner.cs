@@ -36,8 +36,9 @@ internal sealed partial class InterviewPreparationWorkflowRunner(
             allowance,
             db.RequiredOrganization
         );
-        conversation.Deployment =
-            (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
+        conversation.Deployment = (
+            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
+        )?.DefaultModelId
             ?? conversation.Model;
         var graph = BuildWorkflow(client, conversation, catalogue);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
@@ -142,8 +143,8 @@ internal sealed partial class InterviewPreparationWorkflowRunner(
 
         if (item is WorkflowErrorEvent or ExecutorFailedEvent)
         {
-            var failure =
-                (item as WorkflowErrorEvent)?.Exception ?? (item as ExecutorFailedEvent)?.Data;
+            var failure = (item as WorkflowErrorEvent)?.Exception
+                ?? (item as ExecutorFailedEvent)?.Data;
             if (failure?.GetBaseException() is InferenceAllowanceException allowanceFailure)
                 throw allowanceFailure;
             LogWorkflowFailure(logger, item.GetType().Name);
@@ -159,8 +160,7 @@ internal sealed partial class InterviewPreparationWorkflowRunner(
         var request = events.OfType<RequestInfoEvent>().Single().Request;
         if (!request.TryGetDataAs<InterviewPreparationReviewRequest>(out var data))
             throw new AuthoringUnavailableException("inference.failed");
-        var checkpoint =
-            events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
+        var checkpoint = events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
             ?? throw new AuthoringUnavailableException("inference.failed");
         conversation.Proposal = data.Proposal;
         conversation.RequestId = request.RequestId;

@@ -166,9 +166,8 @@ public sealed partial class GrowthPerformanceReviewTests
             new([setup.Person.Slug, second.Slug], window),
             Token
         );
-        Assert.DoesNotContain(
-            preview.AvailableDays,
-            day => day.Date.Day == 7 || day.Date.Day is 12 or 13
+        Assert.DoesNotContain(preview.AvailableDays, day =>
+            day.Date.Day == 7 || day.Date.Day is 12 or 13
         );
         Assert.Equal(1, Assert.Single(preview.AvailableDays, day => day.Date.Day == 8).Booked);
         Assert.Equal(new DateOnly(2030, 1, 9), preview.Meetings[0].SuggestedOn);

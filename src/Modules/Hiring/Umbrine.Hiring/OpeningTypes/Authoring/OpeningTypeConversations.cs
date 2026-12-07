@@ -291,12 +291,11 @@ internal sealed class OpeningTypeConversations(
         OpeningTypeConversationRow row;
         try
         {
-            row =
-                await db
-                    .OpeningTypeConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningTypeAuthoringWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .OpeningTypeConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningTypeAuthoringWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningTypeNotFoundException();
         }
         catch (Exception error)

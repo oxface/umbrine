@@ -214,9 +214,8 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
             "assignment.",
             Token
         );
-        Assert.Contains(
-            notices,
-            item => item.Key == new WorkflowNoticeKey("assignment.declined", declined.Id)
+        Assert.Contains(notices, item =>
+            item.Key == new WorkflowNoticeKey("assignment.declined", declined.Id)
         );
         Assert.DoesNotContain(notices, item => item.Key.SubjectId == withdrawn.Id);
     }

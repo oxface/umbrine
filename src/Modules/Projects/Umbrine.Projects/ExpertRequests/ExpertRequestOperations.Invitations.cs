@@ -76,19 +76,17 @@ internal sealed partial class ExpertRequestOperations
     )
     {
         var user = UserId();
-        var person =
-            await people.FindByUserAsync(user, cancellationToken)
+        var person = await people.FindByUserAsync(user, cancellationToken)
             ?? throw new ProjectNotFoundException();
-        var item =
-            await db
-                .ExpertRequests.Include(item => item.Invitations.Where(invite => invite.Id == id))
-                .SingleOrDefaultAsync(
-                    item =>
-                        item.Invitations.Any(invite =>
-                            invite.Id == id && invite.UserId == user && invite.PersonId == person.Id
-                        ),
-                    cancellationToken
-                )
+        var item = await db
+            .ExpertRequests.Include(item => item.Invitations.Where(invite => invite.Id == id))
+            .SingleOrDefaultAsync(
+                item =>
+                    item.Invitations.Any(invite =>
+                        invite.Id == id && invite.UserId == user && invite.PersonId == person.Id
+                    ),
+                cancellationToken
+            )
             ?? throw new ProjectNotFoundException();
 
         return (item, item.GetInvitation(id));

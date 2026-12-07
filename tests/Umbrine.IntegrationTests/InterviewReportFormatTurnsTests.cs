@@ -831,11 +831,9 @@ public sealed class InterviewReportFormatTurnsTests(FoundationFixture fixture)
         Assert.Equal("Clarify the summary.", latest.GetProperty("feedback").GetString());
         Assert.False(latest.TryGetProperty("layoutScope", out _));
         AssertLayoutPolicy();
-        Assert.Contains(
-            fixture.InferenceClients.Requests.Last(),
-            message =>
-                message.Role == ChatRole.User
-                && message.Text.Contains(Override, StringComparison.Ordinal)
+        Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+            message.Role == ChatRole.User
+            && message.Text.Contains(Override, StringComparison.Ordinal)
         );
     }
 

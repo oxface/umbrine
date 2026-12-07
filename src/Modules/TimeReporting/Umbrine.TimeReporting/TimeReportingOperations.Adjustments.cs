@@ -50,10 +50,9 @@ internal sealed partial class TimeReportingOperations
         var person = await GetLinkedPersonAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockOpenMonthAsync(person.Id, month, cancellationToken);
-        var row =
-            await OwnEntries(person.Id, month)
-                .Include(entry => entry.History)
-                .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
+        var row = await OwnEntries(person.Id, month)
+            .Include(entry => entry.History)
+            .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
             ?? throw new TimeEntryNotFoundException();
         if (row.ReallocationId is not null)
             throw new TimeEntryConflictException();
@@ -137,13 +136,12 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        var original =
-            await db
-                .Entries.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    row => row.Id == originalId && row.PersonId == destination.PersonId,
-                    cancellationToken
-                )
+        var original = await db
+            .Entries.AsNoTracking()
+            .SingleOrDefaultAsync(
+                row => row.Id == originalId && row.PersonId == destination.PersonId,
+                cancellationToken
+            )
             ?? throw new TimeEntryNotFoundException();
         var closed = await FindMonthClosureAsync(
             destination.PersonId,

@@ -18,11 +18,10 @@ internal sealed partial class Probations
         ProbationRules.ValidateDate(request.StartOn);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var subjectId =
-            await RecordedPeople
-                .Where(x => x.Slug == request.PersonSlug)
-                .Select(x => (Guid?)x.Id)
-                .SingleOrDefaultAsync(cancellationToken)
+        var subjectId = await RecordedPeople
+            .Where(x => x.Slug == request.PersonSlug)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PersonNotFoundException();
         await db.LockPersonAsync(subjectId, cancellationToken);
         var subject = await GetSubjectAsync(subjectId, cancellationToken);
@@ -62,10 +61,9 @@ internal sealed partial class Probations
         )
             throw new PersonnelConflictException();
 
-        var presetRow =
-            await db
-                .ProbationPresets.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == request.PresetId, cancellationToken)
+        var presetRow = await db
+            .ProbationPresets.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == request.PresetId, cancellationToken)
             ?? throw new ProbationNotFoundException();
         if (presetRow.Version != request.ExpectedPresetVersion)
             throw new PersonnelConflictException();

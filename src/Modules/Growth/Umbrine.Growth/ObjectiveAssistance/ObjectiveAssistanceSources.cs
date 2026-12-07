@@ -25,8 +25,7 @@ internal sealed class ObjectiveAssistanceSources(
         var actor = actors.Current.RequireIdentifiedActor();
         if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var userId))
             throw new AccessDeniedException();
-        var person =
-            await people.FindByUserAsync(userId, cancellationToken)
+        var person = await people.FindByUserAsync(userId, cancellationToken)
             ?? throw new AccessDeniedException();
         return new(userId, person.Id, person.DisplayName);
     }
@@ -35,11 +34,11 @@ internal sealed class ObjectiveAssistanceSources(
     {
         var person = await owners.RequireSelfAsync(cancellationToken);
         return await (
-                from objective in db.RoadmapObjectives.AsNoTracking()
-                join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
-                where objective.Slug == slug && roadmap.PersonId == person.Id
-                select objective
-            ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
+            from objective in db.RoadmapObjectives.AsNoTracking()
+            join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
+            where objective.Slug == slug && roadmap.PersonId == person.Id
+            select objective
+        ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
     }
 
     internal async Task<RoadmapObjective> AssignedAsync(

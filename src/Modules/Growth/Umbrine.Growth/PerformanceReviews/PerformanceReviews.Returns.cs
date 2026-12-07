@@ -109,9 +109,9 @@ internal sealed partial class PerformanceReviews
         row.EnsureVersion(request.ExpectedVersion);
         row.RequireOpen();
         RequireReason(request.Reason);
-        var previous =
-            row.Participants.SingleOrDefault(x => x.Id == request.ParticipantId && x.IsActive)
-            ?? throw new GrowthNotFoundException();
+        var previous = row.Participants.SingleOrDefault(x =>
+            x.Id == request.ParticipantId && x.IsActive
+        ) ?? throw new GrowthNotFoundException();
         if (previous.UserId == request.UserId)
             return await DetailAsync(row, access, cancellationToken);
         var member = await members.FindAsync(request.UserId, cancellationToken);

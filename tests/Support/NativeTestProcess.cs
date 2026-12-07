@@ -31,8 +31,7 @@ internal static class NativeTestProcess
         start.RedirectStandardError = logFile is not null;
         cancellationToken.ThrowIfCancellationRequested();
         await using var log = logFile is null ? null : File.CreateText(logFile);
-        using var process =
-            Process.Start(start)
+        using var process = Process.Start(start)
             ?? throw new InvalidOperationException($"Could not start {start.FileName}.");
         var stdout = log is null
             ? Task.CompletedTask

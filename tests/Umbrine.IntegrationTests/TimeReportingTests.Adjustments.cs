@@ -179,9 +179,8 @@ public sealed partial class TimeReportingTests
         var approved = await ApproveAsync(resubmitted);
         Assert.Equal(WorkEntryStatus.Approved, approved.Status);
         Assert.Contains(approved.History, item => item.CorrectionReason == correction.Reason);
-        Assert.Contains(
-            approved.History,
-            item => item.ReturnReason == "Please add the incident reference."
+        Assert.Contains(approved.History, item =>
+            item.ReturnReason == "Please add the incident reference."
         );
         Assert.Equal(revisedReason, approved.Adjustment!.Reason);
 

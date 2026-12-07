@@ -56,14 +56,11 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
             .GetRequiredService<IInterviewContentBatches>()
             .GetAsync(batch.Id, Token);
         Assert.Equal(2, restored.Proposal!.Items.Count);
-        Assert.All(
-            restored.Proposal.Items,
-            item =>
-            {
-                Assert.Null(item.Text.EstimatedMinutes);
-                Assert.Null(item.Text.TechnologyContext);
-            }
-        );
+        Assert.All(restored.Proposal.Items, item =>
+        {
+            Assert.Null(item.Text.EstimatedMinutes);
+            Assert.Null(item.Text.TechnologyContext);
+        });
     }
 
     [Fact]
@@ -174,11 +171,9 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
             service.GetAsync(data.Item.Slug, Token)
         );
         var db = scope.GetRequiredService<HiringDbContext>();
-        Assert.Contains(
-            await db.Set<AuditRecord>().ToArrayAsync(Token),
-            row =>
-                row.Action == "interview-content.deleted"
-                && row.SubjectKey == data.Item.Id.ToString("D")
+        Assert.Contains(await db.Set<AuditRecord>().ToArrayAsync(Token), row =>
+            row.Action == "interview-content.deleted"
+            && row.SubjectKey == data.Item.Id.ToString("D")
         );
     }
 
@@ -301,9 +296,8 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
         )!;
         Assert.Equal(3, input.Library.Existing.Count);
         Assert.Single(input.Library.Excluded);
-        Assert.DoesNotContain(
-            next.Proposal!.Items,
-            item => item.Text.Prompt == excluded.Items[0].Content.Text.Prompt
+        Assert.DoesNotContain(next.Proposal!.Items, item =>
+            item.Text.Prompt == excluded.Items[0].Content.Text.Prompt
         );
     }
 
@@ -513,9 +507,8 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
             .GetLatestAsync(data.Criterion.Slug, Token);
         Assert.NotNull(retained);
         Assert.Equal(refining ? "review" : "failed", retained.Status);
-        Assert.Contains(
-            retained.Messages,
-            message => message.Role == "activity" && message.Text == "failed"
+        Assert.Contains(retained.Messages, message =>
+            message.Role == "activity" && message.Text == "failed"
         );
         if (batch is not null)
             Assert.Equal(

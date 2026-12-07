@@ -90,10 +90,9 @@ internal sealed class GrowthDraftRuntime(
                 db.RequiredOrganization
             );
         if (action == null)
-            row.Deployment =
-                (
-                    client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
-                )?.DefaultModelId
+            row.Deployment = (
+                client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
+            )?.DefaultModelId
                 ?? row.Model;
         var graph = definition.Build(
             client,
@@ -118,8 +117,8 @@ internal sealed class GrowthDraftRuntime(
         {
             if (item is not (WorkflowErrorEvent or ExecutorFailedEvent))
                 return;
-            var error =
-                (item as WorkflowErrorEvent)?.Exception ?? (item as ExecutorFailedEvent)?.Data;
+            var error = (item as WorkflowErrorEvent)?.Exception
+                ?? (item as ExecutorFailedEvent)?.Data;
             if (error?.GetBaseException() is InferenceAllowanceException failure)
                 throw failure;
             throw definition.Unavailable();
@@ -167,8 +166,7 @@ internal sealed class GrowthDraftRuntime(
         var request = events.OfType<RequestInfoEvent>().Single().Request;
         if (!request.TryGetDataAs<TReview>(out var review))
             throw definition.Unavailable();
-        var checkpoint =
-            events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
+        var checkpoint = events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
             ?? throw definition.Unavailable();
         row.RequestId = request.RequestId;
         row.CheckpointId = checkpoint.CheckpointId;

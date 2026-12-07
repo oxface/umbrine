@@ -44,8 +44,7 @@ internal sealed class OrganizationInvitations(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
-        var normalized =
-            NormalizeEmail(email)
+        var normalized = NormalizeEmail(email)
             ?? throw new AccessValidationException("invitation.email.invalid");
         if (
             await db
@@ -278,8 +277,8 @@ internal sealed class OrganizationInvitations(
         }
 
         return await db
-                .Invitations.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.TokenHash == hash, cancellationToken)
+            .Invitations.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.TokenHash == hash, cancellationToken)
             ?? throw new AccessDeniedException();
     }
 

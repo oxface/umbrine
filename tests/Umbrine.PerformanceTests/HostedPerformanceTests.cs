@@ -28,8 +28,7 @@ public sealed class HostedPerformanceTests(ITestOutputHelper output)
         var token = timeout.Token;
         var runId = Guid.NewGuid().ToString("N");
         var live = IsEnabled("Performance__LiveDashboard");
-        var certificate =
-            Environment.GetEnvironmentVariable("UMBRINE_HTTPS_CERTIFICATE")
+        var certificate = Environment.GetEnvironmentVariable("UMBRINE_HTTPS_CERTIFICATE")
             ?? throw new InvalidOperationException(
                 "Run via pnpm perf:k6 to configure certificate trust."
             );

@@ -158,13 +158,12 @@ internal sealed class OpeningTypesService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var type = await GetRequiredOpeningTypeAsync(slug, cancellationToken);
         type.EnsureVersionMatches(expectedVersion);
-        var published =
-            await db
-                .OpeningTypeRevisions.Include(x => x.Criteria)
-                .SingleOrDefaultAsync(
-                    x => x.OpeningTypeId == type.Id && x.Number == type.PublishedNumber,
-                    cancellationToken
-                )
+        var published = await db
+            .OpeningTypeRevisions.Include(x => x.Criteria)
+            .SingleOrDefaultAsync(
+                x => x.OpeningTypeId == type.Id && x.Number == type.PublishedNumber,
+                cancellationToken
+            )
             ?? throw new HiringConflictException();
         var revision = type.Revise(published);
         await SelectCriterionRevisionsAsync(

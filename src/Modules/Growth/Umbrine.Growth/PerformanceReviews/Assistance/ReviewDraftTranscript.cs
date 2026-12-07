@@ -56,9 +56,10 @@ internal sealed class ReviewDraftTranscript(GrowthDbContext db, ReviewDraftConve
                     || entry.Type is not ("instruction" or "proposal" or "activity")
                 )
                     throw new InvalidOperationException("Unknown Growth transcript payload.");
-                var payload =
-                    JsonSerializer.Deserialize<Payload>(entry.Payload, JsonSerializerOptions.Web)
-                    ?? throw new InvalidOperationException("Missing Growth transcript payload.");
+                var payload = JsonSerializer.Deserialize<Payload>(
+                    entry.Payload,
+                    JsonSerializerOptions.Web
+                ) ?? throw new InvalidOperationException("Missing Growth transcript payload.");
                 messages.Add(
                     new(
                         entry.Id,

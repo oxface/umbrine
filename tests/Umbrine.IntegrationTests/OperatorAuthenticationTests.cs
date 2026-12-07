@@ -179,24 +179,21 @@ public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
         await using var application = new OperatorApplication(fixture.OperatorConnectionString);
         await using var login = application.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
-                services.Configure<OpenIdConnectOptions>(
-                    "workforce",
-                    options =>
+                services.Configure<OpenIdConnectOptions>("workforce", options =>
+                {
+                    options.Configuration = new OpenIdConnectConfiguration
                     {
-                        options.Configuration = new OpenIdConnectConfiguration
-                        {
-                            Issuer = issuer,
-                            AuthorizationEndpoint = issuer + "/authorize",
-                        };
-                        options.Events.OnRedirectToIdentityProvider = context =>
-                        {
-                            returnDestination = context.Properties.RedirectUri;
-                            context.Response.StatusCode = StatusCodes.Status204NoContent;
-                            context.HandleResponse();
-                            return Task.CompletedTask;
-                        };
-                    }
-                )
+                        Issuer = issuer,
+                        AuthorizationEndpoint = issuer + "/authorize",
+                    };
+                    options.Events.OnRedirectToIdentityProvider = context =>
+                    {
+                        returnDestination = context.Properties.RedirectUri;
+                        context.Response.StatusCode = StatusCodes.Status204NoContent;
+                        context.HandleResponse();
+                        return Task.CompletedTask;
+                    };
+                })
             )
         );
         using var client = login.CreateClient(

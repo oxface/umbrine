@@ -89,9 +89,9 @@ internal sealed partial class ObjectiveReviews
             .Where(x => x.Id == objective.RoadmapId)
             .Select(x => x.PersonId)
             .SingleAsync(cancellationToken);
-        var person =
-            (await people.ListAsync(cancellationToken)).SingleOrDefault(x => x.Id == personId)
-            ?? throw new GrowthNotFoundException();
+        var person = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Id == personId
+        ) ?? throw new GrowthNotFoundException();
         return new(
             person.Slug,
             person.DisplayName,

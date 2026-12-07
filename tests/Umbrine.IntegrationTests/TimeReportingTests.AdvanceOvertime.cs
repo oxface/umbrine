@@ -256,9 +256,8 @@ public sealed partial class TimeReportingTests
         var coverage = await ReadAsync<OrganizationReportingCoverage>(
             await employee.GetAsync($"{time}/coverage/people?period=Month&date=2026-09-29", Token)
         );
-        var employeeCoverage = Assert.Single(
-            coverage.People.Items,
-            item => item.PersonId == employeePerson.Id
+        var employeeCoverage = Assert.Single(coverage.People.Items, item =>
+            item.PersonId == employeePerson.Id
         );
         Assert.False(
             Assert.IsType<ReportingMonthReadiness>(employeeCoverage.Readiness).HasPendingOvertime

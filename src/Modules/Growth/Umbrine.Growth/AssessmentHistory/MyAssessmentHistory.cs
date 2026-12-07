@@ -168,11 +168,8 @@ internal sealed class MyAssessmentHistory(
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
         return await db
-                .HistoricalAssessments.AsSplitQuery()
-                .SingleOrDefaultAsync(
-                    x => x.PersonId == person.Id && x.Slug == slug,
-                    cancellationToken
-                )
+            .HistoricalAssessments.AsSplitQuery()
+            .SingleOrDefaultAsync(x => x.PersonId == person.Id && x.Slug == slug, cancellationToken)
             ?? throw new GrowthNotFoundException();
     }
 

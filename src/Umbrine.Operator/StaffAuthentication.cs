@@ -19,16 +19,15 @@ internal static class StaffAuthentication
 
     internal static void Configure(WebApplicationBuilder builder, bool generatingOpenApi)
     {
-        var sessionLifetime =
-            builder.Configuration.GetValue<TimeSpan?>("Authentication:SessionLifetime")
-            ?? TimeSpan.FromHours(8);
+        var sessionLifetime = builder.Configuration.GetValue<TimeSpan?>(
+            "Authentication:SessionLifetime"
+        ) ?? TimeSpan.FromHours(8);
         if (sessionLifetime <= TimeSpan.Zero)
             throw new InvalidOperationException(
                 "Authentication:SessionLifetime must be a positive duration."
             );
 
-        var authority =
-            builder.Configuration["Oidc:Authority"]
+        var authority = builder.Configuration["Oidc:Authority"]
             ?? (
                 generatingOpenApi
                     ? "https://openapi.invalid"
@@ -61,91 +60,75 @@ internal static class StaffAuthentication
                     return Task.CompletedTask;
                 };
             })
-            .AddOpenIdConnect(
-                Oidc,
-                options =>
-                {
-                    options.Authority = authority;
-                    options.ClientId =
-                        builder.Configuration["Oidc:ClientId"]
-                        ?? throw new InvalidOperationException(
-                            "Configure workforce Oidc:ClientId."
-                        );
-                    options.ClientSecret = builder.Configuration["Oidc:ClientSecret"];
-                    options.ResponseType = "code";
-                    if (directory is not null)
-                        options.Scope.Add("profile");
+            .AddOpenIdConnect(Oidc, options =>
+            {
+                options.Authority = authority;
+                options.ClientId = builder.Configuration["Oidc:ClientId"]
+                    ?? throw new InvalidOperationException("Configure workforce Oidc:ClientId.");
+                options.ClientSecret = builder.Configuration["Oidc:ClientSecret"];
+                options.ResponseType = "code";
+                if (directory is not null)
+                    options.Scope.Add("profile");
 
-                    options.MapInboundClaims = false;
-                    options.ClaimActions.Remove("iss");
-                    options.TokenValidationParameters.NameClaimType = "name";
-                    options.TokenValidationParameters.RoleClaimType = "roles";
-                    options.UsePkce = true;
-                    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
-                    options.Events.OnTokenValidated = context =>
-                    {
-                        if (
-                            (
-                                context.TokenEndpointResponse?.IdToken
-                                ?? context.ProtocolMessage.IdToken
-                            ) is
-                            { Length: > 0 } id
-                        )
-                            context.Properties!.StoreTokens([
-                                new AuthenticationToken { Name = "id_token", Value = id },
-                            ]);
-                        return Task.CompletedTask;
-                    };
-                }
-            );
+                options.MapInboundClaims = false;
+                options.ClaimActions.Remove("iss");
+                options.TokenValidationParameters.NameClaimType = "name";
+                options.TokenValidationParameters.RoleClaimType = "roles";
+                options.UsePkce = true;
+                options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+                options.Events.OnTokenValidated = context =>
+                {
+                    if (
+                        (
+                            context.TokenEndpointResponse?.IdToken
+                            ?? context.ProtocolMessage.IdToken
+                        ) is
+                        { Length: > 0 } id
+                    )
+                        context.Properties!.StoreTokens([
+                            new AuthenticationToken { Name = "id_token", Value = id },
+                        ]);
+                    return Task.CompletedTask;
+                };
+            });
         builder.Services.AddAuthorization(options =>
         {
-            options.AddPolicy(
-                Read,
-                policy =>
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireAssertion(context => IsStaff(context.User, authority))
+            options.AddPolicy(Read, policy =>
+                policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context => IsStaff(context.User, authority))
             );
-            options.AddPolicy(
-                Manage,
-                policy =>
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireAssertion(context =>
-                            IsStaff(context.User, authority)
-                            && context.User.HasClaim("roles", "umbrine.allowances.manage")
-                        )
+            options.AddPolicy(Manage, policy =>
+                policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context =>
+                        IsStaff(context.User, authority)
+                        && context.User.HasClaim("roles", "umbrine.allowances.manage")
+                    )
             );
-            options.AddPolicy(
-                ManageAvailability,
-                policy =>
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireAssertion(context =>
-                            IsStaff(context.User, authority)
-                            && context.User.HasClaim("roles", AvailabilityRole)
-                        )
+            options.AddPolicy(ManageAvailability, policy =>
+                policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context =>
+                        IsStaff(context.User, authority)
+                        && context.User.HasClaim("roles", AvailabilityRole)
+                    )
             );
-            options.AddPolicy(
-                ManageCapabilities,
-                policy =>
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireAssertion(context =>
-                            IsStaff(context.User, authority)
-                            && context.User.HasClaim("roles", CapabilitiesRole)
-                        )
+            options.AddPolicy(ManageCapabilities, policy =>
+                policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context =>
+                        IsStaff(context.User, authority)
+                        && context.User.HasClaim("roles", CapabilitiesRole)
+                    )
             );
-            options.AddPolicy(
-                ManageSupport,
-                policy =>
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireAssertion(context =>
-                            IsStaff(context.User, authority)
-                            && context.User.HasClaim("roles", SupportRole)
-                        )
+            options.AddPolicy(ManageSupport, policy =>
+                policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context =>
+                        IsStaff(context.User, authority)
+                        && context.User.HasClaim("roles", SupportRole)
+                    )
             );
         });
         builder.Services.AddAntiforgery(options =>

@@ -52,8 +52,9 @@ internal static class ChecklistDraftAgent
     )
     {
         var settings = options?.Clone() ?? CreateDefaultOptions();
-        settings.ModelId ??=
-            (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
+        settings.ModelId ??= (
+            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
+        )?.DefaultModelId
             ?? Model;
         settings.Instructions = Instructions;
         settings.ResponseFormat = ChatResponseFormat.ForJsonSchema<ChecklistActivitySuggestions>(

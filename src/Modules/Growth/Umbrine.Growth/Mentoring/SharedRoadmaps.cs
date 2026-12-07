@@ -143,15 +143,11 @@ internal sealed partial class SharedRoadmaps(
     {
         var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
         return await (await access.ReadableRoadmapsAsync(cancellationToken)).SingleOrDefaultAsync(
-                x =>
-                    x.PersonId == person.Id
-                    && (
-                        roadmapId.HasValue
-                            ? x.Id == roadmapId.Value
-                            : x.State == RoadmapState.Active
-                    ),
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+            x =>
+                x.PersonId == person.Id
+                && (roadmapId.HasValue ? x.Id == roadmapId.Value : x.State == RoadmapState.Active),
+            cancellationToken
+        ) ?? throw new GrowthNotFoundException();
     }
 
     private async Task<RoadmapObjective> RequireObjectiveAsync(
@@ -163,11 +159,11 @@ internal sealed partial class SharedRoadmaps(
         var visible = await access.ReadableRoadmapsAsync(cancellationToken);
         var person = await access.FindPersonAsync(personSlug, cancellationToken);
         return await (
-                from objective in db.RoadmapObjectives.AsNoTracking()
-                join roadmap in visible on objective.RoadmapId equals roadmap.Id
-                where roadmap.PersonId == person.Id && objective.Slug == objectiveSlug
-                select objective
-            ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
+            from objective in db.RoadmapObjectives.AsNoTracking()
+            join roadmap in visible on objective.RoadmapId equals roadmap.Id
+            where roadmap.PersonId == person.Id && objective.Slug == objectiveSlug
+            select objective
+        ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
     }
 
     public async Task<PagedResult<RoadmapSummary>> RoadmapsAsync(

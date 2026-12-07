@@ -107,9 +107,8 @@ public sealed class CriterionAuthoringWorkflowTests
             checkpoint = events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo!.Checkpoint;
             Assert.NotNull(checkpoint);
             if (decision?.Decision == AuthoringReviewDecision.Refine)
-                Assert.Contains(
-                    Assert.Single(client.Requests),
-                    message => message.Role == ChatRole.Assistant
+                Assert.Contains(Assert.Single(client.Requests), message =>
+                    message.Role == ChatRole.Assistant
                 );
         }
     }

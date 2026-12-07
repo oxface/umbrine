@@ -44,17 +44,15 @@ internal sealed partial class ChecklistCases(
     )
     {
         var personId = await RequireCoordinatorAsync(personSlug, cancellationToken);
-        var employment =
-            await FindEmploymentAsync(personId, periodId, cancellationToken)
+        var employment = await FindEmploymentAsync(personId, periodId, cancellationToken)
             ?? throw new ChecklistNotFoundException();
-        var item =
-            await db
-                .ChecklistCases.AsNoTracking()
-                .Include(row => row.Activities)
-                .SingleOrDefaultAsync(
-                    row => row.EmploymentPeriodId == employment.Id && row.Purpose == purpose,
-                    cancellationToken
-                )
+        var item = await db
+            .ChecklistCases.AsNoTracking()
+            .Include(row => row.Activities)
+            .SingleOrDefaultAsync(
+                row => row.EmploymentPeriodId == employment.Id && row.Purpose == purpose,
+                cancellationToken
+            )
             ?? throw new ChecklistNotFoundException();
         return item.State == ChecklistState.Draft ? item : throw new PersonnelConflictException();
     }
@@ -244,11 +242,10 @@ internal sealed partial class ChecklistCases(
     {
         await RequirePermissionAsync(purpose.ManagePermission(), cancellationToken);
         var userId = CurrentUserId();
-        var personId =
-            await db
-                .People.Where(person => person.Slug == personSlug && person.RecordedProfile != null)
-                .Select(person => (Guid?)person.Id)
-                .SingleOrDefaultAsync(cancellationToken)
+        var personId = await db
+            .People.Where(person => person.Slug == personSlug && person.RecordedProfile != null)
+            .Select(person => (Guid?)person.Id)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PersonNotFoundException();
         if (!await responsibilities.IsResponsibleHrAsync(personId, userId, cancellationToken))
             throw new AccessDeniedException();

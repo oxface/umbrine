@@ -378,10 +378,8 @@ public sealed class InterviewReportEvaluator(InterviewReportDraftInput input, bo
 
         var checks = new LocalEvaluator(
             FunctionEvaluator.Create("DomainValidity", (string text) => Read(text) is not null),
-            FunctionEvaluator.Create(
-                "ProtectedSummary",
-                (string text) =>
-                    !preserveSummary || Read(text)?.Summary == input.CurrentDraft.Summary
+            FunctionEvaluator.Create("ProtectedSummary", (string text) =>
+                !preserveSummary || Read(text)?.Summary == input.CurrentDraft.Summary
             )
         );
         return (

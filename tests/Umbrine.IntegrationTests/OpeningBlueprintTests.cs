@@ -422,9 +422,8 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
             .GetLatestConversationAsync(data.Opening.Slug, Token);
         Assert.NotNull(restored);
         Assert.Equal(refinement ? "review" : "failed", restored.Status);
-        Assert.Contains(
-            restored.Messages,
-            message => message.Role == "activity" && message.Text == "failed"
+        Assert.Contains(restored.Messages, message =>
+            message.Role == "activity" && message.Text == "failed"
         );
         Assert.Equal(
             0,

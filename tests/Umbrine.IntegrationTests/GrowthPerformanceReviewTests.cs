@@ -145,9 +145,8 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
         Assert.DoesNotContain(forSecond.Contributions, x => x.ParticipantId == first.Id);
         review = await SubmitAsync(s, s.Second, forSecond, second.Id);
         Assert.Equal(PerformanceReviewState.Consolidating, review.State);
-        Assert.All(
-            (await GetAsync(s, s.Employee, review.Id)).Contributions,
-            x => Assert.Equal(self.Id, x.ParticipantId)
+        Assert.All((await GetAsync(s, s.Employee, review.Id)).Contributions, x =>
+            Assert.Equal(self.Id, x.ParticipantId)
         );
         review = await CloseAsync(
             s,
@@ -295,11 +294,8 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
         Assert.Equal(PerformanceReviewState.Assessing, review.State);
         var returned = await GetAsync(s, s.First, review.Id);
         Assert.True(returned.Participants.Single(x => x.Id == participant.Id).AfterDisclosure);
-        Assert.Contains(
-            returned.Contributions,
-            x =>
-                x.SubmittedAt != null
-                && x.Content.OverallConclusion == "Original independent findings"
+        Assert.Contains(returned.Contributions, x =>
+            x.SubmittedAt != null && x.Content.OverallConclusion == "Original independent findings"
         );
         await SaveAsync(
             s,

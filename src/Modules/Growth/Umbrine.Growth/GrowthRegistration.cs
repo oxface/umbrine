@@ -29,12 +29,10 @@ public static class GrowthRegistration
             new BusinessPermissionDefinition(GrowthPermissions.MaintainFramework)
         );
         services.AddDbContext<GrowthDbContext>(options =>
-            options.UseNpgsql(
-                connectionString,
-                postgres =>
-                    postgres
-                        .MigrationsHistoryTable("__migrations", "growth")
-                        .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            options.UseNpgsql(connectionString, postgres =>
+                postgres
+                    .MigrationsHistoryTable("__migrations", "growth")
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
         );
         services.AddSingleton(new BusinessPermissionDefinition(GrowthPermissions.ManageOwnRoadmap));

@@ -126,13 +126,12 @@ internal sealed class TargetProfiles(
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
         var profile = await GetRequiredProfileAsync(slug, cancellationToken);
-        var revision =
-            await db
-                .ProfileRevisions.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.ProfileId == profile.Id && x.Number == number,
-                    cancellationToken
-                )
+        var revision = await db
+            .ProfileRevisions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.ProfileId == profile.Id && x.Number == number,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
         return revision.ToDetail();
     }
@@ -212,11 +211,10 @@ internal sealed class TargetProfiles(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var profile = await GetRequiredProfileAsync(slug, cancellationToken);
         profile.EnsureVersionMatches(expectedVersion);
-        var published =
-            await db.ProfileRevisions.SingleOrDefaultAsync(
-                x => x.ProfileId == profile.Id && x.Number == profile.PublishedNumber,
-                cancellationToken
-            ) ?? throw new GrowthConflictException();
+        var published = await db.ProfileRevisions.SingleOrDefaultAsync(
+            x => x.ProfileId == profile.Id && x.Number == profile.PublishedNumber,
+            cancellationToken
+        ) ?? throw new GrowthConflictException();
         var revision = profile.Revise(published);
         db.ProfileRevisions.Add(revision);
         audit.Stage(

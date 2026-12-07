@@ -86,8 +86,7 @@ internal sealed class HiringEmploymentHandoffs(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ConsiderationQueries.LockContextAsync(db, considerationSlug, cancellationToken);
-        var source =
-            await FindAsync(considerationSlug, cancellationToken)
+        var source = await FindAsync(considerationSlug, cancellationToken)
             ?? throw new ConsiderationNotFoundException();
         if (source.Version != request.ExpectedVersion || source.IsWithdrawn)
             throw new HiringConflictException();

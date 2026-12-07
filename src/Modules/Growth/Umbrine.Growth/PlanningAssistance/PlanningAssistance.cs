@@ -385,12 +385,11 @@ internal sealed class PlanningAssistance(
         PlanningDraftConversationRow row;
         try
         {
-            row =
-                await db
-                    .PlanningDraftConversations.FromSqlInterpolated(
-                        $"SELECT * FROM growth.planning_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .PlanningDraftConversations.FromSqlInterpolated(
+                    $"SELECT * FROM growth.planning_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new GrowthNotFoundException();
         }
         catch (Exception error)

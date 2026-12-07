@@ -90,12 +90,11 @@ internal sealed class SupportOperations(
             throw new SupportSessionNotFoundException();
 
         // The Handbook module supplies the only content projection available to this login.
-        var page =
-            await db
-                .Database.SqlQuery<SupportPage>(
-                    $"SELECT * FROM handbook.read_support_page({organizationId}, {sessionId}, {staff.Issuer}, {staff.Subject})"
-                )
-                .SingleOrDefaultAsync(cancellationToken)
+        var page = await db
+            .Database.SqlQuery<SupportPage>(
+                $"SELECT * FROM handbook.read_support_page({organizationId}, {sessionId}, {staff.Issuer}, {staff.Subject})"
+            )
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new SupportSessionNotFoundException();
         OperationsAudit.Stage(
             db,

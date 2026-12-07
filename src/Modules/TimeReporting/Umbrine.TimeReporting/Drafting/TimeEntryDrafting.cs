@@ -154,8 +154,7 @@ internal sealed partial class TimeEntryDrafting(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await reporting.LockOpenMonthAsync(person.Id, month, cancellationToken);
 
-        var thread =
-            await FindThreadAsync(person.Id, period, cancellationToken)
+        var thread = await FindThreadAsync(person.Id, period, cancellationToken)
             ?? throw new TimeEntryDraftConflictException();
         var proposal = thread.RequireProposal(request.ExpectedVersion);
         var context = await ReadContextAsync(person.Id, period, cancellationToken);
@@ -197,8 +196,7 @@ internal sealed partial class TimeEntryDrafting(
     {
         var period = TimeReportingOperations.ReadMonth(month);
         var person = await reporting.GetLinkedPersonAsync(cancellationToken);
-        var thread =
-            await FindThreadAsync(person.Id, period, cancellationToken)
+        var thread = await FindThreadAsync(person.Id, period, cancellationToken)
             ?? throw new TimeEntryDraftConflictException();
         thread.RequireProposal(request.ExpectedVersion);
         var context = await ReadContextAsync(person.Id, period, cancellationToken);

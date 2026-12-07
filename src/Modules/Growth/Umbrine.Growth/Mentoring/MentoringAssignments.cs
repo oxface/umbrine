@@ -117,12 +117,11 @@ internal sealed class MentoringAssignments(
             throw new GrowthValidationException("growth.mentoring.kind-invalid");
         var subject = await access.FindPersonAsync(personSlug, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var currentVersion =
-            await db
-                .RoadmapParticipantSets.AsNoTracking()
-                .Where(x => x.PersonId == subject.Id)
-                .Select(x => (long?)x.Version)
-                .SingleOrDefaultAsync(cancellationToken)
+        var currentVersion = await db
+            .RoadmapParticipantSets.AsNoTracking()
+            .Where(x => x.PersonId == subject.Id)
+            .Select(x => (long?)x.Version)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? 0;
         if (currentVersion != request.ExpectedVersion)
             throw new GrowthConflictException();

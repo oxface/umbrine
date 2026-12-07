@@ -79,8 +79,8 @@ internal sealed class AbsenceReconciliation
             .Select(day =>
                 day with
                 {
-                    Attribution =
-                        day.Attribution ?? destinations.GetValueOrDefault(day.Source.Category),
+                    Attribution = day.Attribution
+                        ?? destinations.GetValueOrDefault(day.Source.Category),
                 }
             )
             .ToArray();

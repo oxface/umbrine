@@ -58,19 +58,16 @@ internal sealed class InterviewContentBatchConfiguration
                 proposal.ComplexCollection<
                     List<InterviewContentProposal>,
                     InterviewContentProposal
-                >(
-                    "items",
-                    items =>
-                    {
-                        items.HasJsonPropertyName(nameof(InterviewContentBatchProposal.Items));
-                        items.ComplexProperty(x => x.Text, InterviewContentJson.ConfigureText);
-                        items.Ignore(x => x.Criteria);
-                        items.ComplexCollection<
-                            List<InterviewCriterionReference>,
-                            InterviewCriterionReference
-                        >("criteria", InterviewContentJson.ConfigureReferences);
-                    }
-                );
+                >("items", items =>
+                {
+                    items.HasJsonPropertyName(nameof(InterviewContentBatchProposal.Items));
+                    items.ComplexProperty(x => x.Text, InterviewContentJson.ConfigureText);
+                    items.Ignore(x => x.Criteria);
+                    items.ComplexCollection<
+                        List<InterviewCriterionReference>,
+                        InterviewCriterionReference
+                    >("criteria", InterviewContentJson.ConfigureReferences);
+                });
             }
         );
     }

@@ -88,9 +88,8 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             new("New employee", [new("Prepare workspace", 0, ChecklistActivityKind.External)], 0),
             token
         );
-        var tagged = Assert.Single(
-            await offboarding.ListPresetsAsync(token),
-            row => row.Id == preset.Id
+        var tagged = Assert.Single(await offboarding.ListPresetsAsync(token), row =>
+            row.Id == preset.Id
         );
         Assert.Equal(DepartureReason.Redundancy, tagged.DepartureReason);
         await Assert.ThrowsAsync<PersonnelValidationException>(() =>
@@ -264,14 +263,11 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             await offboarding.StartAsync(person.Slug, new(revised.Version), token, period.Id)
         ).Case!;
         Assert.Equal(2, (await inbox.ListAsync(token)).Count);
-        Assert.All(
-            await notices.ListCurrentAsync(token),
-            notice =>
-            {
-                Assert.Equal(ChecklistPurpose.Offboarding, notice.Key.Purpose);
-                Assert.NotNull(notice.ActivityAt);
-            }
-        );
+        Assert.All(await notices.ListCurrentAsync(token), notice =>
+        {
+            Assert.Equal(ChecklistPurpose.Offboarding, notice.Key.Purpose);
+            Assert.NotNull(notice.ActivityAt);
+        });
         var pending = await inbox.GetPendingAsync(active.Activities[0].Id, token);
         Assert.Equal(active.Activities[0].Title, pending.Title);
         await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
@@ -316,9 +312,8 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         Assert.Equal(cutoff, departingMember.SuspensionAt);
         Assert.Contains(done.Case.History, row => row.Action == "offboarding.external-confirmed");
         if (cancel)
-            Assert.Contains(
-                done.Case.History,
-                row => row.Action == "offboarding.cancelled" && row.Note == "Handover moved"
+            Assert.Contains(done.Case.History, row =>
+                row.Action == "offboarding.cancelled" && row.Note == "Handover moved"
             );
 
         var laterHire = await hiring.RecordAsync(

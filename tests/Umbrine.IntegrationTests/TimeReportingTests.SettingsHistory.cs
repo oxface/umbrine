@@ -149,15 +149,12 @@ public sealed partial class TimeReportingTests
             .OrderBy(row => row.OccurredAt)
             .ToArrayAsync(Token);
         Assert.Equal(3, history.Length);
-        Assert.All(
-            history,
-            row =>
-            {
-                Assert.Equal(organization.Id.ToString("D"), row.TenantKey);
-                Assert.Equal("time-reporting.settings.changed", row.Action);
-                Assert.Equal("reporting-settings", row.SubjectType);
-            }
-        );
+        Assert.All(history, row =>
+        {
+            Assert.Equal(organization.Id.ToString("D"), row.TenantKey);
+            Assert.Equal("time-reporting.settings.changed", row.Action);
+            Assert.Equal("reporting-settings", row.SubjectType);
+        });
         Assert.Equal(owner.Id.ToString("D"), history[0].ActorKey);
         Assert.Equal(maintainer.Id.ToString("D"), history[1].ActorKey);
         Assert.Equal(maintainer.Id.ToString("D"), history[2].ActorKey);

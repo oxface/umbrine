@@ -12,13 +12,12 @@ internal sealed partial class MyRoadmap
     )
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
-        var roadmap =
-            await db
-                .Roadmaps.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.Id == roadmapId && x.PersonId == person.Id,
-                    cancellationToken
-                )
+        var roadmap = await db
+            .Roadmaps.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.Id == roadmapId && x.PersonId == person.Id,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
         return new(person.Slug, person.DisplayName, roadmap.ToDetail());
     }

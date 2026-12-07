@@ -13,8 +13,8 @@ internal sealed partial class PersonnelAbsences
     {
         await permissions.ListMineAsync(cancellationToken);
         _ = AbsenceWindow.Create(startOn, endOn, null);
-        var person =
-            await FindLinkedPersonAsync(cancellationToken) ?? throw new AbsenceNotFoundException();
+        var person = await FindLinkedPersonAsync(cancellationToken)
+            ?? throw new AbsenceNotFoundException();
         var managers = await projectManagers.ListAsync(
             person.Id,
             startOn,

@@ -177,10 +177,9 @@ internal sealed class ProjectTeamOperations(
             db,
             cancellationToken
         );
-        var project =
-            await db
-                .Projects.AsNoTracking()
-                .SingleOrDefaultAsync(project => project.Id == projectId, cancellationToken)
+        var project = await db
+            .Projects.AsNoTracking()
+            .SingleOrDefaultAsync(project => project.Id == projectId, cancellationToken)
             ?? throw new ProjectNotFoundException();
         project.EnsureActive();
         var team = await FindAsync(

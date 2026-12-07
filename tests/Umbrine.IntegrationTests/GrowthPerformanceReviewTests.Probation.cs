@@ -118,17 +118,15 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(
             handoffId,
             Assert
-                .Single(
-                    (await growth.ListAsync(new(), Token)).Items,
-                    x => x.Title.StartsWith("Probation assessment", StringComparison.Ordinal)
+                .Single((await growth.ListAsync(new(), Token)).Items, x =>
+                    x.Title.StartsWith("Probation assessment", StringComparison.Ordinal)
                 )
                 .Id
         );
         Assert.Null((await ownCases.GetAsync(item.Case.Id, Token)).ReviewId);
         var employeeGrowth = employee.GetRequiredService<IPerformanceReviews>();
-        Assert.DoesNotContain(
-            (await employeeGrowth.ListAsync(new(), Token)).Items,
-            x => x.Id == handoffId
+        Assert.DoesNotContain((await employeeGrowth.ListAsync(new(), Token)).Items, x =>
+            x.Id == handoffId
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             employeeGrowth.GetAsync(handoffId, Token)
@@ -184,9 +182,8 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(new(2026, 11, 28), review.Preparation.DueOn);
 
         review = await growth.InitiateAsync(review.Id, review.Version, Token);
-        Assert.Contains(
-            review.Sources,
-            source => source.Kind == "standing" && source.ScopeKey == prior.Id.ToString("D")
+        Assert.Contains(review.Sources, source =>
+            source.Kind == "standing" && source.ScopeKey == prior.Id.ToString("D")
         );
         foreach (var actor in new[] { s.Employee, s.First })
         {
@@ -204,9 +201,8 @@ public sealed partial class GrowthPerformanceReviewTests
             review = await SubmitAsync(s, actor, review, participant.Id);
         }
 
-        Assert.DoesNotContain(
-            (await GetAsync(s, s.Employee, review.Id)).Contributions,
-            x => x.Content.OverallConclusion == "Private mentor observation"
+        Assert.DoesNotContain((await GetAsync(s, s.Employee, review.Id)).Contributions, x =>
+            x.Content.OverallConclusion == "Private mentor observation"
         );
         var mentor = review.Participants.Single(x => x.Person.UserId == s.First);
         review = await growth.ReturnAsync(
@@ -231,9 +227,8 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         Assert.Equal(PerformanceReviewState.Closed, review.State);
         Assert.Equal(review.Id, (await StandingAsync(s)).ReviewId);
-        Assert.Contains(
-            (await GetAsync(s, s.Employee, review.Id)).Contributions,
-            x => x.Content.OverallConclusion == "Private mentor observation"
+        Assert.Contains((await GetAsync(s, s.Employee, review.Id)).Contributions, x =>
+            x.Content.OverallConclusion == "Private mentor observation"
         );
         var awaiting = await cases.GetAsync(item.Case.Id, Token);
         Assert.True(awaiting.AwaitingPersonnelDecision);
@@ -288,9 +283,8 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(ProbationState.Completed, done.Case.State);
         Assert.False(done.AwaitingPersonnelDecision);
         Assert.Empty(await hrNotices.ListCurrentAsync(Token));
-        var outcomeNotice = Assert.Single(
-            await employeeNotices.ListCurrentAsync(Token),
-            x => x.Key.Kind == ProbationNotificationKind.DecisionRecorded
+        var outcomeNotice = Assert.Single(await employeeNotices.ListCurrentAsync(Token), x =>
+            x.Key.Kind == ProbationNotificationKind.DecisionRecorded
         );
         Assert.Equal(item.Case.Id, outcomeNotice.Key.CaseId);
         Assert.Equal(
@@ -401,9 +395,8 @@ public sealed partial class GrowthPerformanceReviewTests
         var own = employee.GetRequiredService<IProbations>();
         Assert.False((await own.GetAsync(item.Case.Id, Token)).CanContribute);
         var employeeNotices = employee.GetRequiredService<IMyProbationNotifications>();
-        Assert.Contains(
-            await employeeNotices.ListCurrentAsync(Token),
-            x => x.Key.Kind == ProbationNotificationKind.Cancelled
+        Assert.Contains(await employeeNotices.ListCurrentAsync(Token), x =>
+            x.Key.Kind == ProbationNotificationKind.Cancelled
         );
         await people.UnlinkAccountAsync(
             person.Slug,

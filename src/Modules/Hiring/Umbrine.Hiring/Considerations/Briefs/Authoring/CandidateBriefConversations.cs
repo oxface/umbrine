@@ -295,12 +295,11 @@ internal sealed class CandidateBriefConversations(
         CandidateBriefConversationRow row;
         try
         {
-            row =
-                await db
-                    .CandidateBriefConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {CandidateBriefWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .CandidateBriefConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {CandidateBriefWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new ConsiderationNotFoundException();
         }
         catch (Exception error)

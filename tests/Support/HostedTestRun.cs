@@ -6,8 +6,7 @@ internal sealed class HostedTestRun : IDisposable
 
     public HostedTestRun(string repository, string suite, string? group = null)
     {
-        var id =
-            Environment.GetEnvironmentVariable("UMBRINE_TEST_RUN_ID")
+        var id = Environment.GetEnvironmentVariable("UMBRINE_TEST_RUN_ID")
             ?? Guid.NewGuid().ToString("N");
         if (
             id.Length is 0 or > 100

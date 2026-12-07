@@ -39,15 +39,14 @@ internal sealed partial class PerformanceReviews
             setup.ProfileSlug is { } slug && setup.ProfileRevision is { } revision
                 ? await jobProfiles.GetAsync(slug, revision, cancellationToken)
                 : null;
-        var skills =
-            profile
-                ?.Content.Requirements.Select(requirement => new ReviewSkillSelection(
-                    requirement.SkillSlug,
-                    requirement.Revision,
-                    requirement.LevelKey,
-                    []
-                ))
-                .ToArray()
+        var skills = profile
+            ?.Content.Requirements.Select(requirement => new ReviewSkillSelection(
+                requirement.SkillSlug,
+                requirement.Revision,
+                requirement.LevelKey,
+                []
+            ))
+            .ToArray()
             ?? [];
         var preparation = new ReviewPreparation(
             setup.Title,

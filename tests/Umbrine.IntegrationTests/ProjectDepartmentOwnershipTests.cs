@@ -123,17 +123,13 @@ public sealed class ProjectDepartmentOwnershipTests(FoundationFixture fixture)
             problem.GetProperty("title").GetString()
         );
         var references = problem.GetProperty("ownershipReferences");
-        Assert.Contains(
-            references.EnumerateArray(),
-            item =>
-                item.GetProperty("kind").GetString() == "customer-account"
-                && item.GetProperty("name").GetString() == account.Name
+        Assert.Contains(references.EnumerateArray(), item =>
+            item.GetProperty("kind").GetString() == "customer-account"
+            && item.GetProperty("name").GetString() == account.Name
         );
-        Assert.Contains(
-            references.EnumerateArray(),
-            item =>
-                item.GetProperty("kind").GetString() == "project"
-                && item.GetProperty("name").GetString() == internalProject.Name
+        Assert.Contains(references.EnumerateArray(), item =>
+            item.GetProperty("kind").GetString() == "project"
+            && item.GetProperty("name").GetString() == internalProject.Name
         );
         Assert.Equal(2, references.GetArrayLength());
 

@@ -34,9 +34,8 @@ public sealed partial class GrowthPerformanceReviewTests
             "Observed the full practical exercise",
             proposal.Contribution.Skills[0].Narrative
         );
-        Assert.All(
-            proposal.Contribution.Skills,
-            finding => Assert.Equal(ReviewLevelDecision.Retain, finding.LevelDecision)
+        Assert.All(proposal.Contribution.Skills, finding =>
+            Assert.Equal(ReviewLevelDecision.Retain, finding.LevelDecision)
         );
         Assert.Throws<InvalidOperationException>(() =>
             Umbrine.Growth.PerformanceReviews.Assistance.ReviewDraftAgent.Validate(
@@ -114,9 +113,8 @@ public sealed partial class GrowthPerformanceReviewTests
                 .Contributions.Single(x => x.ParticipantId == p.Id && x.SubmittedAt == null)
                 .Content.OverallConclusion
         );
-        Assert.All(
-            review.Contributions.SelectMany(x => x.Content.Skills),
-            x => Assert.Equal(ReviewLevelDecision.Retain, x.LevelDecision)
+        Assert.All(review.Contributions.SelectMany(x => x.Content.Skills), x =>
+            Assert.Equal(ReviewLevelDecision.Retain, x.LevelDecision)
         );
         await using var other = fixture.Services(s.Second, s.Organization);
         Assert.Null(

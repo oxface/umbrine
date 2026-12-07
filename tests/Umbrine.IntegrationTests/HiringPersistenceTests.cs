@@ -193,21 +193,17 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
             db.Entry(reference).Property("CriterionSlug").CurrentValue
         );
         Assert.Equal(2, requirements.Length);
-        Assert.Contains(
-            requirements,
-            requirement =>
-                Equals(
-                    db.Entry(requirement).Property("AssessmentNotes").CurrentValue,
-                    "Interview evidence"
-                )
+        Assert.Contains(requirements, requirement =>
+            Equals(
+                db.Entry(requirement).Property("AssessmentNotes").CurrentValue,
+                "Interview evidence"
+            )
         );
-        Assert.DoesNotContain(
-            requirements,
-            requirement =>
-                Equals(
-                    db.Entry(requirement).Property("AssessmentNotes").CurrentValue,
-                    "Unadopted response edit"
-                )
+        Assert.DoesNotContain(requirements, requirement =>
+            Equals(
+                db.Entry(requirement).Property("AssessmentNotes").CurrentValue,
+                "Unadopted response edit"
+            )
         );
 
         var criteria = scope.GetRequiredService<ICriteriaService>();
@@ -229,9 +225,8 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
         var trackedRevision = Entry(db, "CriterionRevisionRow");
         var levels = trackedRevision.Collection("Levels").CurrentValue!.Cast<object>().ToArray();
         Assert.Equal(2, levels.Length);
-        Assert.Contains(
-            levels,
-            level => Equals(db.Entry(level).Property("Key").CurrentValue, "basic")
+        Assert.Contains(levels, level =>
+            Equals(db.Entry(level).Property("Key").CurrentValue, "basic")
         );
         var readOnlyLevels = (IList)
             trackedRevision
@@ -390,9 +385,8 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
             "Retained nested change",
             Assert.Single(retained.Proposal!.Requirements).AssessmentNotes
         );
-        Assert.DoesNotContain(
-            data.Opening.Draft.Requirements,
-            x => x.AssessmentNotes == "Retained nested change"
+        Assert.DoesNotContain(data.Opening.Draft.Requirements, x =>
+            x.AssessmentNotes == "Retained nested change"
         );
     }
 

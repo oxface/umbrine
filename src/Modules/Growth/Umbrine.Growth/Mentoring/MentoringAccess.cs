@@ -124,9 +124,9 @@ internal sealed class MentoringAccess(
     {
         var person = await FindPersonAsync(personSlug, cancellationToken);
         return await (await ReadableRoadmapsAsync(cancellationToken)).SingleOrDefaultAsync(
-                x => x.PersonId == person.Id && x.Id == roadmapId,
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+            x => x.PersonId == person.Id && x.Id == roadmapId,
+            cancellationToken
+        ) ?? throw new GrowthNotFoundException();
     }
 
     internal async Task<PersonnelDirectoryEntry> FindPersonAsync(

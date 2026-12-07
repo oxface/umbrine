@@ -51,25 +51,19 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
         Assert.Equal(PerformanceReviewState.Assessing, review.State);
-        Assert.All(
-            review.Participants.Where(x => x.IsActive),
-            participant =>
-            {
-                Assert.True(participant.NeedsRevision);
-                Assert.Equal([extra.Slug], participant.RequestedSkills);
-            }
-        );
-        Assert.All(
-            review.Contributions.Where(x => x.SubmittedAt != null),
-            contribution =>
-            {
-                Assert.Equal(s.Skill, Assert.Single(contribution.Scope).SkillSlug);
-                Assert.Equal(
-                    "Original full skill assessment",
-                    Assert.Single(contribution.Content.Skills).Narrative
-                );
-            }
-        );
+        Assert.All(review.Participants.Where(x => x.IsActive), participant =>
+        {
+            Assert.True(participant.NeedsRevision);
+            Assert.Equal([extra.Slug], participant.RequestedSkills);
+        });
+        Assert.All(review.Contributions.Where(x => x.SubmittedAt != null), contribution =>
+        {
+            Assert.Equal(s.Skill, Assert.Single(contribution.Scope).SkillSlug);
+            Assert.Equal(
+                "Original full skill assessment",
+                Assert.Single(contribution.Content.Skills).Narrative
+            );
+        });
 
         var addedFinding = Assert.Single(Content(s, "New ability observed").Skills) with
         {
@@ -149,9 +143,8 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         Assert.Equal(PerformanceReviewState.Consolidating, review.State);
         Assert.All(review.Participants, participant => Assert.False(participant.NeedsRevision));
-        Assert.All(
-            review.Contributions.Where(x => x.SubmittedAt != null),
-            contribution => Assert.Equal(2, contribution.Scope.Count)
+        Assert.All(review.Contributions.Where(x => x.SubmittedAt != null), contribution =>
+            Assert.Equal(2, contribution.Scope.Count)
         );
         review = await CloseAsync(s, review.Id, content);
         Assert.Equal(PerformanceReviewState.Closed, review.State);
@@ -260,9 +253,8 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.All(review.Participants.Where(x => x.IsActive), x => Assert.True(x.NeedsRevision));
         var participant = await GetAsync(s, s.First, review.Id);
         Assert.Single(participant.Skills[0].PointKeys);
-        Assert.All(
-            participant.Contributions.Where(x => x.SubmittedAt != null),
-            x => Assert.Empty(x.Scope[0].PointKeys)
+        Assert.All(participant.Contributions.Where(x => x.SubmittedAt != null), x =>
+            Assert.Empty(x.Scope[0].PointKeys)
         );
         var noOp = await service.ChangeScopeAsync(
             review.Id,

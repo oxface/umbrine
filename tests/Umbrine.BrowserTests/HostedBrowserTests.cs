@@ -41,12 +41,11 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
         timeout.CancelAfter(workRemaining);
         var token = timeout.Token;
 
-        var servedPortals =
-            Environment
-                .GetEnvironmentVariable("Playwright__Portals")
-                ?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray()
+        var servedPortals = Environment
+            .GetEnvironmentVariable("Playwright__Portals")
+            ?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray()
             ?? Portals;
         Assert.NotEmpty(servedPortals);
         Assert.All(servedPortals, portal => Assert.Contains(portal, Portals));

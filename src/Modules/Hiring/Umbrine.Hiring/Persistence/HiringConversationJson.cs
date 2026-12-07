@@ -14,9 +14,8 @@ internal static class HiringConversationJson
     internal static void ConfigureContent(ComplexPropertyBuilder<CriterionDraft> content)
     {
         content.Ignore(x => x.Levels);
-        content.ComplexCollection<List<RubricLevelDraft>, RubricLevelDraft>(
-            "levels",
-            levels => levels.HasJsonPropertyName(nameof(CriterionDraft.Levels))
+        content.ComplexCollection<List<RubricLevelDraft>, RubricLevelDraft>("levels", levels =>
+            levels.HasJsonPropertyName(nameof(CriterionDraft.Levels))
         );
     }
 
@@ -59,15 +58,12 @@ internal static class HiringConversationJson
         scope.ComplexCollection<
             List<OpeningAdditionalCriterionProposal>,
             OpeningAdditionalCriterionProposal
-        >(
-            "additionalCriteria",
-            additional =>
-            {
-                additional.HasJsonPropertyName(nameof(OpeningScopeProposal.AdditionalCriteria));
-                additional.Property(x => x.Priority).HasConversion<string>();
-                ConfigureSuggestion(additional.ComplexProperty(x => x.Criterion));
-            }
-        );
+        >("additionalCriteria", additional =>
+        {
+            additional.HasJsonPropertyName(nameof(OpeningScopeProposal.AdditionalCriteria));
+            additional.Property(x => x.Priority).HasConversion<string>();
+            ConfigureSuggestion(additional.ComplexProperty(x => x.Criterion));
+        });
     }
 
     internal static void ConfigureCatalogue(
@@ -98,10 +94,8 @@ internal static class HiringConversationJson
                         content.ComplexCollection<
                             List<OpeningTypeCriterionReference>,
                             OpeningTypeCriterionReference
-                        >(
-                            "criteria",
-                            criteria =>
-                                criteria.HasJsonPropertyName(nameof(OpeningTypeDraft.Criteria))
+                        >("criteria", criteria =>
+                            criteria.HasJsonPropertyName(nameof(OpeningTypeDraft.Criteria))
                         );
                     }
                 );

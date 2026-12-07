@@ -23,10 +23,9 @@ internal sealed partial class TimeReportingOperations
             throw new AccessDeniedException();
 
         var period = ReadMonth(month);
-        var person =
-            (await personnel.ListAsync(cancellationToken)).SingleOrDefault(person =>
-                person.Id == personId
-            ) ?? throw new ReportingPersonNotFoundException();
+        var person = (await personnel.ListAsync(cancellationToken)).SingleOrDefault(person =>
+            person.Id == personId
+        ) ?? throw new ReportingPersonNotFoundException();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockPersonReportingAsync(personId, cancellationToken);

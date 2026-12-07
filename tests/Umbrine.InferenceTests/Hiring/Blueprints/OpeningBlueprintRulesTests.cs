@@ -68,9 +68,8 @@ public sealed class OpeningBlueprintRulesTests
         var section = Section("discussion", 20) with { CriterionSlugs = ["backend", "cloud"] };
         var analysis = OpeningBlueprintRules.Analyze(new("Plan", "", 30, [section]), Opening());
         Assert.Equal(20, analysis.AllocatedMinutes);
-        Assert.Contains(
-            analysis.Warnings,
-            x => x.Code == "criterion-unavailable" && x.CriterionSlug == "cloud"
+        Assert.Contains(analysis.Warnings, x =>
+            x.Code == "criterion-unavailable" && x.CriterionSlug == "cloud"
         );
         Assert.Contains(analysis.Warnings, x => x.Code == "budget-unallocated");
     }

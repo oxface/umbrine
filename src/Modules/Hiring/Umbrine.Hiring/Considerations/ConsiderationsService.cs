@@ -163,11 +163,10 @@ internal sealed class ConsiderationsService(
             .SingleAsync(x => x.Slug == request.CandidateSlug, cancellationToken);
         if (candidate.IsArchived)
             throw new HiringConflictException();
-        var opening =
-            await OpeningsQueries
-                .ForSlug(db, request.OpeningSlug)
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(cancellationToken)
+        var opening = await OpeningsQueries
+            .ForSlug(db, request.OpeningSlug)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new OpeningNotFoundException();
         var row = Consideration.Create(
             db.RequiredOrganization,
@@ -209,11 +208,10 @@ internal sealed class ConsiderationsService(
         if (string.IsNullOrWhiteSpace(request.Profile?.Name))
             throw new HiringValidationException("hiring.candidate.invalid");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var opening =
-            await OpeningsQueries
-                .ForSlug(db, request.OpeningSlug)
-                .IgnoreAutoIncludes()
-                .SingleOrDefaultAsync(cancellationToken)
+        var opening = await OpeningsQueries
+            .ForSlug(db, request.OpeningSlug)
+            .IgnoreAutoIncludes()
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new OpeningNotFoundException();
         var candidate = Candidate.Create(db.RequiredOrganization, clock.GetUtcNow());
         candidate.Save(new(request.Profile, candidate.Version));

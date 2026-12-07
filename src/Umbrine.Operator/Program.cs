@@ -57,14 +57,8 @@ public partial class OperatorProgram
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
-            app.MapGet(
-                    "/api/development/browser-environment",
-                    (IConfiguration configuration) =>
-                        new
-                        {
-                            Profile = configuration["BrowserReview:Environment"],
-                            Host = "operator",
-                        }
+            app.MapGet("/api/development/browser-environment", (IConfiguration configuration) =>
+                    new { Profile = configuration["BrowserReview:Environment"], Host = "operator" }
                 )
                 .ExcludeFromDescription();
         }

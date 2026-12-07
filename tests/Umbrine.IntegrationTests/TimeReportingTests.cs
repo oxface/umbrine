@@ -246,9 +246,8 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         );
         Assert.Equal(WorkEntryStatus.Approved, approved.Status);
         Assert.Empty(await ReportingNoticesAsync(reviewerClient, organization.Slug));
-        Assert.Contains(
-            await ReportingNoticesAsync(employeeClient, organization.Slug),
-            item => item.Key.Kind == "time.approved"
+        Assert.Contains(await ReportingNoticesAsync(employeeClient, organization.Slug), item =>
+            item.Key.Kind == "time.approved"
         );
 
         using var staleReturn = await reviewerClient.PostAsJsonAsync(
@@ -303,16 +302,13 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         Assert.Equal(expectedNote, resubmitted.History[1].WorkNote);
         Assert.Null(resubmitted.History[^1].WorkNote);
         Assert.Equal(clarification, resubmitted.History[^1].Clarification);
-        Assert.Contains(
-            resubmitted.History,
-            item =>
-                item.Action == WorkEntryAction.Approved
-                && item.Hours == 4
-                && item.ActorUserId == substitute.Id
+        Assert.Contains(resubmitted.History, item =>
+            item.Action == WorkEntryAction.Approved
+            && item.Hours == 4
+            && item.ActorUserId == substitute.Id
         );
-        Assert.Contains(
-            resubmitted.History,
-            item => item.Action == WorkEntryAction.Returned && item.ReturnReason == "Correct hours"
+        Assert.Contains(resubmitted.History, item =>
+            item.Action == WorkEntryAction.Returned && item.ReturnReason == "Correct hours"
         );
 
         await Assert.ThrowsAsync<ProjectReviewerConflictException>(() =>
@@ -346,9 +342,8 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         Assert.Equal(expectedNote, reviewedAgain.History[0].WorkNote);
         Assert.Contains(reviewedAgain.History, item => item.ReturnReason == "Correct hours");
         Assert.Equal(clarification, reviewedAgain.History[^1].Clarification);
-        Assert.DoesNotContain(
-            reviewedAgain.History,
-            item => item.Action is WorkEntryAction.DraftSaved or WorkEntryAction.ClarificationSaved
+        Assert.DoesNotContain(reviewedAgain.History, item =>
+            item.Action is WorkEntryAction.DraftSaved or WorkEntryAction.ClarificationSaved
         );
 
         await catalogue.ConfigureTimeReportReviewerAsync(

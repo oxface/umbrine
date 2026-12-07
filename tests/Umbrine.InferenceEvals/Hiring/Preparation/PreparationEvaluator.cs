@@ -24,26 +24,22 @@ internal sealed class PreparationEvaluator(
     )
     {
         var checks = new LocalEvaluator(
-            FunctionEvaluator.Create(
-                "PreparationAdmission",
-                (string text) =>
+            FunctionEvaluator.Create("PreparationAdmission", (string text) =>
+            {
+                try
                 {
-                    try
-                    {
-                        var proposal = JsonSerializer.Deserialize<InterviewPreparationProposal>(
-                            text,
-                            InterviewPreparationDraftAgent.Json
-                        )!;
-                        PreparationProposalRules.Validate(proposal, input, catalogue);
-                        return true;
-                    }
-                    catch (Exception error)
-                        when (error is JsonException or HiringValidationException)
-                    {
-                        return false;
-                    }
+                    var proposal = JsonSerializer.Deserialize<InterviewPreparationProposal>(
+                        text,
+                        InterviewPreparationDraftAgent.Json
+                    )!;
+                    PreparationProposalRules.Validate(proposal, input, catalogue);
+                    return true;
                 }
-            )
+                catch (Exception error) when (error is JsonException or HiringValidationException)
+                {
+                    return false;
+                }
+            })
         );
         return (
             await checks.EvaluateAsync(

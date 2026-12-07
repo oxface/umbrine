@@ -27,8 +27,7 @@ internal sealed class InvitationEmailPublisher(
             || !Guid.TryParse(message.TenantKey, out var organizationId)
         )
             throw new InvalidOperationException("Unsupported Access delivery contract.");
-        var payload =
-            message.Payload.Deserialize<InvitationEmailDeliveryV1>()
+        var payload = message.Payload.Deserialize<InvitationEmailDeliveryV1>()
             ?? throw new InvalidOperationException("Missing invitation delivery payload.");
 
         var now = clock.GetUtcNow();

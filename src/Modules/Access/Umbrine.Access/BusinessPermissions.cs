@@ -86,9 +86,8 @@ internal sealed class BusinessPermissions(
             var eligible = alternatives
                 .Where(catalog.ContainsKey)
                 .Select(permission => EligibleMembers(db, caller.OrganizationId, permission, now))
-                .Aggregate(
-                    (IQueryable<Guid>?)null,
-                    (query, option) => query is null ? option : query.Union(option)
+                .Aggregate((IQueryable<Guid>?)null, (query, option) =>
+                    query is null ? option : query.Union(option)
                 );
             if (eligible is null)
                 return [];

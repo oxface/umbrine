@@ -7,13 +7,11 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
 {
     public void Configure(EntityTypeBuilder<EmploymentPeriodRow> builder)
     {
-        builder.ToTable(
-            "employment_periods",
-            table =>
-                table.HasCheckConstraint(
-                    "ck_employment_period_source",
-                    """("SourceId" IS NOT NULL) <> ("ExistingSource" IS NOT NULL)"""
-                )
+        builder.ToTable("employment_periods", table =>
+            table.HasCheckConstraint(
+                "ck_employment_period_source",
+                """("SourceId" IS NOT NULL) <> ("ExistingSource" IS NOT NULL)"""
+            )
         );
         builder.Property(x => x.StartOn).IsConcurrencyToken();
         builder.Property(x => x.EndOn).IsConcurrencyToken();

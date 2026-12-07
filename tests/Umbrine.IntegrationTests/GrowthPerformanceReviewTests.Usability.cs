@@ -400,9 +400,8 @@ public sealed partial class GrowthPerformanceReviewTests
             new(review.Version, self.Version),
             Token
         );
-        var draft = Assert.Single(
-            review.Contributions,
-            item => item.ParticipantId == self.Id && item.SubmittedAt == null
+        var draft = Assert.Single(review.Contributions, item =>
+            item.ParticipantId == self.Id && item.SubmittedAt == null
         );
         var finding = Assert.Single(draft.Content.Skills);
         Assert.Contains("Unique recovery experiment notes", finding.Narrative);

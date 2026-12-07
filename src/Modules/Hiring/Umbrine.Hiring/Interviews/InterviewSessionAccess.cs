@@ -37,9 +37,9 @@ internal sealed class InterviewSessionAccess(
     {
         var personIds = await SharedPersonIdsAsync(cancellationToken);
         return await InterviewSessionQueries
-                .Visible(db, CurrentUserId, personIds)
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+            .Visible(db, CurrentUserId, personIds)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
             ?? throw new InterviewSessionNotFoundException();
     }
 

@@ -54,8 +54,7 @@ public static class ObjectiveAssistanceAgent
         ChatHistoryProvider? history = null
     )
     {
-        var request =
-            options?.Clone()
+        var request = options?.Clone()
             ?? new ChatOptions
             {
                 MaxOutputTokens = 16384,
@@ -121,8 +120,7 @@ public static class ObjectiveAssistanceAgent
             throw new InvalidOperationException("Invalid assistance output.");
         if (input.Kind == ObjectiveAssistanceKind.Objective)
         {
-            var plan =
-                proposal.Objective
+            var plan = proposal.Objective
                 ?? throw new InvalidOperationException("Missing objective proposal.");
             RoadmapRules.ValidateObjective(
                 new(

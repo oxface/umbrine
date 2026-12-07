@@ -12,30 +12,26 @@ internal static class AccountEndpoints
 {
     internal static void Map(WebApplication app, RouteGroupBuilder api)
     {
-        app.MapGet(
-                "/auth/login",
-                (string? returnUrl) =>
-                    Results.Challenge(
-                        new AuthenticationProperties
-                        {
-                            RedirectUri = RedirectHttpResult.IsLocalUrl(returnUrl)
-                                ? NormalizeLocalPath(returnUrl!)
-                                : "/",
-                        },
-                        [Authentication.Oidc]
-                    )
+        app.MapGet("/auth/login", (string? returnUrl) =>
+                Results.Challenge(
+                    new AuthenticationProperties
+                    {
+                        RedirectUri = RedirectHttpResult.IsLocalUrl(returnUrl)
+                            ? NormalizeLocalPath(returnUrl!)
+                            : "/",
+                    },
+                    [Authentication.Oidc]
+                )
             )
             .AllowAnonymous()
             .AllowTenantless()
             .ExcludeFromDescription();
 
-        app.MapPost(
-                "/auth/logout",
-                () =>
-                    Results.SignOut(
-                        new AuthenticationProperties { RedirectUri = "/" },
-                        [CookieAuthenticationDefaults.AuthenticationScheme, Authentication.Oidc]
-                    )
+        app.MapPost("/auth/logout", () =>
+                Results.SignOut(
+                    new AuthenticationProperties { RedirectUri = "/" },
+                    [CookieAuthenticationDefaults.AuthenticationScheme, Authentication.Oidc]
+                )
             )
             .RequireAuthorization()
             .AllowTenantless()

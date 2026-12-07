@@ -35,17 +35,13 @@ internal sealed class InferenceLimitConfiguration : IEntityTypeConfiguration<Inf
 {
     public void Configure(EntityTypeBuilder<InferenceLimitRow> builder)
     {
-        builder.ToTable(
-            "limits",
-            "inference",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_limits_nonnegative",
-                    "\"MonthlyCalls\" >= 0 AND \"MonthlyTokens\" >= 0"
-                );
-            }
-        );
+        builder.ToTable("limits", "inference", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_limits_nonnegative",
+                "\"MonthlyCalls\" >= 0 AND \"MonthlyTokens\" >= 0"
+            );
+        });
         builder.HasKey(x => x.Scope);
         builder.Property(x => x.Scope).HasMaxLength(50);
         builder.Property(x => x.Version).IsConcurrencyToken().HasDefaultValue(1L);

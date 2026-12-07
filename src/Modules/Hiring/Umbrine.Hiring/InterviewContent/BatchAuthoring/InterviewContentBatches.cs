@@ -47,13 +47,12 @@ internal sealed class InterviewContentBatches(
     public async Task<InterviewContentBatch> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
-        var row =
-            await db
-                .InterviewContentBatches.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.Id == id && x.OwnerId == authorization.CurrentUserId,
-                    cancellationToken
-                )
+        var row = await db
+            .InterviewContentBatches.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.Id == id && x.OwnerId == authorization.CurrentUserId,
+                cancellationToken
+            )
             ?? throw new InterviewContentNotFoundException();
         return await GetDetailAsync(row, cancellationToken);
     }
@@ -282,12 +281,11 @@ internal sealed class InterviewContentBatches(
         var owner = authorization.CurrentUserId;
         try
         {
-            var row =
-                await db
-                    .InterviewContentBatches.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.interview_content_batches WHERE \"OrganizationId\" = {organization} AND \"Id\" = {id} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            var row = await db
+                .InterviewContentBatches.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.interview_content_batches WHERE \"OrganizationId\" = {organization} AND \"Id\" = {id} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new InterviewContentNotFoundException();
             if (row.Version != version || row.Status != "review")
                 throw new HiringConflictException();

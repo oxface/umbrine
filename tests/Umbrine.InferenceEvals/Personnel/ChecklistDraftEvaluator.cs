@@ -18,28 +18,22 @@ internal sealed class ChecklistDraftEvaluator(ChecklistDraftInput input) : IEval
         CancellationToken cancellationToken = default
     )
     {
-        var checks = new LocalEvaluator(
-            FunctionEvaluator.Create(
-                "DomainValidity",
-                (string text) =>
+        var checks = new LocalEvaluator(FunctionEvaluator.Create("DomainValidity", (string text) =>
+            {
+                try
                 {
-                    try
-                    {
-                        var proposal = new AgentResponse<ChecklistActivitySuggestions>(
-                            new AgentResponse(new ChatMessage(ChatRole.Assistant, text)),
-                            JsonSerializerOptions.Web
-                        ).Result;
-                        ChecklistDraftAgent.ValidateProposal(input, proposal);
-                        return true;
-                    }
-                    catch (Exception error)
-                        when (error is JsonException or InvalidOperationException)
-                    {
-                        return false;
-                    }
+                    var proposal = new AgentResponse<ChecklistActivitySuggestions>(
+                        new AgentResponse(new ChatMessage(ChatRole.Assistant, text)),
+                        JsonSerializerOptions.Web
+                    ).Result;
+                    ChecklistDraftAgent.ValidateProposal(input, proposal);
+                    return true;
                 }
-            )
-        );
+                catch (Exception error) when (error is JsonException or InvalidOperationException)
+                {
+                    return false;
+                }
+            }));
         return (
             await checks.EvaluateAsync(
                 [new EvalItem(messages.Concat(modelResponse.Messages).ToArray())],

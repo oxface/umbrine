@@ -77,8 +77,7 @@ internal sealed partial class PerformanceReviews
         row.RequireOpen();
         RequireReason(request.Reason);
         var subject = (await people.ListAsync(cancellationToken)).Single(x => x.Id == row.PersonId);
-        var stage =
-            row.Stages.SingleOrDefault(x => x.Key == request.StageKey)
+        var stage = row.Stages.SingleOrDefault(x => x.Key == request.StageKey)
             ?? throw new GrowthNotFoundException();
         if (
             request.UserId == subject.UserId
@@ -94,8 +93,7 @@ internal sealed partial class PerformanceReviews
             )
         )
             throw new GrowthValidationException("growth.review.participant-not-ready");
-        var member =
-            await members.FindAsync(request.UserId, cancellationToken)
+        var member = await members.FindAsync(request.UserId, cancellationToken)
             ?? throw new GrowthValidationException("growth.review.member-unavailable");
         var participant = new ReviewParticipantRow
         {
@@ -137,8 +135,7 @@ internal sealed partial class PerformanceReviews
         row.EnsureVersion(request.ExpectedVersion);
         row.RequireOpen();
         RequireReason(request.Reason);
-        var participant =
-            row.Participants.SingleOrDefault(x => x.Id == request.ParticipantId)
+        var participant = row.Participants.SingleOrDefault(x => x.Id == request.ParticipantId)
             ?? throw new GrowthNotFoundException();
         if (!participant.IsActive)
             return await DetailAsync(row, access, cancellationToken);

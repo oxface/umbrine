@@ -160,11 +160,8 @@ public sealed class ChecklistDateChangesTests(FoundationFixture fixture)
         Assert.Null(proposal.Activities[1].ProposedDueOn);
         Assert.Null(proposal.Activities[2].ProposedDueOn);
         Assert.Equal(active.Activities[2].CompletedAt, proposal.Activities[2].CompletedAt);
-        Assert.Contains(
-            await inbox.ListAsync(token),
-            row =>
-                row.ActivityId == proposal.Activities[0].Id
-                && row.DueOn == active.Activities[0].DueOn
+        Assert.Contains(await inbox.ListAsync(token), row =>
+            row.ActivityId == proposal.Activities[0].Id && row.DueOn == active.Activities[0].DueOn
         );
         var adjusted = (
             await cases.AdjustDeadlineAsync(
@@ -191,13 +188,11 @@ public sealed class ChecklistDateChangesTests(FoundationFixture fixture)
         Assert.Equal(latest.AddDays(3), applied.Activities[3].DueOn);
         Assert.All(applied.Activities, item => Assert.Null(item.ProposedDueOn));
         var actionPrefix = offboarding ? "offboarding" : "onboarding";
-        Assert.Contains(
-            applied.History,
-            entry =>
-                entry.Action == actionPrefix + ".date-changed"
-                && entry.PreviousDate == prior
-                && entry.NewDate == latest
-                && entry.SuspensionAt == cutoff
+        Assert.Contains(applied.History, entry =>
+            entry.Action == actionPrefix + ".date-changed"
+            && entry.PreviousDate == prior
+            && entry.NewDate == latest
+            && entry.SuspensionAt == cutoff
         );
         Assert.Single(
             applied

@@ -63,9 +63,8 @@ public sealed partial class GrowthPerformanceReviewTests
 
         var sources = review.Sources.Where(source => source.Kind == "experience").ToArray();
         Assert.Equal(2, sources.Length);
-        Assert.Contains(
-            sources,
-            source => Assert.Single(source.Experience!.Records).Version == experience.Version
+        Assert.Contains(sources, source =>
+            Assert.Single(source.Experience!.Records).Version == experience.Version
         );
         var draft = Assert.Single(review.Contributions, item => item.ParticipantId == self.Id);
         var finding = Assert.Single(draft.Content.Skills);

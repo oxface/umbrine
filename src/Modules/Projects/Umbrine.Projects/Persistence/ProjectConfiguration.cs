@@ -8,17 +8,15 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProjectDef
 {
     public void Configure(EntityTypeBuilder<ProjectDefinition> builder)
     {
-        builder.ToTable(
-            "projects",
-            table =>
-                table.HasCheckConstraint(
-                    "CK_projects_time_report_reviewers",
-                    """
-                    "TimeReportSubstituteReviewerPersonId" IS NULL
-                        OR ("TimeReportReviewerPersonId" IS NOT NULL
-                            AND "TimeReportSubstituteReviewerPersonId" <> "TimeReportReviewerPersonId")
-                    """
-                )
+        builder.ToTable("projects", table =>
+            table.HasCheckConstraint(
+                "CK_projects_time_report_reviewers",
+                """
+                "TimeReportSubstituteReviewerPersonId" IS NULL
+                    OR ("TimeReportReviewerPersonId" IS NOT NULL
+                        AND "TimeReportSubstituteReviewerPersonId" <> "TimeReportReviewerPersonId")
+                """
+            )
         );
         builder.HasKey(project => new { project.OrganizationId, project.Id });
         builder.Property(project => project.ImportSourceKey).HasMaxLength(80).UseCollation("C");

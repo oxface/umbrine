@@ -202,9 +202,8 @@ public sealed class PersonReportingMonthTests
         month.SubmitEntries([entryId], WorkDate, Reporter);
 
         var submitted = Find(month, entryId);
-        Assert.Contains(
-            submitted.History,
-            item => item.Clarification == "Verified the rollback checks." && item.Details == details
+        Assert.Contains(submitted.History, item =>
+            item.Clarification == "Verified the rollback checks." && item.Details == details
         );
         Assert.Null(submitted.History[^1].Clarification);
     }
@@ -315,16 +314,13 @@ public sealed class PersonReportingMonthTests
         var prior = Find(month, first);
         month.ConfirmUnchangedProvisionalWork([first, second], WorkDate.AddDays(1), confirmedBy);
 
-        Assert.All(
-            month.Entries,
-            entry =>
-            {
-                Assert.Equal(4, entry.Details.Hours);
-                Assert.True(entry.Details.IsProvisional);
-                Assert.Equal(WorkEntryStatus.Approved, entry.Status);
-                Assert.Equal(confirmedBy, entry.ProvisionalConfirmation);
-            }
-        );
+        Assert.All(month.Entries, entry =>
+        {
+            Assert.Equal(4, entry.Details.Hours);
+            Assert.True(entry.Details.IsProvisional);
+            Assert.Equal(WorkEntryStatus.Approved, entry.Status);
+            Assert.Equal(confirmedBy, entry.ProvisionalConfirmation);
+        });
         var confirmed = Find(month, first);
         Assert.Equal(prior.History, confirmed.History.SkipLast(1));
         Assert.Equal(WorkEntryAction.ProvisionalConfirmed, confirmed.History[^1].Action);

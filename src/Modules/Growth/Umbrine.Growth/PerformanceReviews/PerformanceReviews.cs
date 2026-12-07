@@ -355,10 +355,9 @@ internal sealed partial class PerformanceReviews(
         CancellationToken cancellationToken
     )
     {
-        var person =
-            (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-                x.Slug == personSlug && x.IsAvailable
-            ) ?? throw new GrowthNotFoundException();
+        var person = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Slug == personSlug && x.IsAvailable
+        ) ?? throw new GrowthNotFoundException();
         if (
             !await responsibilities.IsResponsibleHrAsync(person.Id, user, cancellationToken)
             || !await permissions.IsAllowedAsync(

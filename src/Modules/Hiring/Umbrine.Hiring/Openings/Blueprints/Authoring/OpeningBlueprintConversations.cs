@@ -293,12 +293,11 @@ internal sealed class OpeningBlueprintConversations(
         OpeningBlueprintConversationRow row;
         try
         {
-            row =
-                await db
-                    .OpeningBlueprintConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.opening_blueprint_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningId\" = {openingId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .OpeningBlueprintConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.opening_blueprint_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningId\" = {openingId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningNotFoundException();
         }
         catch (Exception error)

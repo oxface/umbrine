@@ -107,8 +107,7 @@ public static class ReviewedAgentWorkflow
             CancellationToken cancellationToken = default
         )
         {
-            var input =
-                await context.ReadStateAsync<TInput>("input", scope, cancellationToken)
+            var input = await context.ReadStateAsync<TInput>("input", scope, cancellationToken)
                 ?? throw new InvalidOperationException("No drafting input is available.");
             var proposal = readProposal(new AgentResponse(messages), input);
             await context.QueueStateUpdateAsync("proposal", proposal, scope, cancellationToken);

@@ -45,9 +45,10 @@ internal sealed class InterviewContentExclusions(
         await authorization.EnsureCanViewContentAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await libraryLocks.LockAsync(cancellationToken);
-        var item =
-            await db.InterviewContent.SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
-            ?? throw new InterviewContentNotFoundException();
+        var item = await db.InterviewContent.SingleOrDefaultAsync(
+            x => x.Slug == slug,
+            cancellationToken
+        ) ?? throw new InterviewContentNotFoundException();
         item.EnsureVersionMatches(request.ExpectedVersion);
         var revision = await db.InterviewContentRevisions.SingleAsync(
             x => x.ItemId == item.Id && x.Number == (item.DraftNumber ?? item.PublishedNumber),
@@ -78,11 +79,10 @@ internal sealed class InterviewContentExclusions(
         await authorization.EnsureCanViewContentAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await libraryLocks.LockAsync(cancellationToken);
-        var row =
-            await db.InterviewContentExclusions.SingleOrDefaultAsync(
-                x => x.Id == exclusionId && x.OwnerId == authorization.CurrentUserId,
-                cancellationToken
-            ) ?? throw new InterviewContentNotFoundException();
+        var row = await db.InterviewContentExclusions.SingleOrDefaultAsync(
+            x => x.Id == exclusionId && x.OwnerId == authorization.CurrentUserId,
+            cancellationToken
+        ) ?? throw new InterviewContentNotFoundException();
         db.InterviewContentExclusions.Remove(row);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

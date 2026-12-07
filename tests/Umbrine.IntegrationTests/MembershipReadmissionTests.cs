@@ -106,20 +106,16 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
         await projects.ConfigureTimeReportReviewerAsync(project.Id, new(person.Id, null), Token);
         await projects.ConfigureOvertimeApproverAsync(project.Id, new(person.Id, null), Token);
 
-        var originalMember = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var originalMember = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         Assert.True(originalMember.CanAdminister && originalMember.CanManageBusinessGrants);
-        var originalAdmission = Assert.Single(
-            await access.GetHistoryAsync(Token),
-            item =>
-                item.Details is MembershipCreatedV1 created && created.MemberUserId == employee.Id
+        var originalAdmission = Assert.Single(await access.GetHistoryAsync(Token), item =>
+            item.Details is MembershipCreatedV1 created && created.MemberUserId == employee.Id
         );
         await access.SuspendMembershipAsync(employee.Id, originalMember.Version, Token);
-        var suspended = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var suspended = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         var staleInvitation = await invites.CreateAsync(email, Token);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
@@ -203,9 +199,8 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
 
         Assert.Empty(await sameAddress.GetRequiredService<IOrganizationAccess>().ListAsync(Token));
 
-        var readmitted = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var readmitted = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         Assert.True(readmitted.IsActive);
         Assert.False(readmitted.CanAdminister);
@@ -213,17 +208,12 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
         var history = await access.GetHistoryAsync(Token);
         Assert.Equal(
             originalAdmission,
-            Assert.Single(
-                history,
-                item =>
-                    item.Details is MembershipCreatedV1 created
-                    && created.MemberUserId == employee.Id
+            Assert.Single(history, item =>
+                item.Details is MembershipCreatedV1 created && created.MemberUserId == employee.Id
             )
         );
-        Assert.Contains(
-            history,
-            item =>
-                item.Details is MembershipSuspendedV1 change && change.MemberUserId == employee.Id
+        Assert.Contains(history, item =>
+            item.Details is MembershipSuspendedV1 change && change.MemberUserId == employee.Id
         );
         var decision = Assert.Single(history, item => item.Details is MembershipReadmittedV1);
         Assert.Equal(owner.Id.ToString("D"), decision.ActorId);
@@ -238,25 +228,20 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
             ),
             decision.Details
         );
-        Assert.Contains(
-            history,
-            item =>
-                item.Details is BusinessRoleMemberChangedV1 change
-                && change.MemberUserId == employee.Id
-                && change.RoleId == role.Id
-                && !change.IsAssigned
+        Assert.Contains(history, item =>
+            item.Details is BusinessRoleMemberChangedV1 change
+            && change.MemberUserId == employee.Id
+            && change.RoleId == role.Id
+            && !change.IsAssigned
         );
-        Assert.Contains(
-            history,
-            item =>
-                item.Details is BusinessPermissionChangedV1 change
-                && change.MemberUserId == employee.Id
-                && change.Permission == PersonnelPermissions.View
-                && !change.IsGranted
+        Assert.Contains(history, item =>
+            item.Details is BusinessPermissionChangedV1 change
+            && change.MemberUserId == employee.Id
+            && change.Permission == PersonnelPermissions.View
+            && !change.IsGranted
         );
-        Assert.Single(
-            await profiles.HistoryAsync(slug, Token),
-            item => item.Details is PersonAccountLinkedV1 link && link.UserId == employee.Id
+        Assert.Single(await profiles.HistoryAsync(slug, Token), item =>
+            item.Details is PersonAccountLinkedV1 link && link.UserId == employee.Id
         );
         var periods = (await employment.GetAsync(slug, Token)).Periods;
         Assert.Equal(
@@ -430,9 +415,8 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
         await recipient
             .GetRequiredService<IOrganizationInvitations>()
             .AcceptAsync(invitation.Token, Token);
-        var member = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var member = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         var zone = (await access.GetWorkingCalendarAsync(Token)).TimeZoneId;
         await access.ScheduleMembershipSuspensionAsync(
@@ -440,9 +424,8 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
             new(member.Version, new(2026, 11, 3), new(12, 0), zone),
             Token
         );
-        var scheduled = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var scheduled = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         var request = new ReadmitMembership(scheduled.Version, "Approved return");
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
@@ -468,9 +451,8 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
             RecordAsync(secondAdmin.GetRequiredService<IOrganizationAccess>())
         );
         Assert.Single(competing, outcome => outcome);
-        var active = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var active = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         Assert.True(active.IsActive);
         Assert.Null(active.SuspensionAt);
@@ -486,9 +468,8 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
         );
 
         await access.SuspendMembershipAsync(employee.Id, active.Version, Token);
-        var suspendedAgain = Assert.Single(
-            await access.ListMembersAsync(Token),
-            item => item.UserId == employee.Id
+        var suspendedAgain = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == employee.Id
         );
         await using var holder = new NpgsqlConnection(fixture.SetupConnectionString);
         await holder.OpenAsync(Token);

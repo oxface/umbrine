@@ -7,26 +7,23 @@ internal sealed class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntr
 {
     public void Configure(EntityTypeBuilder<TimeEntryRecord> builder)
     {
-        builder.ToTable(
-            "entries",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "ck_entries_hours",
-                    """
-                    ("OriginalEntryId" IS NULL AND "CorrectionReason" IS NULL AND "Hours" > 0)
-                    OR ("OriginalEntryId" IS NOT NULL AND "CorrectionReason" IS NOT NULL
-                        AND "Hours" <> 0 AND "WorkDate" < "MonthStart" AND NOT "IsProvisional")
-                    """
-                );
-                table.HasCheckConstraint(
-                    "ck_entries_reallocation_reference",
-                    """
-                    "ReallocationId" IS NULL OR "OriginalEntryId" IS NOT NULL
-                    """
-                );
-            }
-        );
+        builder.ToTable("entries", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_entries_hours",
+                """
+                ("OriginalEntryId" IS NULL AND "CorrectionReason" IS NULL AND "Hours" > 0)
+                OR ("OriginalEntryId" IS NOT NULL AND "CorrectionReason" IS NOT NULL
+                    AND "Hours" <> 0 AND "WorkDate" < "MonthStart" AND NOT "IsProvisional")
+                """
+            );
+            table.HasCheckConstraint(
+                "ck_entries_reallocation_reference",
+                """
+                "ReallocationId" IS NULL OR "OriginalEntryId" IS NOT NULL
+                """
+            );
+        });
         builder.HasKey(entry => new { entry.OrganizationId, entry.Id });
         builder.HasIndex(entry => new
         {

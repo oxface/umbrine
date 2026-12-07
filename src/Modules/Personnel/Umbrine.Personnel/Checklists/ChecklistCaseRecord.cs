@@ -126,8 +126,7 @@ internal sealed class ChecklistCaseRecord
     internal ChecklistDeadlineChange AdjustDeadline(AdjustChecklistDeadline request)
     {
         RequireActive(request.ExpectedVersion);
-        var activity =
-            activities.SingleOrDefault(activity => activity.Id == request.ActivityId)
+        var activity = activities.SingleOrDefault(activity => activity.Id == request.ActivityId)
             ?? throw new ChecklistNotFoundException();
         if (activity.CompletedAt.HasValue || request.DueOn == activity.DueOn)
             throw new PersonnelConflictException();
@@ -162,9 +161,9 @@ internal sealed class ChecklistCaseRecord
     internal bool ConfirmExternal(Guid activityId, Guid userId, DateTimeOffset at)
     {
         RequireState(ChecklistState.Active);
-        var activity =
-            activities.SingleOrDefault(item => item.Id == activityId && item.AssigneeId == userId)
-            ?? throw new ChecklistNotFoundException();
+        var activity = activities.SingleOrDefault(item =>
+            item.Id == activityId && item.AssigneeId == userId
+        ) ?? throw new ChecklistNotFoundException();
         if (activity.Kind != ChecklistActivityKind.External)
             throw new PersonnelValidationException("personnel.checklist.external-required");
 

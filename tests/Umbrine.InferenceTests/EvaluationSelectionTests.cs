@@ -111,9 +111,8 @@ public sealed class EvaluationSelectionTests
             new InferenceClientOptions(),
             stop
         );
-        var judge = Assert.Single(
-            composition.Suite(source.Scenarios.ToArray()).Checks,
-            check => check.IsJudge
+        var judge = Assert.Single(composition.Suite(source.Scenarios.ToArray()).Checks, check =>
+            check.IsJudge
         );
         Assert.Equal<string>(
             calibration ? ["JudgeExpectation"] : ["Relevance", "Coherence", "CriterionQuality"],

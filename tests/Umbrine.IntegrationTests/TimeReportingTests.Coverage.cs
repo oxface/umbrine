@@ -212,9 +212,8 @@ public sealed partial class TimeReportingTests
             october,
             Token
         );
-        Assert.Contains(
-            octoberReport!.Entries,
-            entry => entry.Id == octoberSubmitted.Id && entry.Status == WorkEntryStatus.Approved
+        Assert.Contains(octoberReport!.Entries, entry =>
+            entry.Id == octoberSubmitted.Id && entry.Status == WorkEntryStatus.Approved
         );
 
         var boreal = await SubmitOtherProjectAsync("Boreal", reviewerPerson.Id);
@@ -283,19 +282,16 @@ public sealed partial class TimeReportingTests
             new[] { atlas.Id, boreal.ProjectId },
             approved.Select(entry => entry.ProjectId)
         );
-        Assert.All(
-            approved,
-            entry =>
-            {
-                Assert.Equal(WorkEntryStatus.Approved, entry.Status);
-                Assert.Equal(
-                    reviewer.Id,
-                    Assert
-                        .Single(entry.History, item => item.Action == WorkEntryAction.Approved)
-                        .ActorUserId
-                );
-            }
-        );
+        Assert.All(approved, entry =>
+        {
+            Assert.Equal(WorkEntryStatus.Approved, entry.Status);
+            Assert.Equal(
+                reviewer.Id,
+                Assert
+                    .Single(entry.History, item => item.Action == WorkEntryAction.Approved)
+                    .ActorUserId
+            );
+        });
         var refreshed = await ReadAsync<ProjectReportingCoverage>(
             await reviewerClient.GetAsync(projectCoveragePath, Token)
         );

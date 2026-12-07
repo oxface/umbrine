@@ -305,9 +305,8 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
             Token
         );
         await service.SavePoolAsync(data.Opening.Slug, new(0, [person.PersonId]), Token);
-        Assert.All(
-            (await service.GetPoolAsync(data.Opening.Slug, Token)).Coverage,
-            x => Assert.Empty(x.InterviewerIds)
+        Assert.All((await service.GetPoolAsync(data.Opening.Slug, Token)).Coverage, x =>
+            Assert.Empty(x.InterviewerIds)
         );
         var high = await QualifyAsync(service, data.Testing);
         person = await service.SaveExpertiseAsync(
@@ -572,9 +571,8 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
             Assert.Single((await service.GetPoolAsync(data.Opening.Slug, Token)).Members).IsActive
         );
         Assert.False((await service.GetExpertiseAsync(person.PersonSlug, Token)).IsAvailable);
-        Assert.All(
-            (await service.GetPoolAsync(data.Opening.Slug, Token)).Coverage,
-            x => Assert.Empty(x.InterviewerIds)
+        Assert.All((await service.GetPoolAsync(data.Opening.Slug, Token)).Coverage, x =>
+            Assert.Empty(x.InterviewerIds)
         );
         Assert.Equal(
             2,

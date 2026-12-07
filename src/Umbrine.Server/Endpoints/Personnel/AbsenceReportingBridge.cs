@@ -13,8 +13,7 @@ internal sealed class AbsenceReportingBridge(
 {
     public Task RecordAsync(ReportableAbsence change, CancellationToken cancellationToken)
     {
-        var transaction =
-            personnel.Database.CurrentTransaction
+        var transaction = personnel.Database.CurrentTransaction
             ?? throw new InvalidOperationException(
                 "The absence operation requires a Personnel transaction."
             );

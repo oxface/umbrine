@@ -9,13 +9,11 @@ internal sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignm
 {
     public void Configure(EntityTypeBuilder<Assignment> builder)
     {
-        builder.ToTable(
-            "assignments",
-            table =>
-                table.HasCheckConstraint(
-                    "ck_assignments_dates",
-                    "\"EndsOn\" IS NULL OR \"EndsOn\" >= \"StartsOn\""
-                )
+        builder.ToTable("assignments", table =>
+            table.HasCheckConstraint(
+                "ck_assignments_dates",
+                "\"EndsOn\" IS NULL OR \"EndsOn\" >= \"StartsOn\""
+            )
         );
         builder.HasKey(assignment => new { assignment.OrganizationId, assignment.Id });
         builder

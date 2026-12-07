@@ -154,13 +154,10 @@ internal sealed class PracticalExperience(
     {
         var person = await ReaderAsync(personSlug, cancellationToken);
         return (
-                await db
-                    .ExperienceEntries.AsNoTracking()
-                    .SingleOrDefaultAsync(
-                        x => x.PersonId == person.Id && x.Id == id,
-                        cancellationToken
-                    )
-            )?.Detail() ?? throw new GrowthNotFoundException();
+            await db
+                .ExperienceEntries.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.PersonId == person.Id && x.Id == id, cancellationToken)
+        )?.Detail() ?? throw new GrowthNotFoundException();
     }
 
     public async Task<ExperienceDetail> CreateAsync(CancellationToken cancellationToken)
@@ -199,11 +196,10 @@ internal sealed class PracticalExperience(
         var person = await authorization.RequireSelfAsync(cancellationToken);
         Validate(request.Content);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row =
-            await db.ExperienceEntries.SingleOrDefaultAsync(
-                x => x.PersonId == person.Id && x.Id == id,
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+        var row = await db.ExperienceEntries.SingleOrDefaultAsync(
+            x => x.PersonId == person.Id && x.Id == id,
+            cancellationToken
+        ) ?? throw new GrowthNotFoundException();
         if (row.Version != request.ExpectedVersion || row.IsArchived)
             throw new GrowthConflictException();
         var skills = new List<ExperienceSkill>();
@@ -246,11 +242,10 @@ internal sealed class PracticalExperience(
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row =
-            await db.ExperienceEntries.SingleOrDefaultAsync(
-                x => x.PersonId == person.Id && x.Id == id,
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+        var row = await db.ExperienceEntries.SingleOrDefaultAsync(
+            x => x.PersonId == person.Id && x.Id == id,
+            cancellationToken
+        ) ?? throw new GrowthNotFoundException();
         if (row.Version != request.ExpectedVersion || row.IsArchived)
             throw new GrowthConflictException();
         row.IsArchived = true;

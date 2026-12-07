@@ -99,8 +99,7 @@ internal sealed partial class OrganizationStructureOperations(
     )
     {
         var candidates = await ListCandidatesAsync(cancellationToken);
-        var person =
-            candidates.SingleOrDefault(item => item.Id == request.PersonId)
+        var person = candidates.SingleOrDefault(item => item.Id == request.PersonId)
             ?? throw new AccessValidationException("organization.structure.lead-person-required");
 
         return await ChangeAsync(

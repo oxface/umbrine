@@ -92,9 +92,8 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
         var firstId = completed.LatestCompletion!.Id;
         var first = await completions.GetAsync(slug, firstId, Token);
         Assert.Equal("My completed assessment summary", first.Content.Summary);
-        Assert.Contains(
-            first.Content.Findings,
-            finding => finding.SourceKeys.Contains("general-notes")
+        Assert.Contains(first.Content.Findings, finding =>
+            finding.SourceKeys.Contains("general-notes")
         );
         Assert.Equal(InterviewOverallRating.StrongYes, first.OverallRating);
         Assert.Contains(first.Sources, source => source.Text == "Original private source");
@@ -131,9 +130,8 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
             .GetRequiredService<IInterviewSessions>()
             .SaveNotesAsync(slug, new(1, "Changed private source", []), Token);
         Assert.True((await reports.GetAsync(slug, Token)).IsSourceChanged);
-        Assert.Contains(
-            (await completions.GetAsync(slug, firstId, Token)).Sources,
-            source => source.Text == "Original private source"
+        Assert.Contains((await completions.GetAsync(slug, firstId, Token)).Sources, source =>
+            source.Text == "Original private source"
         );
         var revision = await completions.StartRevisionAsync(slug, new(completed.Version), Token);
         Assert.Equal(InterviewReportState.Draft, revision.State);
@@ -176,9 +174,8 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
             firstId,
             Assert.Single((await completions.ListAsync(slug, new(1, 1), Token)).Items).Id
         );
-        Assert.Contains(
-            (await reports.GetHistoryAsync(slug, new(), Token)).Items,
-            entry => entry.Action == "interview.report-completed"
+        Assert.Contains((await reports.GetHistoryAsync(slug, new(), Token)).Items, entry =>
+            entry.Action == "interview.report-completed"
         );
         await using var participant = fixture.Services(data.Interviewer, data.Data.Organization);
         var privateCompletions = participant.GetRequiredService<IInterviewReportCompletions>();
@@ -357,9 +354,8 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
                 .GetRequiredService<IInterviewReportConversations>()
                 .GetLatestConversationAsync(slug, Token);
             Assert.NotNull(retained);
-            Assert.Single(
-                retained.Messages,
-                message => message.Role == "user" && message.Text == instruction
+            Assert.Single(retained.Messages, message =>
+                message.Role == "user" && message.Text == instruction
             );
             Assert.Equal("failed", retained.Messages[^1].Text);
             Assert.Equal(original is null ? "failed" : "review", retained.Status);
@@ -382,9 +378,8 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
             if (priorHead is null)
             {
                 using var head = JsonDocument.Parse(retainedHead);
-                Assert.All(
-                    head.RootElement.EnumerateArray(),
-                    value => Assert.Equal(JsonValueKind.Null, value.ValueKind)
+                Assert.All(head.RootElement.EnumerateArray(), value =>
+                    Assert.Equal(JsonValueKind.Null, value.ValueKind)
                 );
             }
             else

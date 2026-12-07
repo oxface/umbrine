@@ -8,24 +8,21 @@ internal sealed class ExpertRequestConfiguration : IEntityTypeConfiguration<Expe
 {
     public void Configure(EntityTypeBuilder<ExpertRequest> builder)
     {
-        builder.ToTable(
-            "expert_requests",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "ck_expert_request_dates",
-                    "\"EndsOn\" IS NOT NULL AND \"EndsOn\" >= \"StartsOn\""
-                );
-                table.HasCheckConstraint(
-                    "ck_expert_request_effort",
-                    """
-                    ("ExpectedEffortHours" IS NULL AND "ExpectedEffortCadence" IS NULL)
-                    OR ("ExpectedEffortHours" IS NOT NULL AND "ExpectedEffortHours" > 0
-                        AND "ExpectedEffortCadence" IS NOT NULL AND "ExpectedEffortCadence" IN (1, 2))
-                    """
-                );
-            }
-        );
+        builder.ToTable("expert_requests", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_expert_request_dates",
+                "\"EndsOn\" IS NOT NULL AND \"EndsOn\" >= \"StartsOn\""
+            );
+            table.HasCheckConstraint(
+                "ck_expert_request_effort",
+                """
+                ("ExpectedEffortHours" IS NULL AND "ExpectedEffortCadence" IS NULL)
+                OR ("ExpectedEffortHours" IS NOT NULL AND "ExpectedEffortHours" > 0
+                    AND "ExpectedEffortCadence" IS NOT NULL AND "ExpectedEffortCadence" IN (1, 2))
+                """
+            );
+        });
         builder.HasKey(item => new { item.OrganizationId, item.Id });
         builder.HasIndex(item => new
         {

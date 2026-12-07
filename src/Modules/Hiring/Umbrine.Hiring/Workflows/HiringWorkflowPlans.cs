@@ -56,10 +56,9 @@ internal sealed class HiringWorkflowPlans(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var templateId = request.TemplateId ?? Guid.CreateVersion7();
-        var latestRevision =
-            await db.Set<HiringWorkflowRevision>()
-                .Where(row => row.TemplateId == templateId && !row.IsOpeningPlan)
-                .MaxAsync(row => (int?)row.Revision, cancellationToken)
+        var latestRevision = await db.Set<HiringWorkflowRevision>()
+            .Where(row => row.TemplateId == templateId && !row.IsOpeningPlan)
+            .MaxAsync(row => (int?)row.Revision, cancellationToken)
             ?? 0;
         if (
             latestRevision != request.ExpectedRevision
@@ -197,9 +196,8 @@ internal sealed class HiringWorkflowPlans(
             .ForSlug(db, openingSlug)
             .Select(row => row.Id)
             .SingleAsync(cancellationToken);
-        var selected =
-            await db.Set<OpeningHiringWorkflowRow>()
-                .SingleOrDefaultAsync(row => row.OpeningId == openingId, cancellationToken)
+        var selected = await db.Set<OpeningHiringWorkflowRow>()
+            .SingleOrDefaultAsync(row => row.OpeningId == openingId, cancellationToken)
             ?? throw new HiringValidationException("hiring.workflow.opening-template-required");
         var existing = await GetRevisionAsync(
             selected.PlanTemplateId ?? selected.TemplateId,
@@ -231,10 +229,10 @@ internal sealed class HiringWorkflowPlans(
         {
             Blueprint = request.Blueprint,
             KitQuestions = kit,
-            RequiresLibraryQuestion =
-                request.RequiresLibraryQuestion ?? currentInterview.RequiresLibraryQuestion,
-            RequiredAssessorCount =
-                request.RequiredAssessorCount ?? currentInterview.RequiredAssessorCount,
+            RequiresLibraryQuestion = request.RequiresLibraryQuestion
+                ?? currentInterview.RequiresLibraryQuestion,
+            RequiredAssessorCount = request.RequiredAssessorCount
+                ?? currentInterview.RequiredAssessorCount,
         };
         stages[request.StagePosition] = stage with { Interviews = interviews };
         var plan = HiringWorkflowRevision.Publish(

@@ -161,14 +161,11 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
             )
             .ToArrayAsync(Token);
         Assert.Equal(2, history.Length);
-        Assert.All(
-            history,
-            item =>
-            {
-                Assert.Equal(owner.Id.ToString("D"), item.ActorKey);
-                Assert.Equal(organization.Id.ToString("D"), item.TenantKey);
-            }
-        );
+        Assert.All(history, item =>
+        {
+            Assert.Equal(owner.Id.ToString("D"), item.ActorKey);
+            Assert.Equal(organization.Id.ToString("D"), item.TenantKey);
+        });
         Assert.Contains(history, item => item.Reason == "Customer opted out");
         Assert.Contains(history, item => item.Reason == "Customer enabled assistance");
     }

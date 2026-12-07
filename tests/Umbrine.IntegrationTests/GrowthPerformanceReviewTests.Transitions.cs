@@ -147,25 +147,17 @@ public sealed partial class GrowthPerformanceReviewTests
         await SaveAsync(s, s.First, review.Id, first.Id, Content(s, "New-private-revision-248"));
         await SubmitAsync(s, s.First, await GetAsync(s, s.First, review.Id), first.Id);
         var stillIndependent = await GetAsync(s, s.Second, review.Id);
-        Assert.Contains(
-            stillIndependent.Contributions,
-            x =>
-                x.ParticipantId == first.Id
-                && x.Content.OverallConclusion == "Previously disclosed original"
+        Assert.Contains(stillIndependent.Contributions, x =>
+            x.ParticipantId == first.Id
+            && x.Content.OverallConclusion == "Previously disclosed original"
         );
-        Assert.DoesNotContain(
-            stillIndependent.Contributions,
-            x =>
-                x.ParticipantId == first.Id
-                && x.Content.OverallConclusion == "New-private-revision-248"
+        Assert.DoesNotContain(stillIndependent.Contributions, x =>
+            x.ParticipantId == first.Id && x.Content.OverallConclusion == "New-private-revision-248"
         );
         await SaveAsync(s, s.Second, review.Id, second.Id, Content(s, "Second revised finding"));
         await SubmitAsync(s, s.Second, await GetAsync(s, s.Second, review.Id), second.Id);
-        Assert.Contains(
-            (await GetAsync(s, s.Second, review.Id)).Contributions,
-            x =>
-                x.ParticipantId == first.Id
-                && x.Content.OverallConclusion == "New-private-revision-248"
+        Assert.Contains((await GetAsync(s, s.Second, review.Id)).Contributions, x =>
+            x.ParticipantId == first.Id && x.Content.OverallConclusion == "New-private-revision-248"
         );
     }
 

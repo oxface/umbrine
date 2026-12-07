@@ -15,9 +15,8 @@ public sealed class HelpPortalTests
                 ["--Inference:Enabled=false"],
                 TestContext.Current.CancellationToken
             );
-        var help = Assert.Single(
-            builder.Resources.OfType<ViteAppResource>(),
-            resource => resource.Name == "help-portal"
+        var help = Assert.Single(builder.Resources.OfType<ViteAppResource>(), resource =>
+            resource.Name == "help-portal"
         );
         Assert.Empty(help.Annotations.OfType<WaitAnnotation>());
     }

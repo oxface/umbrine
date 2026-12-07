@@ -70,8 +70,10 @@ public sealed class FoundationFixture : IAsyncLifetime
                 "postgres",
                 cancellationToken
             );
-            administration =
-                await postgresApp.GetConnectionStringAsync("postgres", cancellationToken)
+            administration = await postgresApp.GetConnectionStringAsync(
+                "postgres",
+                cancellationToken
+            )
                 ?? throw new InvalidOperationException(
                     "The integration AppHost did not supply a PostgreSQL connection string."
                 );
@@ -90,8 +92,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         var workerPassword = Guid.NewGuid().ToString("N");
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory.FullName, "Umbrine.slnx")))
-            directory =
-                directory.Parent
+            directory = directory.Parent
                 ?? throw new InvalidOperationException("Cannot locate solution root.");
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
         var migrator = Path.Combine(
@@ -276,9 +277,8 @@ public sealed class FoundationFixture : IAsyncLifetime
         services.AddGrowthModule(ConnectionString);
         services.AddProjectsModule(ConnectionString);
         services.AddDbContext<InferenceUsageDbContext>(options =>
-            options.UseNpgsql(
-                ConnectionString,
-                pg => pg.MigrationsHistoryTable("__migrations", "inference")
+            options.UseNpgsql(ConnectionString, pg =>
+                pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
         services.AddScoped<IInferenceAllowance, InferenceAllowance>();

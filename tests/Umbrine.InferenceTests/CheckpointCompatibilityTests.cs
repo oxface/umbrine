@@ -50,9 +50,8 @@ public sealed partial class CheckpointCompatibilityTests
         if (refine)
         {
             Assert.Single(events.OfType<RequestInfoEvent>());
-            Assert.Contains(
-                Assert.Single(client.Requests),
-                message => message.Role == ChatRole.Assistant
+            Assert.Contains(Assert.Single(client.Requests), message =>
+                message.Role == ChatRole.Assistant
             );
         }
         else
@@ -94,9 +93,8 @@ public sealed partial class CheckpointCompatibilityTests
         if (refine)
         {
             Assert.Single(events.OfType<RequestInfoEvent>());
-            Assert.Contains(
-                Assert.Single(client.Requests),
-                message => message.Role == ChatRole.Assistant
+            Assert.Contains(Assert.Single(client.Requests), message =>
+                message.Role == ChatRole.Assistant
             );
         }
         else
@@ -117,8 +115,7 @@ public sealed partial class CheckpointCompatibilityTests
     [Fact(Explicit = true)]
     public async Task AuthoringCheckpoints_ExplicitCapture_WritesNativeReviewFixtures()
     {
-        var output =
-            Environment.GetEnvironmentVariable("UMBRINE_CHECKPOINT_FIXTURE_OUTPUT")
+        var output = Environment.GetEnvironmentVariable("UMBRINE_CHECKPOINT_FIXTURE_OUTPUT")
             ?? throw new InvalidOperationException(
                 "Set UMBRINE_CHECKPOINT_FIXTURE_OUTPUT to the intended fixture directory."
             );
@@ -182,10 +179,8 @@ public sealed partial class CheckpointCompatibilityTests
             Assert.Single(events.OfType<RequestInfoEvent>());
             var messages = Assert.Single(client.Requests);
             Assert.Contains(messages, message => message.Role == ChatRole.Assistant);
-            Assert.Contains(
-                messages,
-                message =>
-                    message.Text.Contains("Keep the practical gap.", StringComparison.Ordinal)
+            Assert.Contains(messages, message =>
+                message.Text.Contains("Keep the practical gap.", StringComparison.Ordinal)
             );
         }
         else

@@ -322,9 +322,8 @@ public sealed partial class GrowthPerformanceReviewTests
             var options = await employee
                 .GetRequiredService<IMyAssessorCapabilities>()
                 .EvidenceOptionsAsync(new(), null, Token);
-            var experienceEvidence = Assert.Single(
-                options.Items,
-                choice => choice.Summary.Kind == AssessorEvidenceKind.ConfirmedExperience
+            var experienceEvidence = Assert.Single(options.Items, choice =>
+                choice.Summary.Kind == AssessorEvidenceKind.ConfirmedExperience
             );
             Assert.Equal(confirmed.ReviewId, experienceEvidence.ReviewId);
             Assert.Equal(confirmed.SkillSlug, experienceEvidence.Summary.SkillSlug);

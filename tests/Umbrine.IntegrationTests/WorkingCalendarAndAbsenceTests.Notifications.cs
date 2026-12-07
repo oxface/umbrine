@@ -44,9 +44,8 @@ public sealed partial class WorkingCalendarAndAbsenceTests
             [owner],
             coverer
         );
-        var leave = await ChangeAsync(
-            requester,
-            absences => absences.RequestLeaveAsync(person.Slug, request, Token)
+        var leave = await ChangeAsync(requester, absences =>
+            absences.RequestLeaveAsync(person.Slug, request, Token)
         );
         var approval = await NoticeAsync(approverNotices, LeaveNotificationKind.ApprovalRequested);
         var coverage = await NoticeAsync(covererNotices, LeaveNotificationKind.CoverageRequested);
@@ -74,23 +73,19 @@ public sealed partial class WorkingCalendarAndAbsenceTests
         await delivery.DeliverAsync(Send, Token);
         Assert.Equal(coverage.Key, Assert.Single(sent).Value);
 
-        leave = await ChangeAsync(
-            coverer,
-            absences =>
-                absences.DecideCoverageAsync(
-                    leave.Id,
-                    new(AbsenceDecision.Declined, leave.Version),
-                    Token
-                )
+        leave = await ChangeAsync(coverer, absences =>
+            absences.DecideCoverageAsync(
+                leave.Id,
+                new(AbsenceDecision.Declined, leave.Version),
+                Token
+            )
         );
         var decline = await NoticeAsync(requesterNotices, LeaveNotificationKind.CoverageDeclined);
         await requesterNotices.MarkReadAsync(decline.Key, Token);
         Assert.Empty((await covererNotices.ListAsync(new(), Token)).Items);
 
-        leave = await ChangeAsync(
-            requester,
-            absences =>
-                absences.ChangeLeaveCovererAsync(leave.Id, new(replacement, leave.Version), Token)
+        leave = await ChangeAsync(requester, absences =>
+            absences.ChangeLeaveCovererAsync(leave.Id, new(replacement, leave.Version), Token)
         );
         Assert.Empty((await requesterNotices.ListAsync(new(), Token)).Items);
         Assert.True(
@@ -100,14 +95,12 @@ public sealed partial class WorkingCalendarAndAbsenceTests
             (await NoticeAsync(replacementNotices, LeaveNotificationKind.CoverageRequested)).IsRead
         );
 
-        leave = await ChangeAsync(
-            replacement,
-            absences =>
-                absences.DecideCoverageAsync(
-                    leave.Id,
-                    new(AbsenceDecision.Declined, leave.Version),
-                    Token
-                )
+        leave = await ChangeAsync(replacement, absences =>
+            absences.DecideCoverageAsync(
+                leave.Id,
+                new(AbsenceDecision.Declined, leave.Version),
+                Token
+            )
         );
         var nextDecline = await NoticeAsync(
             requesterNotices,
@@ -115,10 +108,8 @@ public sealed partial class WorkingCalendarAndAbsenceTests
         );
         Assert.NotEqual(decline.Key, nextDecline.Key);
         Assert.False(nextDecline.IsRead);
-        leave = await ChangeAsync(
-            requester,
-            absences =>
-                absences.ChangeLeaveCovererAsync(leave.Id, new(coverer, leave.Version), Token)
+        leave = await ChangeAsync(requester, absences =>
+            absences.ChangeLeaveCovererAsync(leave.Id, new(coverer, leave.Version), Token)
         );
         var newCoverage = await NoticeAsync(
             covererNotices,
@@ -129,25 +120,21 @@ public sealed partial class WorkingCalendarAndAbsenceTests
         await delivery.DeliverAsync(Send, Token);
         Assert.Equal(2, sent.Count);
 
-        leave = await ChangeAsync(
-            owner,
-            absences =>
-                absences.DecideLeaveAsync(
-                    leave.Id,
-                    new(AbsenceDecision.Accepted, leave.Version, null),
-                    Token
-                )
+        leave = await ChangeAsync(owner, absences =>
+            absences.DecideLeaveAsync(
+                leave.Id,
+                new(AbsenceDecision.Accepted, leave.Version, null),
+                Token
+            )
         );
         Assert.Empty((await approverNotices.ListAsync(new(), Token)).Items);
         Assert.Empty((await requesterNotices.ListAsync(new(), Token)).Items);
-        leave = await ChangeAsync(
-            coverer,
-            absences =>
-                absences.DecideCoverageAsync(
-                    leave.Id,
-                    new(AbsenceDecision.Accepted, leave.Version),
-                    Token
-                )
+        leave = await ChangeAsync(coverer, absences =>
+            absences.DecideCoverageAsync(
+                leave.Id,
+                new(AbsenceDecision.Accepted, leave.Version),
+                Token
+            )
         );
         Assert.Equal(
             leave.Id,
@@ -156,35 +143,30 @@ public sealed partial class WorkingCalendarAndAbsenceTests
                 .AbsenceId
         );
 
-        await ChangeAsync(
-            requester,
-            absences => absences.CancelLeaveAsync(leave.Id, new(leave.Version), Token)
+        await ChangeAsync(requester, absences =>
+            absences.CancelLeaveAsync(leave.Id, new(leave.Version), Token)
         );
         Assert.Empty((await requesterNotices.ListAsync(new(), Token)).Items);
         await NoticeAsync(approverNotices, LeaveNotificationKind.LeaveCancelled);
         await NoticeAsync(covererNotices, LeaveNotificationKind.LeaveCancelled);
         Assert.Empty((await replacementNotices.ListAsync(new(), Token)).Items);
 
-        leave = await ChangeAsync(
-            requester,
-            absences => absences.RequestLeaveAsync(person.Slug, request, Token)
+        leave = await ChangeAsync(requester, absences =>
+            absences.RequestLeaveAsync(person.Slug, request, Token)
         );
-        await ChangeAsync(
-            owner,
-            absences =>
-                absences.DecideLeaveAsync(
-                    leave.Id,
-                    new(AbsenceDecision.Declined, leave.Version, "Private reason"),
-                    Token
-                )
+        await ChangeAsync(owner, absences =>
+            absences.DecideLeaveAsync(
+                leave.Id,
+                new(AbsenceDecision.Declined, leave.Version, "Private reason"),
+                Token
+            )
         );
         Assert.Equal(
             leave.Id,
             (await NoticeAsync(requesterNotices, LeaveNotificationKind.LeaveRejected)).Key.AbsenceId
         );
-        Assert.All(
-            (await covererNotices.ListAsync(new(), Token)).Items,
-            item => Assert.NotEqual(leave.Id, item.Key.AbsenceId)
+        Assert.All((await covererNotices.ListAsync(new(), Token)).Items, item =>
+            Assert.NotEqual(leave.Id, item.Key.AbsenceId)
         );
 
         await grants.ChangeAsync(owner, new(AbsencePermissions.Approve, false, 1), Token);

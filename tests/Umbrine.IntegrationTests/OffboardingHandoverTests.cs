@@ -99,9 +99,8 @@ public sealed class OffboardingHandoverTests(FoundationFixture fixture)
         );
 
         var access = admin.GetRequiredService<IOrganizationAccess>();
-        var membership = Assert.Single(
-            await access.ListMembersAsync(token),
-            entry => entry.UserId == departing.Id
+        var membership = Assert.Single(await access.ListMembersAsync(token), entry =>
+            entry.UserId == departing.Id
         );
         await access.SuspendMembershipAsync(departing.Id, membership.Version, token);
 

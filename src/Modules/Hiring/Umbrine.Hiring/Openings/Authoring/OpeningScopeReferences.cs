@@ -42,15 +42,14 @@ internal sealed class OpeningScopeReferences(
             scope.AdditionalCriteria.Select(x => x.Criterion).ToArray()
         );
         var type = scope.OpeningType is null ? null : GetType(scope.OpeningType).Revision;
-        var criteria =
-            type?.Criteria.Select(x => new OpeningCriterionSource(
-                    x.CriterionSlug,
-                    x.Revision,
-                    true,
-                    x.IsPublished,
-                    x.Content
-                ))
-                .ToList()
+        var criteria = type?.Criteria.Select(x => new OpeningCriterionSource(
+                x.CriterionSlug,
+                x.Revision,
+                true,
+                x.IsPublished,
+                x.Content
+            ))
+            .ToList()
             ?? [];
         foreach (var additional in scope.AdditionalCriteria)
         {

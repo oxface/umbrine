@@ -160,15 +160,11 @@ internal sealed partial class MyRoadmap(
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
         return await db.Roadmaps.SingleOrDefaultAsync(
-                x =>
-                    x.PersonId == person.Id
-                    && (
-                        roadmapId.HasValue
-                            ? x.Id == roadmapId.Value
-                            : x.State == RoadmapState.Active
-                    ),
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+            x =>
+                x.PersonId == person.Id
+                && (roadmapId.HasValue ? x.Id == roadmapId.Value : x.State == RoadmapState.Active),
+            cancellationToken
+        ) ?? throw new GrowthNotFoundException();
     }
 
     private async Task<RoadmapObjective> RequireObjectiveAsync(
@@ -178,11 +174,11 @@ internal sealed partial class MyRoadmap(
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
         return await (
-                from objective in db.RoadmapObjectives
-                join roadmap in db.Roadmaps on objective.RoadmapId equals roadmap.Id
-                where roadmap.PersonId == person.Id && objective.Slug == slug
-                select objective
-            ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
+            from objective in db.RoadmapObjectives
+            join roadmap in db.Roadmaps on objective.RoadmapId equals roadmap.Id
+            where roadmap.PersonId == person.Id && objective.Slug == slug
+            select objective
+        ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
     }
 
     private async Task SaveChangesAsync(CancellationToken cancellationToken)

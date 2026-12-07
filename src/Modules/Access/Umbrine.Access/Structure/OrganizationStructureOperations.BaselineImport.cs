@@ -21,13 +21,12 @@ internal sealed partial class OrganizationStructureOperations
             IsolationLevel.RepeatableRead,
             cancellationToken
         );
-        var structure =
-            await ImportStructure(db)
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    row => row.OrganizationId == member.OrganizationId,
-                    cancellationToken
-                )
+        var structure = await ImportStructure(db)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                row => row.OrganizationId == member.OrganizationId,
+                cancellationToken
+            )
             ?? new(member.OrganizationId);
         var (preview, _) = structure.PrepareBaselineImport(request.Csv);
         await snapshot.CommitAsync(cancellationToken);

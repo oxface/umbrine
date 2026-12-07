@@ -124,14 +124,12 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         Assert.Equal(1, Assert.Single(nextProfile.Draft!.Content.Requirements).Revision);
         var history = await skills.HistoryAsync(skill.Slug, new(0, 100), Token);
         Assert.Equal(7, history.TotalCount);
-        Assert.Contains(
-            history.Items,
-            x =>
-                x.Action == "skill.published"
-                && x.Details.GetProperty("Snapshot")
-                    .GetProperty("Content")
-                    .GetProperty("SourceText")
-                    .GetString() == Source
+        Assert.Contains(history.Items, x =>
+            x.Action == "skill.published"
+            && x.Details.GetProperty("Snapshot")
+                .GetProperty("Content")
+                .GetProperty("SourceText")
+                .GetString() == Source
         );
         Assert.False(scope.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges());
         Assert.Single((await profiles.ListAsync(new(), "backend", Token)).Items);
@@ -342,9 +340,8 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         );
         await using var viewer = fixture.Services(owner, organization.Id);
         var permissions = viewer.GetRequiredService<IBusinessPermissions>();
-        var grant = Assert.Single(
-            (await permissions.GetAdministrationAsync(Token)).Grants,
-            x => x.UserId == owner && x.Permission == GrowthPermissions.MaintainFramework
+        var grant = Assert.Single((await permissions.GetAdministrationAsync(Token)).Grants, x =>
+            x.UserId == owner && x.Permission == GrowthPermissions.MaintainFramework
         );
         await permissions.ChangeAsync(
             owner,
@@ -734,9 +731,8 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
             skill.Slug,
             Assert.Single((await skills.ListAsync(new(), null, null, null, Token)).Items).Slug
         );
-        Assert.Contains(
-            (await skills.HistoryAsync(skill.Slug, new(), Token)).Items,
-            x => x.Action == "skill.archived"
+        Assert.Contains((await skills.HistoryAsync(skill.Slug, new(), Token)).Items, x =>
+            x.Action == "skill.archived"
         );
 
         var draft = await skills.CreateAsync(Token);
@@ -752,9 +748,8 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             verify.GetRequiredService<ISkills>().GetAsync(draft.Slug, Token)
         );
-        Assert.Contains(
-            await verify.GetRequiredService<ISkillTags>().ListAsync(Token),
-            x => x.Id == tag.Id
+        Assert.Contains(await verify.GetRequiredService<ISkillTags>().ListAsync(Token), x =>
+            x.Id == tag.Id
         );
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(Token);

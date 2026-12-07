@@ -16,53 +16,43 @@ internal static class OperationsEndpoints
 {
     internal static void Map(WebApplication app)
     {
-        app.MapGet(
-                "/auth/login",
-                (string? returnUrl) =>
-                {
-                    var destination =
-                        returnUrl?.StartsWith("~/", StringComparison.Ordinal) == true
-                            ? returnUrl[1..]
-                            : returnUrl;
+        app.MapGet("/auth/login", (string? returnUrl) =>
+            {
+                var destination =
+                    returnUrl?.StartsWith("~/", StringComparison.Ordinal) == true
+                        ? returnUrl[1..]
+                        : returnUrl;
 
-                    return Results.Challenge(
-                        new AuthenticationProperties
-                        {
-                            RedirectUri = RedirectHttpResult.IsLocalUrl(destination)
-                                ? destination
-                                : "/",
-                        },
-                        [StaffAuthentication.Oidc]
-                    );
-                }
-            )
+                return Results.Challenge(
+                    new AuthenticationProperties
+                    {
+                        RedirectUri = RedirectHttpResult.IsLocalUrl(destination)
+                            ? destination
+                            : "/",
+                    },
+                    [StaffAuthentication.Oidc]
+                );
+            })
             .ExcludeFromDescription();
-        app.MapPost(
-                "/auth/logout",
-                () =>
-                    Results.SignOut(
-                        new AuthenticationProperties { RedirectUri = "/" },
-                        [
-                            CookieAuthenticationDefaults.AuthenticationScheme,
-                            StaffAuthentication.Oidc,
-                        ]
-                    )
+        app.MapPost("/auth/logout", () =>
+                Results.SignOut(
+                    new AuthenticationProperties { RedirectUri = "/" },
+                    [CookieAuthenticationDefaults.AuthenticationScheme, StaffAuthentication.Oidc]
+                )
             )
             .RequireAuthorization()
             .AddEndpointFilter<ValidateStaffAntiforgery>()
             .ExcludeFromDescription();
-        app.MapGet(
-                "/api/session",
-                (HttpContext context, IAntiforgery antiforgery) =>
-                    new StaffSession(
-                        Identity(context.User),
-                        context.User.FindFirstValue("name") ?? context.User.FindFirstValue("sub")!,
-                        context.User.HasClaim("roles", "umbrine.allowances.manage"),
-                        context.User.HasClaim("roles", StaffAuthentication.AvailabilityRole),
-                        context.User.HasClaim("roles", StaffAuthentication.CapabilitiesRole),
-                        context.User.HasClaim("roles", StaffAuthentication.SupportRole),
-                        antiforgery.GetAndStoreTokens(context).RequestToken!
-                    )
+        app.MapGet("/api/session", (HttpContext context, IAntiforgery antiforgery) =>
+                new StaffSession(
+                    Identity(context.User),
+                    context.User.FindFirstValue("name") ?? context.User.FindFirstValue("sub")!,
+                    context.User.HasClaim("roles", "umbrine.allowances.manage"),
+                    context.User.HasClaim("roles", StaffAuthentication.AvailabilityRole),
+                    context.User.HasClaim("roles", StaffAuthentication.CapabilitiesRole),
+                    context.User.HasClaim("roles", StaffAuthentication.SupportRole),
+                    antiforgery.GetAndStoreTokens(context).RequestToken!
+                )
             )
             .RequireAuthorization(StaffAuthentication.Read)
             .WithName("GetStaffSession");
@@ -86,10 +76,8 @@ internal static class OperationsEndpoints
             )
             .WithName("ListOperationsOrganizations");
         operations
-            .MapGet(
-                "/installation",
-                (IAllowanceAdministration policies, CancellationToken token) =>
-                    policies.GetAsync("installation", token)
+            .MapGet("/installation", (IAllowanceAdministration policies, CancellationToken token) =>
+                policies.GetAsync("installation", token)
             )
             .WithName("GetInstallationAllowance");
         operations
@@ -141,12 +129,10 @@ internal static class OperationsEndpoints
             }
         );
         organization
-            .MapGet(
-                "",
-                (string slug, HttpContext context) =>
-                    TypedResults.Ok(
-                        (OperationsOrganization)context.Items[typeof(OperationsOrganization)]!
-                    )
+            .MapGet("", (string slug, HttpContext context) =>
+                TypedResults.Ok(
+                    (OperationsOrganization)context.Items[typeof(OperationsOrganization)]!
+                )
             )
             .WithName("GetOperationsOrganization");
         organization

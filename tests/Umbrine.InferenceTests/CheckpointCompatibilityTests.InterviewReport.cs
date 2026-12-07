@@ -63,9 +63,8 @@ public sealed partial class CheckpointCompatibilityTests
         if (refine)
         {
             Assert.Single(events.OfType<RequestInfoEvent>());
-            Assert.Contains(
-                Assert.Single(client.Requests),
-                message => message.Role == ChatRole.Assistant
+            Assert.Contains(Assert.Single(client.Requests), message =>
+                message.Role == ChatRole.Assistant
             );
         }
         else
@@ -83,8 +82,7 @@ public sealed partial class CheckpointCompatibilityTests
     [Fact(Explicit = true)]
     public async Task InterviewReportCheckpoint_ExplicitCapture_WritesNativeReportReview()
     {
-        var output =
-            Environment.GetEnvironmentVariable("UMBRINE_CHECKPOINT_FIXTURE_OUTPUT")
+        var output = Environment.GetEnvironmentVariable("UMBRINE_CHECKPOINT_FIXTURE_OUTPUT")
             ?? throw new InvalidOperationException(
                 "Set UMBRINE_CHECKPOINT_FIXTURE_OUTPUT to the intended fixture directory."
             );

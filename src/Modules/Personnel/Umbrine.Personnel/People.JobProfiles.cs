@@ -122,8 +122,7 @@ internal sealed partial class People : IPersonJobProfiles
         var row = await GetRequiredPersonAsync(personSlug, cancellationToken);
         EnsureVersionMatches(row, request.ExpectedVersion);
         var assignments = Roles(row).Assignments;
-        var assignment =
-            assignments.SingleOrDefault(x => x.Id == assignmentId)
+        var assignment = assignments.SingleOrDefault(x => x.Id == assignmentId)
             ?? throw new PersonNotFoundException();
         if (assignment.EndsOn != null || request.EndsOn < assignment.StartsOn)
             throw new PersonnelValidationException("personnel.role.invalid");

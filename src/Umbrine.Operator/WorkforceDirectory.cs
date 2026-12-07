@@ -190,18 +190,14 @@ internal sealed partial class WorkforceDirectory(
         CancellationToken cancellationToken
     )
     {
-        using var application =
-            await GetAsync(
-                client,
-                new Uri(
-                    Graph,
-                    $"servicePrincipals/{settings.ServicePrincipalId:D}?$select=id,appId,appRoles"
-                ),
-                cancellationToken
-            )
-            ?? throw new HttpRequestException(
-                "The Workforce enterprise application was not found."
-            );
+        using var application = await GetAsync(
+            client,
+            new Uri(
+                Graph,
+                $"servicePrincipals/{settings.ServicePrincipalId:D}?$select=id,appId,appRoles"
+            ),
+            cancellationToken
+        ) ?? throw new HttpRequestException("The Workforce enterprise application was not found.");
         var enterpriseApp = application.RootElement;
         if (
             !enterpriseApp.GetProperty("appId").TryGetGuid(out var applicationId)

@@ -34,9 +34,8 @@ public sealed class EmploymentImportTests(FoundationFixture fixture)
         Assert.Equal(ExistingEmploymentSource.PreviousHrSystem, first.ExistingSource);
         var second = Assert.Single((await employment.GetAsync(jordan, Token)).Periods);
         Assert.Equal(ExistingEmploymentSource.EmploymentAgreement, second.ExistingSource);
-        var recorded = Assert.Single(
-            await people.HistoryAsync(riley, Token),
-            entry => entry.Details is ExistingEmploymentRecordedV1
+        var recorded = Assert.Single(await people.HistoryAsync(riley, Token), entry =>
+            entry.Details is ExistingEmploymentRecordedV1
         );
         Assert.Equal(userId.ToString("D"), recorded.ActorId);
         Assert.Equal(
@@ -53,9 +52,8 @@ public sealed class EmploymentImportTests(FoundationFixture fixture)
         Assert.All(replay.Rows, row => Assert.Equal(BaselineImportAction.Unchanged, row.Action));
         await importer.ApplyAsync(new(csv, replay.Revision), Token);
         Assert.Equal(first, Assert.Single((await employment.GetAsync(riley, Token)).Periods));
-        Assert.Single(
-            await people.HistoryAsync(riley, Token),
-            entry => entry.Details is ExistingEmploymentRecordedV1
+        Assert.Single(await people.HistoryAsync(riley, Token), entry =>
+            entry.Details is ExistingEmploymentRecordedV1
         );
     }
 
@@ -170,9 +168,8 @@ public sealed class EmploymentImportTests(FoundationFixture fixture)
             manual.RecordId,
             Assert.Single((await employment.GetAsync(riley, Token)).Periods).Id
         );
-        Assert.Single(
-            await people.HistoryAsync(riley, Token),
-            entry => entry.Details is ExistingEmploymentRecordedV1
+        Assert.Single(await people.HistoryAsync(riley, Token), entry =>
+            entry.Details is ExistingEmploymentRecordedV1
         );
 
         var boundary = await importer.PreviewAsync(

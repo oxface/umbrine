@@ -76,12 +76,11 @@ internal sealed class HiringPipeline(
                 if (row is not null)
                     return row;
 
-                var selection =
-                    await db.Set<OpeningHiringWorkflowRow>()
-                        .SingleOrDefaultAsync(
-                            x => x.OpeningId == consideration.OpeningId,
-                            cancellationToken
-                        )
+                var selection = await db.Set<OpeningHiringWorkflowRow>()
+                    .SingleOrDefaultAsync(
+                        x => x.OpeningId == consideration.OpeningId,
+                        cancellationToken
+                    )
                     ?? throw new HiringValidationException(
                         "hiring.workflow.opening-template-required"
                     );
@@ -320,10 +319,9 @@ internal sealed class HiringPipeline(
             throw new AccessDeniedException();
 
         var actor = authorization.CurrentUserId;
-        var consideration =
-            await db
-                .Considerations.AsSplitQuery()
-                .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+        var consideration = await db
+            .Considerations.AsSplitQuery()
+            .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
             ?? throw new ConsiderationNotFoundException();
         var row = await db.Set<HiringPipelineCase>()
             .AsSplitQuery()

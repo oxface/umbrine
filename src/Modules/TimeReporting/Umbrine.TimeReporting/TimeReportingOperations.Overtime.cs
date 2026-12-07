@@ -35,13 +35,12 @@ internal sealed partial class TimeReportingOperations
                 ? ToOvertimeRequest(previous)
                 : throw new OvertimeConflictException();
 
-        var entry =
-            await ReviewableEntries()
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    item => item.Id == request.EntryId && item.PersonId == person.Id,
-                    cancellationToken
-                )
+        var entry = await ReviewableEntries()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                item => item.Id == request.EntryId && item.PersonId == person.Id,
+                cancellationToken
+            )
             ?? throw new TimeEntryNotFoundException();
         entry.EnsureVersion(request.ExpectedEntryVersion);
         await RequireOpenMonthAsync(person.Id, entry.MonthStart, cancellationToken);
@@ -84,8 +83,11 @@ internal sealed partial class TimeReportingOperations
                     "time-reporting.overtime.advance-ineligible"
                 );
 
-            var approval =
-                await FindOwnOvertimeRequestAsync(person.Id, advanceId, cancellationToken)
+            var approval = await FindOwnOvertimeRequestAsync(
+                person.Id,
+                advanceId,
+                cancellationToken
+            )
                 ?? throw new TimeReportingValidationException(
                     "time-reporting.overtime.advance-ineligible"
                 );
@@ -174,11 +176,10 @@ internal sealed partial class TimeReportingOperations
     )
     {
         var approver = await GetLinkedPersonAsync(cancellationToken);
-        var overtime =
-            await db.OvertimeRequests.SingleOrDefaultAsync(
-                item => item.Id == requestId,
-                cancellationToken
-            ) ?? throw new OvertimeNotFoundException();
+        var overtime = await db.OvertimeRequests.SingleOrDefaultAsync(
+            item => item.Id == requestId,
+            cancellationToken
+        ) ?? throw new OvertimeNotFoundException();
         if (
             await projects.FindOvertimeApproverAsync(overtime.Work.ProjectId, cancellationToken)
             != approver.Id
@@ -327,10 +328,9 @@ internal sealed partial class TimeReportingOperations
         if (adjustment.Details.Hours <= 0)
             return;
 
-        var person =
-            (await personnel.ListAsync(cancellationToken)).SingleOrDefault(candidate =>
-                candidate.Id == adjustment.PersonId
-            ) ?? throw new ReportingPersonNotFoundException();
+        var person = (await personnel.ListAsync(cancellationToken)).SingleOrDefault(candidate =>
+            candidate.Id == adjustment.PersonId
+        ) ?? throw new ReportingPersonNotFoundException();
         var details = adjustment.Details;
         var week = await ReadOvertimeWeekAsync(
             person,

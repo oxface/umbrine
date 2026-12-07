@@ -29,14 +29,11 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
                 })
         );
         Assert.Equal(8, results.Select(x => x.Slug).Distinct().Count());
-        Assert.All(
-            results,
-            organization =>
-            {
-                Assert.StartsWith("cafe-studio-", organization.Slug);
-                Assert.InRange(organization.Slug.Length, 1, 63);
-            }
-        );
+        Assert.All(results, organization =>
+        {
+            Assert.StartsWith("cafe-studio-", organization.Slug);
+            Assert.InRange(organization.Slug.Length, 1, 63);
+        });
     }
 
     [Fact]
@@ -72,12 +69,10 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
             .Where(x => x.Action == "organization.slug-changed")
             .ToArray();
         Assert.Equal(2, history.Length);
-        Assert.Contains(
-            history,
-            x =>
-                x.Details is OrganizationSlugChangedV1 details
-                && details.Slug == changed.Slug
-                && details.PreviousSlug == created.Slug
+        Assert.Contains(history, x =>
+            x.Details is OrganizationSlugChangedV1 details
+            && details.Slug == changed.Slug
+            && details.PreviousSlug == created.Slug
         );
 
         var similar = await directory.CreateAsync(changed.Slug, Token);
@@ -158,9 +153,8 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
         );
         Assert.Equal(created, await access.GetAsync(Token));
         Assert.Null(await directory.ResolveAdmissionAsync(failedSlug, Token));
-        Assert.DoesNotContain(
-            await access.GetHistoryAsync(Token),
-            x => x.Action == "organization.slug-changed"
+        Assert.DoesNotContain(await access.GetHistoryAsync(Token), x =>
+            x.Action == "organization.slug-changed"
         );
     }
 
@@ -196,9 +190,8 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
             access.ChangeSlugAsync("stale", 0, Token)
         );
         Assert.Equal(created, await access.GetAsync(Token));
-        Assert.DoesNotContain(
-            await access.GetHistoryAsync(Token),
-            x => x.Action == "organization.slug-changed"
+        Assert.DoesNotContain(await access.GetHistoryAsync(Token), x =>
+            x.Action == "organization.slug-changed"
         );
         await using var foreign = fixture.Services(
             (await fixture.Account(Guid.NewGuid().ToString())).Id,

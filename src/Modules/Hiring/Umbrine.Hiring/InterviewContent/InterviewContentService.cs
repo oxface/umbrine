@@ -185,13 +185,12 @@ internal sealed partial class InterviewContentService(
     {
         await authorization.EnsureCanViewContentAsync(cancellationToken);
         var item = await GetRequiredItemAsync(slug, cancellationToken);
-        var revision =
-            await db
-                .InterviewContentRevisions.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    row => row.ItemId == item.Id && row.Number == number,
-                    cancellationToken
-                )
+        var revision = await db
+            .InterviewContentRevisions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                row => row.ItemId == item.Id && row.Number == number,
+                cancellationToken
+            )
             ?? throw new InterviewContentNotFoundException();
         await sources.ResolveAsync(revision.ToDraft(), cancellationToken);
         return revision.ToDetail();
@@ -256,11 +255,10 @@ internal sealed partial class InterviewContentService(
         await libraryLocks.LockAsync(cancellationToken);
         var item = await GetRequiredItemAsync(slug, cancellationToken);
         item.EnsureVersionMatches(expectedVersion);
-        var published =
-            await db.InterviewContentRevisions.SingleOrDefaultAsync(
-                row => row.ItemId == item.Id && row.Number == item.PublishedNumber,
-                cancellationToken
-            ) ?? throw new HiringConflictException();
+        var published = await db.InterviewContentRevisions.SingleOrDefaultAsync(
+            row => row.ItemId == item.Id && row.Number == item.PublishedNumber,
+            cancellationToken
+        ) ?? throw new HiringConflictException();
         var revision = item.Revise(published, published.ToDraft());
         db.InterviewContentRevisions.Add(revision);
         StageHistory(item, revision, "interview-content.revision-started");

@@ -50,8 +50,7 @@ internal sealed class InterviewPreparationService(
     )
     {
         var target = await ReadTargetAsync(considerationSlug, activityKey, cancellationToken);
-        var section =
-            target.Blueprint.Content.Sections.SingleOrDefault(x => x.Key == sectionKey)
+        var section = target.Blueprint.Content.Sections.SingleOrDefault(x => x.Key == sectionKey)
             ?? throw new HiringValidationException("hiring.preparation.invalid");
         var matches = target
             .Materials.Where(x =>
@@ -162,8 +161,7 @@ internal sealed class InterviewPreparationService(
     )
     {
         ValidateReferences(request, target);
-        var row =
-            target.Preparation
+        var row = target.Preparation
             ?? InterviewPreparation.Create(
                 db.RequiredOrganization,
                 target.ConsiderationId,

@@ -102,9 +102,8 @@ public static class AccessRegistration
     )
     {
         services.AddDbContextFactory<AccessDbContext>(options =>
-            options.UseNpgsql(
-                connectionString,
-                postgres => postgres.MigrationsHistoryTable("__migrations", "access")
+            options.UseNpgsql(connectionString, postgres =>
+                postgres.MigrationsHistoryTable("__migrations", "access")
             )
         );
         services.AddSingleton(TimeProvider.System);

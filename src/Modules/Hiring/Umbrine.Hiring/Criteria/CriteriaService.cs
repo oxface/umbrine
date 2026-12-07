@@ -86,13 +86,12 @@ internal sealed class CriteriaService(
     {
         await authorization.EnsureCanViewCriteriaAsync(cancellationToken);
         var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
-        var revision =
-            await db
-                .Revisions.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.CriterionId == criterion.Id && x.Number == number,
-                    cancellationToken
-                )
+        var revision = await db
+            .Revisions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.CriterionId == criterion.Id && x.Number == number,
+                cancellationToken
+            )
             ?? throw new CriterionNotFoundException();
         return revision.ToDetail();
     }
@@ -133,11 +132,10 @@ internal sealed class CriteriaService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
         criterion.EnsureVersionMatches(expectedVersion);
-        var published =
-            await db.Revisions.SingleOrDefaultAsync(
-                x => x.CriterionId == criterion.Id && x.Number == criterion.PublishedNumber,
-                cancellationToken
-            ) ?? throw new HiringConflictException();
+        var published = await db.Revisions.SingleOrDefaultAsync(
+            x => x.CriterionId == criterion.Id && x.Number == criterion.PublishedNumber,
+            cancellationToken
+        ) ?? throw new HiringConflictException();
         var revision = criterion.Revise(published, published.ToDraft());
         db.Revisions.Add(revision);
         audit.StageRevisionChange(criterion, "criterion.revision-started", revision);

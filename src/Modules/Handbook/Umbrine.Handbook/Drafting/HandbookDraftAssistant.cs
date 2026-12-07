@@ -160,8 +160,8 @@ internal sealed partial class HandbookDraftAssistant(
             throw new AccessDeniedException();
 
         return await db
-                .Pages.AsNoTracking()
-                .SingleOrDefaultAsync(page => page.Slug == slug, cancellationToken)
+            .Pages.AsNoTracking()
+            .SingleOrDefaultAsync(page => page.Slug == slug, cancellationToken)
             ?? throw new HandbookPageNotFoundException();
     }
 

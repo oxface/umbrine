@@ -81,10 +81,9 @@ internal sealed partial class InterviewersService(
     {
         await authorization.EnsureCanMaintainAsync(cancellationToken);
         await criterionAuthorization.EnsureCanViewCriteriaAsync(cancellationToken);
-        var person =
-            (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-                x.Id == request.PersonId && x.IsAvailable
-            ) ?? throw new HiringValidationException("hiring.interviewer.member-unavailable");
+        var person = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Id == request.PersonId && x.IsAvailable
+        ) ?? throw new HiringValidationException("hiring.interviewer.member-unavailable");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var existing = await db
             .InterviewerExpertise.AsSplitQuery()
@@ -181,12 +180,11 @@ internal sealed partial class InterviewersService(
         await authorization.EnsureCanViewAsync(cancellationToken);
         await criterionAuthorization.EnsureCanViewCriteriaAsync(cancellationToken);
         string[] criterionSlugs = [criterionSlug];
-        var row =
-            await InterviewerQueries
-                .Rubrics(db, criterionSlugs)
-                .Where(x => x.Revision.Number == revision)
-                .Select(x => x.Revision)
-                .SingleOrDefaultAsync(cancellationToken)
+        var row = await InterviewerQueries
+            .Rubrics(db, criterionSlugs)
+            .Where(x => x.Revision.Number == revision)
+            .Select(x => x.Revision)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new HiringValidationException("hiring.interviewer.criterion-unavailable");
         return new(criterionSlug, row.ToDetail(), InterviewerCoverage.Fingerprint(row.ToDraft()));
     }

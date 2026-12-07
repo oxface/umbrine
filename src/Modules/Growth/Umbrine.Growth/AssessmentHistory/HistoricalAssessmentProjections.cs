@@ -100,13 +100,11 @@ internal static class HistoricalAssessmentProjections
         )
             return HistoricalGradeComparison.Meets;
         var levels = skill.LevelOrder.Select(x => x.Trim()).ToArray();
-        var required = Array.FindIndex(
-            levels,
-            x => string.Equals(x, skill.RequiredLevel.Trim(), StringComparison.OrdinalIgnoreCase)
+        var required = Array.FindIndex(levels, x =>
+            string.Equals(x, skill.RequiredLevel.Trim(), StringComparison.OrdinalIgnoreCase)
         );
-        var assessed = Array.FindIndex(
-            levels,
-            x => string.Equals(x, skill.AssessedLevel.Trim(), StringComparison.OrdinalIgnoreCase)
+        var assessed = Array.FindIndex(levels, x =>
+            string.Equals(x, skill.AssessedLevel.Trim(), StringComparison.OrdinalIgnoreCase)
         );
         if (required < 0 || assessed < 0)
             return HistoricalGradeComparison.Unknown;

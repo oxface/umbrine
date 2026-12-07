@@ -38,17 +38,17 @@ internal sealed class HandbookReader(HandbookDbContext db, IOrganizationAccess o
         await organizations.GetAsync(cancellationToken);
 
         return await db
-                .Pages.AsNoTracking()
-                .Where(page => page.Slug == slug && page.PublishedVersion != null)
-                .Select(page => new PublishedHandbookPage(
-                    page.Slug,
-                    page.Published!.Title,
-                    page.Published.Section,
-                    page.Published.Position,
-                    page.Published.Markdown,
-                    page.PublishedVersion!.Value
-                ))
-                .SingleOrDefaultAsync(cancellationToken)
+            .Pages.AsNoTracking()
+            .Where(page => page.Slug == slug && page.PublishedVersion != null)
+            .Select(page => new PublishedHandbookPage(
+                page.Slug,
+                page.Published!.Title,
+                page.Published.Section,
+                page.Published.Position,
+                page.Published.Markdown,
+                page.PublishedVersion!.Value
+            ))
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new HandbookPageNotFoundException();
     }
 }

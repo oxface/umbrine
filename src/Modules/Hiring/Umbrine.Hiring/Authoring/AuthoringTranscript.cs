@@ -59,11 +59,10 @@ internal sealed class AuthoringTranscript<TPayload>(
             foreach (var entry in page)
             {
                 Validate(entry.Type, entry.SchemaVersion);
-                var payload =
-                    JsonSerializer.Deserialize<TPayload>(entry.Payload, JsonSerializerOptions.Web)
-                    ?? throw new InvalidOperationException(
-                        $"Missing {subject} transcript payload."
-                    );
+                var payload = JsonSerializer.Deserialize<TPayload>(
+                    entry.Payload,
+                    JsonSerializerOptions.Web
+                ) ?? throw new InvalidOperationException($"Missing {subject} transcript payload.");
                 var role = entry.Type switch
                 {
                     "instruction" => "user",

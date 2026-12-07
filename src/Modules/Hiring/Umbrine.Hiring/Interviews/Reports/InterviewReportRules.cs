@@ -115,8 +115,8 @@ internal static class InterviewReportRules
     /// Throws a validation error when the two versions need author reconciliation.</remarks>
     internal static InterviewReportContent CreateLayoutBaseline(InterviewReportDraftInput input)
     {
-        var previous =
-            input.PreviousProposal ?? throw new HiringValidationException("hiring.report.invalid");
+        var previous = input.PreviousProposal
+            ?? throw new HiringValidationException("hiring.report.invalid");
         var saved = input.CurrentDraft;
         // When Summary is in scope, the model receives both versions and must retain their
         // substance. Only findings-only turns restore a Summary verbatim from the baseline.

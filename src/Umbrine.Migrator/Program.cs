@@ -11,8 +11,7 @@ using Umbrine.Projects.Persistence;
 using Umbrine.TimeReporting.Persistence;
 
 var builder = Host.CreateApplicationBuilder(args);
-var setup =
-    builder.Configuration.GetConnectionString("Setup")
+var setup = builder.Configuration.GetConnectionString("Setup")
     ?? throw new InvalidOperationException(
         "Configure ConnectionStrings:Setup for the finite migrator."
     );

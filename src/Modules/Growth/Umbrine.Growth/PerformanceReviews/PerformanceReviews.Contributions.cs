@@ -54,10 +54,9 @@ internal sealed partial class PerformanceReviews
         Admission access
     )
     {
-        var participant =
-            row.Participants.SingleOrDefault(x =>
-                x.Id == participantId && x.IsActive && OwnsContribution(x, access)
-            ) ?? throw new AccessDeniedException();
+        var participant = row.Participants.SingleOrDefault(x =>
+            x.Id == participantId && x.IsActive && OwnsContribution(x, access)
+        ) ?? throw new AccessDeniedException();
         var stage = row.Stages.Single(x => x.Key == participant.StageKey);
         if (!IsPendingContribution(row, participant, stage))
             throw new GrowthConflictException();
@@ -259,8 +258,7 @@ internal sealed partial class PerformanceReviews
             throw new GrowthValidationException("growth.review.contribution-invalid");
         foreach (var finding in content.Skills)
         {
-            var scope =
-                row.Skills.SingleOrDefault(x => x.SkillSlug == finding.SkillSlug)
+            var scope = row.Skills.SingleOrDefault(x => x.SkillSlug == finding.SkillSlug)
                 ?? throw new GrowthValidationException("growth.review.skill-outside-scope");
             var rubric = scope.ToDetail().Rubric;
             var points =

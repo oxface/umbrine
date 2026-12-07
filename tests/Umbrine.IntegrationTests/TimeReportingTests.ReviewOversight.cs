@@ -137,18 +137,16 @@ public sealed partial class TimeReportingTests
         Assert.Equal(boreal.Project.Id, blocked.ProjectId);
         Assert.True(blocked.MissingReviewer);
         Assert.Equal(1, blocked.PendingEntries);
-        var available = Assert.Single(
-            summary.Projects.Items,
-            row => row.ProjectId == atlas.Project.Id
+        var available = Assert.Single(summary.Projects.Items, row =>
+            row.ProjectId == atlas.Project.Id
         );
         Assert.Equal(2, available.PendingEntries);
         Assert.Equal("Morgan Reviewer", available.PrimaryReviewer);
         Assert.Equal(secondSubmission.ActedAt, available.OldestSubmittedAt);
         Assert.True(summary.AsOf >= available.OldestSubmittedAt);
 
-        var fallback = Assert.Single(
-            summary.Projects.Items,
-            row => row.ProjectId == delta.Project.Id
+        var fallback = Assert.Single(summary.Projects.Items, row =>
+            row.ProjectId == delta.Project.Id
         );
         Assert.Null(fallback.PrimaryReviewer);
         Assert.Equal("Morgan Reviewer", fallback.SubstituteReviewer);
@@ -229,13 +227,11 @@ public sealed partial class TimeReportingTests
             await ownerClient.GetAsync($"{overviewPath}/organization?{periodQuery}", Token)
         );
         Assert.Equal(6, organizationOverview.Projects.TotalCount);
-        Assert.DoesNotContain(
-            organizationOverview.Projects.Items,
-            row => row.ProjectId == foreign.Id
+        Assert.DoesNotContain(organizationOverview.Projects.Items, row =>
+            row.ProjectId == foreign.Id
         );
-        var northRollup = Assert.Single(
-            organizationOverview.Accounts,
-            row => row.CustomerAccountId == north.Id
+        var northRollup = Assert.Single(organizationOverview.Accounts, row =>
+            row.CustomerAccountId == north.Id
         );
         Assert.Equal(2, northRollup.Projects);
         Assert.Equal(1, northRollup.ReturnedEntries);

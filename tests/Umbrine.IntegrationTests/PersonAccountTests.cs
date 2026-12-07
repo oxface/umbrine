@@ -38,9 +38,8 @@ public sealed class PersonAccountTests(FoundationFixture fixture)
             permitted.AccountCandidatesAsync(Token)
         );
         await grants.ChangeAsync(coordinator, new(PersonnelPermissions.View, true, 0), Token);
-        Assert.Contains(
-            await permitted.AccountCandidatesAsync(Token),
-            x => x.UserId == coordinator
+        Assert.Contains(await permitted.AccountCandidatesAsync(Token), x =>
+            x.UserId == coordinator
         );
         var result = await permitted.LinkAccountAsync(
             person.Slug,
@@ -89,9 +88,8 @@ public sealed class PersonAccountTests(FoundationFixture fixture)
         Assert.DoesNotContain(await people.AccountCandidatesAsync(Token), x => x.UserId == user);
         var noOp = await people.LinkAccountAsync(draft.Slug, new(user, linked.Version), Token);
         Assert.Equal(linked.Version, noOp.Version);
-        Assert.Single(
-            await people.HistoryAsync(draft.Slug, Token),
-            x => x.Details is PersonAccountLinkedV1
+        Assert.Single(await people.HistoryAsync(draft.Slug, Token), x =>
+            x.Details is PersonAccountLinkedV1
         );
         await Assert.ThrowsAsync<PersonAccountConflictException>(() =>
             people.LinkAccountAsync(draft.Slug, new(owner, linked.Version), Token)
@@ -107,15 +105,12 @@ public sealed class PersonAccountTests(FoundationFixture fixture)
         Assert.Null(unlinked.LinkedAccount);
         Assert.Contains(await people.AccountCandidatesAsync(Token), x => x.UserId == user);
         var history = await people.HistoryAsync(draft.Slug, Token);
-        Assert.Contains(
-            history,
-            x => x.Details is PersonAccountLinkedV1 link && link.UserId == user
+        Assert.Contains(history, x =>
+            x.Details is PersonAccountLinkedV1 link && link.UserId == user
         );
-        Assert.Contains(
-            history,
-            x =>
-                x.Details is PersonAccountUnlinkedV1 { Reason: "Wrong member selected" } unlink
-                && unlink.UserId == user
+        Assert.Contains(history, x =>
+            x.Details is PersonAccountUnlinkedV1 { Reason: "Wrong member selected" } unlink
+            && unlink.UserId == user
         );
         Assert.Equal(
             before,
@@ -227,9 +222,8 @@ public sealed class PersonAccountTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization.Id);
         var people = scope.GetRequiredService<IPeople>();
         var person = await people.CreateAsync(new("Riley", null), Token);
-        Assert.DoesNotContain(
-            await people.AccountCandidatesAsync(Token),
-            x => x.UserId == otherOwner
+        Assert.DoesNotContain(await people.AccountCandidatesAsync(Token), x =>
+            x.UserId == otherOwner
         );
         await Assert.ThrowsAsync<PersonnelValidationException>(() =>
             people.LinkAccountAsync(person.Slug, new(otherOwner, person.Version), Token)

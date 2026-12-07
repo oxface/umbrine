@@ -97,14 +97,11 @@ public sealed class InterviewContentMetadataTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(text.TechnologyContext, batch.TechnologyContext);
-        Assert.All(
-            batch.Proposal!.Items,
-            item =>
-            {
-                Assert.True(item.Text.EstimatedMinutes > 0);
-                Assert.Equal(text.TechnologyContext, item.Text.TechnologyContext);
-            }
-        );
+        Assert.All(batch.Proposal!.Items, item =>
+        {
+            Assert.True(item.Text.EstimatedMinutes > 0);
+            Assert.Equal(text.TechnologyContext, item.Text.TechnologyContext);
+        });
         batch = await batches.ApplyAsync(batch.Id, new(batch.Version, [0]), Token);
         var created = await content.GetAsync(Assert.Single(batch.CreatedDrafts).Slug, Token);
         Assert.Equal(text.TechnologyContext, created.Draft!.Content.Text.TechnologyContext);

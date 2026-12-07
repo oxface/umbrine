@@ -96,12 +96,11 @@ internal sealed class CriterionDraftingSteps
             CancellationToken cancellationToken = default
         )
         {
-            var task =
-                await context.ReadStateAsync<CriterionDraftTask>(
-                    "task",
-                    StateScope,
-                    cancellationToken
-                ) ?? throw new InvalidOperationException("No criterion task is available.");
+            var task = await context.ReadStateAsync<CriterionDraftTask>(
+                "task",
+                StateScope,
+                cancellationToken
+            ) ?? throw new InvalidOperationException("No criterion task is available.");
             var content = CriterionDraftAgent.ReadProposal(
                 new AgentResponse(messages),
                 task.Input.RatingScale,

@@ -25,9 +25,11 @@ internal sealed class AuthoringReviewExecutor<TInput, TProposal>(string id, stri
         CancellationToken cancellationToken = default
     )
     {
-        var proposal =
-            await context.ReadStateAsync<TProposal>("proposal", stateScope, cancellationToken)
-            ?? throw new InvalidOperationException("No proposal is awaiting review.");
+        var proposal = await context.ReadStateAsync<TProposal>(
+            "proposal",
+            stateScope,
+            cancellationToken
+        ) ?? throw new InvalidOperationException("No proposal is awaiting review.");
         switch (response.Decision)
         {
             case AuthoringReviewDecision.Accept:
@@ -42,8 +44,8 @@ internal sealed class AuthoringReviewExecutor<TInput, TProposal>(string id, stri
                 );
                 break;
             case AuthoringReviewDecision.Refine:
-                var input =
-                    response.Input ?? throw new ArgumentException("Refinement input is required.");
+                var input = response.Input
+                    ?? throw new ArgumentException("Refinement input is required.");
                 await context.SendMessageAsync(input, cancellationToken: cancellationToken);
                 break;
             default:

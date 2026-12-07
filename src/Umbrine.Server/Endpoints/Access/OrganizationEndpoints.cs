@@ -10,9 +10,8 @@ internal static class OrganizationEndpoints
     {
         var global = api.MapGroup("/organizations").AllowTenantless().WithTags("Organizations");
         global
-            .MapGet(
-                "",
-                (IOrganizationAccess access, CancellationToken token) => access.ListAsync(token)
+            .MapGet("", (IOrganizationAccess access, CancellationToken token) =>
+                access.ListAsync(token)
             )
             .WithName("ListOrganizations");
         global

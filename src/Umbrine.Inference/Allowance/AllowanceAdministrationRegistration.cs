@@ -11,9 +11,8 @@ public static class AllowanceAdministrationRegistration
     )
     {
         services.AddDbContext<InferenceUsageDbContext>(options =>
-            options.UseNpgsql(
-                connection,
-                pg => pg.MigrationsHistoryTable("__migrations", "inference")
+            options.UseNpgsql(connection, pg =>
+                pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
         services.AddSingleton(TimeProvider.System);
