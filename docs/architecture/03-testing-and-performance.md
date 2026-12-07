@@ -82,7 +82,7 @@ PR publishes the release without retesting the merge; see
 [publish a numbered release](03-release-rehearsal.md#publish-a-numbered-release).
 
 The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
-runs `full` nightly at 04:23 UTC and accepts `full`, `smoke`, `affected` or build-only `release`
+runs `full` nightly at 04:23 UTC and accepts `full`, `smoke` or `affected`
 through **Actions → Full validation (nightly and manual) → Run workflow**. It shares plan, build,
 check and verification logic, but reports `Extended validation` and cannot cancel or satisfy the
 PR gate. Performance stays on demand.
@@ -94,14 +94,10 @@ PR gate. Performance stays on demand.
 | Individual browser spec | Browser test type check |
 | Shared frontend source | Nx affected consumer type checks and frontend unit tests |
 | Shared browser helpers | Browser test types and all frontend checks |
-| Verified release metadata only | Repository and version checks plus Debug architecture smoke; no frontend suite |
 | Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Debug architecture smoke and all frontend checks |
 
-Fast CI narrows a release-metadata diff only when Git confirms that the only changes are the
-`Version.props` version value, the matching Release Please root version, and optionally the
-changelog. Other edits to either metadata file, mixed changes, or an unverifiable comparison
-retain normal coverage. Hosted fast CI uses the classifier from the verified comparison base;
-if it cannot load that classifier it keeps normal coverage. Full release checks take precedence.
+The release PR always runs the full suite. The main push after its merge receives ordinary fast
+coverage for its release metadata changes.
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package

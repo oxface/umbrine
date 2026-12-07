@@ -4,13 +4,8 @@ on:
     branches: [main]
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  # Dependabot lock repair dispatches the fast checks; other suites use Full validation.
   workflow_dispatch:
-    inputs:
-      e2e_suite:
-        description: Fast checks for Dependabot lock repair (other suites use Full validation)
-        type: choice
-        options: [ci]
-        default: ci
 permissions:
   contents: read
 concurrency:
@@ -41,7 +36,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     uses: ./.github/workflows/repository-checks.yml
     with:
-      extended: ${{ needs.changes.outputs.release_candidate == 'true' }}
+      full: ${{ needs.changes.outputs.release_pr == 'true' }}
       backend: ${{ needs.changes.outputs.backend == 'true' }}
       browser: ${{ needs.changes.outputs.browser == 'true' }}
       release_artifact_id: ${{ needs.build.outputs.artifact }}

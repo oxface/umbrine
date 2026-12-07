@@ -75,7 +75,6 @@
     "test:performance:steady": "pnpm test:performance --environment Performance__Profile=steady",
     "test:performance:unit": "node --test eng/performance/*.test.mjs",
     "version:check": "node eng/build-info.ts",
-    "release:check": "node eng/build-info.ts --release",
     "test:version": "node --test --test-isolation=none eng/ci/version.test.mjs"
   },
   "type": "module",

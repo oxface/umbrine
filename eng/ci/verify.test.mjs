@@ -214,7 +214,7 @@ void test('required gate accepts only deliberate skips and successful selected j
 void test('release proof rejects an abbreviated plan, a different head, or skipped work', () => {
   const release = {
     ...plan,
-    releaseCandidate: true,
+    releasePr: true,
     suite: 'full',
     full: true,
     backend: true,

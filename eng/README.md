@@ -6,7 +6,7 @@
 Root pnpm commands remain the entry points for common work; agent-specific evaluation settings
 are Nx configurations on `repository:evals-{offline,smoke,regression,calibrate}`.
 
-- `build-info.ts`: reads the product version from `Version.props`, stamps portal HTML/build manifests and checks release inputs. `pnpm version:check` prints identity; `pnpm test:version` compares it with native .NET metadata. `pnpm release:check` requires a committed candidate or stable product version; see [version handling](../docs/architecture/implementation/03-version-handling.md).
+- `build-info.ts`: reads the product version from `Version.props`, stamps portal HTML/build manifests. `pnpm version:check` prints identity; `pnpm test:version` compares it with native .NET metadata; see [version handling](../docs/architecture/implementation/03-version-handling.md).
 - `hooks/`: Lefthook scripts. `pre-commit/check-staged.mjs` checks staged blobs and staged workspace dependencies in scratch storage without modifying the review snapshot; `pre-push/commit-history.mjs` checks the pushed commit range with commitlint.
 - `nuget-lockfiles.mjs`: shared solution-wide lock refresh/check and bounded Dependabot repair. `pnpm deps:nuget:refresh` refreshes then verifies locks without staging; `pnpm deps:nuget:check` requires the committed dependency graph. The [testing guide](../docs/architecture/03-testing-and-performance.md#nuget-lock-maintenance) owns automation and trust boundaries.
 - `generate-api.mjs`: frontend API types from native .NET OpenAPI; `--check` detects drift without writing.

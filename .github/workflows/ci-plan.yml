@@ -6,8 +6,8 @@ on:
         type: string
         required: true
     outputs:
-      release_candidate:
-        value: ${{ jobs.plan.outputs.release_candidate }}
+      release_pr:
+        value: ${{ jobs.plan.outputs.release_pr }}
       backend:
         value: ${{ jobs.plan.outputs.backend }}
       release_build:
@@ -28,7 +28,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      release_candidate: ${{ steps.plan.outputs.release_candidate }}
+      release_pr: ${{ steps.plan.outputs.release_pr }}
       backend: ${{ steps.plan.outputs.backend }}
       release_build: ${{ steps.plan.outputs.release_build }}
       browser: ${{ steps.plan.outputs.browser }}

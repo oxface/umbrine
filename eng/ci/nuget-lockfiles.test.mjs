@@ -55,10 +55,7 @@ void test('repair writes only validated locks, fast-forwards the bot branch and 
     sha: 'b'.repeat(40),
     force: false,
   });
-  assert.deepEqual(calls.at(-1).body, {
-    ref: 'dependabot/nuget/servicing',
-    inputs: { e2e_suite: 'ci' },
-  });
+  assert.deepEqual(calls.at(-1).body, { ref: 'dependabot/nuget/servicing' });
 });
 
 void test('malformed, unrelated, duplicate and stale artifacts never reach the GitHub API', async () => {

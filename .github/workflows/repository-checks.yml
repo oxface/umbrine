@@ -2,7 +2,7 @@ name: 'Reusable: Repository and selected checks'
 on:
   workflow_call:
     inputs:
-      extended:
+      full:
         type: boolean
         default: false
       backend:
@@ -19,7 +19,7 @@ jobs:
   checks:
     name: Repository and selected checks
     runs-on: ubuntu-26.04
-    timeout-minutes: ${{ inputs.extended && 40 || 12 }}
+    timeout-minutes: ${{ inputs.full && 40 || 12 }}
     env:
       UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-checks
     steps:
@@ -53,7 +53,7 @@ jobs:
       - run: pnpm version:check
       - run: pnpm test:version
       - name: Check conventional commits
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.extended)
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.full)
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
           CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

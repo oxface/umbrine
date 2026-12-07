@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       e2e_suite:
-        description: Verification scope (the 'release' option only builds binaries)
+        description: Verification scope
         type: choice
-        options: [release, smoke, affected, full]
+        options: [smoke, affected, full]
         default: full
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
     if: needs.changes.outputs.release_build == 'true'
     uses: ./.github/workflows/ci-release-build.yml
     with:
-      full_solution: ${{ needs.changes.outputs.backend == 'true' || inputs.e2e_suite == 'release' }}
+      full_solution: ${{ needs.changes.outputs.backend == 'true' }}
 
   checks:
     name: Extended repository checks
@@ -38,7 +38,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     uses: ./.github/workflows/repository-checks.yml
     with:
-      extended: true
+      full: true
       backend: ${{ needs.changes.outputs.backend == 'true' }}
       browser: ${{ needs.changes.outputs.browser == 'true' }}
       release_artifact_id: ${{ needs.build.outputs.artifact }}

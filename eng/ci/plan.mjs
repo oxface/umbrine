@@ -1,19 +1,8 @@
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import {
-  appendFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { isReleaseProposal } from './release-candidate.mjs';
-import { readChanges, readRepository, selectChecks } from './selection.mjs';
+import { isReleaseProposal, readChanges, readRepository, selectChecks } from './selection.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -31,37 +20,26 @@ const pull =
   values.event === 'pull_request' && GITHUB_EVENT_PATH
     ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request
     : undefined;
-// The ready Release Please PR is the release candidate; merging it publishes without retesting.
-const releaseCandidate = isReleaseProposal(values.event, GITHUB_REPOSITORY, pull);
-const suite = releaseCandidate ? 'full' : values.suite;
-const { head, base, paths, fallback, releaseMetadataOnly } = readChanges(root, {
+// The ready Release Please PR runs the full suite; merging it publishes without retesting.
+const releasePr = isReleaseProposal(values.event, GITHUB_REPOSITORY, pull);
+const suite = releasePr ? 'full' : values.suite;
+const { head, base, paths, fallback } = readChanges(root, {
   base: values.base ?? process.env.CI_BASE_SHA,
   event: values.event,
   paths: values.path,
   includeWorktree: !GITHUB_ACTIONS,
-  classifyRelease: !GITHUB_ACTIONS,
 });
-const trustedReleaseMetadata =
-  GITHUB_ACTIONS &&
-  !releaseCandidate &&
-  (suite === 'ci' || ['pull_request', 'push'].includes(values.event)) &&
-  !values.path &&
-  base &&
-  paths.includes('Version.props') &&
-  paths.includes('.release-please-manifest.json')
-    ? await classifyAtBase(base)
-    : false;
 const repository = readRepository(root, {
   discoverSmoke: values.event === 'workflow_dispatch' && suite === 'smoke',
 });
 const plan = {
-  version: 7,
+  version: 8,
   head,
   base: base ?? null,
   fallback: fallback ?? null,
   event: values.event,
   suite,
-  releaseCandidate,
+  releasePr,
   paths: [...new Set(paths)].sort((left, right) => left.localeCompare(right)),
   ...selectChecks(
     {
@@ -69,8 +47,7 @@ const plan = {
       event: values.event,
       suite,
       fallback,
-      releaseMetadataOnly: releaseMetadataOnly || trustedReleaseMetadata,
-      releaseCandidate,
+      releasePr,
       shardsPerGroup: Number(values['shards-per-group']),
     },
     repository,
@@ -107,7 +84,7 @@ function listEntries(batch) {
 if (process.env.GITHUB_OUTPUT)
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `release_candidate=${releaseCandidate}\nbackend=${plan.backend}\nrelease_build=${plan.releaseBuild}\nbrowser=${plan.testFiles.length > 0}\nmatrix=${JSON.stringify({ include: plan.matrix.include.map(({ id, project, shard, testList }) => ({ id, project, shard, testList })) })}\n`,
+    `release_pr=${releasePr}\nbackend=${plan.backend}\nrelease_build=${plan.releaseBuild}\nbrowser=${plan.testFiles.length > 0}\nmatrix=${JSON.stringify({ include: plan.matrix.include.map(({ id, project, shard, testList }) => ({ id, project, shard, testList })) })}\n`,
   );
 const groupSummary =
   [...new Map(plan.matrix.include.map((batch) => [batch.group, batch.testFiles.length]))]
@@ -119,25 +96,3 @@ if (process.env.GITHUB_STEP_SUMMARY)
     `## CI selection\n\nComparison: ${plan.base?.slice(0, 12) ?? 'unavailable'} → ${plan.head.slice(0, 12)} (${plan.paths.length} changed paths).\n\nRelease build: ${plan.releaseBuild ? 'selected' : 'skipped'}. Backend: ${plan.backend ? 'full verification' : plan.backendSmoke ? 'Debug architecture smoke' : 'skipped'}. Frontend: ${plan.webChecks.length} checks, ${plan.webBuilds.length} builds. Browser: ${plan.smokeOnly ? 'smoke cases' : 'complete files'} from ${plan.testFiles.length} files in ${plan.matrix.include.length} batches.\n\nGroups: ${groupSummary}.\n${fallback ? `\nFallback: ${fallback}.\n` : ''}\nFull paths and selection reasons are in the **ci-plan** artifact (\`plan.json\`).\n`,
   );
 console.log(JSON.stringify(plan, null, 2));
-
-async function classifyAtBase(base) {
-  // Only the comparison base can authorize running fewer checks on the proposed tree.
-  const scratch = mkdtempSync(resolve(tmpdir(), 'umbrine-trusted-plan-'));
-  try {
-    for (const file of ['eng/build-info.ts', 'eng/ci/selection.mjs']) {
-      const source = execFileSync('git', ['show', `${base}:${file}`], {
-        cwd: root,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      const target = resolve(scratch, file);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, source);
-    }
-    const trusted = await import(pathToFileURL(resolve(scratch, 'eng/ci/selection.mjs')).href);
-    return trusted.readChanges(root, { base, event: values.event }).releaseMetadataOnly === true;
-  } catch {
-    return false;
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
-}

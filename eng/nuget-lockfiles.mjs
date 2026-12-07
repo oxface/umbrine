@@ -131,10 +131,7 @@ export async function publish(candidate, { repository, number, head, allowedPath
   }
 
   // GITHUB_TOKEN pushes do not reliably start unapproved PR workflows.
-  await api('/actions/workflows/ci.yml/dispatches', {
-    ref: pr.head.ref,
-    inputs: { e2e_suite: 'ci' },
-  });
+  await api('/actions/workflows/ci.yml/dispatches', { ref: pr.head.ref });
   return { published: true };
 }
 
