@@ -104,7 +104,8 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
-    directory: /
+    # Composite actions are separate manifests; include them so their pins stay current.
+    directories: ['/', '/.github/actions/*']
     schedule:
       interval: weekly
       day: monday

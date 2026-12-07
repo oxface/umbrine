@@ -24,14 +24,14 @@ jobs:
       changed: ${{ steps.prepare.outputs.changed }}
     steps:
       # PR restore can execute MSBuild code: no secrets, write token or shared cache.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.21.0
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
       - name: Refresh stale solution locks and verify locked restore
@@ -39,7 +39,7 @@ jobs:
         env:
           NUGET_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node eng/nuget-lockfiles.mjs prepare .artifacts/nuget-lockfiles/candidate.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.prepare.outputs.changed == 'true'
         with:
           name: nuget-lockfiles
@@ -58,14 +58,14 @@ jobs:
       actions: write
     steps:
       # This job executes only trusted base-branch code, never the PR's scripts.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.21.0
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nuget-lockfiles
           path: .artifacts/nuget-lockfiles/
