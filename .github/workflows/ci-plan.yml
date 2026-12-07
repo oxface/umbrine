@@ -5,9 +5,6 @@ on:
       suite:
         type: string
         required: true
-      qualification:
-        type: boolean
-        default: false
     outputs:
       release_candidate:
         value: ${{ jobs.plan.outputs.release_candidate }}
@@ -43,7 +40,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Find the last successful main push
-        if: github.event_name == 'push' && !inputs.qualification
+        if: github.event_name == 'push'
         id: last_green
         continue-on-error: true
         uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
@@ -71,11 +68,7 @@ jobs:
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha || (steps.last_green.outcome == 'success' && steps.last_green.outputs.base) || (github.event_name != 'push' && 'origin/main') || '' }}
           CI_SUITE: ${{ inputs.suite }}
-          CI_QUALIFICATION: ${{ inputs.qualification }}
-        run: |
-          args=(--suite "$CI_SUITE")
-          if [[ "$CI_QUALIFICATION" == true ]]; then args+=(--release-candidate --base "$GITHUB_SHA^1"); fi
-          node eng/ci/plan.mjs "${args[@]}"
+        run: node eng/ci/plan.mjs --suite "$CI_SUITE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-plan

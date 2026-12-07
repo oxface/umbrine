@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const entrypoints = ['.github/workflows/ci.yml', '.github/workflows/qualify-release.yml'];
+const entrypoints = ['.github/workflows/ci.yml', '.github/workflows/release.yml'];
 const commitRef = /^[\w.-]+\/[\w.-]+(?:\/[\w.-]+)*@[a-f0-9]{40}$/;
 
 function* actionReferences(document) {
@@ -18,7 +18,7 @@ function* actionReferences(document) {
   }
 }
 
-void test('validation and Release qualification call only commit-pinned external actions', () => {
+void test('validation and release workflows call only commit-pinned external actions', () => {
   const pending = [...entrypoints];
   const visited = new Set();
   const unpinned = [];

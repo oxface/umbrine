@@ -36,7 +36,7 @@ jobs:
     name: Extended repository checks
     needs: [changes, build]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
-    uses: ./.github/workflows/ci-checks.yml
+    uses: ./.github/workflows/repository-checks.yml
     with:
       extended: true
       backend: ${{ needs.changes.outputs.backend == 'true' }}
@@ -52,8 +52,8 @@ jobs:
       matrix: ${{ needs.changes.outputs.matrix }}
       release_artifact_id: ${{ needs.build.outputs.artifact }}
 
-  verify-extended:
-    name: extended foundation
+  extended:
+    name: Extended validation
     needs: [changes, build, checks, browsers]
     if: always()
     runs-on: ubuntu-26.04
