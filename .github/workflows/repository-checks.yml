@@ -45,7 +45,10 @@ jobs:
           cache: true
       - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
       - run: pnpm install --frozen-lockfile
+      - run: dotnet tool restore
       - run: pnpm format:web:check
+      - name: Check C# and project XML formatting
+        run: dotnet csharpier check .
       - run: pnpm lint
       - run: pnpm version:check
       - run: pnpm test:version
@@ -57,10 +60,10 @@ jobs:
         run: pnpm exec commitlint --from "$CI_BASE_SHA" --to "$CI_HEAD_SHA" --verbose
       - run: npm ci --prefix orchestration/local
         if: inputs.backend
-      - run: dotnet tool restore
+      - name: Check Roslyn style rules
         if: inputs.backend
-      - run: pnpm format:dotnet:check
-        if: inputs.backend
+        # Style analysis needs the compiled solution, so it runs with backend coverage only.
+        run: dotnet format style Umbrine.slnx --diagnostics IDE2003 IDE1006 --verify-no-changes --no-restore
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.backend
         with:

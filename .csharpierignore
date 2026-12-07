@@ -1,7 +1,9 @@
-.artifacts/
-**/bin/
-**/obj/
-**/node_modules/
-**/.aspire/
-**/.agents/
-**/Persistence/Migrations/
+# Build, dependency and tool outputs.
+.artifacts/**
+**/bin/**
+**/obj/**
+**/node_modules/**
+**/.aspire/**
+**/.agents/**
+# EF generates migrations; they retain native formatting.
+**/Persistence/Migrations/**

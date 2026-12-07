@@ -3,7 +3,13 @@
 version: 2
 updates:
   - package-ecosystem: nuget
+    # The root directory covers Directory.Packages.props and the .config/dotnet-tools.json
+    # tool manifest, so dotnet-ef receives servicing updates with EF Core.
     directories: [/]
+    ignore:
+      # Formatter upgrades are made deliberately with the reformat in the same PR, because a
+      # version bump reformats sources and triggers affected tests.
+      - dependency-name: csharpier
     schedule:
       interval: weekly
       day: monday

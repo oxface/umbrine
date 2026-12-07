@@ -199,7 +199,6 @@ From the repository root:
 dotnet restore Umbrine.slnx --locked-mode --disable-parallel
 pnpm install --frozen-lockfile
 npm ci --prefix orchestration/local
-dotnet tool restore
 pnpm hooks:install
 pnpm build:dotnet
 pnpm generate:api
@@ -297,8 +296,11 @@ shared controls and application blocks.
 Prettier formats source/configuration, CSharpier formats handwritten C#/project XML, and Oxlint
 checks JavaScript/TypeScript with type-aware deprecation detection. Generated EF migrations and
 NuGet lock files retain native formatting. Documentation prose stays in its own review workflow.
-C# IDE2003 also requires blank lines after completed control blocks; Roslyn style checking runs
-alongside CSharpier. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
+CSharpier and `dotnet-ef` are local tools pinned in `.config/dotnet-tools.json`;
+`pnpm hooks:install` restores them. Every CI run checks CSharpier formatting. Dependabot skips
+CSharpier because a formatter upgrade reformats sources, so it lands deliberately with that
+reformat in the same PR. C# IDE2003 also requires blank lines after completed control blocks;
+Roslyn style checking needs the compiled solution and runs with backend CI coverage. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
 requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
 The installed React declarations deprecate `FormEvent`; submit handlers use
 `SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.

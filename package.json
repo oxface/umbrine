@@ -27,7 +27,7 @@
     "format": "prettier --write . && dotnet format style Umbrine.slnx --diagnostics IDE2003 IDE1006 --no-restore && dotnet csharpier format .",
     "format:check": "prettier --check . && dotnet csharpier check . && dotnet format style Umbrine.slnx --diagnostics IDE2003 IDE1006 --verify-no-changes --no-restore",
     "lint": "oxlint --type-aware --deny-warnings && pnpm lint:docs",
-    "hooks:install": "lefthook install",
+    "hooks:install": "dotnet tool restore && lefthook install",
     "dev": "npm --prefix orchestration/local run start",
     "dev:stop": "npm --prefix orchestration/local run stop",
     "evals:start": "npm --prefix orchestration/local run aspire -- start --apphost ../evals/Umbrine.Evals.AppHost.csproj --non-interactive",
