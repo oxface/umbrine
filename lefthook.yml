@@ -1,15 +1,22 @@
-# Check staged blobs in scratch storage. Never change files or the real index.
+# Hooks check the staged snapshot in scratch storage. They never change files, the index or Git config.
+# Script jobs live in eng/hooks/<hook>/ and run even when a push carries no file changes.
+source_dir: eng/hooks/
+
 pre-commit:
-  commands:
-    review-snapshot:
-      run: node eng/check-staged.mjs
+  jobs:
+    - name: staged-checks
+      script: check-staged.mjs
+      runner: node
+
 commit-msg:
-  commands:
-    conventional-commit:
+  jobs:
+    - name: commitlint
       run: pnpm exec commitlint --edit "{1}"
+
 pre-push:
-  # A script job runs even when the branch update has no file changes.
-  scripts:
-    commit-history.mjs:
+  jobs:
+    # Git passes the remote name as an argument and the ref updates on stdin.
+    - name: commit-history
+      script: commit-history.mjs
       runner: node
       use_stdin: true

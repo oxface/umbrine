@@ -32,7 +32,7 @@ void test('pre-push rejects an earlier invalid subject even when the latest comm
   for (const file of [
     'lefthook.yml',
     'commitlint.config.mjs',
-    '.lefthook/pre-push/commit-history.mjs',
+    'eng/hooks/pre-push/commit-history.mjs',
   ]) {
     const destination = join(checkout, file);
     mkdirSync(dirname(destination), { recursive: true });
