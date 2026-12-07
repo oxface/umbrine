@@ -320,6 +320,9 @@ pnpm lint
 pnpm build:web
 ```
 
+### Git hooks
+
+This section owns local hook behaviour; other guides link here.
 Run `pnpm hooks:install` after installing dependencies and when the repository adds a hook.
 Lefthook checks each proposed message in `commit-msg` using `@commitlint/config-conventional`
 with `subject-case` disabled, including Dependabot's capitalized subjects. Its pre-push hook
@@ -335,7 +338,12 @@ It passes every staged file to Prettier (`--check --ignore-unknown`, honoring th
 C#/project XML with CSharpier and staged JavaScript/TypeScript with Oxlint. Tools run without the
 hook's `GIT_*` variables. It neither formats/re-stages files nor validates unfinished working-tree
 edits in place of the reviewed snapshot. Hook scripts live in `eng/repository/hooks/<hook>/` (Lefthook's
-`source_dir`); script jobs run even when a push carries no file changes. `eng/` contains repository
+`source_dir`); script jobs run even when a push carries no file changes.
+
+Hooks export `GIT_DIR`, `GIT_INDEX_FILE` and related variables. Repository tests that create or
+query Git repositories import `eng/repository/git-fixture.mjs` first, which removes every `GIT_*`
+variable, so a test run from a hook cannot rewrite the repository being committed. A regression
+test reruns those files against a sentinel repository. `eng/` contains repository
 engineering/test/codegen helpers; see its [inventory](../../../eng/README.md).
 
 ## Package distribution and CI
