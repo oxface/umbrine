@@ -83,7 +83,7 @@
     "includedScripts": []
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
+    "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.2.4",
     "@nx/dotnet": "24.1.1",
     "@playwright/test": "1.65.1",
