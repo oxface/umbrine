@@ -75,8 +75,13 @@ try {
     '.csharpierignore',
     '.markdownlint-cli2.jsonc',
     '.markdownlint.jsonc',
+    '.config/dotnet-tools.json',
   ]) {
-    if (!existsSync(join(snapshot, file))) cpSync(join(toolsRoot, file), join(snapshot, file));
+    const destination = join(snapshot, file);
+    if (!existsSync(destination)) {
+      mkdirSync(dirname(destination), { recursive: true });
+      cpSync(join(toolsRoot, file), destination);
+    }
   }
   const markdown = files.filter((file) => file.endsWith('.md'));
   // CSharpier bypasses ignore rules for explicit file arguments, so filter using staged policy.
@@ -108,7 +113,7 @@ try {
           join(snapshot, '.csharpierignore'),
           ...csharp.map((file) => join(snapshot, file)),
         ],
-        toolsRoot,
+        snapshot,
       ),
     );
   if (javascript.length)
