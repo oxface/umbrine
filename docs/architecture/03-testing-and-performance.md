@@ -82,9 +82,12 @@ PR publishes the release without retesting the merge; see
 
 The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
 runs `full` nightly at 04:23 UTC and accepts `full`, `smoke` or `affected`
-through **Actions → Full validation (nightly and manual) → Run workflow**. It shares plan, build,
-check and verification logic, but reports `Extended validation` and cannot cancel or satisfy the
-PR gate. Performance stays on demand.
+through **Actions → Full validation (nightly and manual) → Run workflow**. Both workflows call the
+[shared validation graph](../../.github/workflows/validation.yml): selection, Release build,
+repository checks, repository tests, browser batches and a final coverage verification. Each
+caller keeps its own concurrency group and reports its gate from its own job, because checks from
+inside a reusable workflow carry the caller job's prefix. The extended run reports
+`Extended validation` and cannot cancel or satisfy the PR gate. Performance stays on demand.
 
 | Changed input | Selected verification |
 | --- | --- |

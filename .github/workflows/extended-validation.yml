@@ -15,72 +15,28 @@ concurrency:
   group: ci-extended-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  changes:
-    name: Select extended checks
+  validation:
+    name: Validate extended
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/ci-plan.yml
+    uses: ./.github/workflows/validation.yml
     with:
       suite: ${{ github.event_name == 'schedule' && 'full' || inputs.e2e_suite }}
-
-  build:
-    name: Build Release binaries
-    needs: changes
-    if: needs.changes.outputs.release_build == 'true'
-    uses: ./.github/workflows/ci-release-build.yml
-    with:
-      full_solution: ${{ needs.changes.outputs.backend == 'true' }}
-
-  checks:
-    name: Extended repository checks
-    needs: [changes, build]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
-    uses: ./.github/workflows/repository-checks.yml
-    with:
-      full: true
-      backend: ${{ needs.changes.outputs.backend == 'true' }}
-      browser: ${{ needs.changes.outputs.browser == 'true' }}
-      release_artifact_id: ${{ needs.build.outputs.artifact }}
-
-  browsers:
-    name: Run browser batches
-    needs: [changes, build]
-    if: needs.changes.outputs.browser == 'true'
-    uses: ./.github/workflows/ci-browsers.yml
-    with:
-      matrix: ${{ needs.changes.outputs.matrix }}
-      release_artifact_id: ${{ needs.build.outputs.artifact }}
-
-  tests:
-    name: Repository tests
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # Runs beside selection and the Release build; the gate requires its result.
-      - run: pnpm test:repository
+      extended: true
 
   extended:
+    # A separate check and concurrency group: this run cannot satisfy or cancel the PR gate.
     name: Extended validation
-    needs: [changes, build, checks, tests, browsers]
+    needs: validation
     if: always()
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
-      - name: Require successful selection
-        if: needs.changes.result != 'success'
-        run: exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/verify-ci
-        with:
-          job-results: ${{ toJSON(needs) }}
-          browser: ${{ needs.changes.outputs.browser }}
+      # The reusable workflow reconciles the plan, job results and browser reports; a skipped,
+      # cancelled or unverified run never passes.
+      - name: Require verified validation
+        env:
+          RESULT: ${{ needs.validation.result }}
+          VERIFIED: ${{ needs.validation.outputs.verified }}
+        run: test "$RESULT" = success && test "$VERIFIED" = true
