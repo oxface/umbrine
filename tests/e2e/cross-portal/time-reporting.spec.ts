@@ -143,10 +143,48 @@ async function setLowWeeklyTarget(
   ).toBeOK();
 }
 
+async function setAtlasOvertimeApproverInUi(
+  reviewer: Page,
+  slug: string,
+  atlasId: string,
+  testInfo: TestInfo,
+) {
+  const atlasSettings = `${projectsOrigin}/organizations/${slug}/projects/${atlasId}?tab=time-reporting`;
+  await reviewer.goto(atlasSettings);
+  await expectScreen(
+    reviewer,
+    atlasSettings,
+    reviewer.getByRole('heading', { name: 'Overtime approver', exact: true }),
+  );
+  await reviewer.getByRole('button', { name: 'Change overtime approver', exact: true }).click();
+  const approverEditor = reviewer.getByRole('dialog', {
+    name: 'Change overtime approver',
+    exact: true,
+  });
+  const approverField = approverEditor.getByRole('combobox', {
+    name: 'Overtime approver',
+    exact: true,
+  });
+  await approverField.click();
+  await chooseOption(approverField, reviewer.getByRole('option', { name: /^Morgan Reed/ }));
+  await approverEditor.getByRole('button', { name: 'Save overtime approver', exact: true }).click();
+  await expect(approverEditor).toBeHidden();
+  await expect(
+    reviewer
+      .getByRole('region', { name: 'Overtime approver', exact: true })
+      .getByText('Morgan Reed', { exact: true }),
+  ).toBeVisible();
+  await reviewer.screenshot({
+    path: testInfo.outputPath('overtime-approver-settings.png'),
+    animations: 'disabled',
+  });
+}
+
 async function prepareReportingScenario(
   reviewer: Page,
   reporterContext: BrowserContext,
   testInfo: TestInfo,
+  overtimeApprover: 'none' | 'api' | 'ui',
 ) {
   const stamp = Date.now();
   const today = new Date(stamp).toISOString().slice(0, 10);
@@ -238,7 +276,10 @@ async function prepareReportingScenario(
       });
       await expect(response).toBeOK();
       const article = (await response.json()) as Schema['ProjectArticle'];
-      extraAttributions.set(articleName, { projectId: project.id, articleId: article.id });
+      extraAttributions.set(`${name}/${articleName}`, {
+        projectId: project.id,
+        articleId: article.id,
+      });
     }
 
     if (name !== 'Boreal') {
@@ -275,36 +316,20 @@ async function prepareReportingScenario(
     }
   }
 
-  const atlasId = extraAttributions.get('Testing')!.projectId;
-  const atlasSettings = `${projectsOrigin}/organizations/${slug}/projects/${atlasId}?tab=time-reporting`;
-  await reviewer.goto(atlasSettings);
-  await expectScreen(
-    reviewer,
-    atlasSettings,
-    reviewer.getByRole('heading', { name: 'Overtime approver', exact: true }),
-  );
-  await reviewer.getByRole('button', { name: 'Change overtime approver', exact: true }).click();
-  const approverEditor = reviewer.getByRole('dialog', {
-    name: 'Change overtime approver',
-    exact: true,
-  });
-  const approverField = approverEditor.getByRole('combobox', {
-    name: 'Overtime approver',
-    exact: true,
-  });
-  await approverField.click();
-  await chooseOption(approverField, reviewer.getByRole('option', { name: /^Morgan Reed/ }));
-  await approverEditor.getByRole('button', { name: 'Save overtime approver', exact: true }).click();
-  await expect(approverEditor).toBeHidden();
-  await expect(
-    reviewer
-      .getByRole('region', { name: 'Overtime approver', exact: true })
-      .getByText('Morgan Reed', { exact: true }),
-  ).toBeVisible();
-  await reviewer.screenshot({
-    path: testInfo.outputPath('overtime-approver-settings.png'),
-    animations: 'disabled',
-  });
+  const atlasId = extraAttributions.get('Atlas/Testing')!.projectId;
+  if (overtimeApprover === 'ui') {
+    await setAtlasOvertimeApproverInUi(reviewer, slug, atlasId, testInfo);
+  } else if (overtimeApprover === 'api') {
+    await expect(
+      await reviewer.request.put(`${projectsApi}/${atlasId}/overtime-approver`, {
+        headers,
+        data: {
+          personId: reviewerPersonId,
+          expectedPersonId: null,
+        } satisfies Schema['ConfigureProjectOvertimeApprover'],
+      }),
+    ).toBeOK();
+  }
 
   for (const permission of ['projects.catalogue.manage', 'projects.assignments.manage']) {
     await expect(
@@ -314,7 +339,6 @@ async function prepareReportingScenario(
       }),
     ).toBeOK();
   }
-  expect((await reviewer.request.get(`${projectsApi}/catalogue`)).status()).toBe(403);
 
   const employeeArea = `${employeeOrigin}/organizations/${slug}`;
   const projectsArea = `${projectsOrigin}/organizations/${slug}`;
@@ -343,23 +367,33 @@ async function prepareReportingScenario(
   };
 }
 
-const timeReportingTest = test.extend<{
-  reporting: Awaited<ReturnType<typeof prepareReportingScenario>>;
-}>({
-  reporting: async ({ page: reviewer, browser }, use, testInfo) => {
-    const reporterContext = await newAppContext(browser);
-    try {
-      await use(await prepareReportingScenario(reviewer, reporterContext, testInfo));
-    } finally {
-      await reporterContext.close();
-    }
-  },
-});
+// Match the original slow journeys' budget, including fixture setup.
+test.describe.configure({ timeout: 180_000 });
+
+function reportingTest(overtimeApprover: 'none' | 'api' | 'ui') {
+  return test.extend<{
+    reporting: Awaited<ReturnType<typeof prepareReportingScenario>>;
+  }>({
+    reporting: async ({ page: reviewer, browser }, use, testInfo) => {
+      const reporterContext = await newAppContext(browser);
+      try {
+        await use(
+          await prepareReportingScenario(reviewer, reporterContext, testInfo, overtimeApprover),
+        );
+      } finally {
+        await reporterContext.close();
+      }
+    },
+  });
+}
+
+const timeReportingTest = reportingTest('none');
+const historicalOvertimeTest = reportingTest('api');
+const advanceOvertimeTest = reportingTest('ui');
 
 timeReportingTest(
   'an employee corrects returned project time and the designated reviewer approves it',
   async ({ reporting }, testInfo) => {
-    test.slow();
     const {
       stamp,
       today,
@@ -376,6 +410,10 @@ timeReportingTest(
       timeReporting,
       reviewsPath,
     } = reporting;
+
+    expect((await reviewer.request.get(`${organizationApi}/projects/catalogue`)).status()).toBe(
+      403,
+    );
 
     await reporter.goto(reviewsPath);
     await expectScreen(
@@ -556,7 +594,7 @@ timeReportingTest(
       organizationApi,
       previousWorkDate,
       1.5,
-      extraAttributions.get('Testing')!,
+      extraAttributions.get('Atlas/Testing')!,
       true,
     );
     await prepareEntry(
@@ -565,7 +603,7 @@ timeReportingTest(
       organizationApi,
       today,
       0.75,
-      extraAttributions.get('Coaching')!,
+      extraAttributions.get('Mentoring/Coaching')!,
     );
     await reporter.reload();
     await expectScreen(reporter, timeReporting, myEntries);
@@ -634,7 +672,7 @@ timeReportingTest(
       organizationApi,
       today,
       1.25,
-      extraAttributions.get('Coaching')!,
+      extraAttributions.get('Mentoring/Coaching')!,
     );
     await reporter.reload();
     await expectScreen(reporter, laterMonth, myEntries);
@@ -665,7 +703,6 @@ timeReportingTest(
 timeReportingTest(
   'reporting deadlines and coverage show what needs approval and respect coordinator access',
   async ({ reporting }, testInfo) => {
-    test.slow();
     const {
       stamp,
       previousWorkDate,
@@ -692,7 +729,7 @@ timeReportingTest(
       organizationApi,
       previousWorkDate,
       1.5,
-      extraAttributions.get('Testing')!,
+      extraAttributions.get('Atlas/Testing')!,
       true,
     );
     await reviewer.setViewportSize({ width: 1440, height: 1000 });
@@ -739,7 +776,7 @@ timeReportingTest(
       organizationApi,
       previousWorkDate,
       8,
-      extraAttributions.get('Testing')!,
+      extraAttributions.get('Atlas/Testing')!,
     );
     await reporter.setViewportSize({ width: 1440, height: 1000 });
     const lateMonth = `${timeReporting}?month=${previousWorkDate.slice(0, 7)}-01`;
@@ -770,7 +807,7 @@ timeReportingTest(
       organizationApi,
       previousWorkDate,
       2,
-      extraAttributions.get('Coaching')!,
+      extraAttributions.get('Mentoring/Coaching')!,
       true,
     );
     const priorMonth = previousWorkDate.slice(0, 7) + '-01';
@@ -1083,10 +1120,9 @@ timeReportingTest(
   },
 );
 
-timeReportingTest(
+historicalOvertimeTest(
   'a coordinator closes a reporting month and reviewers resolve later adjustments and reallocations',
   async ({ reporting }, testInfo) => {
-    test.slow();
     const {
       today,
       previousWorkDate,
@@ -1117,7 +1153,7 @@ timeReportingTest(
       organizationApi,
       previousWorkDate,
       8,
-      extraAttributions.get('Testing')!,
+      extraAttributions.get('Atlas/Testing')!,
       true,
       { reviewer, headers },
     );
@@ -1127,7 +1163,7 @@ timeReportingTest(
       organizationApi,
       previousWorkDate,
       1.5,
-      extraAttributions.get('Testing')!,
+      extraAttributions.get('Atlas/Testing')!,
       true,
     );
 
@@ -1517,10 +1553,9 @@ timeReportingTest(
   },
 );
 
-timeReportingTest(
+advanceOvertimeTest(
   'an employee applies advance overtime approved by the designated approver',
   async ({ reporting }, testInfo) => {
-    test.slow();
     const {
       today,
       reviewer,
@@ -1623,7 +1658,7 @@ timeReportingTest(
       organizationApi,
       today,
       1,
-      extraAttributions.get('Coaching')!,
+      extraAttributions.get('Mentoring/Coaching')!,
       true,
     );
     await prepareEntry(
@@ -1632,7 +1667,7 @@ timeReportingTest(
       organizationApi,
       today,
       4,
-      extraAttributions.get('Testing')!,
+      extraAttributions.get('Atlas/Testing')!,
       true,
     );
     await reporter.reload();
@@ -1682,7 +1717,6 @@ test('employee AI drafts can be refined, applied selectively and submitted separ
   page: employee,
   browser,
 }, testInfo) => {
-  test.slow();
   await employee.goto('/');
   await register(employee, `draft-time-${Date.now()}`);
   const slug = await createOrganization(employee, 'Time Drafting Studio');
