@@ -10,7 +10,7 @@ composed dataset is hashed, including these shared fixtures.
 Select case IDs with `Evaluation:Case=id1,id2`, or select a set with `Evaluation:Tags=tag1,tag2`
 (all tags must match). Cases declare `authoring`/`refinement` and relevant feature tags such as
 `preservation`, `partial-scope`, `alternative-scale`, `robustness` and `source-notes`.
-For example, `pnpm evals:offline --Evaluation:Tags=source-notes` checks the two PDF-derived
+For example, `pnpm test:eval --Evaluation:Tags=source-notes` checks the two PDF-derived
 fixtures. Hosted live commands use `--environment Evaluation__Tags=source-notes` instead.
 
 Two synthetic cases adapt problems observed in the founder-supplied .NET and Fullstack/AI PDFs:

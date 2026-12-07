@@ -50,10 +50,25 @@ jobs:
       matrix: ${{ needs.changes.outputs.matrix }}
       release_artifact_id: ${{ needs.build.outputs.artifact }}
 
+  tests:
+    name: Repository tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Runs beside selection and the Release build; the gate requires its result.
+      - run: pnpm test:repository
+
   repository:
     # A skipped draft job must not report under the merge-check name.
     name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'Repository integrity (deferred)' || 'Repository integrity' }}
-    needs: [changes, build, checks, browsers]
+    needs: [changes, build, checks, tests, browsers]
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-26.04
     timeout-minutes: 5

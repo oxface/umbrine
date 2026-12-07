@@ -188,7 +188,7 @@ databases, a mediator or a generic repository layer.
 
 ## Development
 
-Prerequisites: .NET SDK from `global.json`, Node 24.21.0, pnpm 12.4.1, npm and Python 3,
+Prerequisites: .NET SDK from `global.json`, Node from `.node-version` (24.21.0), pnpm 12.4.1, npm and Python 3,
 and a working Docker-compatible container engine. Aspire CLI 13.6.5 is pinned locally in
 `orchestration/local/package.json`; no global CLI is required. Configure Aspire to use your
 engine. Trust the local .NET/Aspire development certificate as required by your operating system.

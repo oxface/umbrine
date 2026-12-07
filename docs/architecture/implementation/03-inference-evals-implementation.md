@@ -354,7 +354,7 @@ explicit comparison profile selects both generation models.
 
 | Command | Scenario | Maximum provider calls |
 | --- | --- | --- |
-| `pnpm evals:offline` | Thirteen deterministic fixture cases; no Aspire or credentials needed | 0 |
+| `pnpm test:eval` | Thirteen deterministic fixture cases; no Aspire or credentials needed | 0 |
 | `pnpm evals:offline:aspire` | Same fixtures through the isolated eval AppHost lifecycle | 0 |
 | `pnpm evals:generate` | Thirteen live generations with deterministic checks, no judges | 13 |
 | `pnpm evals:smoke` | One live case with relevance, coherence and domain judges | 4 |
@@ -386,8 +386,8 @@ validation use Gloaming's runner. Registered suites are `hiring-criterion`, `hir
 
 ```bash
 # Offline commands accept ordinary configuration arguments directly.
-pnpm evals:offline --Evaluation:Case=refine-description,english-scale
-pnpm evals:offline --Evaluation:Tags=refinement,partial-scope
+pnpm test:eval --Evaluation:Case=refine-description,english-scale
+pnpm test:eval --Evaluation:Tags=refinement,partial-scope
 # Hosted commands forward selection through the test environment.
 pnpm evals:generate --environment Evaluation__Tags=source-notes --environment Evaluation__MaxCalls=2
 pnpm evals:compare --environment Evaluation__Case=refine-description --environment Evaluation__MaxCalls=8

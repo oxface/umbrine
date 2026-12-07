@@ -187,14 +187,15 @@ void test('required gate accepts only deliberate skips and successful selected j
     changes: { result: 'success' },
     build: { result: 'success' },
     checks: { result: 'success' },
+    tests: { result: 'success' },
     browsers: { result: 'success' },
   };
   verifyJobs(plan, jobs);
-  for (const name of ['changes', 'build', 'checks', 'browsers'])
+  for (const name of ['changes', 'build', 'checks', 'tests', 'browsers'])
     for (const result of ['failure', 'cancelled', 'skipped'])
       assert.throws(() => verifyJobs(plan, { ...jobs, [name]: { result } }));
   const docs = { ...plan, releaseBuild: false, testFiles: [], matrix: { include: [] } };
-  const fast = { changes: jobs.changes, checks: jobs.checks };
+  const fast = { changes: jobs.changes, checks: jobs.checks, tests: jobs.tests };
   verifyJobs(docs, fast);
   assert.throws(() => verifyJobs({ ...docs, releaseBuild: true }, fast), /Selected Release build/);
   assert.throws(
@@ -224,7 +225,10 @@ void test('release proof rejects an abbreviated plan, a different head, or skipp
     webBuilds: ['portal'],
   };
   const jobs = Object.fromEntries(
-    ['changes', 'build', 'checks', 'browsers'].map((name) => [name, { result: 'success' }]),
+    ['changes', 'build', 'checks', 'tests', 'browsers'].map((name) => [
+      name,
+      { result: 'success' },
+    ]),
   );
   const options = { expectedHead: release.head, releaseBrowserFiles: release.testFiles };
   verifyJobs(release, jobs, options);
@@ -271,6 +275,7 @@ void test('failed verification publishes fresh failure diagnostics and keeps the
     changes: { result: 'success' },
     build: { result: 'success' },
     checks: { result: 'success' },
+    tests: { result: 'success' },
     browsers: { result: 'failure' },
   };
   try {

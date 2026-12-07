@@ -35,6 +35,7 @@ export function verifyJobs(plan, jobs, { expectedHead, releaseBrowserFiles } = {
     'Selected Release build must succeed',
   );
   assert.equal(jobs.checks?.result, 'success', 'checks must succeed');
+  assert.equal(jobs.tests?.result, 'success', 'repository tests must succeed');
   assert.equal(
     jobs.browsers?.result ?? 'skipped',
     plan.testFiles.length ? 'success' : 'skipped',

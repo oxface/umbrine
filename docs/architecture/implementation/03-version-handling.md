@@ -35,10 +35,10 @@ Uncommitted development builds identify their base commit, not an immutable rele
 
 ```bash
 pnpm version:check
-pnpm test:version
+pnpm test:repository
 ```
 
-The first command validates and prints build identity. Tests compare the portal reader with the
+The first command validates and prints build identity. The repository tests compare the portal reader with the
 SDK's actual metadata for customer, Operator, Worker and Migrator projects and cover prerelease
 and stable versions. Central NuGet versions and project locks
 own package selection; native locked restore enforces them. Gloaming package upgrades use the

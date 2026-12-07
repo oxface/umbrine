@@ -39,7 +39,6 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm test:eval` | Run the offline evaluator console through Nx |
 | `pnpm perf` | Run k6 and BenchmarkDotNet serially with a shared run ID |
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
-| `pnpm evals:offline` | Fixture-based native reports without model calls |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | All smoke journeys with the disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build` | Complete browser suite with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
@@ -113,7 +112,9 @@ UI-driven setup, including workforce sign-in, does. Backend provider changes sta
 finer runtime ownership is accepted.
 Shared helpers and configuration directly under `tests/e2e/` are inputs to every browser project.
 
-Repository checks always run. Automatic backend smoke builds the architecture test project
+Repository checks always run. The repository tooling tests (`pnpm test:repository`, every
+`eng/**/*.test.mjs`) run once per validation in their own job beside selection and the Release
+build; the gate requires their result. Automatic backend smoke builds the architecture test project
 and its module references in Debug, then runs the existing boundary tests without Aspire.
 Manual backend verification retains locked restore, the serialized Release build, generated-client
 drift checks, C# formatting, and the selected .NET and deterministic evaluation suites.
@@ -188,7 +189,7 @@ in one host using Release builds.
 
 Use `pnpm exec nx graph` to inspect frontend and journey dependencies. Browser portal ownership
 is explicit in each journey project's configuration because URL navigation cannot be inferred
-from package imports. `pnpm check:editor` aliases the discovered frontend checks, and
+from package imports. `pnpm check:web` runs the discovered frontend checks, and
 `pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
 the local task cache between machines; remote caching remains a separate change.
 
@@ -218,7 +219,7 @@ Each batch retains its own JSON report and HTML/trace diagnostics. The final gat
 planned group/shard exactly once, matching test-list/plan/revision metadata, files only from the
 correct group, all selected files and every planned smoke case. It rejects duplicate,
 skipped, failed or expected-failing cases and requires one passing attempt per case. It publishes
-`ci-coverage` separately from the native reports. Run `pnpm test:ci` for selection/gate regression
+`ci-coverage` separately from the native reports. Run `pnpm test:repository` for selection/gate regression
 checks and `pnpm ci:verify` to reconcile locally retained batch results. When the verifier runs,
 it writes a fresh `coverage.json` with `status: passed` or `status: failed`; failed jobs, missing
 reports and invalid input still exit unsuccessfully. Artifact upload runs only when that file
@@ -318,7 +319,7 @@ successful writes after asynchronous success/settled callbacks finish, so a slow
 cannot consume the saved feedback window while the mutation is still pending. Editor acknowledgement
 must also cover newer edits made during an in-flight save.
 Use `openPopup` and `closePopup` for shared menus and navigation sheets so assertions about their
-contents run after expansion or dismissal. `pnpm test:ci` guards against direct URL waits and
+contents run after expansion or dismissal. `pnpm test:repository` guards against direct URL waits and
 unacknowledged shared-menu opening in journeys. Delayed-response regressions exercise these
 boundaries without automatic retries or sleeps used as readiness checks.
 Use `chooseOption(trigger, option)` when selecting from a popup before interacting with another
@@ -442,7 +443,7 @@ dotnet build tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj --co
 pnpm test:performance --no-build
 pnpm test:performance:baseline --no-build --environment Performance__Workflows=hiring-criteria
 pnpm test:performance:steady --no-build --environment Performance__Dataset=large --environment Performance__Workflows=personnel-profiles
-pnpm test:performance:unit
+pnpm test:repository # includes the performance configuration tests
 ```
 
 `Performance__Workflows` selects `all` (default), `hiring-criteria`, `personnel-profiles`,
