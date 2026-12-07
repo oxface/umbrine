@@ -23,7 +23,7 @@ and review, not intake.
    GitHub issue if there is one. Review the brief before assigning or decomposing it for execution.
 2. For authorized PR delivery, commit only the task changes on a topic branch and hand back a draft
    PR with local evidence. The maintainer marks it ready and merges. Verify the GitHub Actions
-   check `foundation` on the PR's current head; verify the merge separately in GitHub.
+   check `Repository integrity` on the PR's current head; verify the merge separately in GitHub.
 3. Post the verified resolution on the originating issue and close it when authorized.
 
 ### Hermes mapping

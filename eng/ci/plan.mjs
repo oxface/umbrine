@@ -20,7 +20,6 @@ const { values } = parseArgs({
     base: { type: 'string' },
     event: { type: 'string', default: process.env.GITHUB_EVENT_NAME ?? 'pull_request' },
     suite: { type: 'string', default: 'affected' },
-    'release-candidate': { type: 'boolean', default: false },
     path: { type: 'string', multiple: true },
     output: { type: 'string', default: '.artifacts/ci' },
     'shards-per-group': { type: 'string', default: '1' },
@@ -32,9 +31,9 @@ const pull =
   values.event === 'pull_request' && GITHUB_EVENT_PATH
     ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request
     : undefined;
-const releaseProposal = isReleaseProposal(values.event, GITHUB_REPOSITORY, pull);
-const releaseCandidate = values['release-candidate'] || releaseProposal;
-const suite = releaseProposal ? 'full' : values.suite;
+// The ready Release Please PR is the release candidate; merging it publishes without retesting.
+const releaseCandidate = isReleaseProposal(values.event, GITHUB_REPOSITORY, pull);
+const suite = releaseCandidate ? 'full' : values.suite;
 const { head, base, paths, fallback, releaseMetadataOnly } = readChanges(root, {
   base: values.base ?? process.env.CI_BASE_SHA,
   event: values.event,

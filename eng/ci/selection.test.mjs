@@ -270,7 +270,7 @@ void test('extended coverage is isolated from ready PR and main push plans', () 
   }
 });
 
-void test('release proposal and qualification plans require full proof despite release-only metadata', () => {
+void test('release proposal plans require full proof despite release-only metadata', () => {
   const paths = ['Version.props', '.release-please-manifest.json', 'CHANGELOG.md'];
   const expected = manual(paths, { suite: 'full' });
   for (const event of ['pull_request', 'push']) {

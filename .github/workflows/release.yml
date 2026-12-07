@@ -1,0 +1,106 @@
+name: Release
+
+# Release Please keeps the rolling release PR current. Merging that PR is the publication
+# decision: its full validation already ran on the PR head, so this workflow only tags the
+# merge and publishes the release. Add artifact publishers (images, charts) between the tag
+# selection and announcement; the GitHub Release stays a draft until they succeed.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Recovery only. Publish an existing release tag (vX.Y.Z).
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Update the release PR and tag merged releases
+    if: github.event_name == 'push' && github.repository == 'oxface/umbrine' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.release.outputs.release_created == 'true' && steps.release.outputs.tag_name || '' }}
+    steps:
+      - name: Run Release Please
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A separate job keeps the created tag when failed jobs are rerun: Release Please
+  # reports a release only on the run that creates it.
+  select:
+    name: Select the release to publish
+    needs: release-please
+    if: >-
+      ${{ !cancelled() && github.repository == 'oxface/umbrine' && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'workflow_dispatch' && needs.release-please.result == 'skipped') ||
+           (needs.release-please.result == 'success' && needs.release-please.outputs.tag != '')) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.select.outputs.tag }}
+      version: ${{ steps.select.outputs.version }}
+      sha: ${{ steps.select.outputs.sha }}
+    steps:
+      - name: Require a tag of a commit on main
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+          CREATED_TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="$CREATED_TAG"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then tag="$REQUESTED_TAG"; fi
+          [[ -n "$tag" ]] || exit 0
+
+          version="${tag#v}"
+          if [[ "$tag" != v* || ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            printf '::error::%s is not an Umbrine release tag.\n' "$tag"
+            exit 1
+          fi
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq 'select(.object.type == "commit") | .object.sha')
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '::error::%s is not a lightweight tag of a commit.\n' "$tag"
+            exit 1
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$sha" --jq .status)
+          if [[ "$status" != identical && "$status" != behind ]]; then
+            printf '::error::%s does not point to a commit on main.\n' "$tag"
+            exit 1
+          fi
+          printf 'tag=%s\nversion=%s\nsha=%s\n' "$tag" "$version" "$sha" >> "$GITHUB_OUTPUT"
+          printf -- '- %s at `%s`\n' "$tag" "$sha" >> "$GITHUB_STEP_SUMMARY"
+
+  announce:
+    name: Publish the GitHub release
+    needs: select
+    if: needs.select.outputs.tag != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.select.outputs.tag }}
+    steps:
+      - name: Publish the draft release
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=true

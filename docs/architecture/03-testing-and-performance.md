@@ -57,7 +57,7 @@ never stop the developer stack or unrelated projects without authorization.
 The [Validate pull requests and main workflow](../../.github/workflows/ci.yml) validates ready PRs, `main` pushes and
 the `ci` dispatch used by Dependabot lock repair. Draft events allocate no CI runners;
 marking a draft ready starts validation, and returning it to draft cancels superseded work.
-Use the exact GitHub Actions check `foundation` as the merge signal on `main`. The workflow does
+Use the exact GitHub Actions check `Repository integrity` as the merge signal on `main`. The workflow does
 not configure branch protection. The check fails when selection or a selected check fails,
 is cancelled or is unexpectedly skipped.
 
@@ -77,13 +77,14 @@ Local base comparisons also include staged, unstaged and untracked inputs withou
 
 Ordinary pull requests and pushes select repository checks, affected frontend checks, and Debug
 module-boundary smoke tests for backend changes. Ready same-repository Release Please PRs into
-`main` instead select the full suite under the same `foundation` check. The exact merge push is
-tested before publication by [Qualify and publish releases](03-release-rehearsal.md#qualify-and-publish-a-numbered-release).
+`main` instead select the full suite under the same `Repository integrity` check. Merging that
+PR publishes the release without retesting the merge; see
+[publish a numbered release](03-release-rehearsal.md#publish-a-numbered-release).
 
 The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
 runs `full` nightly at 04:23 UTC and accepts `full`, `smoke`, `affected` or build-only `release`
 through **Actions → Full validation (nightly and manual) → Run workflow**. It shares plan, build,
-check and verification logic, but reports `extended foundation` and cannot cancel or satisfy the
+check and verification logic, but reports `Extended validation` and cannot cancel or satisfy the
 PR gate. Performance stays on demand.
 
 | Changed input | Selected verification |

@@ -177,7 +177,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     plan = JSON.parse(readFileSync(values.plan, 'utf8'));
     const {
       CI_JOB_RESULTS,
-      CI_REQUIRE_RELEASE,
       CI_EXPECTED_HEAD,
       GITHUB_EVENT_NAME,
       GITHUB_EVENT_PATH,
@@ -188,9 +187,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         GITHUB_EVENT_NAME === 'pull_request' && GITHUB_EVENT_PATH
           ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request
           : undefined;
-      const requireRelease =
-        CI_REQUIRE_RELEASE === 'true' ||
-        isReleaseProposal(GITHUB_EVENT_NAME, GITHUB_REPOSITORY, pull);
+      const requireRelease = isReleaseProposal(GITHUB_EVENT_NAME, GITHUB_REPOSITORY, pull);
       verifyJobs(plan, JSON.parse(CI_JOB_RESULTS), {
         expectedHead: CI_EXPECTED_HEAD,
         releaseBrowserFiles: requireRelease
