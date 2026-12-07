@@ -108,7 +108,7 @@ switch (suite) {
     if (!values.plan)
       run(
         [
-          'eng/ci/plan.mjs',
+          'eng/repository/ci/plan.mjs',
           '--event',
           'workflow_dispatch',
           '--output',

@@ -60,7 +60,7 @@ Use the exact GitHub Actions check `Repository integrity` as the merge signal on
 not configure branch protection. The check fails when selection or a selected check fails,
 is cancelled or is unexpectedly skipped.
 
-`eng/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
+`eng/repository/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
 Main pushes compare against the last successful push of this CI workflow, so changes from
 failed or cancelled intervening runs remain in scope. An unavailable lookup, a current-head
 fallback or a non-ancestor baseline requests full event-eligible coverage. PRs retain their
@@ -168,7 +168,7 @@ selected browser batch. Missing, incomplete or stale reports fail that job.
 Build artifacts are retained for one day and shared only within their producing workflow run.
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
-`eng/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
+`eng/repository/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
 Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact case
 selectors for manual `smoke` runs and complete file selectors for `full` or `affected`
 runs. Nx scopes the .NET test projects separately.

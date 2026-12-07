@@ -334,7 +334,7 @@ It passes every staged file to Prettier (`--check --ignore-unknown`, honoring th
 `.prettierignore` like `prettier --check .`), lints staged Markdown with markdownlint, checks staged
 C#/project XML with CSharpier and staged JavaScript/TypeScript with Oxlint. Tools run without the
 hook's `GIT_*` variables. It neither formats/re-stages files nor validates unfinished working-tree
-edits in place of the reviewed snapshot. Hook scripts live in `eng/hooks/<hook>/` (Lefthook's
+edits in place of the reviewed snapshot. Hook scripts live in `eng/repository/hooks/<hook>/` (Lefthook's
 `source_dir`); script jobs run even when a push carries no file changes. `eng/` contains repository
 engineering/test/codegen helpers; see its [inventory](../../../eng/README.md).
 

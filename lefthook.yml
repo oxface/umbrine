@@ -1,6 +1,6 @@
 # Hooks check the staged snapshot in scratch storage. They never change files, the index or Git config.
-# Script jobs live in eng/hooks/<hook>/ and run even when a push carries no file changes.
-source_dir: eng/hooks/
+# Script jobs live in eng/repository/hooks/<hook>/ and run even when a push carries no file changes.
+source_dir: eng/repository/hooks/
 
 pre-commit:
   jobs:

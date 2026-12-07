@@ -99,7 +99,7 @@ function violations(path, source) {
       node.arguments[0].text.startsWith('.') &&
       node.arguments[1]?.getText(file) === 'import.meta.url'
     ) {
-      const base = resolve(import.meta.dirname, '../../tests/e2e', path);
+      const base = resolve(import.meta.dirname, '../../../tests/e2e', path);
       const target = resolve(dirname(base), node.arguments[0].text);
       if (!existsSync(target))
         failures.push(`${path}: file-relative runtime URL does not exist: ${target}`);
@@ -157,7 +157,7 @@ void test('journeys import the shared native fixture', () => {
 });
 
 void test('browser journeys use explicit navigation, save and diagnostic boundaries', () => {
-  const directory = resolve(import.meta.dirname, '../../tests/e2e');
+  const directory = resolve(import.meta.dirname, '../../../tests/e2e');
   const failures = readdirSync(directory, { recursive: true })
     .filter((path) => path.endsWith('.ts') && path !== 'readiness.ts')
     .flatMap((path) => violations(path, readFileSync(resolve(directory, path), 'utf8')));

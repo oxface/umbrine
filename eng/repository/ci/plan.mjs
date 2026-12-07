@@ -14,7 +14,7 @@ const { values } = parseArgs({
     'shards-per-group': { type: 'string', default: '1' },
   },
 });
-const root = resolve(import.meta.dirname, '../..');
+const root = resolve(import.meta.dirname, '../../..');
 const { GITHUB_ACTIONS, GITHUB_EVENT_PATH, GITHUB_REPOSITORY } = process.env;
 const pull =
   values.event === 'pull_request' && GITHUB_EVENT_PATH

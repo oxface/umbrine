@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { parse } from 'yaml';
 
-const root = resolve(import.meta.dirname, '../..');
+const root = resolve(import.meta.dirname, '../../..');
 const workflow = (name) => parse(readFileSync(resolve(root, '.github/workflows', name), 'utf8'));
 
 void test('callers report their gate themselves and verify through the shared validation graph', () => {
@@ -16,7 +16,7 @@ void test('callers report their gate themselves and verify through the shared va
   assert.equal(jobs.verify.if, 'always()');
   const verify = jobs.verify.steps.find(({ id }) => id === 'verify');
   assert.equal(verify.env.CI_JOB_RESULTS, '${{ toJSON(needs) }}');
-  assert.match(verify.run, /^node eng\/ci\/verify\.mjs\n.*verified=true/s);
+  assert.match(verify.run, /^node eng\/repository\/ci\/verify\.mjs\n.*verified=true/s);
   assert.equal(
     validation.on.workflow_call.outputs.verified.value,
     '${{ jobs.verify.outputs.verified }}',

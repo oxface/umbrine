@@ -15,7 +15,7 @@ import { dirname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ignore from 'ignore';
 
-const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 // Git reads the hook's index through the inherited GIT_* variables. Tools run in the snapshot
 // without them, so any Git call they make cannot target the repository being committed.
 const toolEnv = Object.fromEntries(

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'yaml';
 
-const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const workflow = parse(read('.github/workflows/release.yml'));
 const config = JSON.parse(read('release-please-config.json'));
 const sha = 'a'.repeat(40);

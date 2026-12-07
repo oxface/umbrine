@@ -1,4 +1,4 @@
-import { umbrineBuildInfo } from '../../eng/build-info.ts';
+import { umbrineBuildInfo } from '../../eng/repository/build/build-info.ts';
 import { themeInitializationScript } from '@umbrine/ui/lib/theme';
 import { defineConfig } from 'vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';

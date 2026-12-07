@@ -1,4 +1,4 @@
-import './git-fixture.mjs';
+import '../git-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const repository = fileURLToPath(new URL('../../', import.meta.url));
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
 
 void test('pre-push rejects an earlier invalid subject even when the latest commit is valid', (t) => {
   const scratch = mkdtempSync(join(tmpdir(), 'umbrine-commit-history-'));
@@ -32,7 +32,7 @@ void test('pre-push rejects an earlier invalid subject even when the latest comm
   for (const file of [
     'lefthook.yml',
     'commitlint.config.mjs',
-    'eng/hooks/pre-push/commit-history.mjs',
+    'eng/repository/hooks/pre-push/commit-history.mjs',
   ]) {
     const destination = join(checkout, file);
     mkdirSync(dirname(destination), { recursive: true });

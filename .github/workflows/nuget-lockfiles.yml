@@ -38,7 +38,7 @@ jobs:
         id: prepare
         env:
           NUGET_PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node eng/nuget-lockfiles.mjs prepare .artifacts/nuget-lockfiles/candidate.json
+        run: node eng/repository/nuget-locks/nuget-lockfiles.mjs prepare .artifacts/nuget-lockfiles/candidate.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.prepare.outputs.changed == 'true'
         with:
@@ -74,4 +74,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUGET_PR_HEAD: ${{ github.event.pull_request.head.sha }}
           NUGET_PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node eng/nuget-lockfiles.mjs publish .artifacts/nuget-lockfiles/candidate.json
+        run: node eng/repository/nuget-locks/nuget-lockfiles.mjs publish .artifacts/nuget-lockfiles/candidate.json

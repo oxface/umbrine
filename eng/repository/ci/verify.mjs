@@ -191,7 +191,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       verifyJobs(plan, JSON.parse(CI_JOB_RESULTS), {
         expectedHead: CI_EXPECTED_HEAD,
         releaseBrowserFiles: requireRelease
-          ? readBrowserFiles(resolve(import.meta.dirname, '../..'))
+          ? readBrowserFiles(resolve(import.meta.dirname, '../../..'))
           : undefined,
       });
     }

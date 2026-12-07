@@ -26,7 +26,7 @@ This identity does not replace explicit checkpoint/payload compatibility checks.
 Service defaults use the informational version for OpenTelemetry `service.version`. No custom
 version endpoint or authentication change is introduced.
 
-Every portal's Vite configuration uses `eng/build-info.ts` to read the same product version and
+Every portal's Vite configuration uses `eng/repository/build/build-info.ts` to read the same product version and
 Git commit. It emits `dist/build-info.json` with `version`, `revision` and `informationalVersion`,
 and includes version/revision meta tags in the HTML. Metadata contains no paths, credentials or
 environment-variable inventory. Nx build inputs include the version file and source identity,

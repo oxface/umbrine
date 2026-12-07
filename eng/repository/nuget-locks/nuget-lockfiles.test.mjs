@@ -1,13 +1,13 @@
-import './git-fixture.mjs';
+import '../git-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
-import { prepare, publish, refreshLocks, restore, validateCandidate } from '../nuget-lockfiles.mjs';
+import { prepare, publish, refreshLocks, restore, validateCandidate } from './nuget-lockfiles.mjs';
 
-const repositoryRoot = resolve(import.meta.dirname, '../..');
+const repositoryRoot = resolve(import.meta.dirname, '../../..');
 const head = 'a'.repeat(40);
 const path = 'src/Library/packages.lock.json';
 const content = JSON.stringify({ version: 2, dependencies: { 'net10.0': {} } });

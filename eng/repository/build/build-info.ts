@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repository = fileURLToPath(new URL('../', import.meta.url));
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
 
 export function readProductVersion(xml: string): string {
   const versions = [...xml.matchAll(/<Version>([^<]*)<\/Version>/g)];
@@ -57,6 +57,6 @@ export function umbrineBuildInfo() {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  if (process.argv.length > 2) throw new Error('Usage: node eng/build-info.ts');
+  if (process.argv.length > 2) throw new Error('Usage: node eng/repository/build/build-info.ts');
   console.log(JSON.stringify(readBuildInfo()));
 }

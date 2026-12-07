@@ -9,12 +9,12 @@ import test from 'node:test';
 // Every test file that creates, mutates or queries a Git repository, including this one,
 // imports ./git-fixture.mjs first.
 const fixtureTests = [
-  'commit-history.test.mjs',
-  'comparison.test.mjs',
-  'nuget-lockfiles.test.mjs',
-  'selection.test.mjs',
-  'verify.test.mjs',
-  'version.test.mjs',
+  'build/version.test.mjs',
+  'ci/comparison.test.mjs',
+  'ci/selection.test.mjs',
+  'ci/verify.test.mjs',
+  'hooks/commit-history.test.mjs',
+  'nuget-locks/nuget-lockfiles.test.mjs',
 ];
 
 void test('Git fixture tests leave the repository that runs a hook untouched', () => {

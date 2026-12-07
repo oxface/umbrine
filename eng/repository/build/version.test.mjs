@@ -1,11 +1,11 @@
-import './git-fixture.mjs';
+import '../git-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readBuildInfo, readProductVersion } from '../build-info.ts';
+import { readBuildInfo, readProductVersion } from './build-info.ts';
 
-const repository = fileURLToPath(new URL('../../', import.meta.url));
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
 
 void test('portal and native .NET artifacts use the same product version and source identity', () => {
   const expected = readBuildInfo();

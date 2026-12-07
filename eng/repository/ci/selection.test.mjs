@@ -1,4 +1,4 @@
-import './git-fixture.mjs';
+import '../git-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import test from 'node:test';
 import ts from 'typescript';
 import { isReleaseProposal, readRepository, selectChecks } from './selection.mjs';
 
-const root = resolve(import.meta.dirname, '../..');
+const root = resolve(import.meta.dirname, '../../..');
 const repository = readRepository(root, { discoverSmoke: true });
 const select = (paths, options = {}) => selectChecks({ paths, ...options }, repository);
 const manual = (paths, options = {}) => select(paths, { event: 'workflow_dispatch', ...options });
@@ -200,7 +200,7 @@ void test('automatic backend, configuration and unknown changes select Debug smo
     'Directory.Packages.props',
     'pnpm-lock.yaml',
     'NuGet.Config',
-    'eng/ci/selection.mjs',
+    'eng/repository/ci/selection.mjs',
     'apps/future-employee/src/new.tsx',
     'new-root/runtime.md',
   ]) {
@@ -482,7 +482,7 @@ void test('manually requested smoke writes exact browser test lists and job outp
     execFileSync(
       process.execPath,
       [
-        'eng/ci/plan.mjs',
+        'eng/repository/ci/plan.mjs',
         '--event',
         'workflow_dispatch',
         '--suite',
@@ -539,7 +539,7 @@ void test('large selections retain full diagnostics in the artifact and a compac
     execFileSync(
       process.execPath,
       [
-        'eng/ci/plan.mjs',
+        'eng/repository/ci/plan.mjs',
         '--event',
         'push',
         '--output',
