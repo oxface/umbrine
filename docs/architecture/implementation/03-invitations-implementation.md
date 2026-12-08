@@ -20,7 +20,7 @@ Acceptance and revocation lock the invitation row in a PostgreSQL transaction. A
 
 ## Typed audit details
 
-Gloaming already supplies a generic audit envelope: source, action, subject, attribution, outcome, schema version and JSON details. Access supplies small typed V1 payloads for each accepted change instead of extending a nullable DTO. The module selects action/subject metadata from the payload type and reads stored payloads through an action/version whitelist. No CLR type names are persisted. Existing V1 records with extra legacy fields remain readable; unknown action/versions produce an explicit unknown-details result while retaining the envelope.
+Gloaming already supplies a generic audit envelope: source, action, subject, attribution, outcome, schema version and JSON details. Access supplies small typed V1 payloads for each accepted change instead of extending a nullable DTO. The module selects action/subject metadata from the payload type and reads stored payloads through an action/version whitelist. No CLR type names are persisted. Unknown action/versions produce an explicit unknown-details result while retaining the envelope.
 
 The history HTTP contract exposes the envelope and a discriminated `details` union. Native OpenAPI generates frontend types; the activity component renders only recognized fields. A new module owns its own event vocabulary and history permissions rather than extending Access's payloads.
 
