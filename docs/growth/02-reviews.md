@@ -142,7 +142,7 @@ Completed-stage contributions are locked for editing. Changing them requires an 
 
 ### Returning to an earlier stage
 
-Returning an ongoing review to an earlier completed stage requires a separately granted, scoped Growth stage-return permission. It can be granted to a mentor, HR participant or another appropriate review coordinator; HR responsibility is not a prerequisite. A mentoring designation or permission to include roadmap findings does not itself grant stage-return authority.
+Returning an ongoing review to an earlier completed stage requires a separately granted, scoped Growth stage-return permission. It can be granted to a mentor, HR participant or another appropriate review coordinator; HR responsibility is not a prerequisite. A mentoring designation or permission to include roadmap findings does not itself grant stage-return authority. The reviewed employee cannot coordinate or return stages of their own review, even when they hold the permission.
 
 To change a completed self-assessment, the employee requests a return from someone holding that permission for the review. The authorized holder returns the same ongoing review to the stage that needs revision. Preserve the filled data, earlier submissions, source references and process history. Stage-return authority retains the existing source and assessment-visibility boundaries.
 
@@ -324,7 +324,8 @@ accounts; employee self-service additionally requires a trusted Personnel link. 
 are current behavior rather than unresolved design.
 
 Employee request handling, broader preparation/availability coordination, sequential-review exceptions,
-broader notification delivery and source-ingestion expansion remain open. [Assessment stages](#assessment-stages)
+broader notification delivery and source-ingestion expansion remain open. Whether an employee who is
+their own responsible HR may create, prepare or cancel their own review awaits an owner decision. [Assessment stages](#assessment-stages)
 own the configured sequence, [input assembly](#review-input-assembly) owns source inclusion/change
 handling and [recurrence](#regular-review-recurrence) owns scheduling policy. Probation preparation
 uses this ordinary review workflow; Personnel's case/preset/outcome integration remains separate.

@@ -26,6 +26,7 @@ internal sealed partial class PerformanceReviews
             request.CoordinatorUserIds.Count > 100
             || request.ConsolidatorUserId == subject.UserId
             || request.ApproverUserId == subject.UserId
+            || request.CoordinatorUserIds.Any(x => x == subject.UserId)
             || !await readiness.IsReadyAsync(
                 request.ConsolidatorUserId,
                 PerformanceReviewPermissions.Consolidate,

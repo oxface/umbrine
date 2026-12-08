@@ -1,6 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
 
@@ -345,5 +348,140 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         Assert.False(review.Consolidation!.IsStale);
         Assert.Equal("provisional-baseline", Assert.Single(review.Sources).Kind);
+    }
+
+    [Fact]
+    public async Task PerformanceReview_SubjectAsCoordinator_RejectsAssignmentAndKeepsReviewUnchanged()
+    {
+        const string independence = "growth.review.independent-reviewers-required";
+        var s = await SetupAsync();
+        var started = await StartAsync(s);
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var service = hr.GetRequiredService<IPerformanceReviews>();
+
+        var changing = await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            service.ChangeResponsibilitiesAsync(
+                started.Id,
+                new(started.Version, s.Hr, s.Hr, [s.Employee], "Let the employee coordinate"),
+                Token
+            )
+        );
+        Assert.Equal(independence, changing.Code);
+        var unchanged = await service.GetAsync(started.Id, Token);
+        Assert.Equal(started.Version, unchanged.Version);
+        Assert.Empty(unchanged.Preparation.CoordinatorUserIds);
+        await service.CancelAsync(started.Id, new(started.Version, "Restart preparation"), Token);
+
+        var draft = await service.CreateAsync(new(s.Person.Slug), Token);
+        var preparation = draft.Preparation with
+        {
+            ConsolidatorUserId = s.Hr,
+            ApproverUserId = s.Hr,
+            Stages = [new("assessors", "Assessors", [new(s.First, true)])],
+            Skills = [new(s.Skill, 1, "basic", [])],
+        };
+        var saving = await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            service.SavePreparationAsync(
+                draft.Id,
+                new(
+                    preparation with
+                    {
+                        CoordinatorUserIds = [s.Second, s.Employee],
+                    },
+                    draft.Version
+                ),
+                Token
+            )
+        );
+        Assert.Equal(independence, saving.Code);
+        unchanged = await service.GetAsync(draft.Id, Token);
+        Assert.Equal(draft.Version, unchanged.Version);
+        Assert.Empty(unchanged.Preparation.CoordinatorUserIds);
+
+        // Independence follows the current account link, so relinking the subject to a coordinator blocks initiation.
+        draft = await service.SavePreparationAsync(
+            draft.Id,
+            new(preparation with { CoordinatorUserIds = [s.Second] }, draft.Version),
+            Token
+        );
+        var people = hr.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(s.Person.Slug, Token);
+        person = await people.UnlinkAccountAsync(
+            person.Slug,
+            new("Account replaced", person.Version),
+            Token
+        );
+        await people.LinkAccountAsync(person.Slug, new(s.Second, person.Version), Token);
+        var initiating = await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            service.InitiateAsync(draft.Id, draft.Version, Token)
+        );
+        Assert.Equal(independence, initiating.Code);
+        unchanged = await service.GetAsync(draft.Id, Token);
+        Assert.Equal(draft.Version, unchanged.Version);
+        Assert.Equal(PerformanceReviewState.Draft, unchanged.State);
+    }
+
+    [Fact]
+    public async Task PerformanceReview_SubjectSeededAsCoordinator_CannotReturnOwnReviewWhileIndependentCoordinatorCan()
+    {
+        var s = await SetupAsync();
+        var coordinator = await MemberAsync(s.Hr, s.Organization);
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var grants = hr.GetRequiredService<IBusinessPermissions>();
+        foreach (var user in new[] { s.Employee, coordinator })
+            await grants.ChangeAsync(
+                user,
+                new(PerformanceReviewPermissions.ReturnStage, true, 0),
+                Token
+            );
+        var review = await StartAsync(s);
+        await AssessAsync(s, review.Id, Content(s, "Independent findings"));
+
+        // Assignment validation now rejects the subject, so seed the state a former link or older row could leave.
+        await hr.GetRequiredService<GrowthDbContext>()
+            .Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE growth.performance_reviews SET \"CoordinatorUserIds\" = {new[] { s.Employee, coordinator }} WHERE \"OrganizationId\" = {s.Organization} AND \"Id\" = {review.Id}",
+                Token
+            );
+        var service = hr.GetRequiredService<IPerformanceReviews>();
+        review = await service.GetAsync(review.Id, Token);
+        var participant = review.Participants.Single(x => x.Person.UserId == s.First);
+        var request = new ReturnReviewWork(
+            review.Version,
+            [participant.Id],
+            [s.Skill],
+            "Clarify evidence"
+        );
+
+        await using (var employee = fixture.Services(s.Employee, s.Organization))
+        {
+            var own = employee.GetRequiredService<IPerformanceReviews>();
+            Assert.False((await own.GetAsync(review.Id, Token)).CanReturn);
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                own.ReturnAsync(review.Id, request, Token)
+            );
+        }
+
+        var unchanged = await service.GetAsync(review.Id, Token);
+        Assert.Equal(review.Version, unchanged.Version);
+        Assert.Equal(PerformanceReviewState.Consolidating, unchanged.State);
+        Assert.All(unchanged.Participants, x => Assert.False(x.NeedsRevision));
+
+        await using (var independent = fixture.Services(coordinator, s.Organization))
+        {
+            var reviews = independent.GetRequiredService<IPerformanceReviews>();
+            Assert.True((await reviews.GetAsync(review.Id, Token)).CanReturn);
+            var returned = await reviews.ReturnAsync(review.Id, request, Token);
+            Assert.Equal(PerformanceReviewState.Assessing, returned.State);
+            Assert.True(returned.Participants.Single(x => x.Id == participant.Id).NeedsRevision);
+        }
+
+        // Without own-roadmap access, a coordinator assignment alone no longer lists the subject's review.
+        await grants.ChangeAsync(
+            s.Employee,
+            new(GrowthPermissions.ManageOwnRoadmap, false, 1),
+            Token
+        );
+        await AssertReviewListAsync(s, s.Employee, [review.Id], []);
     }
 }

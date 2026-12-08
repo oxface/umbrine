@@ -92,7 +92,8 @@ internal sealed partial class PerformanceReviews(
             && row.ApproverUserId == user
             && await AllowedAsync(PerformanceReviewPermissions.Approve);
         var returns =
-            (row.CoordinatorUserIds.Contains(user) || row.ConsolidatorUserId == user || hr)
+            !employee
+            && (row.CoordinatorUserIds.Contains(user) || row.ConsolidatorUserId == user || hr)
             && await AllowedAsync(PerformanceReviewPermissions.ReturnStage);
         var cancel = hr && await AllowedAsync(PerformanceReviewPermissions.Cancel);
         if (
@@ -193,15 +194,15 @@ internal sealed partial class PerformanceReviews(
             .Where(row =>
                 manageOwn && row.PersonId == ownPersonId
                 || (prepare || cancel) && hrPersonIds.Contains(row.PersonId)
-                || returns
-                    && (
-                        row.CoordinatorUserIds.Contains(user)
-                        || row.ConsolidatorUserId == user
-                        || hrPersonIds.Contains(row.PersonId)
-                    )
                 || (ownPersonId == null || row.PersonId != ownPersonId)
                     && (
-                        consolidate && row.ConsolidatorUserId == user
+                        returns
+                            && (
+                                row.CoordinatorUserIds.Contains(user)
+                                || row.ConsolidatorUserId == user
+                                || hrPersonIds.Contains(row.PersonId)
+                            )
+                        || consolidate && row.ConsolidatorUserId == user
                         || approve && row.ApproverUserId == user
                         || contribute
                             && row.Participants.Any(participant =>
