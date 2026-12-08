@@ -275,7 +275,8 @@ public sealed class FoundationFixture : IAsyncLifetime
         Guid user,
         Guid? organization,
         string? verifiedEmail = null,
-        TimeProvider? clock = null
+        TimeProvider? clock = null,
+        Action<IServiceCollection>? configureServices = null
     )
     {
         var services = new ServiceCollection();
@@ -299,6 +300,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             services.AddSingleton(clock);
         services.AddSingleton<IActorContextAccessor>(new TestActor(user));
         services.AddSingleton<ITenantContextAccessor>(new TestTenant(organization));
+        configureServices?.Invoke(services);
         return services.BuildServiceProvider();
     }
 

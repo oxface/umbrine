@@ -155,7 +155,10 @@ approver, meaning a person with a recorded approval decision at any stage of the
 pipeline-only access after the stage advances or the assignment changes. They can open and read
 the Workflow and receive a correction-review notice for evidence they approved, but the
 consideration is not listed or searchable for them. An approver who was replaced before approving
-keeps no access through that assignment. Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).
+keeps no access through that assignment. Decision and correction-review inbox notices come only
+from active, held or hired cases. Declined and withdrawn cases offer no further decision, so they
+produce no inbox notices and notice reads skip them without projecting their Workflow.
+Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).
 Review decisions refer to the exact report revisions. Pending material correction review blocks
 later progression, including hire confirmation. Recheck stage, permissions, assignments and
 evidence versions on state-changing actions.
