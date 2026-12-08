@@ -515,7 +515,7 @@
   {
     "id": "source-duplicate-code-quality",
     "input": {
-      "notes": "Adapted from a Senior Full Stack Engineer with AI checklist: Code Quality accidentally repeats its None description at Basic. This is a reusable criterion, not a senior-only rubric. Keep the supplied name, description, level keys and labels. Keep None, Good, Strong and Expert descriptions unchanged; propose only a distinct Basic description that is meaningfully between None and Good. The source duplication is an error to reconcile, not a rule to copy.",
+      "notes": "A sample rubric for Code Quality accidentally repeats its None description at Basic. This is a reusable criterion, not a senior-only rubric. Keep the supplied name, description, level keys and labels. Keep None, Good, Strong and Expert descriptions unchanged; propose only a distinct Basic description that is meaningfully between None and Good. Treat the duplication as an error to reconcile, not a rule to copy.",
       "currentDraft": {
         "name": "Code quality",
         "description": "Write readable, maintainable code and review changes constructively.",
@@ -587,7 +587,7 @@
   {
     "id": "source-combined-tools-process",
     "input": {
-      "notes": "Adapted from two company checklists: the .NET checklist separates development productivity tools from SDLC/ALM; the Full Stack Engineer with AI checklist combines them. For this criterion deliberately retain the combined subject: IDE/debugging/profiling, source control, CI/CD, work tracking and delivery processes. Draft universal None/Basic/Good/Strong/Expert descriptions covering both dimensions. Opening titles such as Intern or Senior do not set criterion levels. A source note averages two previous grades and rounds up; omit that calculation because it is source migration guidance, not part of this criterion or an Umbrine scoring rule.",
+      "notes": "One sample rubric separates development tools from delivery processes; another combines them. For this criterion deliberately retain the combined subject: IDE/debugging/profiling, source control, CI/CD, work tracking and delivery processes. Draft universal None/Basic/Good/Strong/Expert descriptions covering both dimensions. Opening titles such as Intern or Senior do not set criterion levels. A sample import note suggests averaging two grades and rounding up; omit that calculation because it is not part of this criterion or an Umbrine scoring rule.",
       "currentDraft": null,
       "feedback": ""
     },
