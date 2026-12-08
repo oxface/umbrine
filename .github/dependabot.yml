@@ -10,6 +10,10 @@ updates:
       # Formatter upgrades are made deliberately with the reformat in the same PR, because a
       # version bump reformats sources and triggers affected tests.
       - dependency-name: csharpier
+      # Gloaming is pre-1.0, so a minor release can break consumers. The adaptation card adopts it
+      # manually after the release publishes; patch updates and security updates still flow.
+      - dependency-name: Gloaming.*
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
     schedule:
       interval: weekly
       day: monday
@@ -36,7 +40,7 @@ updates:
         update-types: [minor, patch]
       gloaming:
         patterns: [Gloaming.*]
-        update-types: [minor, patch]
+        update-types: [patch]
       aspire:
         patterns: [Aspire.*, CommunityToolkit.Aspire.*]
         update-types: [minor, patch]
