@@ -46,8 +46,7 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
     page.getByLabel('Organization address', { exact: true }),
   );
   const changedUrl = page.url();
-  // This is the account's fifth organization change today, its daily limit. Integration tests
-  // cover restoring an organization's own previous address.
+  // This is the account's fifth organization change today; a separate actor tests address restoration.
   await page.goto(firstUrl);
   await expectScreen(page, changedUrl, page.getByLabel('Organization address', { exact: true }));
   await page.getByRole('tab', { name: 'History', exact: true }).click();
@@ -113,6 +112,33 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
   await expect(
     page.getByRole('heading', { name: `${secondName} revised`, exact: true }),
   ).toBeVisible();
+});
+
+test('restoring an organization address redirects the replaced address', async ({ page }) => {
+  const user = `alias-restore-${Date.now()}`;
+  const name = `Restore ${user}`;
+  await page.goto('/');
+  await register(page, user);
+  await createOrganization(page, name);
+
+  const originalUrl = page.url();
+  const originalSlug = new URL(originalUrl).pathname.split('/').at(-1)!;
+  const changedSlug = `new-${user}`;
+  const address = page.getByLabel('Organization address', { exact: true });
+  const update = page.getByRole('button', { name: 'Update address', exact: true });
+  await address.fill(changedSlug);
+  await update.click();
+  await expectScreen(page, new RegExp(`/organizations/${changedSlug}$`), address);
+  const changedUrl = page.url();
+  await page.goto(originalUrl);
+  await expectScreen(page, changedUrl, address);
+
+  await address.fill(originalSlug);
+  await update.click();
+  await expectScreen(page, originalUrl, address);
+  await page.goto(changedUrl);
+  await expectScreen(page, originalUrl, address);
+  await expect(address).toHaveValue(originalSlug);
 });
 
 async function admitSuccessor(founder: Page, browser: Browser, username: string) {
