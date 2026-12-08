@@ -14,7 +14,7 @@ python3 tools/baseline-import/prepare-baseline-import.py --output onboarding-bat
 
 The command uses the template headers to identify the datasets. It bounds serialized batches to 250 records and 131,072 UTF-16 code units, including the header. Use `--rows-per-batch 200` for smaller previews. Records for the same person stay together for dated affiliations and manager assignments. If a single group exceeds the limits, review and prepare that group separately.
 
-Keep the directory in the organization's approved working storage. The batch files contain the same customer data as the sources. Keep **progress.csv** with the batch files so the next operator knows the order and can verify the bytes against each file's SHA-256. If staging stops before the command reports success, stage the sources again in a new directory before applying any files.
+Keep the directory in the organization's approved working storage. The batch files contain the same customer data as the sources. The command creates the directory and its files readable only by the invoking account, whatever the umask; share them only deliberately, through approved storage or an explicit ACL on filesystems that do not honour POSIX modes. Keep **progress.csv** with the batch files so the next operator knows the order and can verify the bytes against each file's SHA-256. If staging stops before the command reports success, stage the sources again in a new directory before applying any files.
 
 ## Apply and resume
 

@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import io
+import os
 import re
 from pathlib import Path
 
@@ -101,6 +102,12 @@ def batches(dataset, header, rows, limit):
         yield len(pending), header_line + "".join(pending)
 
 
+def private_file(path, mode, **options):
+    # Create exclusively with owner-only permissions; a permissive umask cannot widen 0o600.
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    return os.fdopen(descriptor, mode, **options)
+
+
 def stage(sources, output, limit):
     datasets = {}
     for source in sources:
@@ -119,11 +126,14 @@ def stage(sources, output, limit):
             name = f"{len(staged) + 1:03d}-{dataset}-{number:02d}.csv"
             staged.append((dataset, name, count, content.encode("utf-8")))
 
+    # Staged files hold the same customer data as the sources: owner-only, whatever the umask.
     output.mkdir(parents=True)
+    output.chmod(0o700)
     for _, name, _, content in staged:
-        (output / name).write_bytes(content)
+        with private_file(output / name, "wb") as batch:
+            batch.write(content)
 
-    with (output / "progress.csv").open("x", encoding="utf-8", newline="") as progress:
+    with private_file(output / "progress.csv", "w", encoding="utf-8", newline="") as progress:
         ledger = csv.writer(progress)
         ledger.writerow(["dataset", "file", "records", "sha256", "status", "verified_at"])
         for dataset, name, count, content in staged:
