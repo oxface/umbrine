@@ -24,7 +24,18 @@ internal sealed class HiringEmploymentHandoffs(
     {
         await EnsureCanManagePeopleAsync(cancellationToken);
         var offset = page.Offset;
-        var current = Sources().Where(source => !source.IsWithdrawn);
+        var candidates = Sources();
+        var withdrawnIds = await candidates
+            .Where(source => source.IsWithdrawn)
+            .Select(source => source.Id)
+            .ToArrayAsync(cancellationToken);
+        var recordedWithdrawals = await employment.FindRecordedSourceIdsAsync(
+            withdrawnIds,
+            cancellationToken
+        );
+        var current = candidates.Where(source =>
+            !source.IsWithdrawn || recordedWithdrawals.Contains(source.Id)
+        );
         var count = await current.CountAsync(cancellationToken);
         var sources = await current
             .OrderByDescending(source => source.StartOn)
@@ -34,7 +45,7 @@ internal sealed class HiringEmploymentHandoffs(
             .ToArrayAsync(cancellationToken);
         var recorded = (
             await employment.FindRecordedSourceIdsAsync(
-                sources.Select(source => source.Id).ToArray(),
+                sources.Where(source => !source.IsWithdrawn).Select(source => source.Id).ToArray(),
                 cancellationToken
             )
         ).ToHashSet();
@@ -46,7 +57,8 @@ internal sealed class HiringEmploymentHandoffs(
                     source.Name,
                     source.OpeningName,
                     source.StartOn,
-                    recorded.Contains(source.Id)
+                    source.IsWithdrawn || recorded.Contains(source.Id),
+                    source.IsWithdrawn
                 ))
                 .ToArray(),
             page.PageIndex,

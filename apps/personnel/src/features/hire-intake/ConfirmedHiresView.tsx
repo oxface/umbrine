@@ -43,7 +43,16 @@ export function ConfirmedHiresView({
       id: 'employment',
       header: t(($) => $['confirmedHires.status']),
       accessorFn: (hire) =>
-        t(($) => $[hire.employmentRecorded ? 'confirmedHires.recorded' : 'confirmedHires.pending']),
+        t(
+          ($) =>
+            $[
+              hire.sourceWithdrawn
+                ? 'confirmedHires.withdrawn'
+                : hire.employmentRecorded
+                  ? 'confirmedHires.recorded'
+                  : 'confirmedHires.pending'
+            ],
+        ),
     },
   ];
   const table = useTable({
