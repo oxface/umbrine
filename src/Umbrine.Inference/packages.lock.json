@@ -4,12 +4,12 @@
     "net10.0": {
       "Gloaming.Auditing.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "jKm6WMQJRwUWUtmmvaYDiuqys6m2zmU6ApmOwTSUcXMbrHlDRsOp/VGcXhTQYD0PslxT2ZA/DD71L7nxHe0eEQ==",
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "ssO2Xabcl1iD8Bv+Jtuyjhsaxvnbw93404N3pxicHGlym6PnfN0qzGYGYPdKZUaUzh2WXS9bGcCpI0rzAFRw4A==",
         "dependencies": {
-          "Gloaming.ActorIdentity": "0.1.1",
-          "Gloaming.EntityFrameworkCore": "0.1.1",
+          "Gloaming.ActorIdentity": "0.3.0",
+          "Gloaming.EntityFrameworkCore": "0.3.0",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
       },
@@ -126,8 +126,8 @@
       },
       "Gloaming.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "0.1.1",
-        "contentHash": "8fgK0uMn6poQ1zkHidTJ1t2Mv2aw5deOmaYCuUIw2OD7H52ALBO8QqFkgQQHiAC+cHaa3zcdr/SDZpWUvnAsWw==",
+        "resolved": "0.3.0",
+        "contentHash": "r0C4eLS9z8e2VpEOzfHtV2kzVmlNecpUBjHj//GwlRj6+VOkkuBmkLh440xMgtz2Nc5fkRtaBlitH09t8KiScg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.15",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15"
@@ -520,9 +520,9 @@
       },
       "Gloaming.ActorIdentity": {
         "type": "CentralTransitive",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "9+l3hWWHHZ2IvJZZExh7gH6kutMFTYEIB2irdf4CCeQhaVN1HPDLFVDiARzwGeHpR4igaOd6w0OUB2WU8vB8og=="
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "NaHf69fcIyU7Yx7Pmg0FsDSYtBQIi/WtR98tw8/JdlaY1b9DQFas+3XODfSplt7sBCTJqC4XvPcl3FLBO8SMAw=="
       },
       "Microsoft.Extensions.AI.Evaluation": {
         "type": "CentralTransitive",

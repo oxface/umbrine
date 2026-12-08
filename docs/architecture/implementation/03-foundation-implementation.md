@@ -377,7 +377,7 @@ engineering/test/codegen helpers; see its [inventory](../../../eng/README.md).
 
 ## Package distribution and CI
 
-Umbrine consumes Gloaming **0.1.1** from nuget.org. `Directory.Packages.props` pins selected
+Umbrine consumes Gloaming **0.3.0** from nuget.org. `Directory.Packages.props` pins selected
 package roots exactly; each project's `packages.lock.json` retains the resolved graph and content
 hashes. `NuGet.Config` selects nuget.org for all dependencies. Normal setup requires no separate
 Gloaming checkout, archive bootstrap or repository credentials.

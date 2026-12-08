@@ -4,11 +4,11 @@
     "net10.0": {
       "Gloaming.Tenancy.AspNetCore": {
         "type": "Direct",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "ZZAo+Pvnkv1GIhAtnC3uTULi3eyKIaLRzizx8qDdlvabvgBWFTg84wXv5buDb2hJSI8D/JVqm5cP7T9RPrjH4g==",
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "fY1CtbJSuGmikXDuYQ/jEbIlc8FE1mmyndTeFa3zohSTt60ObNGIMTdmNy32AX0Q1/agUFOwI65CPHojZ7WEbA==",
         "dependencies": {
-          "Gloaming.Tenancy": "0.1.1"
+          "Gloaming.Tenancy": "0.3.0"
         }
       },
       "Npgsql.OpenTelemetry": {
@@ -102,9 +102,9 @@
       },
       "Gloaming.Tenancy": {
         "type": "CentralTransitive",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "uk5qtcMI7Y+4pK9UUBGe5/3y2DWbSZLVibp6T4WvXhAcqTViBg0+69k5a9duRV3V5B1x7dbnNSVKw340nv311Q=="
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "BLzRVNZtV2e6t2i3qR8Pu0a+FsVwdrAUHZmdDGN0NFf/Ev8OF6n4Q1X5Vivu9/X2++wdHU5i6ibQC9u3WcAanA=="
       }
     }
   }

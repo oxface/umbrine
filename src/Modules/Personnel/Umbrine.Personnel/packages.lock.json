@@ -4,36 +4,36 @@
     "net10.0": {
       "Gloaming.ActorIdentity": {
         "type": "Direct",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "9+l3hWWHHZ2IvJZZExh7gH6kutMFTYEIB2irdf4CCeQhaVN1HPDLFVDiARzwGeHpR4igaOd6w0OUB2WU8vB8og=="
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "NaHf69fcIyU7Yx7Pmg0FsDSYtBQIi/WtR98tw8/JdlaY1b9DQFas+3XODfSplt7sBCTJqC4XvPcl3FLBO8SMAw=="
       },
       "Gloaming.Auditing.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "jKm6WMQJRwUWUtmmvaYDiuqys6m2zmU6ApmOwTSUcXMbrHlDRsOp/VGcXhTQYD0PslxT2ZA/DD71L7nxHe0eEQ==",
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "ssO2Xabcl1iD8Bv+Jtuyjhsaxvnbw93404N3pxicHGlym6PnfN0qzGYGYPdKZUaUzh2WXS9bGcCpI0rzAFRw4A==",
         "dependencies": {
-          "Gloaming.ActorIdentity": "0.1.1",
-          "Gloaming.EntityFrameworkCore": "0.1.1",
+          "Gloaming.ActorIdentity": "0.3.0",
+          "Gloaming.EntityFrameworkCore": "0.3.0",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
       },
       "Gloaming.Persistence.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "RTXZKxPdwYYsqmCtmIMnmSLri5NpgHyA5Ygz/Umm3kdlk95rbVKu0DX8AdLmy2lk7i7khJkMKr6L3jeCdc/sbg==",
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "0F2xjM/QB5WZziI57TgtQKdL0FCASyrdVRaBpwX3y2kyt2ELT2UiY/4rslUwrx3BIDsoO7dMc3DN9I+U2Hj2Jg==",
         "dependencies": {
-          "Gloaming.EntityFrameworkCore": "0.1.1",
+          "Gloaming.EntityFrameworkCore": "0.3.0",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
       },
       "Gloaming.Tenancy": {
         "type": "Direct",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "uk5qtcMI7Y+4pK9UUBGe5/3y2DWbSZLVibp6T4WvXhAcqTViBg0+69k5a9duRV3V5B1x7dbnNSVKw340nv311Q=="
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "BLzRVNZtV2e6t2i3qR8Pu0a+FsVwdrAUHZmdDGN0NFf/Ev8OF6n4Q1X5Vivu9/X2++wdHU5i6ibQC9u3WcAanA=="
       },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Direct",
@@ -80,8 +80,8 @@
       },
       "Gloaming.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "0.1.1",
-        "contentHash": "8fgK0uMn6poQ1zkHidTJ1t2Mv2aw5deOmaYCuUIw2OD7H52ALBO8QqFkgQQHiAC+cHaa3zcdr/SDZpWUvnAsWw==",
+        "resolved": "0.3.0",
+        "contentHash": "r0C4eLS9z8e2VpEOzfHtV2kzVmlNecpUBjHj//GwlRj6+VOkkuBmkLh440xMgtz2Nc5fkRtaBlitH09t8KiScg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.15",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15"
@@ -472,7 +472,7 @@
       "umbrine.access.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.5.0, )"
         }
       },
       "umbrine.contracts": {
@@ -481,26 +481,26 @@
       "umbrine.growth.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.5.0, )"
         }
       },
       "umbrine.inference": {
         "type": "Project",
         "dependencies": {
-          "Gloaming.Auditing.EntityFrameworkCore": "[0.1.1, 0.1.1]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Microsoft.Agents.AI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.OpenAI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, 1.28.0]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "OpenAI": "[2.15.0, 2.15.0]",
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.5.0, )"
         }
       },
       "umbrine.personnel.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.5.0, )"
         }
       },
       "Microsoft.Agents.AI": {

@@ -140,7 +140,7 @@
       "umbrine.access.contracts": {
         "type": "Project",
         "dependencies": {
-          "Umbrine.Contracts": "[0.1.0-dev, )"
+          "Umbrine.Contracts": "[0.5.0, )"
         }
       },
       "umbrine.contracts": {
