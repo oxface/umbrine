@@ -30,11 +30,13 @@ type ReviewStatusFilter = 'all' | 'submitted' | 'approved';
 export function ProjectReviewEntries({
   organizationSlug,
   period,
+  reviewerPersonId,
   initialProject,
   initialWeekDate,
 }: {
   organizationSlug: string;
   period: ReportingPeriodDates;
+  reviewerPersonId: string | null | undefined;
   initialProject?: { id: string; name: string };
   initialWeekDate?: string;
 }) {
@@ -73,9 +75,17 @@ export function ProjectReviewEntries({
   const entries = (filters.result.data?.entries ?? []).filter(
     (entry) => status === 'all' || entry.status === entryStatuses[status],
   );
-  const submitted = entries.filter(
-    (entry) => entry.status === entryStatuses.submitted && !entry.reallocation?.projectApproved,
-  );
+  function canApprove(entry: TimeEntry) {
+    return (
+      Boolean(reviewerPersonId) &&
+      entry.personId !== reviewerPersonId &&
+      entry.status === entryStatuses.submitted &&
+      !entry.isInClosedMonth &&
+      !entry.reallocation?.projectApproved
+    );
+  }
+
+  const submitted = entries.filter(canApprove);
   const selectedEntries = submitted.filter((entry) => selected.has(entry.id));
   const selection = selectedEntries.map((entry) => selected.get(entry.id)!);
   const disabled = approve.isPending;
@@ -214,9 +224,7 @@ export function ProjectReviewEntries({
                 selection={{
                   ids: new Set(selection.map((entry) => entry.entryId)),
                   busy: disabled,
-                  isSelectable: (entry) =>
-                    entry.status === entryStatuses.submitted &&
-                    !entry.reallocation?.projectApproved,
+                  isSelectable: canApprove,
                   toggle: toggleEntry,
                 }}
                 onOpen={(entry) => {
@@ -244,6 +252,7 @@ export function ProjectReviewEntries({
           <ReviewTimeEntry
             organizationSlug={organizationSlug}
             entry={openEntry}
+            canApprove={canApprove(openEntry)}
             onClose={() => setOpenEntry(undefined)}
             onReviewed={(action) => {
               setOpenEntry(undefined);

@@ -16,11 +16,13 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 export function ReviewTimeEntry({
   organizationSlug,
   entry,
+  canApprove,
   onClose,
   onReviewed,
 }: {
   organizationSlug: string;
   entry: TimeEntry;
+  canApprove: boolean;
   onClose: () => void;
   onReviewed: (action: 'approve' | 'return' | 'record-review') => void;
 }) {
@@ -99,7 +101,7 @@ export function ReviewTimeEntry({
           </form>
         ) : (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-            {entry.status === entryStatuses.submitted && !entry.reallocation?.projectApproved && (
+            {canApprove && (
               <Button
                 disabled={review.isPending}
                 onClick={() =>
