@@ -2,12 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Umbrine.Projects.AssignmentRequests;
 using Umbrine.Projects.Assignments;
+using Umbrine.Projects.Contracts;
 
 namespace Umbrine.Projects.Persistence;
 
 internal sealed class ProjectAssignmentRequestConfiguration
     : IEntityTypeConfiguration<ProjectAssignmentRequest>
 {
+    internal const string PendingPersonDateIndex = "ux_assignment_requests_pending_person_date";
+
     public void Configure(EntityTypeBuilder<ProjectAssignmentRequest> builder)
     {
         builder.ToTable("assignment_requests");
@@ -21,6 +24,25 @@ internal sealed class ProjectAssignmentRequestConfiguration
         {
             item.OrganizationId,
             item.PersonId,
+            item.RequestedAt,
+        });
+
+        // A person has at most one pending request per work date. Decided requests remain
+        // history, so a withdrawn or declined date can be requested again.
+        builder
+            .HasIndex(item => new
+            {
+                item.OrganizationId,
+                item.PersonId,
+                item.WorkDate,
+            })
+            .IsUnique()
+            .HasFilter($"\"Status\" = {(int)AssignmentRequestStatus.Pending}")
+            .HasDatabaseName(PendingPersonDateIndex);
+        builder.HasIndex(item => new
+        {
+            item.OrganizationId,
+            item.Status,
             item.RequestedAt,
         });
         builder

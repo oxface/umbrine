@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Umbrine.Contracts;
 
 namespace Umbrine.Projects.Contracts;
 
@@ -37,7 +38,13 @@ public interface IProjectAssignmentRequests
         CancellationToken cancellationToken
     );
 
-    /// <summary>Records an employee's work date and description without choosing a project.</summary>
+    /// <summary>
+    /// Records an employee's work date and description without choosing a project. A person can
+    /// hold only one pending request per work date; another pending request for that date fails
+    /// with <see cref="ProjectValidationException"/> code
+    /// <c>projects.assignment-request.already-pending</c>, including when a concurrent duplicate
+    /// is rejected by the database. Withdrawn, declined or assigned requests do not block the date.
+    /// </summary>
     Task<ProjectAssignmentRequestItem> RequestAsync(
         RequestProjectAssignment request,
         CancellationToken cancellationToken
@@ -46,8 +53,21 @@ public interface IProjectAssignmentRequests
     /// <summary>Withdraws the caller's pending request.</summary>
     Task<ProjectAssignmentRequestItem> WithdrawAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Reads the organization queue with assignment management permission.</summary>
-    Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListQueueAsync(
+    /// <summary>
+    /// Reads the organization's pending requests, newest first. Requires assignment management
+    /// permission; callers without it are denied access.
+    /// </summary>
+    Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListPendingAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Reads one page of the organization's decided (assigned, declined or withdrawn) requests,
+    /// ordered by request time and then identity, newest first. Requires assignment management
+    /// permission. An out-of-range page fails with <see cref="InvalidPageException"/>.
+    /// </summary>
+    Task<PagedResult<ProjectAssignmentRequestItem>> ListHistoryAsync(
+        PageRequest page,
         CancellationToken cancellationToken
     );
 

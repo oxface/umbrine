@@ -8,7 +8,15 @@ export type ApproveAssignmentRequest = Schema['ApproveProjectAssignmentRequest']
 const root = '/api/organizations/{organizationSlug}/projects/assignment-requests';
 
 export const assignmentRequestsApi = {
-  list: (organizationSlug: string) => client.GET(root, { params: parameters(organizationSlug) }),
+  listPending: (organizationSlug: string) =>
+    client.GET(root, { params: parameters(organizationSlug) }),
+  history: (organizationSlug: string, page: { pageIndex: number; pageSize: number }) =>
+    client.GET(`${root}/history`, {
+      params: {
+        path: { organizationSlug },
+        query: { PageIndex: page.pageIndex, PageSize: page.pageSize },
+      },
+    }),
   approve: (organizationSlug: string, id: string, body: ApproveAssignmentRequest) =>
     client.POST(`${root}/{id}/approve`, { params: { path: { organizationSlug, id } }, body }),
   decline: (organizationSlug: string, id: string, reason: string) =>

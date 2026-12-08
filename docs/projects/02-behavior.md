@@ -58,8 +58,11 @@ Use the same assignment model for occasional and ongoing participation. During s
 Approval of the assignment does not approve reported hours or overtime. The project's designated time-report reviewer still reviews the submitted time under [Time Reporting's rules](../time-reporting/02-behavior.md#submission-and-review). An assignment to an internal Hiring project does not itself grant access to confidential candidate records; access to other business records remains governed by their owning modules.
 
 Employees submit and track requests under **Employee → Time reporting → Assignment requests**.
-They can withdraw a pending request. **Projects → Assignment requests** is the organization queue
-for people with the assignment management grant. A coordinator chooses an active project and a
+They can withdraw a pending request. An employee has at most one pending request per work date; a
+second request for that date is rejected until the first is withdrawn, declined or assigned.
+**Projects → Assignment requests** is the organization queue for people with the assignment
+management grant. Its **Pending** tab lists requests awaiting a decision; **Request history**
+pages through decided requests, newest request first. A coordinator chooses an active project and a
 responsibility and creates a one-day assignment for the requested work date. The coordinator can
 instead decline the request with a reason visible to the employee. Project selection is available
 to assignment managers; an employee supplies the work date and description. Product-defined request actions follow the [shared personal-work conventions](../platform/02-personal-work.md).

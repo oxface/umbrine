@@ -11,6 +11,7 @@ import { useAssignmentCandidates } from '../projects/useProjectAssignments';
 import { useProjectPermissions } from '../projects/useProjectPermissions';
 import type { AssignmentRequest } from './api';
 import { AssignmentRequestDecision } from './AssignmentRequestDecision';
+import { AssignmentRequestHistory } from './AssignmentRequestHistory';
 import { useAssignmentRequests } from './useAssignmentRequests';
 
 export function AssignmentRequestsView({
@@ -27,9 +28,7 @@ export function AssignmentRequestsView({
   const requests = useAssignmentRequests(organizationSlug, canManageAssignments);
   const people = useAssignmentCandidates(organizationSlug, canManageAssignments);
   const [selectedId, setSelectedId] = useState<string>();
-  const selected = requests.data?.find(
-    (request) => request.id === (selectedId ?? requestedId) && request.status === 'Pending',
-  );
+  const selected = requests.data?.find((request) => request.id === (selectedId ?? requestedId));
   const names = new Map(people.data?.map((person) => [person.id, person.displayName]));
   const personName = (request: AssignmentRequest) =>
     names.get(request.personId) ?? t(($) => $.unavailablePerson);
@@ -89,7 +88,7 @@ export function AssignmentRequestsView({
                   content: (
                     <ProjectCollection
                       columns={pendingColumns}
-                      rows={rows.filter((row) => row.status === 'Pending')}
+                      rows={rows}
                       label={t(($) => $.assignmentRequests)}
                       searchLabel={t(($) => $.searchAssignmentRequests)}
                       empty={t(($) => $.noPendingAssignmentRequests)}
@@ -102,14 +101,10 @@ export function AssignmentRequestsView({
                   value: 'history',
                   label: t(($) => $.assignmentRequestHistory),
                   content: (
-                    <ProjectCollection
+                    <AssignmentRequestHistory
+                      organizationSlug={organizationSlug}
                       columns={columns}
-                      rows={rows.filter((row) => row.status !== 'Pending')}
-                      label={t(($) => $.assignmentRequestHistory)}
-                      searchLabel={t(($) => $.searchAssignmentRequests)}
-                      empty={t(($) => $.noAssignmentRequests)}
                       recordLabel={personName}
-                      initialSorting={[{ id: 'date', desc: true }]}
                     />
                   ),
                 },

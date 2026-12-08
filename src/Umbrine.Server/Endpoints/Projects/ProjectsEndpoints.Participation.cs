@@ -1,3 +1,4 @@
+using Umbrine.Contracts;
 using Umbrine.Projects.Contracts;
 using Umbrine.Server.Http;
 
@@ -76,9 +77,21 @@ internal static partial class ProjectsEndpoints
                     string organizationSlug,
                     IProjectAssignmentRequests service,
                     CancellationToken cancellationToken
-                ) => service.ListQueueAsync(cancellationToken)
+                ) => service.ListPendingAsync(cancellationToken)
             )
             .WithName("ListProjectAssignmentRequests");
+        reads
+            .MapGet(
+                "/assignment-requests/history",
+                (
+                    string organizationSlug,
+                    [AsParameters] PageRequest page,
+                    IProjectAssignmentRequests service,
+                    CancellationToken cancellationToken
+                ) => service.ListHistoryAsync(page, cancellationToken)
+            )
+            .WithName("ListProjectAssignmentRequestHistory")
+            .ProducesProblem(422);
 
         var decisions = writes.MapGroup("/assignment-requests/{id:guid}").ProducesProblem(409);
         decisions

@@ -149,6 +149,13 @@ namespace Umbrine.Projects.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "PersonId", "RequestedAt");
 
+                    b.HasIndex("OrganizationId", "PersonId", "WorkDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_assignment_requests_pending_person_date")
+                        .HasFilter("\"Status\" = 1");
+
+                    b.HasIndex("OrganizationId", "Status", "RequestedAt");
+
                     b.ToTable("assignment_requests", "projects");
 
                     b
