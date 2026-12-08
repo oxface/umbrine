@@ -4,11 +4,11 @@
     <AIEvaluationVersion>[10.11.1]</AIEvaluationVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Gloaming.Agents.EntityFrameworkCore" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Agents.Workflows" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Agents.Workflows.EntityFrameworkCore" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Conversations.EntityFrameworkCore" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Evaluations" Version="[0.1.1]" />
+    <PackageVersion Include="Gloaming.Agents.EntityFrameworkCore" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Agents.Workflows" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Agents.Workflows.EntityFrameworkCore" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Conversations.EntityFrameworkCore" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Evaluations" Version="[0.3.0]" />
     <PackageVersion Include="OpenAI" Version="[2.15.0]" />
     <PackageVersion Include="Microsoft.Agents.AI" Version="[1.28.0]" />
     <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="[1.28.0]" />
@@ -36,14 +36,14 @@
     <PackageVersion Include="Aspire.Npgsql" Version="[13.6.5]" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[10.0.15]" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="[10.0.15]" />
-    <PackageVersion Include="Gloaming.Messaging.EntityFrameworkCore.Postgres" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Messaging.EntityFrameworkCore.Hosting" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.ActorIdentity" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.ActorIdentity.AspNetCore" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Persistence.EntityFrameworkCore" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Tenancy" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Tenancy.AspNetCore" Version="[0.1.1]" />
-    <PackageVersion Include="Gloaming.Auditing.EntityFrameworkCore" Version="[0.1.1]" />
+    <PackageVersion Include="Gloaming.Messaging.EntityFrameworkCore.Postgres" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Messaging.EntityFrameworkCore.Hosting" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.ActorIdentity" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.ActorIdentity.AspNetCore" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Persistence.EntityFrameworkCore" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Tenancy" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Tenancy.AspNetCore" Version="[0.3.0]" />
+    <PackageVersion Include="Gloaming.Auditing.EntityFrameworkCore" Version="[0.3.0]" />
     <PackageVersion
       Include="Microsoft.AspNetCore.Authentication.OpenIdConnect"
       Version="[10.0.15]"
