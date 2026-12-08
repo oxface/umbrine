@@ -662,7 +662,7 @@ public static class PreparationEvaluationSuite
                     JsonSerializer.SerializeToUtf8Bytes(rows, JsonSerializerOptions.Web)
                 )
             ),
-            MaxGenerationCalls: 10,
+            MaxGenerationCalls: InterviewPreparationDraftAgent.MaximumModelCalls,
             CreateFixtureClient: scenario => new PreparationFixtureClient(byId[scenario.Id].Fixture)
         );
     }

@@ -113,7 +113,8 @@ public static class InterviewPreparationDraftAgent
         );
         request.AdditionalProperties ??= new();
         request.AdditionalProperties["strict"] = true;
-        return new(
+
+        var agent = new ChatClientAgent(
             client,
             new ChatClientAgentOptions
             {
@@ -124,7 +125,16 @@ public static class InterviewPreparationDraftAgent
                 ChatHistoryProvider = history ?? AuthoringHistoryPolicy.CreateInMemoryProvider(),
             }
         );
+        var invocation =
+            agent.ChatClient.GetService(typeof(FunctionInvokingChatClient))
+                as FunctionInvokingChatClient
+            ?? throw new InvalidOperationException("Native function invocation is required.");
+        invocation.AllowConcurrentInvocation = false;
+        invocation.MaximumIterationsPerRequest = MaximumModelCalls;
+        return agent;
     }
+
+    public const int MaximumModelCalls = 10;
 
     public static ChatMessage CreateMessage(InterviewPreparationDraftInput input)
     {
