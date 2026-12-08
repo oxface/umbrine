@@ -11,14 +11,11 @@ internal enum DailyWriteKind
 }
 
 /// <summary>
-/// Enforces the v1 daily write limits per UTC calendar day: organization creates, renames and
+/// Enforces the daily write limits per UTC calendar day: organization creates, renames and
 /// address changes per acting account, and invitations per organization (revoked ones still count).
 /// </summary>
 internal static class DailyWriteAllowance
 {
-    internal const int OrganizationChangesPerAccount = 5;
-    internal const int InvitationsPerOrganization = 50;
-
     /// <summary>
     /// Consumes one write of <paramref name="kind"/> for <paramref name="subjectId"/> inside the
     /// caller's open transaction, immediately before it saves the accepted change. The upsert locks
@@ -28,6 +25,7 @@ internal static class DailyWriteAllowance
     /// <exception cref="AccessLimitExceededException">The day's allowance is exhausted.</exception>
     internal static async Task ConsumeAsync(
         AccessDbContext db,
+        AccessWriteLimits limits,
         DailyWriteKind kind,
         Guid subjectId,
         DateTimeOffset now,
@@ -37,10 +35,13 @@ internal static class DailyWriteAllowance
         var (limit, code) = kind switch
         {
             DailyWriteKind.OrganizationChange => (
-                OrganizationChangesPerAccount,
+                limits.OrganizationChangesPerAccount,
                 "organization.change-limit"
             ),
-            DailyWriteKind.Invitation => (InvitationsPerOrganization, "invitation.daily-limit"),
+            DailyWriteKind.Invitation => (
+                limits.InvitationsPerOrganization,
+                "invitation.daily-limit"
+            ),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         var day = DateOnly.FromDateTime(now.UtcDateTime);

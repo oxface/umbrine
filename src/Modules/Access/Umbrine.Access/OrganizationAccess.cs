@@ -1,6 +1,7 @@
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
@@ -12,6 +13,7 @@ internal sealed partial class OrganizationAccess(
     IDbContextFactory<AccessDbContext> contexts,
     IActorContextAccessor actors,
     AccessAuthorization authorization,
+    IOptions<AccessWriteLimits> limits,
     TimeProvider clock
 ) : IOrganizationAccess
 {
@@ -113,6 +115,7 @@ internal sealed partial class OrganizationAccess(
             );
             await DailyWriteAllowance.ConsumeAsync(
                 db,
+                limits.Value,
                 DailyWriteKind.OrganizationChange,
                 user,
                 clock.GetUtcNow(),
@@ -204,6 +207,7 @@ internal sealed partial class OrganizationAccess(
         );
         await DailyWriteAllowance.ConsumeAsync(
             db,
+            limits.Value,
             DailyWriteKind.OrganizationChange,
             member.UserId,
             clock.GetUtcNow(),
@@ -254,6 +258,7 @@ internal sealed partial class OrganizationAccess(
         );
         await DailyWriteAllowance.ConsumeAsync(
             db,
+            limits.Value,
             DailyWriteKind.OrganizationChange,
             member.UserId,
             clock.GetUtcNow(),

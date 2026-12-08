@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
+using Umbrine.Access;
 using Umbrine.Access.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -94,6 +97,59 @@ public sealed class DailyWriteLimitTests(FoundationFixture fixture)
         Assert.Equal(
             5,
             (await global.GetRequiredService<IOrganizationAccess>().ListAsync(Token)).Count
+        );
+    }
+
+    [Theory]
+    [InlineData(null, 5)]
+    [InlineData("1000", 1000)]
+    public void AccessWriteLimits_HostConfiguration_BindsApprovedDefaultsOrOverride(
+        string? configured,
+        int expected
+    )
+    {
+        using var application = fixture.Application.WithWebHostBuilder(builder =>
+        {
+            if (configured is not null)
+                builder.UseSetting("Access:WriteLimits:OrganizationChangesPerAccount", configured);
+        });
+
+        var limits = application.Services.GetRequiredService<IOptions<AccessWriteLimits>>().Value;
+
+        Assert.Equal(expected, limits.OrganizationChangesPerAccount);
+        Assert.Equal(50, limits.InvitationsPerOrganization);
+    }
+
+    [Fact]
+    public async Task OrganizationChanges_ConfiguredLimit_IsEnforced()
+    {
+        var user = await fixture.Account(Guid.NewGuid().ToString());
+        await using var services = fixture.Services(user.Id, null, configureServices: collection =>
+            collection.Configure<AccessWriteLimits>(limits =>
+                limits.OrganizationChangesPerAccount = 2
+            )
+        );
+        var access = services.GetRequiredService<IOrganizationAccess>();
+
+        await access.CreateAsync("Configured limit first", Token);
+        await access.CreateAsync("Configured limit second", Token);
+        var rejected = await Assert.ThrowsAsync<AccessLimitExceededException>(() =>
+            access.CreateAsync("Configured limit third", Token)
+        );
+
+        Assert.Equal("organization.change-limit", rejected.Code);
+    }
+
+    [Fact]
+    public void AccessWriteLimits_NonPositiveValue_FailsValidation()
+    {
+        using var services = new ServiceCollection()
+            .AddAccessModule(fixture.ConnectionString)
+            .Configure<AccessWriteLimits>(limits => limits.InvitationsPerOrganization = 0)
+            .BuildServiceProvider();
+
+        Assert.Throws<OptionsValidationException>(() =>
+            services.GetRequiredService<IOptions<AccessWriteLimits>>().Value
         );
     }
 

@@ -6,6 +6,7 @@ using Gloaming.ActorIdentity;
 using Gloaming.Messaging;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
@@ -19,6 +20,7 @@ internal sealed class OrganizationInvitations(
     IActorContextAccessor actors,
     IInvitationRecipient recipient,
     IInvitationEmailProtector protector,
+    IOptions<AccessWriteLimits> limits,
     TimeProvider clock
 ) : IOrganizationInvitations
 {
@@ -106,6 +108,7 @@ internal sealed class OrganizationInvitations(
         );
         await DailyWriteAllowance.ConsumeAsync(
             db,
+            limits.Value,
             DailyWriteKind.Invitation,
             invitation.OrganizationId,
             now,

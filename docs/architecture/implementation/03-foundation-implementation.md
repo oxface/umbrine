@@ -114,6 +114,11 @@ slug-collision retry, releases its increment. No-op, stale and pre-checked confl
 return before the upsert. The customer role can select, insert and update usage rows but not delete
 them; no cleanup job prunes old days yet.
 
+The defaults are the approved limits. `AccessWriteLimits` lets a host bind other positive values from
+`Access:WriteLimits` (`OrganizationChangesPerAccount`, `InvitationsPerOrganization`), and startup
+validation rejects zero or negative values. Only the isolated E2E AppHost overrides the organization
+limit, because each fixture-backed journey seeds its own organization with the shared review owner.
+
 The finite Migrator explicitly composes Access, Personnel, Hiring, Handbook, Growth, Projects,
 Time Reporting and inference persistence setup. Modules own their migrations and schema/table
 grants. The host creates/updates the customer, invitation-worker and Operator logins when
