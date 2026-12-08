@@ -3,6 +3,7 @@
 // target the repository being committed instead of their working directory, so a fixture's
 // init, config, commit, reset or push would rewrite the developer's repository. Fixtures set
 // their commit identity explicitly, so the global and system configuration stay available.
+import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -12,10 +13,11 @@ for (const name of Object.keys(process.env)) {
 
 // Developer-wide hooks and templates must not run in fixture repositories: `--no-verify`
 // still runs post-index-change, prepare-commit-msg, post-commit and reference-transaction.
-// Command-scoped configuration overrides global, system and fixture-local settings; the hooks
-// path names a directory that is never created.
-const disabledHooks = join(tmpdir(), `umbrine-git-fixture-${process.pid}-no-hooks`);
-Object.assign(process.env, hooksEnvironment(disabledHooks));
+// Command-scoped configuration overrides global, system and fixture-local settings. The hooks
+// path is never created, inside a fresh private directory so no other process can supply it.
+const owner = mkdtempSync(join(tmpdir(), 'umbrine-git-fixture-'));
+process.on('exit', () => rmSync(owner, { recursive: true, force: true }));
+Object.assign(process.env, hooksEnvironment(join(owner, 'no-hooks')));
 
 /**
  * Environment for a fixture whose test exercises its own installed hooks.
