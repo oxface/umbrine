@@ -46,6 +46,8 @@ internal sealed class OrganizationInvitations(
         var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         var normalized = NormalizeEmail(email)
             ?? throw new AccessValidationException("invitation.email.invalid");
+        // A rejected create, including one over the daily limit, commits nothing.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (
             await db
                 .Invitations.Unresolved()
@@ -70,7 +72,6 @@ internal sealed class OrganizationInvitations(
             CreatedAt = now,
             ExpiresAt = now.AddDays(7),
         };
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Invitations.Add(invitation);
         var organizationName = await db
             .Organizations.Where(x => x.Id == member.OrganizationId)
@@ -102,6 +103,13 @@ internal sealed class OrganizationInvitations(
             db,
             invitation,
             new InvitationCreatedV1(invitation.Version, invitation.Id, invitation.Email)
+        );
+        await DailyWriteAllowance.ConsumeAsync(
+            db,
+            DailyWriteKind.Invitation,
+            invitation.OrganizationId,
+            now,
+            cancellationToken
         );
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

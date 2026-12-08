@@ -155,3 +155,9 @@ public sealed class AccessValidationException(string code) : Exception(code)
 }
 
 public sealed class OrganizationSlugUnavailableException : Exception { }
+
+/// <summary>A daily write allowance was exhausted; the rejected write committed nothing.</summary>
+public sealed class AccessLimitExceededException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}

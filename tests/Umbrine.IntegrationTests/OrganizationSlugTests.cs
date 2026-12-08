@@ -15,18 +15,19 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
     [Fact]
     public async Task ConcurrentCreationWithTheSameNameClaimsDistinctReadableAddresses()
     {
-        var user = await fixture.Account(Guid.NewGuid().ToString());
         var name = $"Café Studio {Guid.NewGuid():N}";
+        // Separate accounts keep the race within each account's daily organization-change limit.
+        var users = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(_ => fixture.Account(Guid.NewGuid().ToString()))
+        );
         var results = await Task.WhenAll(
-            Enumerable
-                .Range(0, 8)
-                .Select(async _ =>
-                {
-                    await using var services = fixture.Services(user.Id, null);
-                    return await services
-                        .GetRequiredService<IOrganizationAccess>()
-                        .CreateAsync(name, Token);
-                })
+            users.Select(async user =>
+            {
+                await using var services = fixture.Services(user.Id, null);
+                return await services
+                    .GetRequiredService<IOrganizationAccess>()
+                    .CreateAsync(name, Token);
+            })
         );
         Assert.Equal(8, results.Select(x => x.Slug).Distinct().Count());
         Assert.All(results, organization =>

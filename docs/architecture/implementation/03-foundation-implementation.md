@@ -99,6 +99,21 @@ the same transaction. Membership history includes active/admin/grant-authority s
 membership versions reject stale changes; rejected writes do not append accepted-change audit.
 History reads currently show the latest 100 organization entries; pagination is future work.
 
+### Daily write limits
+
+[Platform limits](../../platform/02-organizations-and-access.md#daily-write-limits) are enforced by
+Access in `access.daily_write_usage`, keyed by limit kind, subject and UTC calendar day from the
+injected clock. Organization creates (including demos), renames and address changes count against the
+acting account (five per day); invitation creates count against the organization (50 per day). Just
+before saving an accepted change, the operation upserts the day's row inside its own transaction with
+`ON CONFLICT ... WHERE "Count" < limit RETURNING`. No returned row rejects the write with
+`AccessLimitExceededException`, which the host maps to HTTP 429 and the problem type
+`urn:umbrine:problem:organization.change-limit` or `urn:umbrine:problem:invitation.daily-limit`.
+The row lock serializes concurrent writers until commit, and a rolled-back write, including a
+slug-collision retry, releases its increment. No-op, stale and pre-checked conflicting changes
+return before the upsert. The customer role can select, insert and update usage rows but not delete
+them; no cleanup job prunes old days yet.
+
 The finite Migrator explicitly composes Access, Personnel, Hiring, Handbook, Growth, Projects,
 Time Reporting and inference persistence setup. Modules own their migrations and schema/table
 grants. The host creates/updates the customer, invitation-worker and Operator logins when

@@ -12,7 +12,7 @@ Acceptance binds the invitation to the current immutable Umbrine user ID. Subseq
 
 ## Lifecycle and transactions
 
-Active technical administrators create/list/revoke invitations only in their admitted organization. Creation returns a random 256-bit token once, for the browser to construct a link. The invitation table stores its SHA-256 hash rather than the usable token; listings and business history contain no token. The outbox separately retains protected email content for delivery. The initial expiry is seven days. One unaccepted, unrevoked invitation per organization and normalized email is allowed; revoke an expired or lost invitation before issuing its replacement.
+Active technical administrators create/list/revoke invitations only in their admitted organization. Creation returns a random 256-bit token once, for the browser to construct a link. The invitation table stores its SHA-256 hash rather than the usable token; listings and business history contain no token. The outbox separately retains protected email content for delivery. The initial expiry is seven days. One unaccepted, unrevoked invitation per organization and normalized email is allowed; revoke an expired or lost invitation before issuing its replacement. Creation runs its duplicate check, [daily allowance](03-foundation-implementation.md#daily-write-limits), invitation, audit and outbox writes in one transaction, so the 51st invitation of an organization's UTC day commits none of them.
 
 `Pending`, `Expired`, `Revoked` and `Accepted` are derived from the stored invitation facts and current time. Accepted invitations retain their result after expiry. Revocation requires the current version and cannot remove accepted membership; membership administration is separate.
 

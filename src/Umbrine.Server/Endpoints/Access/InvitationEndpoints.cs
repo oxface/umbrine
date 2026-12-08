@@ -33,6 +33,7 @@ internal static class InvitationEndpoints
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("CreateInvitation")
             .Produces(StatusCodes.Status307TemporaryRedirect);
         organization

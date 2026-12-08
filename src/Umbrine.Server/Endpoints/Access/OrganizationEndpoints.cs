@@ -25,6 +25,7 @@ internal static class OrganizationEndpoints
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)
             .ProducesProblem(422)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("CreateOrganization");
 
         var organization = api.MapGroup("/organizations/{organizationSlug}")
@@ -53,6 +54,7 @@ internal static class OrganizationEndpoints
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RenameOrganization")
             .Produces(StatusCodes.Status307TemporaryRedirect);
         organization
@@ -69,6 +71,7 @@ internal static class OrganizationEndpoints
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("ChangeOrganizationSlug")
             .Produces(StatusCodes.Status307TemporaryRedirect);
         organization

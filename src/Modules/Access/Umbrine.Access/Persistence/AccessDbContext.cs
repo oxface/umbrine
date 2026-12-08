@@ -73,6 +73,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         modelBuilder.ApplyConfiguration(new InvitationConfiguration());
         modelBuilder.ApplyConfiguration(new WorkflowNoticeReceiptConfiguration());
         modelBuilder.ApplyConfiguration(new WorkflowEmailPreferenceConfiguration());
+        modelBuilder.ApplyConfiguration(new DailyWriteUsageConfiguration());
     }
 }
 

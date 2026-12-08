@@ -111,6 +111,13 @@ internal sealed partial class OrganizationAccess(
                     membership.CanManageBusinessGrants
                 )
             );
+            await DailyWriteAllowance.ConsumeAsync(
+                db,
+                DailyWriteKind.OrganizationChange,
+                user,
+                clock.GetUtcNow(),
+                cancellationToken
+            );
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
@@ -195,6 +202,13 @@ internal sealed partial class OrganizationAccess(
             organization.Id,
             new OrganizationSlugChangedV1(organization.Version, slug, previous)
         );
+        await DailyWriteAllowance.ConsumeAsync(
+            db,
+            DailyWriteKind.OrganizationChange,
+            member.UserId,
+            clock.GetUtcNow(),
+            cancellationToken
+        );
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Summary(organization, member);
@@ -237,6 +251,13 @@ internal sealed partial class OrganizationAccess(
             organization.Id,
             organization.Id,
             new OrganizationRenamedV1(organization.Version, name)
+        );
+        await DailyWriteAllowance.ConsumeAsync(
+            db,
+            DailyWriteKind.OrganizationChange,
+            member.UserId,
+            clock.GetUtcNow(),
+            cancellationToken
         );
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

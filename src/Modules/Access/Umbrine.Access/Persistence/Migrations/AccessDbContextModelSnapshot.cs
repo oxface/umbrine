@@ -364,6 +364,28 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.ToTable("business_roles", "access");
                 });
 
+            modelBuilder.Entity("Umbrine.Access.Persistence.DailyWriteUsageRow", b =>
+                {
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Kind", "SubjectId", "Day");
+
+                    b.ToTable("daily_write_usage", "access", t =>
+                        {
+                            t.HasCheckConstraint("ck_daily_write_usage_count", "\"Count\" >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Umbrine.Access.Persistence.ExternalIdentityRow", b =>
                 {
                     b.Property<string>("Issuer")
