@@ -90,6 +90,33 @@ public sealed class FoundationFixture : IAsyncLifetime
         var password = Guid.NewGuid().ToString("N");
         var operatorPassword = Guid.NewGuid().ToString("N");
         var workerPassword = Guid.NewGuid().ToString("N");
+        await RunMigratorAsync(SetupConnectionString, operatorPassword, password, workerPassword);
+        ConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
+        {
+            Username = "umbrine_customer",
+            Password = password,
+        }.ConnectionString;
+        OperatorConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
+        {
+            Username = "umbrine_operator",
+            Password = operatorPassword,
+        }.ConnectionString;
+        WorkerConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
+        {
+            Username = "umbrine_access_worker",
+            Password = workerPassword,
+        }.ConnectionString;
+        await SetInferenceLimit("installation", 100000, 10000000000);
+        Application = new FoundationApplication(ConnectionString, protection);
+    }
+
+    internal static async Task RunMigratorAsync(
+        string setupConnectionString,
+        string? operatorPassword = null,
+        string? customerPassword = null,
+        string? workerPassword = null
+    )
+    {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory.FullName, "Umbrine.slnx")))
             directory = directory.Parent
@@ -110,10 +137,10 @@ public sealed class FoundationFixture : IAsyncLifetime
             RedirectStandardError = true,
         };
         start.ArgumentList.Add(migrator);
-        start.Environment["ConnectionStrings__Setup"] = SetupConnectionString;
-        start.Environment["Runtime__OperatorPassword"] = operatorPassword;
-        start.Environment["Runtime__CustomerPassword"] = password;
-        start.Environment["Runtime__AccessWorkerPassword"] = workerPassword;
+        start.Environment["ConnectionStrings__Setup"] = setupConnectionString;
+        start.Environment["Runtime__OperatorPassword"] = operatorPassword ?? "";
+        start.Environment["Runtime__CustomerPassword"] = customerPassword ?? "";
+        start.Environment["Runtime__AccessWorkerPassword"] = workerPassword ?? "";
         start.Environment.Remove("ConnectionStrings__DataProtection");
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
@@ -123,23 +150,6 @@ public sealed class FoundationFixture : IAsyncLifetime
             throw new InvalidOperationException(
                 $"Finite migrator failed: {await output}\n{await error}"
             );
-        ConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
-        {
-            Username = "umbrine_customer",
-            Password = password,
-        }.ConnectionString;
-        OperatorConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
-        {
-            Username = "umbrine_operator",
-            Password = operatorPassword,
-        }.ConnectionString;
-        WorkerConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
-        {
-            Username = "umbrine_access_worker",
-            Password = workerPassword,
-        }.ConnectionString;
-        await SetInferenceLimit("installation", 100000, 10000000000);
-        Application = new FoundationApplication(ConnectionString, protection);
     }
 
     public async ValueTask DisposeAsync()
