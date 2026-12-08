@@ -26,7 +26,7 @@ public sealed class WorkflowEmailPreferencesTests(FoundationFixture fixture)
         Assert.True((await primaryPreference.GetAsync(cancellationToken)).EmailEnabled);
         Assert.Equal(
             address,
-            await audience.FindVerifiedEmailAsync(primary.Id, user.Id, cancellationToken)
+            (await audience.FindEmailTargetAsync(primary.Id, user.Id, cancellationToken))?.Address
         );
         await primaryPreference.SaveAsync(new(false), cancellationToken);
         Assert.False((await primaryPreference.GetAsync(cancellationToken)).EmailEnabled);
@@ -34,10 +34,10 @@ public sealed class WorkflowEmailPreferencesTests(FoundationFixture fixture)
         Assert.Empty(
             await audience.ListRecipientsAsync(primary.Id, Guid.Empty, 50, cancellationToken)
         );
-        Assert.Null(await audience.FindVerifiedEmailAsync(primary.Id, user.Id, cancellationToken));
+        Assert.Null(await audience.FindEmailTargetAsync(primary.Id, user.Id, cancellationToken));
         Assert.Equal(
             address,
-            await audience.FindVerifiedEmailAsync(secondary.Id, user.Id, cancellationToken)
+            (await audience.FindEmailTargetAsync(secondary.Id, user.Id, cancellationToken))?.Address
         );
 
         await primaryPreference.SaveAsync(new(true), cancellationToken);

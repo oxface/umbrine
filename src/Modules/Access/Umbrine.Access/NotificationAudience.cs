@@ -22,10 +22,21 @@ internal sealed class NotificationAudience(
                 ? parsed.Address
                 : null;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        // A changed address keeps its start; only a first or restored address starts email coverage.
         await db
             .Accounts.Where(x => x.Id == userId && x.VerifiedNotificationEmail != address)
             .ExecuteUpdateAsync(
-                update => update.SetProperty(x => x.VerifiedNotificationEmail, address),
+                update =>
+                    update
+                        .SetProperty(x => x.VerifiedNotificationEmail, address)
+                        .SetProperty(
+                            x => x.NotificationEmailSince,
+                            x =>
+                                address == null ? null
+                                : x.VerifiedNotificationEmail == null ? now
+                                : x.NotificationEmailSince
+                        ),
                 cancellationToken
             );
     }
@@ -72,7 +83,7 @@ internal sealed class NotificationAudience(
             .ToArrayAsync(cancellationToken);
     }
 
-    public async Task<string?> FindVerifiedEmailAsync(
+    public async Task<NotificationEmailTarget?> FindEmailTargetAsync(
         Guid organizationId,
         Guid userId,
         CancellationToken cancellationToken
@@ -82,15 +93,33 @@ internal sealed class NotificationAudience(
         var disabled = WorkflowEmailPreferences.EmailDisabledUsers(db, organizationId);
         var suspended = db.SuspendedOrganizations();
         var active = db.Memberships.AsNoTracking().ActiveAt(clock.GetUtcNow());
-        return await (
+        var preferences = db.Set<WorkflowEmailPreferenceRow>().AsNoTracking();
+        var target = await (
             from member in active
             join account in db.Accounts.AsNoTracking() on member.UserId equals account.Id
             where
                 member.OrganizationId == organizationId
                 && member.UserId == userId
+                && account.VerifiedNotificationEmail != null
                 && !suspended.Contains(organizationId)
                 && !disabled.Contains(userId)
-            select account.VerifiedNotificationEmail
+            select new
+            {
+                Address = account.VerifiedNotificationEmail,
+                // PostgreSQL GREATEST ignores the unset boundaries; admission is always present.
+                EmailSince = EF.Functions.Greatest(
+                    (DateTimeOffset?)member.AdmittedAt,
+                    member.ReadmittedAt,
+                    account.NotificationEmailSince,
+                    preferences
+                        .Where(row => row.OrganizationId == organizationId && row.UserId == userId)
+                        .Select(row => row.EmailEnabledSince)
+                        .FirstOrDefault()
+                ),
+            }
         ).SingleOrDefaultAsync(cancellationToken);
+        return target is { Address: { } address, EmailSince: { } since }
+            ? new(address, since)
+            : null;
     }
 }

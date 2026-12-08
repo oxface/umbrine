@@ -191,11 +191,11 @@ internal sealed class OrganizationInvitations(
             throw new AccessValidationException("invitation.superseded");
         if (member is null)
         {
-            member = new MembershipRow
-            {
-                OrganizationId = invitation.OrganizationId,
-                UserId = user,
-            };
+            member = MembershipRow.InvitedMember(
+                invitation.OrganizationId,
+                user,
+                clock.GetUtcNow()
+            );
             db.Memberships.Add(member);
             AccessAudit.Stage(
                 db,

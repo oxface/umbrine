@@ -383,7 +383,7 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
         {
             await connection.OpenAsync(Token);
             await using var command = new Npgsql.NpgsqlCommand(
-                "INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\") VALUES (@org, @user, true, false, false, 1)",
+                "INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\") VALUES (@org, @user, true, false, false, 1, now())",
                 connection
             );
             command.Parameters.AddWithValue("org", data.Organization);

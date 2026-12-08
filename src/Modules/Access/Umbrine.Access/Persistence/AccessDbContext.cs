@@ -81,6 +81,9 @@ internal sealed class AccountRow
     public Guid Id { get; init; }
     public required string DisplayName { get; init; }
     public string? VerifiedNotificationEmail { get; set; }
+
+    // Set when a verified address first appears; workflow activity before it is not emailed.
+    public DateTimeOffset? NotificationEmailSince { get; set; }
 }
 
 internal sealed class ExternalIdentityRow

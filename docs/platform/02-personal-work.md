@@ -77,6 +77,12 @@ Each member can turn off workflow email for the selected organization under **Em
 The in-app feed and business tasks remain available, and organization invitations use their separate
 delivery channel. Email is enabled by default.
 
+Workflow email starts when the member can receive it and sends no backlog. A notice whose activity
+predates the member's admission or readmission to the organization, their first verified email
+address, or turning workflow email back on stays in the in-app feed only. A notice without a known
+activity time also stays in-app. Changing to another verified address keeps the existing start;
+reactivating a suspended organization does not move it.
+
 ### V1 rollout
 
 | Wave | Notification coverage |
