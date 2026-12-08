@@ -149,7 +149,13 @@ internal sealed partial class HandbookDraftAssistant(
         );
     }
 
-    private Guid OwnerId => Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
+    // Human owners only; the permission admission already refuses other principals, this keeps the
+    // private conversation owner from ever being a non-person or an unparseable identifier.
+    private Guid OwnerId =>
+        actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
+        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
+            ? id
+            : throw new AccessDeniedException();
 
     private async Task<HandbookPage> RequireEditablePageAsync(
         string slug,
