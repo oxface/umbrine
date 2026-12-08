@@ -162,10 +162,8 @@ public static class ObjectiveAssistanceAgent
                 .Count() != input.Requirements.Count
         )
             throw new InvalidOperationException("Coverage must match the admitted scope.");
-        var evidence = input
-            .Source.Progress.SelectMany(p =>
-                p.Evidence.Select((_, index) => $"{p.Key}:{index}").Append(p.Key + ":notes")
-            )
+        var evidence = ProgressEvidence
+            .Keys(input.Source.Progress)
             .Concat(input.EarlierFindings.Select(x => "finding:" + x.Id))
             .ToHashSet(StringComparer.Ordinal);
         if (!string.IsNullOrWhiteSpace(input.Source.Description))

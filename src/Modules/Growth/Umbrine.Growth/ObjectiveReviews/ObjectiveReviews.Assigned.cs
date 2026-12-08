@@ -322,11 +322,8 @@ internal sealed partial class ObjectiveReviews
             || request.RetainedFindingIds.Distinct().Count() != request.RetainedFindingIds.Count
         )
             throw new GrowthValidationException("growth.review.findings-invalid");
-        var evidence = submission
-            .Progress.SelectMany(p =>
-                p.Evidence.Select((_, i) => $"{p.Key}:{i}")
-                    .Concat(string.IsNullOrWhiteSpace(p.Notes) ? [] : new[] { $"{p.Key}:notes" })
-            )
+        var evidence = ProgressEvidence
+            .Keys(submission.Progress)
             .Append("claim")
             .ToHashSet(StringComparer.Ordinal);
         foreach (var finding in request.Findings)
