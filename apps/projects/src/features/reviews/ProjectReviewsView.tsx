@@ -100,6 +100,7 @@ export function ProjectReviewsView({
                         key={`${month}:${location.project ?? ''}:${location.week ?? ''}`}
                         organizationSlug={organizationSlug}
                         period={{ month, today: period.today }}
+                        reviewerPersonId={period.personId}
                         initialProject={initialProject}
                         initialWeekDate={location.week}
                       />

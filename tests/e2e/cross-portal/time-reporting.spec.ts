@@ -185,6 +185,7 @@ async function prepareReportingScenario(
   reporterContext: BrowserContext,
   testInfo: TestInfo,
   overtimeApprover: 'none' | 'api' | 'ui',
+  withSubstitute = false,
 ) {
   const stamp = Date.now();
   const today = new Date(stamp).toISOString().slice(0, 10);
@@ -297,7 +298,11 @@ async function prepareReportingScenario(
       await expect(
         await reviewer.request.put(`${projectApi}/time-report-reviewer`, {
           headers,
-          data: { personId: reviewerPersonId, expectedPersonId: null },
+          data: {
+            personId: reviewerPersonId,
+            expectedPersonId: null,
+            substitutePersonId: withSubstitute && name === 'Atlas' ? reporterPersonId : null,
+          },
         }),
       ).toBeOK();
     }
@@ -370,7 +375,7 @@ async function prepareReportingScenario(
 // Match the original slow journeys' budget, including fixture setup.
 test.describe.configure({ timeout: 180_000 });
 
-function reportingTest(overtimeApprover: 'none' | 'api' | 'ui') {
+function reportingTest(overtimeApprover: 'none' | 'api' | 'ui', withSubstitute = false) {
   return test.extend<{
     reporting: Awaited<ReturnType<typeof prepareReportingScenario>>;
   }>({
@@ -378,7 +383,13 @@ function reportingTest(overtimeApprover: 'none' | 'api' | 'ui') {
       const reporterContext = await newAppContext(browser);
       try {
         await use(
-          await prepareReportingScenario(reviewer, reporterContext, testInfo, overtimeApprover),
+          await prepareReportingScenario(
+            reviewer,
+            reporterContext,
+            testInfo,
+            overtimeApprover,
+            withSubstitute,
+          ),
         );
       } finally {
         await reporterContext.close();
@@ -390,6 +401,41 @@ function reportingTest(overtimeApprover: 'none' | 'api' | 'ui') {
 const timeReportingTest = reportingTest('none');
 const historicalOvertimeTest = reportingTest('api');
 const advanceOvertimeTest = reportingTest('ui');
+
+reportingTest('none', true)(
+  'reviewers can select others’ time without selecting their own',
+  async ({
+    reporting: {
+      reviewer,
+      reporter,
+      owner,
+      employee,
+      organizationApi,
+      previousWorkDate,
+      extraAttributions,
+      reviewsPath,
+    },
+  }) => {
+    const atlas = extraAttributions.get('Atlas/Testing')!;
+    await prepareEntry(reviewer, owner, organizationApi, previousWorkDate, 1, atlas, true);
+    await prepareEntry(reporter, employee, organizationApi, previousWorkDate, 2, atlas, true);
+
+    await reviewer.goto(`${reviewsPath}?month=${previousWorkDate.slice(0, 7)}-01&tab=entries`);
+    const records = reviewer.getByRole('table', { name: 'Project time reports', exact: true });
+    const own = records.getByRole('row', { name: /Morgan Reed.*Atlas.*Submitted/ });
+    await expect(own).toBeVisible();
+    await reviewer.getByRole('checkbox', { name: 'Select submitted entries in view' }).check();
+    await expect(
+      reviewer.getByRole('button', { name: 'Approve selected (1)', exact: true }),
+    ).toBeEnabled();
+    await expect(own.getByRole('checkbox')).toHaveCount(0);
+    await reviewer.getByRole('button', { name: 'Approve selected (1)', exact: true }).click();
+    await expect(records.getByRole('row', { name: /Riley Chen.*Atlas.*Approved/ })).toBeVisible();
+    await own.getByRole('button', { name: 'Atlas', exact: true }).click();
+    const details = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
+    await expect(details.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  },
+);
 
 timeReportingTest(
   'an employee corrects returned project time and the designated reviewer approves it',
