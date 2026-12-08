@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
@@ -24,6 +25,17 @@ internal sealed class HiringEmploymentHandoffs(
     {
         await EnsureCanManagePeopleAsync(cancellationToken);
         var offset = page.Offset;
+
+        // Eligibility, count and page read one Hiring snapshot, so a concurrent withdrawal cannot
+        // list a source that the count or the recorded-withdrawal lookup did not see.
+        // Personnel's recorded lookup runs outside this snapshot and stays consistent with it:
+        // recorded sources are never removed, and recording requires a non-withdrawn source under
+        // the consideration lock, so a source withdrawn here was either recorded before that
+        // withdrawal committed or can never be recorded.
+        await using var snapshot = await db.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken
+        );
         var candidates = Sources();
         var withdrawnIds = await candidates
             .Where(source => source.IsWithdrawn)
@@ -49,6 +61,7 @@ internal sealed class HiringEmploymentHandoffs(
                 cancellationToken
             )
         ).ToHashSet();
+        await snapshot.CommitAsync(cancellationToken);
 
         return new(
             sources
@@ -135,6 +148,8 @@ internal sealed class HiringEmploymentHandoffs(
         return await corrections.FindAsync(pipeline, cancellationToken) is not null;
     }
 
+    // Archiving hides a confirmed hire but not a withdrawal: a recorded withdrawal stays visible
+    // to Personnel, and callers return a withdrawal only when its employment was recorded.
     private IQueryable<ConfirmedSource> Sources() =>
         from consideration in db.Considerations.AsNoTracking().IgnoreAutoIncludes()
         join row in db.Set<HiringPipelineCase>().AsNoTracking().IgnoreAutoIncludes()
@@ -142,7 +157,7 @@ internal sealed class HiringEmploymentHandoffs(
         join opening in db.Openings.AsNoTracking().IgnoreAutoIncludes()
             on consideration.OpeningId equals opening.Id
         where
-            !consideration.IsArchived
+            (!consideration.IsArchived || row.State == HiringPipelineState.Withdrawn)
             && (
                 row.State == HiringPipelineState.Hired || row.State == HiringPipelineState.Withdrawn
             )
