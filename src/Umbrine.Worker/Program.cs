@@ -10,8 +10,7 @@ using Umbrine.ServiceDefaults;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
-var connection =
-    builder.Configuration.GetConnectionString("Access")
+var connection = builder.Configuration.GetConnectionString("Access")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Access for the worker.");
 builder.Services.AddAccessDelivery(connection);
 CustomerDataProtection.Configure(builder);

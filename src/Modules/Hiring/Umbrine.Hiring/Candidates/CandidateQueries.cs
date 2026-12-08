@@ -30,12 +30,11 @@ internal static class CandidateQueries
         CancellationToken cancellationToken
     )
     {
-        _ =
-            await db
-                .Database.SqlQuery<Guid?>(
-                    $"""SELECT "Id" AS "Value" FROM hiring.candidates WHERE "OrganizationId" = {db.RequiredOrganization} AND "Slug" = {slug} FOR UPDATE"""
-                )
-                .SingleOrDefaultAsync(cancellationToken)
+        _ = await db
+            .Database.SqlQuery<Guid?>(
+                $"""SELECT "Id" AS "Value" FROM hiring.candidates WHERE "OrganizationId" = {db.RequiredOrganization} AND "Slug" = {slug} FOR UPDATE"""
+            )
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new CandidateNotFoundException();
     }
 

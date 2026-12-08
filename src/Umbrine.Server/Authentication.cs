@@ -49,69 +49,60 @@ internal static class Authentication
                     return Task.CompletedTask;
                 };
             })
-            .AddOpenIdConnect(
-                Oidc,
-                options =>
+            .AddOpenIdConnect(Oidc, options =>
+            {
+                options.Authority = configuration["Oidc:Authority"]
+                    ?? throw new InvalidOperationException("Configure Oidc:Authority.");
+                options.ClientId = configuration["Oidc:ClientId"]
+                    ?? throw new InvalidOperationException("Configure Oidc:ClientId.");
+                options.ClientSecret = configuration["Oidc:ClientSecret"];
+                options.ResponseType = "code";
+                options.Scope.Add("email");
+                options.UsePkce = true;
+                options.SaveTokens = false;
+                // Retain only the ID token in the encrypted server cookie for native RP-initiated logout.
+                // Access and refresh tokens are neither stored nor exposed to the browser application.
+                options.Events.OnTokenValidated = context =>
                 {
-                    options.Authority =
-                        configuration["Oidc:Authority"]
-                        ?? throw new InvalidOperationException("Configure Oidc:Authority.");
-                    options.ClientId =
-                        configuration["Oidc:ClientId"]
-                        ?? throw new InvalidOperationException("Configure Oidc:ClientId.");
-                    options.ClientSecret = configuration["Oidc:ClientSecret"];
-                    options.ResponseType = "code";
-                    options.Scope.Add("email");
-                    options.UsePkce = true;
-                    options.SaveTokens = false;
-                    // Retain only the ID token in the encrypted server cookie for native RP-initiated logout.
-                    // Access and refresh tokens are neither stored nor exposed to the browser application.
-                    options.Events.OnTokenValidated = context =>
-                    {
-                        if (
-                            (
-                                context.TokenEndpointResponse?.IdToken
-                                ?? context.ProtocolMessage.IdToken
-                            ) is
-                            { Length: > 0 } idToken
-                        )
-                            context.Properties!.StoreTokens([
-                                new AuthenticationToken { Name = "id_token", Value = idToken },
-                            ]);
-                        return Task.CompletedTask;
-                    };
-                    options.Events.OnTicketReceived = async context =>
-                    {
-                        var services = context.HttpContext.RequestServices;
-                        var policy = services.GetRequiredService<InvitationRecipientPolicy>();
-                        var identity = context.Principal is { } principal
-                            ? ApplicationActorResolver.ReadIdentity(principal, policy)
-                            : null;
-                        if (identity is null)
-                            return;
+                    if (
+                        (
+                            context.TokenEndpointResponse?.IdToken
+                            ?? context.ProtocolMessage.IdToken
+                        ) is
+                        { Length: > 0 } idToken
+                    )
+                        context.Properties!.StoreTokens([
+                            new AuthenticationToken { Name = "id_token", Value = idToken },
+                        ]);
+                    return Task.CompletedTask;
+                };
+                options.Events.OnTicketReceived = async context =>
+                {
+                    var services = context.HttpContext.RequestServices;
+                    var policy = services.GetRequiredService<InvitationRecipientPolicy>();
+                    var identity = context.Principal is { } principal
+                        ? ApplicationActorResolver.ReadIdentity(principal, policy)
+                        : null;
+                    if (identity is null)
+                        return;
 
-                        var cancellationToken = context.HttpContext.RequestAborted;
-                        var user = await services
-                            .GetRequiredService<IAccountDirectory>()
-                            .FindOrRegisterAsync(
-                                identity.Identity,
-                                identity.Name,
-                                cancellationToken
-                            );
-                        await services
-                            .GetRequiredService<INotificationAudience>()
-                            .RecordVerifiedEmailAsync(
-                                user.Id,
-                                identity.VerifiedEmail,
-                                cancellationToken
-                            );
-                    };
-                    options.MapInboundClaims = false;
-                    options.ClaimActions.Remove("iss");
-                    options.TokenValidationParameters.NameClaimType = "name";
-                    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
-                }
-            );
+                    var cancellationToken = context.HttpContext.RequestAborted;
+                    var user = await services
+                        .GetRequiredService<IAccountDirectory>()
+                        .FindOrRegisterAsync(identity.Identity, identity.Name, cancellationToken);
+                    await services
+                        .GetRequiredService<INotificationAudience>()
+                        .RecordVerifiedEmailAsync(
+                            user.Id,
+                            identity.VerifiedEmail,
+                            cancellationToken
+                        );
+                };
+                options.MapInboundClaims = false;
+                options.ClaimActions.Remove("iss");
+                options.TokenValidationParameters.NameClaimType = "name";
+                options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+            });
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<CurrentAccount>();
         builder.Services.AddScoped<IInvitationRecipient>(services =>

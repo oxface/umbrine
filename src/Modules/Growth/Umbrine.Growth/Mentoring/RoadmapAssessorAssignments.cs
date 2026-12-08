@@ -186,11 +186,11 @@ internal sealed class RoadmapAssessorAssignments(
         await access.RequireCoordinatorAsync(cancellationToken);
         var person = await access.FindPersonAsync(personSlug, cancellationToken);
         return await db
-                .Roadmaps.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.Id == roadmapId && x.PersonId == person.Id,
-                    cancellationToken
-                )
+            .Roadmaps.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.Id == roadmapId && x.PersonId == person.Id,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
     }
 }

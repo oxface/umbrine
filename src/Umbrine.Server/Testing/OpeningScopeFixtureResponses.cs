@@ -115,14 +115,13 @@ public static class OpeningScopeFixtureResponses
             );
         }
 
-        var inherited =
-            type?.Revision.Criteria.Select(x =>
-                    input.CurrentDraft.Requirements.SingleOrDefault(r =>
-                        r.CriterionSlug == x.CriterionSlug
-                    ) ?? new OpeningRequirementDraft(x.CriterionSlug, null, null, "", false)
-                )
-                .Select(requirement => requirement with { RevisionOverride = null })
-                .ToArray()
+        var inherited = type?.Revision.Criteria.Select(x =>
+                input.CurrentDraft.Requirements.SingleOrDefault(r =>
+                    r.CriterionSlug == x.CriterionSlug
+                ) ?? new OpeningRequirementDraft(x.CriterionSlug, null, null, "", false)
+            )
+            .Select(requirement => requirement with { RevisionOverride = null })
+            .ToArray()
             ?? [];
         var proposal = new OpeningProposal(
             input.CurrentDraft.Name.Length > 0 ? input.CurrentDraft.Name : "AI engineer",

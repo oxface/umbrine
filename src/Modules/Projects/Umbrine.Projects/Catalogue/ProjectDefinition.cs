@@ -116,8 +116,7 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         string expectedName
     )
     {
-        var article =
-            articles.SingleOrDefault(item => item.Id == articleId)
+        var article = articles.SingleOrDefault(item => item.Id == articleId)
             ?? throw new ProjectNotFoundException();
         var next = ProjectLabels.Require(name, "projects.article.name-invalid");
         if (article.Name == next)

@@ -16,8 +16,9 @@ internal static class InferenceRegistration
         string connectionString
     )
     {
-        var maxConcurrentRequests =
-            builder.Configuration.GetValue<int?>("Inference:MaxConcurrentRequests") ?? 8;
+        var maxConcurrentRequests = builder.Configuration.GetValue<int?>(
+            "Inference:MaxConcurrentRequests"
+        ) ?? 8;
         if (maxConcurrentRequests < 1)
             throw new InvalidOperationException(
                 "Inference:MaxConcurrentRequests must be positive."
@@ -34,14 +35,11 @@ internal static class InferenceRegistration
 
         builder.Services.AddRateLimiter(options =>
         {
-            options.AddConcurrencyLimiter(
-                ConcurrencyPolicy,
-                limits =>
-                {
-                    limits.PermitLimit = maxConcurrentRequests;
-                    limits.QueueLimit = 0;
-                }
-            );
+            options.AddConcurrencyLimiter(ConcurrencyPolicy, limits =>
+            {
+                limits.PermitLimit = maxConcurrentRequests;
+                limits.QueueLimit = 0;
+            });
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, cancellationToken) =>
                 await Results
@@ -57,9 +55,8 @@ internal static class InferenceRegistration
             builder.Configuration.GetSection("Inference")
         );
         builder.Services.AddDbContext<InferenceUsageDbContext>(options =>
-            options.UseNpgsql(
-                connectionString,
-                pg => pg.MigrationsHistoryTable("__migrations", "inference")
+            options.UseNpgsql(connectionString, pg =>
+                pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
         builder.Services.AddScoped<IInferenceAllowance, InferenceAllowance>();

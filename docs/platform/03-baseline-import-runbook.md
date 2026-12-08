@@ -7,7 +7,7 @@ The [baseline CSV rules](02-data-and-content.md#import-and-onboarding) define th
 Prepare one versioned CSV per dataset in scope. Keep keys stable and put parent structure records before their children. Supply only the datasets to import.
 
 ```sh
-python3 eng/prepare-baseline-import.py --output onboarding-batches \
+python3 tools/baseline-import/prepare-baseline-import.py --output onboarding-batches \
   structure.csv people.csv employment.csv affiliations.csv managers.csv \
   customer-accounts.csv projects.csv project-assignments.csv
 ```

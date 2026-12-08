@@ -52,25 +52,22 @@ internal sealed class InterviewPreparationConversationConfiguration
                 proposal.ComplexCollection<
                     List<InterviewSectionSelection>,
                     InterviewSectionSelection
-                >(
-                    "sections",
-                    sections =>
-                    {
-                        sections.HasJsonPropertyName(nameof(InterviewPreparationProposal.Sections));
-                        sections.Ignore(x => x.ParticipantIds);
-                        sections
-                            .PrimitiveCollection<List<Guid>>("participantIds")
-                            .HasJsonPropertyName(nameof(InterviewSectionSelection.ParticipantIds));
-                        sections.Ignore(x => x.Materials);
-                        sections.ComplexCollection<List<PreparedMaterial>, PreparedMaterial>(
-                            "materials",
-                            materials =>
-                                materials.HasJsonPropertyName(
-                                    nameof(InterviewSectionSelection.Materials)
-                                )
-                        );
-                    }
-                );
+                >("sections", sections =>
+                {
+                    sections.HasJsonPropertyName(nameof(InterviewPreparationProposal.Sections));
+                    sections.Ignore(x => x.ParticipantIds);
+                    sections
+                        .PrimitiveCollection<List<Guid>>("participantIds")
+                        .HasJsonPropertyName(nameof(InterviewSectionSelection.ParticipantIds));
+                    sections.Ignore(x => x.Materials);
+                    sections.ComplexCollection<List<PreparedMaterial>, PreparedMaterial>(
+                        "materials",
+                        materials =>
+                            materials.HasJsonPropertyName(
+                                nameof(InterviewSectionSelection.Materials)
+                            )
+                    );
+                });
             }
         );
         builder.Property(x => x.InputSourceVersion).HasMaxLength(64);

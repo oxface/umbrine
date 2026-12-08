@@ -131,13 +131,12 @@ internal sealed class RoadmapFramework(GrowthDbContext db, RoadmapAuthorization 
             .Where(x => x.Slug == slug)
             .Select(x => (Guid?)x.Id)
             .SingleOrDefaultAsync(cancellationToken);
-        var row =
-            await db
-                .SkillRevisions.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.SkillId == id && x.Number == revision && x.IsPublished,
-                    cancellationToken
-                )
+        var row = await db
+            .SkillRevisions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.SkillId == id && x.Number == revision && x.IsPublished,
+                cancellationToken
+            )
             ?? throw new GrowthValidationException("growth.roadmap.reference-invalid");
         return row.ToDetail();
     }
@@ -154,13 +153,12 @@ internal sealed class RoadmapFramework(GrowthDbContext db, RoadmapAuthorization 
             .Where(x => x.Slug == slug)
             .Select(x => (Guid?)x.Id)
             .SingleOrDefaultAsync(cancellationToken);
-        var row =
-            await db
-                .ProfileRevisions.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.ProfileId == id && x.Number == revision && x.IsPublished,
-                    cancellationToken
-                )
+        var row = await db
+            .ProfileRevisions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.ProfileId == id && x.Number == revision && x.IsPublished,
+                cancellationToken
+            )
             ?? throw new GrowthValidationException("growth.roadmap.reference-invalid");
         return row.ToDetail();
     }

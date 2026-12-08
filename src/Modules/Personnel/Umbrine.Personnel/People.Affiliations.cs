@@ -123,12 +123,11 @@ internal sealed partial class People : IPersonAffiliations
         IReadOnlyDictionary<Guid, PersonAffiliationDefinition> definitions
     )
     {
-        var periods =
-            timeline
-                ?.Periods.OrderByDescending(item => item.StartsOn)
-                .ThenBy(item => item.Id)
-                .Select(item => item.ToPeriod())
-                .ToArray()
+        var periods = timeline
+            ?.Periods.OrderByDescending(item => item.StartsOn)
+            .ThenBy(item => item.Id)
+            .Select(item => item.ToPeriod())
+            .ToArray()
             ?? [];
         var used = periods.Select(item => item.DefinitionId).ToHashSet();
 

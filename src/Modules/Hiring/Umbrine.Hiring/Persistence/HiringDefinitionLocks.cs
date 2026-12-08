@@ -37,10 +37,10 @@ internal sealed class HiringDefinitionLocks(HiringDbContext db)
     {
         await LockOpeningTypesForReadAsync([slug], cancellationToken);
         return await db
-                .OpeningTypes.AsNoTracking()
-                .Where(x => x.Slug == slug)
-                .Select(x => (long?)x.Version)
-                .SingleOrDefaultAsync(cancellationToken)
+            .OpeningTypes.AsNoTracking()
+            .Where(x => x.Slug == slug)
+            .Select(x => (long?)x.Version)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new HiringConflictException();
     }
 

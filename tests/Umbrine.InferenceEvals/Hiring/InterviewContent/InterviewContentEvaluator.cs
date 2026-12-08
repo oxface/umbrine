@@ -45,46 +45,41 @@ public sealed class InterviewContentEvaluator(
 
         var checks = new LocalEvaluator(
             FunctionEvaluator.Create("DomainValidity", (string text) => Read(text) is not null),
-            FunctionEvaluator.Create(
-                "DurationEstimate",
-                (string text) =>
-                    Read(text) is { } proposal
-                    && (
-                        preserveDuration
-                            ? proposal.Text.EstimatedMinutes
-                                == input.CurrentDraft.Text.EstimatedMinutes
-                            : (
-                                expectedMinutes is null
-                                || proposal.Text.EstimatedMinutes == expectedMinutes
-                            )
-                                && (
-                                    expectedTiming is null
-                                    || expectedTiming.Includes(proposal.Text.EstimatedMinutes)
-                                )
-                                && (
-                                    !string.IsNullOrEmpty(input.CurrentDraft.Text.Prompt)
-                                    || proposal.Text.EstimatedMinutes > 0
-                                )
-                    )
-            ),
-            FunctionEvaluator.Create(
-                "HumanFieldPreservation",
-                (string text) =>
-                    Read(text) is { } proposal
-                    && (
-                        !preserveText
-                        || proposal.Text with
-                        {
-                            EstimatedMinutes = input.CurrentDraft.Text.EstimatedMinutes,
-                        } == input.CurrentDraft.Text
-                    )
-                    && (
-                        !preservePrompt
-                        || (
-                            proposal.Text.Name == input.CurrentDraft.Text.Name
-                            && proposal.Text.Prompt == input.CurrentDraft.Text.Prompt
+            FunctionEvaluator.Create("DurationEstimate", (string text) =>
+                Read(text) is { } proposal
+                && (
+                    preserveDuration
+                        ? proposal.Text.EstimatedMinutes == input.CurrentDraft.Text.EstimatedMinutes
+                        : (
+                            expectedMinutes is null
+                            || proposal.Text.EstimatedMinutes == expectedMinutes
                         )
+                            && (
+                                expectedTiming is null
+                                || expectedTiming.Includes(proposal.Text.EstimatedMinutes)
+                            )
+                            && (
+                                !string.IsNullOrEmpty(input.CurrentDraft.Text.Prompt)
+                                || proposal.Text.EstimatedMinutes > 0
+                            )
+                )
+            ),
+            FunctionEvaluator.Create("HumanFieldPreservation", (string text) =>
+                Read(text) is { } proposal
+                && (
+                    !preserveText
+                    || proposal.Text with
+                    {
+                        EstimatedMinutes = input.CurrentDraft.Text.EstimatedMinutes,
+                    } == input.CurrentDraft.Text
+                )
+                && (
+                    !preservePrompt
+                    || (
+                        proposal.Text.Name == input.CurrentDraft.Text.Name
+                        && proposal.Text.Prompt == input.CurrentDraft.Text.Prompt
                     )
+                )
             )
         );
         var result = await checks.EvaluateAsync(

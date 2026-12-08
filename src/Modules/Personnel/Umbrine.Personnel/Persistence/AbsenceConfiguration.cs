@@ -41,9 +41,8 @@ internal sealed class AbsenceConfiguration : IEntityTypeConfiguration<AbsenceRec
                 new ValueComparer<LeaveApprovalDecision[]>(
                     (first, second) => first!.SequenceEqual(second!),
                     decisions =>
-                        decisions.Aggregate(
-                            0,
-                            (hash, decision) => HashCode.Combine(hash, decision)
+                        decisions.Aggregate(0, (hash, decision) =>
+                            HashCode.Combine(hash, decision)
                         ),
                     decisions => decisions.ToArray()
                 )

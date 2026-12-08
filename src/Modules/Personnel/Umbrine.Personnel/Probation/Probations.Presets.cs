@@ -106,8 +106,7 @@ internal sealed partial class Probations
     {
         var actor = await GetActorAsync(cancellationToken);
         actor.Require(ProbationPermissions.MaintainPresets);
-        var row =
-            await db.ProbationPresets.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
+        var row = await db.ProbationPresets.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ProbationNotFoundException();
         if (row.Version != request.ExpectedVersion)
             throw new PersonnelConflictException();

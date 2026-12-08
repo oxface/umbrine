@@ -138,15 +138,12 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
             .AsNoTracking()
             .ToArrayAsync(Token);
         Assert.Equal(5, history.Length);
-        Assert.All(
-            history,
-            entry =>
-            {
-                Assert.Equal(organization.Id.ToString("D"), entry.TenantKey);
-                Assert.Equal("page", entry.SubjectType);
-                Assert.Equal(2, entry.SchemaVersion);
-            }
-        );
+        Assert.All(history, entry =>
+        {
+            Assert.Equal(organization.Id.ToString("D"), entry.TenantKey);
+            Assert.Equal("page", entry.SubjectType);
+            Assert.Equal(2, entry.SchemaVersion);
+        });
         var createdHistory = history.Single(entry => entry.Action == "handbook.page-created");
         Assert.Equal(JsonValueKind.Null, createdHistory.Details.GetProperty("Before").ValueKind);
         var createdState = ReadSnapshot(createdHistory, "After");

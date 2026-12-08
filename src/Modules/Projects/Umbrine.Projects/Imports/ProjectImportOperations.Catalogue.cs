@@ -33,33 +33,26 @@ internal sealed partial class ProjectImportOperations
                 }),
         };
 
-        return PrepareRows(
-            csv,
-            input,
-            state,
-            row =>
-            {
-                var name = ProjectLabels.Require(
-                    row.Fields[1],
-                    "projects.customer-account.name-invalid"
+        return PrepareRows(csv, input, state, row =>
+        {
+            var name = ProjectLabels.Require(
+                row.Fields[1],
+                "projects.customer-account.name-invalid"
+            );
+            var existing = accounts.GetValueOrDefault(row.SourceKey);
+            if (existing is null)
+                return (ToResult(row, name, null, BaselineImportAction.Create), () =>
+                    CreateImportedAccount(row.SourceKey, name)
                 );
-                var existing = accounts.GetValueOrDefault(row.SourceKey);
-                if (existing is null)
-                    return (
-                        ToResult(row, name, null, BaselineImportAction.Create),
-                        () => CreateImportedAccount(row.SourceKey, name)
-                    );
 
-                if (existing.Name == name)
-                    return (ToResult(row, name, null, BaselineImportAction.Unchanged), null);
+            if (existing.Name == name)
+                return (ToResult(row, name, null, BaselineImportAction.Unchanged), null);
 
-                existing.EnsureOpen();
-                return (
-                    ToResult(row, name, null, BaselineImportAction.Update),
-                    () => RenameImportedAccount(existing, row.SourceKey, name)
-                );
-            }
-        );
+            existing.EnsureOpen();
+            return (ToResult(row, name, null, BaselineImportAction.Update), () =>
+                RenameImportedAccount(existing, row.SourceKey, name)
+            );
+        });
     }
 
     private async Task<ImportPlan> PrepareProjectsAsync(
@@ -110,43 +103,33 @@ internal sealed partial class ProjectImportOperations
                 }),
         };
 
-        return PrepareRows(
-            csv,
-            input,
-            state,
-            row =>
+        return PrepareRows(csv, input, state, row =>
+        {
+            var name = ProjectLabels.Require(row.Fields[1], "projects.project.name-invalid");
+            var accountKey = row.Fields[2].Trim();
+            var account = accounts.GetValueOrDefault(accountKey);
+            if (accountKey.Length != 0 && account is null)
+                throw new ProjectValidationException("import.project-account-missing");
+
+            var existing = projects.GetValueOrDefault(row.SourceKey);
+            if (existing is null)
             {
-                var name = ProjectLabels.Require(row.Fields[1], "projects.project.name-invalid");
-                var accountKey = row.Fields[2].Trim();
-                var account = accounts.GetValueOrDefault(accountKey);
-                if (accountKey.Length != 0 && account is null)
-                    throw new ProjectValidationException("import.project-account-missing");
-
-                var existing = projects.GetValueOrDefault(row.SourceKey);
-                if (existing is null)
-                {
-                    account?.EnsureOpen();
-                    return (
-                        ToResult(row, name, account?.Name, BaselineImportAction.Create),
-                        () => CreateImportedProject(row.SourceKey, name, account?.Id)
-                    );
-                }
-
-                if (existing.CustomerAccountId != account?.Id)
-                    throw new ProjectValidationException("import.project-account-changed");
-                if (existing.Name == name)
-                    return (
-                        ToResult(row, name, account?.Name, BaselineImportAction.Unchanged),
-                        null
-                    );
-
-                existing.EnsureActive();
-                return (
-                    ToResult(row, name, account?.Name, BaselineImportAction.Update),
-                    () => RenameImportedProject(existing, row.SourceKey, name)
+                account?.EnsureOpen();
+                return (ToResult(row, name, account?.Name, BaselineImportAction.Create), () =>
+                    CreateImportedProject(row.SourceKey, name, account?.Id)
                 );
             }
-        );
+
+            if (existing.CustomerAccountId != account?.Id)
+                throw new ProjectValidationException("import.project-account-changed");
+            if (existing.Name == name)
+                return (ToResult(row, name, account?.Name, BaselineImportAction.Unchanged), null);
+
+            existing.EnsureActive();
+            return (ToResult(row, name, account?.Name, BaselineImportAction.Update), () =>
+                RenameImportedProject(existing, row.SourceKey, name)
+            );
+        });
     }
 
     private void CreateImportedAccount(string sourceKey, string name)

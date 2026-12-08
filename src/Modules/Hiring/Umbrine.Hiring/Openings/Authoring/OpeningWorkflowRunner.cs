@@ -40,8 +40,9 @@ internal sealed partial class OpeningWorkflowRunner(
             allowance,
             db.RequiredOrganization
         );
-        conversation.Deployment =
-            (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
+        conversation.Deployment = (
+            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
+        )?.DefaultModelId
             ?? conversation.Model;
         var references = new OpeningScopeReferences(
             conversation.Catalogue,
@@ -173,8 +174,8 @@ internal sealed partial class OpeningWorkflowRunner(
 
         if (item is WorkflowErrorEvent or ExecutorFailedEvent)
         {
-            var failure =
-                (item as WorkflowErrorEvent)?.Exception ?? (item as ExecutorFailedEvent)?.Data;
+            var failure = (item as WorkflowErrorEvent)?.Exception
+                ?? (item as ExecutorFailedEvent)?.Data;
             if (failure?.GetBaseException() is InferenceAllowanceException allowanceFailure)
                 throw allowanceFailure;
             LogWorkflowFailure(logger, item.GetType().Name);
@@ -190,8 +191,7 @@ internal sealed partial class OpeningWorkflowRunner(
         var request = events.OfType<RequestInfoEvent>().Single().Request;
         if (!request.TryGetDataAs<OpeningReviewRequest>(out var data))
             throw new AuthoringUnavailableException("inference.failed");
-        var checkpoint =
-            events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
+        var checkpoint = events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
             ?? throw new AuthoringUnavailableException("inference.failed");
         conversation.RequestId = request.RequestId;
         conversation.CheckpointId = checkpoint.CheckpointId;

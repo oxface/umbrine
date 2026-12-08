@@ -79,9 +79,8 @@ public sealed partial class WorkingCalendarAndAbsenceTests(FoundationFixture fix
         await Assert.ThrowsAsync<AccessConflictException>(() =>
             access.SaveWorkingCalendarAsync(update, Token)
         );
-        Assert.Contains(
-            await access.GetHistoryAsync(Token),
-            entry => entry.Details is OrganizationWorkingCalendarChangedV2
+        Assert.Contains(await access.GetHistoryAsync(Token), entry =>
+            entry.Details is OrganizationWorkingCalendarChangedV2
         );
     }
 
@@ -155,9 +154,8 @@ public sealed partial class WorkingCalendarAndAbsenceTests(FoundationFixture fix
             Assert.Equal(owner, suggestion.UserId);
             Assert.Equal("Morgan", suggestion.DisplayName);
             Assert.Equal(["Atlas", "Boreal"], suggestion.ProjectNames);
-            Assert.Contains(
-                (await absences.GetRequestOptionsAsync(Token)).Approvers,
-                person => person.UserId == manual
+            Assert.Contains((await absences.GetRequestOptionsAsync(Token)).Approvers, person =>
+                person.UserId == manual
             );
             Assert.Empty(
                 await absences.ListApproverSuggestionsAsync(

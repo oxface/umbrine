@@ -145,10 +145,9 @@ internal sealed class AgentEvaluationComposition(
                 ["provider"] = settings.Live ? provider.Provider : "fixture",
                 ["deployment"] = deployment,
                 ["reasoning"] = options.Reasoning?.Effort.ToString() ?? "unspecified",
-                ["max-output"] =
-                    options.MaxOutputTokens?.ToString(
-                        System.Globalization.CultureInfo.InvariantCulture
-                    ) ?? "unspecified",
+                ["max-output"] = options.MaxOutputTokens?.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture
+                ) ?? "unspecified",
                 ["judge-model"] = settings.JudgeModel,
                 ["judge-reasoning"] = settings.JudgeReasoningEffort,
                 ["judge-max-output"] = settings.JudgeMaxOutputTokens.ToString(

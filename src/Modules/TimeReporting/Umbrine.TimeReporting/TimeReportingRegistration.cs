@@ -56,9 +56,7 @@ public static class TimeReportingRegistration
         this DbContextOptionsBuilder options,
         string connectionString
     ) =>
-        options.UseNpgsql(
-            connectionString,
-            postgres =>
-                postgres.MigrationsHistoryTable("__migrations", TimeReportingDbContext.Schema)
+        options.UseNpgsql(connectionString, postgres =>
+            postgres.MigrationsHistoryTable("__migrations", TimeReportingDbContext.Schema)
         );
 }

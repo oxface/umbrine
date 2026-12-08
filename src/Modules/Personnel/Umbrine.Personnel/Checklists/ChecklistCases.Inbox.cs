@@ -69,17 +69,16 @@ internal sealed partial class ChecklistCases
         var userId = await RequireActiveAssigneeAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ReportingLineChangeLock.AcquireAsync(db, cancellationToken);
-        var item =
-            await db
-                .ChecklistCases.Include(item => item.Activities)
-                .SingleOrDefaultAsync(
-                    item =>
-                        item.Purpose == purpose
-                        && item.Activities.Any(activity =>
-                            activity.Id == activityId && activity.AssigneeId == userId
-                        ),
-                    cancellationToken
-                )
+        var item = await db
+            .ChecklistCases.Include(item => item.Activities)
+            .SingleOrDefaultAsync(
+                item =>
+                    item.Purpose == purpose
+                    && item.Activities.Any(activity =>
+                        activity.Id == activityId && activity.AssigneeId == userId
+                    ),
+                cancellationToken
+            )
             ?? throw new ChecklistNotFoundException();
         if (item.ConfirmExternal(activityId, userId, clock.GetUtcNow()))
         {

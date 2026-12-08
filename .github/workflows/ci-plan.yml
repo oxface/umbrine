@@ -6,8 +6,8 @@ on:
         type: string
         required: true
     outputs:
-      release_candidate:
-        value: ${{ jobs.plan.outputs.release_candidate }}
+      release_pr:
+        value: ${{ jobs.plan.outputs.release_pr }}
       backend:
         value: ${{ jobs.plan.outputs.backend }}
       release_build:
@@ -28,7 +28,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      release_candidate: ${{ steps.plan.outputs.release_candidate }}
+      release_pr: ${{ steps.plan.outputs.release_pr }}
       backend: ${{ steps.plan.outputs.backend }}
       release_build: ${{ steps.plan.outputs.release_build }}
       browser: ${{ steps.plan.outputs.browser }}
@@ -49,26 +49,13 @@ jobs:
           last-successful-event: push
           fallback-sha: ${{ github.sha }}
           set-environment-variables-for-job: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          cache: true
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:ci
+      - uses: ./.github/actions/setup
       - name: Plan complete changed-path coverage
         id: plan
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha || (steps.last_green.outcome == 'success' && steps.last_green.outputs.base) || (github.event_name != 'push' && 'origin/main') || '' }}
           CI_SUITE: ${{ inputs.suite }}
-        run: node eng/ci/plan.mjs --suite "$CI_SUITE"
+        run: node eng/repository/ci/plan.mjs --suite "$CI_SUITE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-plan

@@ -72,8 +72,7 @@ public static class OpeningProposalRules
                 throw new InferenceException(InferenceFailure.InvalidOutput);
             foreach (var item in scope.AdditionalCriteria)
             {
-                var content =
-                    item.Criterion.Content
+                var content = item.Criterion.Content
                     ?? source
                         .Criteria.SingleOrDefault(x =>
                             x.CriterionSlug == item.Criterion.CriterionSlug && !x.IsInherited

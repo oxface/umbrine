@@ -34,15 +34,12 @@ public sealed class ChecklistDraftAgentTests
             cancellationToken
         );
         Assert.Equal(2, client.Requests.Count);
-        Assert.Contains(
-            client.Requests[1],
-            message => message.Text?.Contains("Prepare an agenda", StringComparison.Ordinal) == true
+        Assert.Contains(client.Requests[1], message =>
+            message.Text?.Contains("Prepare an agenda", StringComparison.Ordinal) == true
         );
-        Assert.Contains(
-            client.Requests[1],
-            message =>
-                message.Text?.Contains("Make the agenda shared with IT", StringComparison.Ordinal)
-                == true
+        Assert.Contains(client.Requests[1], message =>
+            message.Text?.Contains("Make the agenda shared with IT", StringComparison.Ordinal)
+            == true
         );
         Assert.Equal("Prepare shared agenda", Assert.Single(next.Proposal.Titles));
         Assert.NotNull(client.Options[1]!.ResponseFormat);

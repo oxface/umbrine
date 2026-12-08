@@ -268,11 +268,10 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        var id =
-            await db
-                .People.Where(person => person.Slug == slug)
-                .Select(person => (Guid?)person.Id)
-                .SingleOrDefaultAsync(cancellationToken)
+        var id = await db
+            .People.Where(person => person.Slug == slug)
+            .Select(person => (Guid?)person.Id)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PersonNotFoundException();
         await db.LockPersonAsync(id, cancellationToken);
         return await db

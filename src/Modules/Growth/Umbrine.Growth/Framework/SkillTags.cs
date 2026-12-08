@@ -53,8 +53,7 @@ internal sealed class SkillTags(
     {
         await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var tag =
-            await db.Tags.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
+        var tag = await db.Tags.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new GrowthNotFoundException();
         tag.EnsureVersionMatches(request.ExpectedVersion);
         tag.Edit(request.Name, request.Group);
@@ -99,8 +98,7 @@ internal sealed class SkillTags(
     {
         await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var tag =
-            await db.Tags.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
+        var tag = await db.Tags.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new GrowthNotFoundException();
         tag.EnsureVersionMatches(expectedVersion);
 

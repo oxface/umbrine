@@ -83,19 +83,17 @@ internal sealed class InterviewPublishedReports(
     )
     {
         var session = await access.GetAsync(interviewSlug, cancellationToken);
-        var reportId =
-            await db
-                .InterviewReportCompletions.AsNoTracking()
-                .Where(row => row.Id == completionId)
-                .Select(row => (Guid?)row.ReportId)
-                .SingleOrDefaultAsync(cancellationToken)
+        var reportId = await db
+            .InterviewReportCompletions.AsNoTracking()
+            .Where(row => row.Id == completionId)
+            .Select(row => (Guid?)row.ReportId)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new InterviewReportCompletionNotFoundException();
-        var authorId =
-            await db
-                .InterviewReports.AsNoTracking()
-                .Where(row => row.Id == reportId && row.SessionId == session.Id)
-                .Select(row => (Guid?)row.OwnerId)
-                .SingleOrDefaultAsync(cancellationToken)
+        var authorId = await db
+            .InterviewReports.AsNoTracking()
+            .Where(row => row.Id == reportId && row.SessionId == session.Id)
+            .Select(row => (Guid?)row.OwnerId)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new InterviewReportCompletionNotFoundException();
         if (
             authorId != access.CurrentUserId

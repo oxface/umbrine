@@ -35,16 +35,14 @@ public sealed class ModuleBoundaryTests
         var implementations = Implementations.Select(x => x.GetName().Name).ToHashSet();
         foreach (var assembly in Contracts)
         {
-            Assert.DoesNotContain(
-                assembly.GetReferencedAssemblies(),
-                reference =>
-                    reference.Name!.StartsWith(
-                        "Microsoft.EntityFrameworkCore",
-                        StringComparison.Ordinal
-                    )
-                    || reference.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
-                    || reference.Name.StartsWith("Npgsql", StringComparison.Ordinal)
-                    || implementations.Contains(reference.Name)
+            Assert.DoesNotContain(assembly.GetReferencedAssemblies(), reference =>
+                reference.Name!.StartsWith(
+                    "Microsoft.EntityFrameworkCore",
+                    StringComparison.Ordinal
+                )
+                || reference.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                || reference.Name.StartsWith("Npgsql", StringComparison.Ordinal)
+                || implementations.Contains(reference.Name)
             );
         }
     }
@@ -55,13 +53,11 @@ public sealed class ModuleBoundaryTests
         var implementations = Implementations.Select(x => x.GetName().Name).ToHashSet();
         foreach (var assembly in Implementations)
         {
-            Assert.DoesNotContain(
-                assembly.GetReferencedAssemblies(),
-                reference =>
-                    reference.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
-                    || reference.Name.StartsWith("Aspire.", StringComparison.Ordinal)
-                    || reference.Name == typeof(Program).Assembly.GetName().Name
-                    || implementations.Contains(reference.Name)
+            Assert.DoesNotContain(assembly.GetReferencedAssemblies(), reference =>
+                reference.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                || reference.Name.StartsWith("Aspire.", StringComparison.Ordinal)
+                || reference.Name == typeof(Program).Assembly.GetName().Name
+                || implementations.Contains(reference.Name)
             );
         }
     }
@@ -76,13 +72,11 @@ public sealed class ModuleBoundaryTests
         foreach (var assembly in Implementations)
         {
             var types = assembly.GetExportedTypes();
-            Assert.DoesNotContain(
-                types,
-                type => type.Name.EndsWith("Row", StringComparison.Ordinal)
+            Assert.DoesNotContain(types, type =>
+                type.Name.EndsWith("Row", StringComparison.Ordinal)
             );
-            Assert.DoesNotContain(
-                types,
-                type => operations.Any(operation => operation.IsAssignableFrom(type))
+            Assert.DoesNotContain(types, type =>
+                operations.Any(operation => operation.IsAssignableFrom(type))
             );
         }
     }

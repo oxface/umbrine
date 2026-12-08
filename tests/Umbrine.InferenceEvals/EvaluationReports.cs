@@ -34,8 +34,7 @@ internal static class EvaluationReports
                 var metrics = new EvaluationResult(attempt.Metrics.Metrics.Values);
                 if (attempt.Artifacts.TryGetValue("judge-metrics", out var raw))
                 {
-                    var judges =
-                        raw.Deserialize<EvaluationResult>()
+                    var judges = raw.Deserialize<EvaluationResult>()
                         ?? throw new InvalidOperationException("Missing native judge evidence.");
                     foreach (var (name, metric) in judges.Metrics)
                         metrics.Metrics.Add(name, metric);

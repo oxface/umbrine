@@ -62,8 +62,9 @@ internal static class TimeEntryDraftAgent
         CancellationToken cancellationToken
     )
     {
-        var model =
-            (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
+        var model = (
+            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
+        )?.DefaultModelId
             ?? Model;
         var agent = new ChatClientAgent(
             client,

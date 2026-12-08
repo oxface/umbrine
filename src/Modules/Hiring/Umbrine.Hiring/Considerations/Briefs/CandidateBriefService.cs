@@ -131,16 +131,15 @@ internal sealed class CandidateBriefService(
     )
     {
         await authorization.EnsureCanViewConsiderationsAsync(cancellationToken);
-        var row =
-            await ConsiderationQueries
-                .Visible(
-                    db,
-                    authorization.CurrentUserId,
-                    await authorization.CanViewAllConsiderationsAsync(cancellationToken)
-                )
-                .AsNoTracking()
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+        var row = await ConsiderationQueries
+            .Visible(
+                db,
+                authorization.CurrentUserId,
+                await authorization.CanViewAllConsiderationsAsync(cancellationToken)
+            )
+            .AsNoTracking()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
             ?? throw new ConsiderationNotFoundException();
         var candidateSlug = await db
             .Candidates.Where(x => x.Id == row.CandidateId)

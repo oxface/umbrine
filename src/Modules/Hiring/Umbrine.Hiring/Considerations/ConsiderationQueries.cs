@@ -31,12 +31,11 @@ internal static class ConsiderationQueries
         CancellationToken cancellationToken
     )
     {
-        _ =
-            await db
-                .Database.SqlQuery<Guid?>(
-                    $"""SELECT "Id" AS "Value" FROM hiring.considerations WHERE "OrganizationId" = {db.RequiredOrganization} AND "Slug" = {slug} FOR UPDATE"""
-                )
-                .SingleOrDefaultAsync(cancellationToken)
+        _ = await db
+            .Database.SqlQuery<Guid?>(
+                $"""SELECT "Id" AS "Value" FROM hiring.considerations WHERE "OrganizationId" = {db.RequiredOrganization} AND "Slug" = {slug} FOR UPDATE"""
+            )
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new ConsiderationNotFoundException();
         await db
             .Database.SqlQuery<Guid>(

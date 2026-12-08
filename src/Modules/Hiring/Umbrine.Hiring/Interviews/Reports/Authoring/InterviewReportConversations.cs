@@ -342,12 +342,11 @@ internal sealed class InterviewReportConversations(
         InterviewReportConversationRow row;
         try
         {
-            row =
-                await db
-                    .InterviewReportConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.interview_report_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"SessionId\" = {sessionId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewReportWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .InterviewReportConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.interview_report_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"SessionId\" = {sessionId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewReportWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new InterviewSessionNotFoundException();
         }
         catch (Exception error)

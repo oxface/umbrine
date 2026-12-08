@@ -28,9 +28,8 @@ public sealed class OrganizationAvailabilityDbContext(
     }
 
     internal static void ConfigureOptions(DbContextOptionsBuilder options, string connection) =>
-        options.UseNpgsql(
-            connection,
-            postgres => postgres.MigrationsHistoryTable("__availability_migrations", "access")
+        options.UseNpgsql(connection, postgres =>
+            postgres.MigrationsHistoryTable("__availability_migrations", "access")
         );
 
     internal static OrganizationAvailabilityDbContext Create(string connection)

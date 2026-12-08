@@ -1,7 +1,7 @@
 import { request, type FullConfig } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readBuildInfo } from '../../eng/build-info';
+import { readBuildInfo } from '../../eng/repository/build/build-info';
 import {
   organizationOrigin,
   personnelOrigin,

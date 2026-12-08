@@ -31,8 +31,7 @@ public static class HandbookRegistration
         this DbContextOptionsBuilder options,
         string connectionString
     ) =>
-        options.UseNpgsql(
-            connectionString,
-            postgres => postgres.MigrationsHistoryTable("__migrations", HandbookDbContext.Schema)
+        options.UseNpgsql(connectionString, postgres =>
+            postgres.MigrationsHistoryTable("__migrations", HandbookDbContext.Schema)
         );
 }

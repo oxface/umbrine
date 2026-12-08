@@ -47,10 +47,9 @@ internal sealed partial class HandbookAuthoring(
     public async Task<HandbookPageDraft> GetAsync(string slug, CancellationToken cancellationToken)
     {
         await GetAuthoringCapabilitiesAsync(cancellationToken);
-        var page =
-            await db
-                .Pages.AsNoTracking()
-                .SingleOrDefaultAsync(page => page.Slug == slug, cancellationToken)
+        var page = await db
+            .Pages.AsNoTracking()
+            .SingleOrDefaultAsync(page => page.Slug == slug, cancellationToken)
             ?? throw new HandbookPageNotFoundException();
 
         return ToDraft(page);

@@ -23,8 +23,7 @@ public sealed class AbsenceReportingWriter(
         CancellationToken cancellationToken
     )
     {
-        var connection =
-            transaction.Connection
+        var connection = transaction.Connection
             ?? throw new InvalidOperationException(
                 "Absence reporting requires an active transaction."
             );
@@ -113,8 +112,7 @@ public sealed class AbsenceReportingWriter(
                     is AbsenceReconciliationStatus.Applied
                         or AbsenceReconciliationStatus.Matched
             );
-            var before =
-                settled?.After
+            var before = settled?.After
                 ?? saved
                     .Where(entry =>
                         entry.Status == WorkEntryStatus.SourceAccepted
@@ -125,8 +123,7 @@ public sealed class AbsenceReportingWriter(
             foreach (var row in earlier)
                 row.Supersede();
 
-            var basis =
-                closure.AbsenceBasis
+            var basis = closure.AbsenceBasis
                 ?? await ReadBasisAsync(db, closure, calendar, cancellationToken);
             var recordedThrough = saved.Select(entry => entry.WorkDate).Append(today).Max();
             var starts = Math.Max(change.Period.StartOn.DayNumber, closure.MonthStart.DayNumber);
@@ -134,8 +131,9 @@ public sealed class AbsenceReportingWriter(
                 (change.Period.EndOn ?? recordedThrough).DayNumber,
                 lastDay.DayNumber
             );
-            var attribution =
-                before.FirstOrDefault(day => day.Source.Category == category)?.Attribution
+            var attribution = before
+                .FirstOrDefault(day => day.Source.Category == category)
+                ?.Attribution
                 ?? basis.Destinations.GetValueOrDefault(category);
             var after =
                 accepted && starts <= ends
@@ -183,8 +181,9 @@ public sealed class AbsenceReportingWriter(
         CancellationToken cancellationToken
     )
     {
-        var policy =
-            (await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken))?.Policy
+        var policy = (
+            await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+        )?.Policy
             ?? ReportingPolicy.Initial;
         var capacity = new CalendarWorkingHours(calendar, policy.WeeklyHoursFor(closure.PersonId));
         var destinations = await AbsenceReporting.ReadDestinationsAsync(

@@ -6,8 +6,7 @@ from compatibility and concurrency. Product release inputs are independent of de
 ## Product and build identity
 
 `Version.props` owns the shared product version in its `Version` element. The initial
-development version is `0.1.0-dev`. A numbered candidate uses an explicit version such as
-`0.1.0-rc.1` in a source commit. Build each candidate from that commit. Gloaming package
+development version is `0.1.0-dev`; Release Please selects numbered versions. Gloaming package
 versions and private pnpm workspace versions have independent purposes.
 
 Release Please follows Conventional Commits on `main`. Its release PR updates the product
@@ -27,7 +26,7 @@ This identity does not replace explicit checkpoint/payload compatibility checks.
 Service defaults use the informational version for OpenTelemetry `service.version`. No custom
 version endpoint or authentication change is introduced.
 
-Every portal's Vite configuration uses `eng/build-info.ts` to read the same product version and
+Every portal's Vite configuration uses `eng/repository/build/build-info.ts` to read the same product version and
 Git commit. It emits `dist/build-info.json` with `version`, `revision` and `informationalVersion`,
 and includes version/revision meta tags in the HTML. Metadata contains no paths, credentials or
 environment-variable inventory. Nx build inputs include the version file and source identity,
@@ -36,15 +35,12 @@ Uncommitted development builds identify their base commit, not an immutable rele
 
 ```bash
 pnpm version:check
-pnpm test:version
-pnpm release:check
+pnpm test:repository
 ```
 
-The first command validates and prints build identity. Tests compare the portal reader with the
-SDK's actual metadata for customer, Operator, Worker and Migrator projects and cover candidate
-and stable version selection. `release:check` requires a clean committed checkout and a stable
-or numbered rc product version. It refuses the development version by design. It does not run
-release tests, create tags, publish packages or deploy. Central NuGet versions and project locks
+The first command validates and prints build identity. The repository tests compare the portal reader with the
+SDK's actual metadata for customer, Operator, Worker and Migrator projects and cover prerelease
+and stable versions. Central NuGet versions and project locks
 own package selection; native locked restore enforces them. Gloaming package upgrades use the
 [consumer verification procedure](03-gloaming-adoption.md).
 

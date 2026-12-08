@@ -47,13 +47,13 @@
         "fileset": "{projectRoot}/.env*",
         "includeIgnored": true
       },
-      "{workspaceRoot}/eng/ci/frontend-environment.mjs",
-      "{workspaceRoot}/eng/build-info.ts",
+      "{workspaceRoot}/eng/repository/build/frontend-environment.mjs",
+      "{workspaceRoot}/eng/repository/build/build-info.ts",
       {
-        "runtime": "node eng/ci/frontend-environment.mjs"
+        "runtime": "node eng/repository/build/frontend-environment.mjs"
       },
       {
-        "runtime": "node eng/build-info.ts"
+        "runtime": "node eng/repository/build/build-info.ts"
       }
     ],
     "workspace": [

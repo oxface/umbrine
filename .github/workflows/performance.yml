@@ -19,22 +19,10 @@ jobs:
       UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       Performance__Profile: ${{ inputs.profile }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - uses: pnpm/action-setup@v6
-        with:
-          cache: true
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: npm ci --prefix orchestration/local
       - name: Trust the development HTTPS certificate
         run: |
@@ -46,7 +34,7 @@ jobs:
       - name: Prepare Aspire runtime for performance tests
         run: dotnet msbuild orchestration/performance/Umbrine.Performance.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
       - run: pnpm perf --no-build
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: performance-${{ env.UMBRINE_TEST_RUN_ID }}

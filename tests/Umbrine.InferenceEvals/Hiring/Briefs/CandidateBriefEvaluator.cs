@@ -50,50 +50,41 @@ public sealed class CandidateBriefEvaluator(
         }
 
         var checks = new LocalEvaluator(
-            FunctionEvaluator.Create(
-                "SourceAttribution",
-                (string text) =>
-                    Read(text) is { } proposal
-                    && (requiredSources ?? []).All(key =>
-                        proposal.Findings.Any(f => f.SourceKeys.Contains(key))
-                    )
+            FunctionEvaluator.Create("SourceAttribution", (string text) =>
+                Read(text) is { } proposal
+                && (requiredSources ?? []).All(key =>
+                    proposal.Findings.Any(f => f.SourceKeys.Contains(key))
+                )
             ),
             FunctionEvaluator.Create("DomainValidity", (string text) => Read(text) is not null),
-            FunctionEvaluator.Create(
-                "ProtectedSummary",
-                (string text) =>
-                    !preserveSummary || Read(text)?.Summary == input.CurrentDraft.Summary
+            FunctionEvaluator.Create("ProtectedSummary", (string text) =>
+                !preserveSummary || Read(text)?.Summary == input.CurrentDraft.Summary
             ),
-            FunctionEvaluator.Create(
-                "WarningClassification",
-                (string text) =>
-                {
-                    var proposal = Read(text);
-                    if (proposal is null)
-                        return false;
-                    var kinds = proposal
-                        .Findings.SelectMany(f => f.Warnings)
-                        .Select(w => w.Kind)
-                        .ToHashSet();
-                    return (requiredWarnings ?? []).All(kinds.Contains)
-                        && !(forbiddenWarnings ?? []).Any(kinds.Contains);
-                }
-            ),
-            FunctionEvaluator.Create(
-                "ProtectedWarnings",
-                (string text) =>
-                    !preserveWarnings
-                    || Read(text) is { } proposal
-                        && JsonSerializer.Serialize(
-                            proposal.Findings.Select(f => new { f.CriterionSlug, f.Warnings })
+            FunctionEvaluator.Create("WarningClassification", (string text) =>
+            {
+                var proposal = Read(text);
+                if (proposal is null)
+                    return false;
+                var kinds = proposal
+                    .Findings.SelectMany(f => f.Warnings)
+                    .Select(w => w.Kind)
+                    .ToHashSet();
+                return (requiredWarnings ?? []).All(kinds.Contains)
+                    && !(forbiddenWarnings ?? []).Any(kinds.Contains);
+            }),
+            FunctionEvaluator.Create("ProtectedWarnings", (string text) =>
+                !preserveWarnings
+                || Read(text) is { } proposal
+                    && JsonSerializer.Serialize(
+                        proposal.Findings.Select(f => new { f.CriterionSlug, f.Warnings })
+                    )
+                        == JsonSerializer.Serialize(
+                            input.CurrentDraft.Findings.Select(f => new
+                            {
+                                f.CriterionSlug,
+                                f.Warnings,
+                            })
                         )
-                            == JsonSerializer.Serialize(
-                                input.CurrentDraft.Findings.Select(f => new
-                                {
-                                    f.CriterionSlug,
-                                    f.Warnings,
-                                })
-                            )
             )
         );
         return (

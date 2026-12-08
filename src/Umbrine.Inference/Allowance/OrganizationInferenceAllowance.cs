@@ -138,8 +138,8 @@ internal sealed class OrganizationInferenceAllowance(InferenceUsageDbContext db,
 
             if ((current?.IsEnabled ?? true) != change.IsEnabled)
             {
-                var setting =
-                    current ?? new OrganizationInferenceSetting { OrganizationId = organizationId };
+                var setting = current
+                    ?? new OrganizationInferenceSetting { OrganizationId = organizationId };
                 var before = setting.IsEnabled;
                 setting.IsEnabled = change.IsEnabled;
                 setting.Version++;

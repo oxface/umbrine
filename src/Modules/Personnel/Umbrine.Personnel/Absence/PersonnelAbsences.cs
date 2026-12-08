@@ -61,10 +61,9 @@ internal sealed partial class PersonnelAbsences(
     public async Task<AbsenceDetail> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var grants = await permissions.ListMineAsync(cancellationToken);
-        var row =
-            await db
-                .Absences.AsNoTracking()
-                .SingleOrDefaultAsync(row => row.Id == id, cancellationToken)
+        var row = await db
+            .Absences.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == id, cancellationToken)
             ?? throw new AbsenceNotFoundException();
         var person = await GetPersonAsync(row.PersonId, cancellationToken);
         var userId = UserId;

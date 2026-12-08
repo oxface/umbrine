@@ -392,9 +392,8 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             }
         }
 
-        Assert.Single(
-            await Task.WhenAll(SaveAsync("First"), SaveAsync("Second")),
-            success => success
+        Assert.Single(await Task.WhenAll(SaveAsync("First"), SaveAsync("Second")), success =>
+            success
         );
     }
 

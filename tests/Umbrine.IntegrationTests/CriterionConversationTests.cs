@@ -39,29 +39,23 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             .Where(entry => entry.Type is "instruction" or "proposal")
             .ToArray();
         Assert.NotEmpty(generations);
-        Assert.All(
-            generations,
-            entry =>
-            {
-                using var payload = JsonDocument.Parse(entry.Payload);
-                var revision = payload.RootElement.GetProperty("executionRevision");
-                Assert.Equal(
-                    CriterionAuthoringWorkflow.CheckpointVersion,
-                    revision.GetProperty("checkpointVersion").GetString()
-                );
-                Assert.Equal(
-                    CriterionAuthoringWorkflow.ExecutionRevision.ImplementationRevision,
-                    revision.GetProperty("implementationRevision").GetInt32()
-                );
-                Assert.Contains(
-                    CriterionDraftAgent.PromptVersion,
-                    revision
-                        .GetProperty("promptVersions")
-                        .EnumerateArray()
-                        .Select(x => x.GetString())
-                );
-            }
-        );
+        Assert.All(generations, entry =>
+        {
+            using var payload = JsonDocument.Parse(entry.Payload);
+            var revision = payload.RootElement.GetProperty("executionRevision");
+            Assert.Equal(
+                CriterionAuthoringWorkflow.CheckpointVersion,
+                revision.GetProperty("checkpointVersion").GetString()
+            );
+            Assert.Equal(
+                CriterionAuthoringWorkflow.ExecutionRevision.ImplementationRevision,
+                revision.GetProperty("implementationRevision").GetInt32()
+            );
+            Assert.Contains(
+                CriterionDraftAgent.PromptVersion,
+                revision.GetProperty("promptVersions").EnumerateArray().Select(x => x.GetString())
+            );
+        });
         var retained = initial.Select(entry => (entry.Id, Payload: entry.Payload)).ToArray();
         await using var fresh = fixture.Services(owner, organization);
         await fresh
@@ -201,9 +195,8 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         Assert.Contains(current.Messages, x => x.Text == "Failed request");
         Assert.Single(current.Messages, x => x.Role == "user" && x.Text == "Failed request");
         Assert.Equal("failed", current.Messages[^1].Text);
-        Assert.DoesNotContain(
-            current.Messages,
-            x => x.Text.Contains("Private provider failure", StringComparison.Ordinal)
+        Assert.DoesNotContain(current.Messages, x =>
+            x.Text.Contains("Private provider failure", StringComparison.Ordinal)
         );
         var persisted = fresh.GetRequiredService<HiringDbContext>();
         Assert.Equal(snapshots, await persisted.Set<AgentHistorySnapshot>().CountAsync(Token));
@@ -310,9 +303,8 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                 Token
             );
             Assert.Equal(calls + 2, fixture.InferenceClients.Calls);
-            Assert.All(
-                fixture.InferenceClients.Models.Skip(calls),
-                model => Assert.Equal("fixture-deployment", model)
+            Assert.All(fixture.InferenceClients.Models.Skip(calls), model =>
+                Assert.Equal("fixture-deployment", model)
             );
             Assert.Equal("Human name", proposal.Proposal!.Name);
             Assert.Equal(2, proposal.Messages.Count(x => x.Proposal is not null));
@@ -332,9 +324,8 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                 Token
             );
             Assert.Equal(calls + 2, fixture.InferenceClients.Calls);
-            Assert.All(
-                fixture.InferenceClients.Models.Skip(calls),
-                model => Assert.Equal("fixture-deployment", model)
+            Assert.All(fixture.InferenceClients.Models.Skip(calls), model =>
+                Assert.Equal("fixture-deployment", model)
             );
             Assert.Equal("Use .NET 8 initially.", adopted.Draft!.Context);
             Assert.Equal("Human name", adopted.Draft.Content.Name);

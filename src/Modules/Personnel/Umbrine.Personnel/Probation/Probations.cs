@@ -93,10 +93,9 @@ internal sealed partial class Probations(
     public async Task<ProbationCaseDetail> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var actor = await GetActorAsync(cancellationToken);
-        var row =
-            await db
-                .ProbationCases.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
+        var row = await db
+            .ProbationCases.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ProbationNotFoundException();
         var subject = await GetSubjectAsync(row.PersonId, cancellationToken);
         EnsureCanReadCase(actor, subject);
@@ -294,8 +293,7 @@ internal sealed partial class Probations(
         if (tracked is not null)
             db.Entry(tracked).State = EntityState.Detached;
 
-        var row =
-            await db.ProbationCases.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
+        var row = await db.ProbationCases.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ProbationNotFoundException();
 
         await db.LockPersonAsync(row.PersonId, cancellationToken);

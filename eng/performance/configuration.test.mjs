@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { configuration, scenarios } from './configuration.mjs';
 
-await test('selectors reject unknown, duplicate and inherited names before fixture writes', () => {
+void test('selectors reject unknown, duplicate and inherited names before fixture writes', () => {
   for (const workflows of [
     '',
     'all',
@@ -24,7 +24,7 @@ await test('selectors reject unknown, duplicate and inherited names before fixtu
   assert.throws(() => configuration({ dataset: 'developer' }));
 });
 
-await test('scenario allocation keeps selected workflows and sizes independent VU records safely', () => {
+void test('scenario allocation keeps selected workflows and sizes independent VU records safely', () => {
   for (const profile of ['smoke', 'baseline', 'steady']) {
     for (const workflows of ['all', 'hiring-criteria', 'personnel-profiles', 'growth-reviews']) {
       const config = configuration({ profile, workflows });

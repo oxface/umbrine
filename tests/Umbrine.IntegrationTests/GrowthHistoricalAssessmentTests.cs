@@ -142,9 +142,8 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
             Assert.Equal(
                 "Fix transcription only",
                 Assert
-                    .Single(
-                        history.Items,
-                        x => x.Action == "historical-assessment.correction-started"
+                    .Single(history.Items, x =>
+                        x.Action == "historical-assessment.correction-started"
                     )
                     .Reason
             );
@@ -358,11 +357,9 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
         record = await service.SaveAsync(record.Slug, new(Content(), record.Version), Token);
         record = await service.RecordAsync(record.Slug, record.Version, Token);
         var db = scope.GetRequiredService<GrowthDbContext>();
-        var child = Assert.Single(
-            db.ChangeTracker.Entries(),
-            x =>
-                x.Metadata.ClrType.Name == "HistoricalSkillRow"
-                && (string)x.Property("Key").CurrentValue! == "skill"
+        var child = Assert.Single(db.ChangeTracker.Entries(), x =>
+            x.Metadata.ClrType.Name == "HistoricalSkillRow"
+            && (string)x.Property("Key").CurrentValue! == "skill"
         );
         child.Property("Narrative").CurrentValue = "Attempted rewrite";
         if (asynchronous)

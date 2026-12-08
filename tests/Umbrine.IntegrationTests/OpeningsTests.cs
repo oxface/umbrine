@@ -675,9 +675,8 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                 await scope.GetRequiredService<ICriteriaService>().GetAsync(data.Criterion, Token)
             ).Version
         );
-        Assert.Contains(
-            (await service.GetHistoryAsync(opening.Slug, new(), Token)).Items,
-            x => x.Action == "opening.draft-saved" && x.ActorId == data.Owner.ToString("D")
+        Assert.Contains((await service.GetHistoryAsync(opening.Slug, new(), Token)).Items, x =>
+            x.Action == "opening.draft-saved" && x.ActorId == data.Owner.ToString("D")
         );
         Assert.Single((await service.ListAsync(new(), "Engineer", "name", false, Token)).Items);
         Assert.Empty((await service.ListAsync(new(), "%", "name", false, Token)).Items);
@@ -1017,9 +1016,8 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                 .SingleAsync(Token)
         );
         Assert.Contains(retained.Messages, x => x.Role == "activity" && x.Text == "failed");
-        Assert.Contains(
-            retained.Messages,
-            x => x.Role == "user" && x.Text == "Preserve this pending instruction"
+        Assert.Contains(retained.Messages, x =>
+            x.Role == "user" && x.Text == "Preserve this pending instruction"
         );
     }
 

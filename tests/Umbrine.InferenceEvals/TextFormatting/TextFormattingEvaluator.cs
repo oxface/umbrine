@@ -20,32 +20,23 @@ public sealed class TextFormattingEvaluator : IEvaluator
         CancellationToken cancellationToken = default
     )
     {
-        var checks = new LocalEvaluator(
-            FunctionEvaluator.Create(
-                "DomainValidity",
-                (string text) =>
+        var checks = new LocalEvaluator(FunctionEvaluator.Create("DomainValidity", (string text) =>
+            {
+                try
                 {
-                    try
-                    {
-                        var proposal = new AgentResponse<FormattedText>(
-                            new AgentResponse(new ChatMessage(ChatRole.Assistant, text)),
-                            JsonSerializerOptions.Web
-                        ).Result;
-                        TextFormattingAgent.ValidateProposal(proposal);
-                        return true;
-                    }
-                    catch (Exception error)
-                        when (error
-                                is InferenceException
-                                    or JsonException
-                                    or InvalidOperationException
-                        )
-                    {
-                        return false;
-                    }
+                    var proposal = new AgentResponse<FormattedText>(
+                        new AgentResponse(new ChatMessage(ChatRole.Assistant, text)),
+                        JsonSerializerOptions.Web
+                    ).Result;
+                    TextFormattingAgent.ValidateProposal(proposal);
+                    return true;
                 }
-            )
-        );
+                catch (Exception error)
+                    when (error is InferenceException or JsonException or InvalidOperationException)
+                {
+                    return false;
+                }
+            }));
         return (
             await checks.EvaluateAsync(
                 [new EvalItem(messages.Concat(modelResponse.Messages).ToArray())],

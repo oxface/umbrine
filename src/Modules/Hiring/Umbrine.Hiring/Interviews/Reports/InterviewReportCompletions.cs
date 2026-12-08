@@ -158,14 +158,13 @@ internal sealed class InterviewReportCompletions(
         var report = await FindOwnedReportAsync(target.SessionId, cancellationToken);
         if (report is null)
             throw new InterviewReportCompletionNotFoundException();
-        var completion =
-            await db
-                .InterviewReportCompletions.AsNoTracking()
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(
-                    row => row.Id == completionId && row.ReportId == report.Id,
-                    cancellationToken
-                )
+        var completion = await db
+            .InterviewReportCompletions.AsNoTracking()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(
+                row => row.Id == completionId && row.ReportId == report.Id,
+                cancellationToken
+            )
             ?? throw new InterviewReportCompletionNotFoundException();
         return new(
             completion.Id,

@@ -90,8 +90,8 @@ internal sealed class OpeningBlueprintService(
         CancellationToken cancellationToken
     )
     {
-        var blueprint =
-            target.Blueprint ?? OpeningBlueprint.Create(db.RequiredOrganization, target.OpeningId);
+        var blueprint = target.Blueprint
+            ?? OpeningBlueprint.Create(db.RequiredOrganization, target.OpeningId);
         if (target.Blueprint is null)
             db.OpeningBlueprints.Add(blueprint);
         blueprint.Save(request, target.SourceVersion);

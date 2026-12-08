@@ -110,9 +110,9 @@ internal sealed class TechnologyExperienceService(
     {
         var personId = await RequirePersonAsync(cancellationToken);
         return await Active.SingleOrDefaultAsync(
-                entry => entry.PersonId == personId && entry.Id == id,
-                cancellationToken
-            ) ?? throw new PersonNotFoundException();
+            entry => entry.PersonId == personId && entry.Id == id,
+            cancellationToken
+        ) ?? throw new PersonNotFoundException();
     }
 
     private async Task<Guid> RequirePersonAsync(CancellationToken cancellationToken)

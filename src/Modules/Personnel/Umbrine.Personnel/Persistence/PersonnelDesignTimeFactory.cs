@@ -15,9 +15,8 @@ public sealed class PersonnelDesignTimeFactory : IDesignTimeDbContextFactory<Per
     internal static PersonnelDbContext Create(string connectionString) =>
         new(
             new DbContextOptionsBuilder<PersonnelDbContext>()
-                .UseNpgsql(
-                    connectionString,
-                    postgres => postgres.MigrationsHistoryTable("__migrations", "personnel")
+                .UseNpgsql(connectionString, postgres =>
+                    postgres.MigrationsHistoryTable("__migrations", "personnel")
                 )
                 .Options,
             new SetupTenancy()

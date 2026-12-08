@@ -3,15 +3,14 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { isReleaseProposal } from './release-candidate.mjs';
-import { readBrowserFiles } from './selection.mjs';
+import { isReleaseProposal, readBrowserFiles } from './selection.mjs';
 
 export function verifyJobs(plan, jobs, { expectedHead, releaseBrowserFiles } = {}) {
   if (expectedHead)
     assert.equal(plan.head, expectedHead, 'CI plan belongs to a different revision');
   if (releaseBrowserFiles) {
     assert(
-      plan.releaseCandidate === true &&
+      plan.releasePr === true &&
         plan.suite === 'full' &&
         plan.full === true &&
         plan.backend === true &&
@@ -20,7 +19,7 @@ export function verifyJobs(plan, jobs, { expectedHead, releaseBrowserFiles } = {
         plan.webChecks.length > 0 &&
         plan.webBuilds.length > 0 &&
         plan.testFiles.length > 0,
-      'Release candidate requires a full backend, frontend and browser plan',
+      'Release PR requires a full backend, frontend and browser plan',
     );
     assert.deepEqual(
       [...plan.testFiles].sort((left, right) => left.localeCompare(right)),
@@ -36,6 +35,7 @@ export function verifyJobs(plan, jobs, { expectedHead, releaseBrowserFiles } = {
     'Selected Release build must succeed',
   );
   assert.equal(jobs.checks?.result, 'success', 'checks must succeed');
+  assert.equal(jobs.tests?.result, 'success', 'repository tests must succeed');
   assert.equal(
     jobs.browsers?.result ?? 'skipped',
     plan.testFiles.length ? 'success' : 'skipped',
@@ -191,7 +191,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       verifyJobs(plan, JSON.parse(CI_JOB_RESULTS), {
         expectedHead: CI_EXPECTED_HEAD,
         releaseBrowserFiles: requireRelease
-          ? readBrowserFiles(resolve(import.meta.dirname, '../..'))
+          ? readBrowserFiles(resolve(import.meta.dirname, '../../..'))
           : undefined,
       });
     }

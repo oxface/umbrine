@@ -203,13 +203,13 @@ internal sealed partial class ExpertRequestOperations(
         await EnsureCanManageAsync(cancellationToken);
         var user = UserId();
         return await db
-                .ExpertRequests.Include(item => item.Invitations)
-                .Include(item => item.Responses)
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(
-                    item => item.Id == id && item.RequesterUserId == user,
-                    cancellationToken
-                )
+            .ExpertRequests.Include(item => item.Invitations)
+            .Include(item => item.Responses)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(
+                item => item.Id == id && item.RequesterUserId == user,
+                cancellationToken
+            )
             ?? throw new ProjectNotFoundException();
     }
 

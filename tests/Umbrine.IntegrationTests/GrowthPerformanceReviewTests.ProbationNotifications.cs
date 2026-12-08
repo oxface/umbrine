@@ -74,9 +74,8 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
         Assert.Empty(await notices.ListCurrentAsync(Token));
-        Assert.Contains(
-            await employeeNotices.ListCurrentAsync(Token),
-            x => x.Key.Kind == ProbationNotificationKind.Cancelled
+        Assert.Contains(await employeeNotices.ListCurrentAsync(Token), x =>
+            x.Key.Kind == ProbationNotificationKind.Cancelled
         );
     }
 }

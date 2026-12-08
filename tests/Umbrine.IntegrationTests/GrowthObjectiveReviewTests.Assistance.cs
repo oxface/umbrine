@@ -103,9 +103,8 @@ public sealed partial class GrowthObjectiveReviewTests
             new("Private coverage request", setup.Objective.Version),
             Token
         );
-        Assert.All(
-            conversation.Proposal!.Coverage,
-            item => Assert.NotEqual(CoverageOutcome.Supported, item.Outcome)
+        Assert.All(conversation.Proposal!.Coverage, item =>
+            Assert.NotEqual(CoverageOutcome.Supported, item.Outcome)
         );
         await service.ApplyAsync(
             setup.Objective.Slug,

@@ -40,8 +40,8 @@ internal sealed partial class OrganizationAccess
             row => row.Id == administrator.OrganizationId,
             cancellationToken
         );
-        var locationHolidays =
-            request.LocationHolidays ?? organization.GetLocationHolidays().ToArray();
+        var locationHolidays = request.LocationHolidays
+            ?? organization.GetLocationHolidays().ToArray();
         if (
             request.Holidays is null
             || request.Holidays.Any(holiday => holiday is null || holiday.LocationId.HasValue)

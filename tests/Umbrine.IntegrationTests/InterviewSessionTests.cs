@@ -215,12 +215,10 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             );
             var history = await sessions.GetHistoryAsync(slug, new(), Token);
             Assert.Contains(history.Items, entry => entry.Action == "interview.reference-updated");
-            Assert.DoesNotContain(
-                history.Items,
-                entry =>
-                    entry
-                        .Details.ToString()
-                        .Contains("Private organizer notes", StringComparison.Ordinal)
+            Assert.DoesNotContain(history.Items, entry =>
+                entry
+                    .Details.ToString()
+                    .Contains("Private organizer notes", StringComparison.Ordinal)
             );
             var previous = session.Timing.Slices.ToArray();
             session = await conduct.ChangeClockAsync(
@@ -409,14 +407,12 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
                 .Details.ToString(),
             StringComparison.Ordinal
         );
-        Assert.All(
-            (await shared.GetHistoryAsync(session.Slug, new(), Token)).Items,
-            entry =>
-                Assert.DoesNotContain(
-                    "private notes",
-                    entry.Details.ToString(),
-                    StringComparison.Ordinal
-                )
+        Assert.All((await shared.GetHistoryAsync(session.Slug, new(), Token)).Items, entry =>
+            Assert.DoesNotContain(
+                "private notes",
+                entry.Details.ToString(),
+                StringComparison.Ordinal
+            )
         );
         var cases = owner.GetRequiredService<IConsiderationsService>();
         var record = await cases.GetAsync(data.Data.CaseSlug, Token);
@@ -718,9 +714,8 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             }
         }
 
-        Assert.Single(
-            await Task.WhenAll(SaveAsync("Writer A"), SaveAsync("Writer B")),
-            accepted => accepted
+        Assert.Single(await Task.WhenAll(SaveAsync("Writer A"), SaveAsync("Writer B")), accepted =>
+            accepted
         );
         await using var read = fixture.Services(data.Data.Owner, data.Data.Organization);
         var current = read.GetRequiredService<IInterviewSessions>();
@@ -729,15 +724,11 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         Assert.Equal(notes.GeneralNotes, Assert.Single(notes.Evidence).Text);
         var history = await current.GetNotesHistoryAsync(slug, new(), Token);
         Assert.Equal(3, history.TotalCount);
-        Assert.Contains(
-            history.Items,
-            entry =>
-                entry.Details.ToString().Contains("Initial observation", StringComparison.Ordinal)
+        Assert.Contains(history.Items, entry =>
+            entry.Details.ToString().Contains("Initial observation", StringComparison.Ordinal)
         );
-        Assert.Contains(
-            history.Items,
-            entry =>
-                entry.Details.ToString().Contains("Revised observation", StringComparison.Ordinal)
+        Assert.Contains(history.Items, entry =>
+            entry.Details.ToString().Contains("Revised observation", StringComparison.Ordinal)
         );
     }
 

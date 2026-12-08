@@ -66,14 +66,11 @@ public sealed class FoundationTests(FoundationFixture fixture)
         Assert.Single(await access.ListMembersAsync(Token));
         var history = await access.GetHistoryAsync(Token);
         Assert.Equal(2, history.Count);
-        Assert.All(
-            history,
-            entry =>
-            {
-                Assert.Equal(owner.Id.ToString("D"), entry.ActorId);
-                Assert.True(entry.OccurredAt > DateTimeOffset.UtcNow.AddMinutes(-5));
-            }
-        );
+        Assert.All(history, entry =>
+        {
+            Assert.Equal(owner.Id.ToString("D"), entry.ActorId);
+            Assert.True(entry.OccurredAt > DateTimeOffset.UtcNow.AddMinutes(-5));
+        });
         await using var foreign = fixture.Services(outsider.Id, organization.Id);
         var denied = foreign.GetRequiredService<IOrganizationAccess>();
         Assert.Empty(await denied.ListAsync(Token));

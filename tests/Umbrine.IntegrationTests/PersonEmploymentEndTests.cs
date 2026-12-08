@@ -60,23 +60,20 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
             employment.RecordExistingAsync(slug, request, token),
             retry.RecordExistingAsync(slug, request, token)
         );
-        Assert.All(
-            saved,
-            workspace =>
-            {
-                Assert.False(workspace.CanRecordExisting);
-                Assert.False(workspace.CanRecordEnd);
-                Assert.Equal(
-                    new PersonEmploymentPeriod(
-                        request.RecordId,
-                        request.StartOn,
-                        null,
-                        ExistingSource: request.Source
-                    ),
-                    Assert.Single(workspace.Periods)
-                );
-            }
-        );
+        Assert.All(saved, workspace =>
+        {
+            Assert.False(workspace.CanRecordExisting);
+            Assert.False(workspace.CanRecordEnd);
+            Assert.Equal(
+                new PersonEmploymentPeriod(
+                    request.RecordId,
+                    request.StartOn,
+                    null,
+                    ExistingSource: request.Source
+                ),
+                Assert.Single(workspace.Periods)
+            );
+        });
         await Assert.ThrowsAsync<PersonnelConflictException>(() =>
             employment.RecordExistingAsync(
                 slug,
@@ -90,9 +87,8 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<PersonnelConflictException>(() =>
             employment.RecordExistingAsync(slug, request with { RecordId = Guid.NewGuid() }, token)
         );
-        var audit = Assert.Single(
-            await people.HistoryAsync(slug, token),
-            entry => entry.Action == "employment.existing-recorded"
+        var audit = Assert.Single(await people.HistoryAsync(slug, token), entry =>
+            entry.Action == "employment.existing-recorded"
         );
         Assert.Equal(owner.Id.ToString("D"), audit.ActorId);
         Assert.Equal(
@@ -317,9 +313,8 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
         Assert.Equal(rehire.Id, periods[0].Id);
         Assert.Null(periods[0].EndOn);
         Assert.Equal(end, periods[1].EndOn);
-        var audit = Assert.Single(
-            await people.HistoryAsync(slug, cancellationToken),
-            entry => entry.Action == "employment.end-recorded"
+        var audit = Assert.Single(await people.HistoryAsync(slug, cancellationToken), entry =>
+            entry.Action == "employment.end-recorded"
         );
         Assert.Equal(owner.Id.ToString("D"), audit.ActorId);
         Assert.Equal(

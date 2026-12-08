@@ -80,10 +80,7 @@ internal sealed partial class PerformanceReviews
                 continue;
             var key = $"experience:{record.EntryId:D}:{record.Version}:{skill.SkillSlug}";
             // A per-skill source excludes unrelated skill estimates while retaining its actual work context/evidence.
-            var snapshot = record with
-            {
-                Content = record.Content with { Skills = [skill] },
-            };
+            var snapshot = record with { Content = record.Content with { Skills = [skill] } };
             var evidence = new RoadmapProgressEntry(
                 key,
                 record.Content.EndsOn,
@@ -217,8 +214,7 @@ internal sealed partial class PerformanceReviews
                 .Max();
             if (required == 0)
                 continue;
-            var xp =
-                proposed.SingleOrDefault(x => x.SkillSlug == finding.SkillSlug)?.Xp
+            var xp = proposed.SingleOrDefault(x => x.SkillSlug == finding.SkillSlug)?.Xp
                 ?? confirmed
                     .SingleOrDefault(x =>
                         x.SkillSlug == finding.SkillSlug

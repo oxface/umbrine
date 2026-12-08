@@ -304,11 +304,9 @@ public sealed class RolesAndResponsibleHrTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(second, Assert.Single(removed.ResponsibleHr).UserId);
-        Assert.Contains(
-            await people.HistoryAsync(person.Slug, Token),
-            x =>
-                x.Details is PersonResponsibleHrChangedV1 { IsAssigned: false } change
-                && change.UserId == first
+        Assert.Contains(await people.HistoryAsync(person.Slug, Token), x =>
+            x.Details is PersonResponsibleHrChangedV1 { IsAssigned: false } change
+            && change.UserId == first
         );
     }
 
@@ -408,9 +406,8 @@ public sealed class RolesAndResponsibleHrTests(FoundationFixture fixture)
         Assert.False(
             Assert.Single((await people.GetAsync(person.Slug, Token)).ResponsibleHr).IsActive
         );
-        Assert.DoesNotContain(
-            await people.ResponsibleHrCandidatesAsync(Token),
-            x => x.UserId == user
+        Assert.DoesNotContain(await people.ResponsibleHrCandidatesAsync(Token), x =>
+            x.UserId == user
         );
         await Assert.ThrowsAsync<PersonnelValidationException>(() =>
             people.ChangeResponsibleHrAsync(person.Slug, new(user, true, person.Version), Token)
@@ -743,9 +740,8 @@ public sealed class RolesAndResponsibleHrTests(FoundationFixture fixture)
             Assert
                 .Single(
                     Assert
-                        .Single(
-                            await people.ResponsibleHrCandidatesAsync(Token),
-                            x => x.UserId == user
+                        .Single(await people.ResponsibleHrCandidatesAsync(Token), x =>
+                            x.UserId == user
                         )
                         .Roles
                 )
@@ -767,9 +763,8 @@ public sealed class RolesAndResponsibleHrTests(FoundationFixture fixture)
         var access = admin.GetRequiredService<IOrganizationAccess>();
         var member = Assert.Single(await access.ListMembersAsync(Token), x => x.UserId == user);
         await access.SuspendMembershipAsync(user, member.Version, Token);
-        Assert.DoesNotContain(
-            await people.ResponsibleHrCandidatesAsync(Token),
-            x => x.UserId == user
+        Assert.DoesNotContain(await people.ResponsibleHrCandidatesAsync(Token), x =>
+            x.UserId == user
         );
         await using var suspended = fixture.Services(user, org.Id);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
@@ -798,9 +793,8 @@ public sealed class RolesAndResponsibleHrTests(FoundationFixture fixture)
                 .IsSuggested
         );
         own = await people.ChangeResponsibleHrAsync(own.Slug, new(hr, false, own.Version), Token);
-        var removed = Assert.Single(
-            await people.ResponsibleHrCandidatesAsync(Token),
-            x => x.UserId == hr
+        var removed = Assert.Single(await people.ResponsibleHrCandidatesAsync(Token), x =>
+            x.UserId == hr
         );
         Assert.Empty(removed.Relationships);
         Assert.False(removed.IsSuggested);

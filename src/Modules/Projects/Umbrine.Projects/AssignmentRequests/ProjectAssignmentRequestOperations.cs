@@ -37,8 +37,8 @@ internal sealed class ProjectAssignmentRequestOperations(
         CancellationToken cancellationToken
     )
     {
-        var person =
-            await FindRequesterAsync(cancellationToken) ?? throw new AccessDeniedException();
+        var person = await FindRequesterAsync(cancellationToken)
+            ?? throw new AccessDeniedException();
         var item = ProjectAssignmentRequest.Create(
             db.OrganizationId,
             person.Id,
@@ -54,8 +54,8 @@ internal sealed class ProjectAssignmentRequestOperations(
         CancellationToken cancellationToken
     )
     {
-        var person =
-            await FindRequesterAsync(cancellationToken) ?? throw new AccessDeniedException();
+        var person = await FindRequesterAsync(cancellationToken)
+            ?? throw new AccessDeniedException();
         var item = await LoadAsync(
             db.AssignmentRequests.Where(item => item.PersonId == person.Id),
             id,

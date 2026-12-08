@@ -200,9 +200,8 @@ public sealed partial class TimeReportingTests
         var afterReview = await ReadAsync<OvertimeWeek>(
             await reporting.GetAsync(workspacePath, Token)
         );
-        Assert.All(
-            afterReview.Requests,
-            request => Assert.Equal(OvertimeStatus.Pending, request.Status)
+        Assert.All(afterReview.Requests, request =>
+            Assert.Equal(OvertimeStatus.Pending, request.Status)
         );
 
         var firstDecision = await ReadAsync<ReportedOvertimeRequest>(
@@ -234,9 +233,8 @@ public sealed partial class TimeReportingTests
         var employeeWeek = await ReadAsync<OvertimeWeek>(
             await reporting.GetAsync(workspacePath, Token)
         );
-        var refusedRequest = Assert.Single(
-            employeeWeek.Requests,
-            request => request.Status == OvertimeStatus.Refused
+        var refusedRequest = Assert.Single(employeeWeek.Requests, request =>
+            request.Status == OvertimeStatus.Refused
         );
         Assert.Equal("Outside the agreed support window.", refusedRequest.DecisionReason);
         Assert.Equal(28, employeeWeek.ActualWorkedHours);

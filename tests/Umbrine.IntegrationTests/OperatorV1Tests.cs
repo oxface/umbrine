@@ -220,9 +220,8 @@ public sealed class OperatorV1Tests(FoundationFixture fixture)
 
         var target = readmitApprover ? approver : effectiveMember;
         async Task<MembershipSummary> MembershipAsync() =>
-            Assert.Single(
-                await access.ListMembersAsync(Token),
-                member => member.UserId == target.Id
+            Assert.Single(await access.ListMembersAsync(Token), member =>
+                member.UserId == target.Id
             );
 
         await access.SuspendMembershipAsync(target.Id, (await MembershipAsync()).Version, Token);

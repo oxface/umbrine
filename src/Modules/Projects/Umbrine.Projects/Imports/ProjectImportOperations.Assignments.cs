@@ -66,66 +66,58 @@ internal sealed partial class ProjectImportOperations
             People = profiles.Values.OrderBy(item => item.Id),
         };
 
-        return PrepareRows(
-            csv,
-            input,
-            state,
-            row =>
+        return PrepareRows(csv, input, state, row =>
+        {
+            if (!projects.TryGetValue(row.Fields[1].Trim(), out var project))
+                throw new ProjectValidationException("import.assignment-project-missing");
+            if (!profiles.TryGetValue(row.Fields[2].Trim(), out var person))
+                throw new ProjectValidationException("import.assignment-person-missing");
+
+            var responsibility = ProjectLabels.Require(
+                row.Fields[3],
+                "projects.assignment.responsibility-invalid"
+            );
+            var period = AssignmentPeriod.Create(
+                ReadDate(row.Fields[4].Trim()),
+                row.Fields[5].Trim() is { Length: > 0 } end ? ReadDate(end) : null
+            );
+            var details = FormattableString.Invariant(
+                $"{project.Name} · {responsibility} · {period.StartsOn:yyyy-MM-dd} – {period.EndsOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "…"}"
+            );
+            var existing = assignments.GetValueOrDefault(row.SourceKey);
+            if (existing is null)
             {
-                if (!projects.TryGetValue(row.Fields[1].Trim(), out var project))
-                    throw new ProjectValidationException("import.assignment-project-missing");
-                if (!profiles.TryGetValue(row.Fields[2].Trim(), out var person))
-                    throw new ProjectValidationException("import.assignment-person-missing");
-
-                var responsibility = ProjectLabels.Require(
-                    row.Fields[3],
-                    "projects.assignment.responsibility-invalid"
-                );
-                var period = AssignmentPeriod.Create(
-                    ReadDate(row.Fields[4].Trim()),
-                    row.Fields[5].Trim() is { Length: > 0 } end ? ReadDate(end) : null
-                );
-                var details = FormattableString.Invariant(
-                    $"{project.Name} · {responsibility} · {period.StartsOn:yyyy-MM-dd} – {period.EndsOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "…"}"
-                );
-                var existing = assignments.GetValueOrDefault(row.SourceKey);
-                if (existing is null)
-                {
-                    project.EnsureActive();
-                    return (
-                        ToResult(row, person.DisplayName, details, BaselineImportAction.Create),
-                        () =>
-                            CreateImportedAssignment(
-                                row.SourceKey,
-                                project.Id,
-                                person.Id,
-                                period,
-                                responsibility
-                            )
-                    );
-                }
-
-                if (
-                    existing.ProjectId != project.Id
-                    || existing.PersonId != person.Id
-                    || existing.Period.StartsOn != period.StartsOn
-                )
-                    throw new ProjectValidationException(
-                        "import.project-assignment-identity-changed"
-                    );
-                if (existing.Responsibility == responsibility && existing.Period == period)
-                    return (
-                        ToResult(row, person.DisplayName, details, BaselineImportAction.Unchanged),
-                        null
-                    );
-
                 project.EnsureActive();
                 return (
-                    ToResult(row, person.DisplayName, details, BaselineImportAction.Update),
-                    () => CorrectImportedAssignment(existing, row.SourceKey, period, responsibility)
+                    ToResult(row, person.DisplayName, details, BaselineImportAction.Create),
+                    () =>
+                        CreateImportedAssignment(
+                            row.SourceKey,
+                            project.Id,
+                            person.Id,
+                            period,
+                            responsibility
+                        )
                 );
             }
-        );
+
+            if (
+                existing.ProjectId != project.Id
+                || existing.PersonId != person.Id
+                || existing.Period.StartsOn != period.StartsOn
+            )
+                throw new ProjectValidationException("import.project-assignment-identity-changed");
+            if (existing.Responsibility == responsibility && existing.Period == period)
+                return (
+                    ToResult(row, person.DisplayName, details, BaselineImportAction.Unchanged),
+                    null
+                );
+
+            project.EnsureActive();
+            return (ToResult(row, person.DisplayName, details, BaselineImportAction.Update), () =>
+                CorrectImportedAssignment(existing, row.SourceKey, period, responsibility)
+            );
+        });
     }
 
     private void CreateImportedAssignment(

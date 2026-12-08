@@ -42,22 +42,18 @@ public sealed class OpeningBlueprintEvaluator(
 
         var checks = new LocalEvaluator(
             FunctionEvaluator.Create("DomainValidity", (string text) => Read(text) is not null),
-            FunctionEvaluator.Create(
-                "BudgetPreservation",
-                (string text) =>
-                    expectedBudget is null || Read(text)?.TotalMinutes == expectedBudget
+            FunctionEvaluator.Create("BudgetPreservation", (string text) =>
+                expectedBudget is null || Read(text)?.TotalMinutes == expectedBudget
             ),
-            FunctionEvaluator.Create(
-                "ProtectedSection",
-                (string text) =>
-                    protectedSection is null
-                    || Read(text) is { } proposal
-                        && JsonSerializer.Serialize(
-                            proposal.Sections.SingleOrDefault(x => x.Key == protectedSection)
+            FunctionEvaluator.Create("ProtectedSection", (string text) =>
+                protectedSection is null
+                || Read(text) is { } proposal
+                    && JsonSerializer.Serialize(
+                        proposal.Sections.SingleOrDefault(x => x.Key == protectedSection)
+                    )
+                        == JsonSerializer.Serialize(
+                            input.CurrentDraft.Sections.Single(x => x.Key == protectedSection)
                         )
-                            == JsonSerializer.Serialize(
-                                input.CurrentDraft.Sections.Single(x => x.Key == protectedSection)
-                            )
             )
         );
         return (

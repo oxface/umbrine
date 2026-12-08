@@ -50,9 +50,8 @@ public sealed class MembershipSuspensionTests(FoundationFixture fixture)
         await permissions.ChangeAsync(employee.Id, new(PersonnelPermissions.View, true, 0), token);
         var readiness = admin.GetRequiredService<IBusinessResponsibilityReadiness>();
         var directory = admin.GetRequiredService<IOrganizationMemberDirectory>();
-        var member = Assert.Single(
-            await access.ListMembersAsync(token),
-            item => item.UserId == employee.Id
+        var member = Assert.Single(await access.ListMembersAsync(token), item =>
+            item.UserId == employee.Id
         );
         var request = new ScheduleMembershipSuspension(
             member.Version,
@@ -109,9 +108,8 @@ public sealed class MembershipSuspensionTests(FoundationFixture fixture)
         );
 
         await access.ScheduleMembershipSuspensionAsync(employee.Id, request, token);
-        var scheduled = Assert.Single(
-            await access.ListMembersAsync(token),
-            item => item.UserId == employee.Id
+        var scheduled = Assert.Single(await access.ListMembersAsync(token), item =>
+            item.UserId == employee.Id
         );
         Assert.True(scheduled.IsActive);
         Assert.Equal(cutoff, scheduled.SuspensionAt);
@@ -119,9 +117,8 @@ public sealed class MembershipSuspensionTests(FoundationFixture fixture)
             access.CancelMembershipSuspensionAsync(employee.Id, member.Version, token)
         );
         await access.CancelMembershipSuspensionAsync(employee.Id, scheduled.Version, token);
-        var cancelled = Assert.Single(
-            await access.ListMembersAsync(token),
-            item => item.UserId == employee.Id
+        var cancelled = Assert.Single(await access.ListMembersAsync(token), item =>
+            item.UserId == employee.Id
         );
         Assert.True(cancelled.IsActive);
         Assert.Null(cancelled.SuspensionAt);
@@ -142,9 +139,8 @@ public sealed class MembershipSuspensionTests(FoundationFixture fixture)
         clock.Now = cutoff;
         var effective = await directory.FindAccessAsync(employee.Id, token);
         Assert.Equal(new(false, cutoff, zone), effective);
-        Assert.DoesNotContain(
-            await directory.ListActiveAsync(token),
-            item => item.UserId == employee.Id
+        Assert.DoesNotContain(await directory.ListActiveAsync(token), item =>
+            item.UserId == employee.Id
         );
         Assert.False(await readiness.IsReadyAsync(employee.Id, PersonnelPermissions.View, token));
         Assert.Null(await employeeAccess.ResolveAdmissionAsync(organization.Slug, token));
@@ -167,12 +163,10 @@ public sealed class MembershipSuspensionTests(FoundationFixture fixture)
                 && detail.TimeZoneId == zone
             )
         );
-        Assert.Single(
-            history,
-            item =>
-                item.Details is MembershipSuspensionCancelledV1 detail
-                && detail.MemberUserId == employee.Id
-                && detail.SuspensionAt == cutoff
+        Assert.Single(history, item =>
+            item.Details is MembershipSuspensionCancelledV1 detail
+            && detail.MemberUserId == employee.Id
+            && detail.SuspensionAt == cutoff
         );
     }
 

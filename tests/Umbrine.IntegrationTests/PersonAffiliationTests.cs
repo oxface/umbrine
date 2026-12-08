@@ -171,9 +171,8 @@ public sealed class PersonAffiliationTests(FoundationFixture fixture)
         );
         var archived = await structure.ArchiveAsync(delivery.Id, new(third.Version), token);
         var history = await ReadAsync(await client.GetAsync(path, token));
-        Assert.Contains(
-            history.Definitions,
-            item => item.Id == delivery.Id && item.IsArchived && item.Name == "Delivery"
+        Assert.Contains(history.Definitions, item =>
+            item.Id == delivery.Id && item.IsArchived && item.Name == "Delivery"
         );
         Assert.Contains(history.Periods, item => item.Id == previous.Id);
         using var archiveRefused = await client.PostAsJsonAsync(
@@ -227,9 +226,8 @@ public sealed class PersonAffiliationTests(FoundationFixture fixture)
         using var write = competing[0];
         using var archive = competing[1];
         Assert.Single(competing, response => response.StatusCode == HttpStatusCode.OK);
-        Assert.Single(
-            competing,
-            response => response.StatusCode == HttpStatusCode.UnprocessableEntity
+        Assert.Single(competing, response =>
+            response.StatusCode == HttpStatusCode.UnprocessableEntity
         );
 
         var audit = await client.GetFromJsonAsync<PersonHistoryEntry[]>(

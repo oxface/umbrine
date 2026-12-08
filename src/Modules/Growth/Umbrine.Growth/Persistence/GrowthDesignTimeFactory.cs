@@ -15,9 +15,8 @@ public sealed class GrowthDesignTimeFactory : IDesignTimeDbContextFactory<Growth
     internal static GrowthDbContext Create(string connectionString) =>
         new(
             new DbContextOptionsBuilder<GrowthDbContext>()
-                .UseNpgsql(
-                    connectionString,
-                    postgres => postgres.MigrationsHistoryTable("__migrations", "growth")
+                .UseNpgsql(connectionString, postgres =>
+                    postgres.MigrationsHistoryTable("__migrations", "growth")
                 )
                 .Options,
             new SetupTenancy()

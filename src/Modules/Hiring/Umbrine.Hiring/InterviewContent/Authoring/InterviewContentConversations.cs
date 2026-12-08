@@ -312,12 +312,11 @@ internal sealed class InterviewContentConversations(
         InterviewContentConversationRow row;
         try
         {
-            row =
-                await db
-                    .InterviewContentConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.interview_content_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ItemId\" = {itemId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .InterviewContentConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.interview_content_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ItemId\" = {itemId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new InterviewContentNotFoundException();
         }
         catch (Exception error)

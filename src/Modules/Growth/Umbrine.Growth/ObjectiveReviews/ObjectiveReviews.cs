@@ -102,12 +102,12 @@ internal sealed partial class ObjectiveReviews(
         var person = await ReviewerAsync(cancellationToken);
         var assigned = AssignedRoadmaps(person.UserId!.Value, person.Id);
         return await db
-                .RoadmapObjectives.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    objective =>
-                        objective.Slug == slug && assigned.Any(x => x.Id == objective.RoadmapId),
-                    cancellationToken
-                )
+            .RoadmapObjectives.AsNoTracking()
+            .SingleOrDefaultAsync(
+                objective =>
+                    objective.Slug == slug && assigned.Any(x => x.Id == objective.RoadmapId),
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
     }
 

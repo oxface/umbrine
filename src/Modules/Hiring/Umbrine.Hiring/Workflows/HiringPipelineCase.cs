@@ -177,8 +177,7 @@ internal sealed class HiringPipelineCase
                 State = HiringPipelineState.Declined;
                 break;
             case HiringPipelineAction.ConfirmHire:
-                StartDate =
-                    request.StartDate
+                StartDate = request.StartDate
                     ?? throw new HiringValidationException("hiring.workflow.start-date-required");
                 State = HiringPipelineState.Hired;
                 break;

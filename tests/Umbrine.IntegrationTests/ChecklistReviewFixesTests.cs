@@ -86,9 +86,8 @@ public sealed class ChecklistReviewFixesTests(FoundationFixture fixture)
                 cancellationToken
             )
         ).Case!;
-        var revision = Assert.Single(
-            revised.History,
-            entry => entry.Action == "onboarding.draft-revised"
+        var revision = Assert.Single(revised.History, entry =>
+            entry.Action == "onboarding.draft-revised"
         );
         Assert.Equal(draft.Activities, revision.ActivitiesBefore);
         Assert.Equal(revised.Activities, revision.ActivitiesAfter);

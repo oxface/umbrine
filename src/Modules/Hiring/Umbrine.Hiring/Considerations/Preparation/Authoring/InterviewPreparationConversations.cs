@@ -388,12 +388,11 @@ internal sealed class InterviewPreparationConversations(
         InterviewPreparationConversationRow row;
         try
         {
-            row =
-                await db
-                    .InterviewPreparationConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.interview_preparation_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"ActivityKey\" = {activityKey} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewPreparationWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .InterviewPreparationConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.interview_preparation_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"ActivityKey\" = {activityKey} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewPreparationWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new ConsiderationNotFoundException();
         }
         catch (Exception error)

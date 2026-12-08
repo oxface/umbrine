@@ -3,52 +3,26 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readProductVersion } from '../build-info.ts';
 
-function verifyReleaseMetadata(git, base, head, paths, includeWorktree) {
-  const versionPath = 'Version.props';
-  const manifestPath = '.release-please-manifest.json';
-  if (
-    !paths.includes(versionPath) ||
-    !paths.includes(manifestPath) ||
-    paths.some((path) => ![versionPath, manifestPath, 'CHANGELOG.md'].includes(path))
-  )
-    return false;
+// The ready same-repository Release Please PR is the release PR. Its CI selects the full suite;
+// merging it publishes the release without another validation run.
+function isReleaseBranch(repository, pull) {
+  return (
+    repository === 'oxface/umbrine' &&
+    pull?.base?.ref === 'main' &&
+    pull.base.repo?.full_name === repository &&
+    pull.head?.ref === 'release-please--branches--main--components--umbrine' &&
+    pull.head.repo?.full_name === repository
+  );
+}
 
-  try {
-    if (
-      includeWorktree &&
-      git('--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=normal')
-    )
-      return false;
-
-    const diff = git('diff', '--raw', '--no-renames', '-z', base, head).split('\0');
-    if (
-      diff.length !== paths.length * 2 + 1 ||
-      paths.some((_, index) => !/^:100644 100644 [0-9a-f]+ [0-9a-f]+ M$/.test(diff[index * 2]))
-    )
-      return false;
-
-    const read = (ref) => {
-      const props = git('show', `${ref}:${versionPath}`);
-      const version = readProductVersion(props);
-      const manifest = git('show', `${ref}:${manifestPath}`);
-      // Release Please has one root package; refuse extra or duplicate keys.
-      assert.match(manifest, /^\s*\{\s*"\."\s*:\s*"[^"\\]+"\s*\}\s*$/);
-      assert.equal(JSON.parse(manifest)['.'], version);
-      return { version, propsShape: props.replace(`<Version>${version}</Version>`, '<Version/>') };
-    };
-    const before = read(base);
-    const after = read(head);
-    return before.version !== after.version && before.propsShape === after.propsShape;
-  } catch {
-    return false;
-  }
+export function isReleaseProposal(event, repository, pull) {
+  return event === 'pull_request' && pull?.draft === false && isReleaseBranch(repository, pull);
 }
 
 export function readChanges(
   root,
-  { base, event = 'pull_request', paths, includeWorktree = false, classifyRelease = true },
+  { base, event = 'pull_request', paths, includeWorktree = false },
 ) {
   const git = (...args) =>
     execFileSync('git', args, {
@@ -85,12 +59,7 @@ export function readChanges(
       fallback = 'Comparison revision unavailable: full coverage for the selected policy';
     }
   }
-  const releaseMetadataOnly =
-    classifyRelease &&
-    compareRevisions &&
-    !!base &&
-    verifyReleaseMetadata(git, base, head, paths, includeWorktree);
-  return { head, base: base ?? null, paths, fallback, releaseMetadataOnly };
+  return { head, base: base ?? null, paths, fallback };
 }
 
 function nx(root, args, paths) {
@@ -209,32 +178,25 @@ export function selectChecks(
     event = 'pull_request',
     suite = 'affected',
     fallback,
-    releaseMetadataOnly = false,
-    releaseCandidate = false,
+    releasePr = false,
     shardsPerGroup = 1,
   },
   repository,
 ) {
-  assert(['affected', 'full', 'smoke', 'release', 'ci'].includes(suite), 'Unknown CI suite');
+  assert(['affected', 'full', 'smoke', 'ci'].includes(suite), 'Unknown CI suite');
   assert(
     Number.isInteger(shardsPerGroup) && shardsPerGroup >= 1 && shardsPerGroup <= 16,
     'Shards per group must be an integer from 1 to 16',
   );
   const { root, groups, projects, smokeCases } = repository;
-  if (releaseCandidate)
-    assert(
-      suite === 'full' && ['pull_request', 'push'].includes(event),
-      'Invalid release candidate policy',
-    );
+  if (releasePr) assert(suite === 'full' && event === 'pull_request', 'Invalid release PR policy');
 
   const extended =
-    releaseCandidate || ((event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci');
-  const narrowRelease = !extended && releaseMetadataOnly && !fallback;
+    releasePr || ((event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci');
   const smokeOnly = extended && suite === 'smoke';
-  const releaseOnly = extended && suite === 'release';
   const reasons = [];
   const changedPaths = [];
-  let backend = narrowRelease;
+  let backend = false;
   let allWeb = false;
   let full = false;
 
@@ -246,15 +208,12 @@ export function selectChecks(
   };
   if (fallback) requestFull(fallback);
   if (extended && suite !== 'affected') requestFull(`Explicit ${event} ${suite} coverage`);
-  if (narrowRelease)
-    reasons.push('Verified release metadata only: version checks and Debug architecture smoke');
 
   for (const path of [...new Set(paths)].sort((left, right) => left.localeCompare(right))) {
     assert(
       !path.startsWith('/') && !path.split('/').includes('..'),
       'Paths must be repository-relative',
     );
-    if (narrowRelease) continue;
     if (
       path.startsWith('docs/') ||
       path === 'README.md' ||
@@ -301,8 +260,7 @@ export function selectChecks(
       ? nx(root, ['show', 'projects', '--affected', '--stdin', '--json'], changedPaths)
       : [],
   );
-  let selectedGroups =
-    extended && !releaseOnly ? groups.filter((group) => full || affected.has(group.name)) : [];
+  let selectedGroups = extended ? groups.filter((group) => full || affected.has(group.name)) : [];
   if (smokeOnly) {
     assert(smokeCases, 'Smoke coverage requires the Playwright inventory');
     selectedGroups = selectedGroups
@@ -317,13 +275,11 @@ export function selectChecks(
       .filter((group) => group.smokeCases.length > 0);
   }
   const webChecks = projects
-    .filter((pkg) => !releaseOnly && (allWeb || affected.has(pkg.name)) && pkg.targets.check)
+    .filter((pkg) => (allWeb || affected.has(pkg.name)) && pkg.targets.check)
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
   const webBuilds = projects
-    .filter(
-      (pkg) => extended && !releaseOnly && (allWeb || affected.has(pkg.name)) && pkg.targets.build,
-    )
+    .filter((pkg) => extended && (allWeb || affected.has(pkg.name)) && pkg.targets.build)
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
   const testFiles = selectedGroups
@@ -344,7 +300,7 @@ export function selectChecks(
   }
 
   return {
-    backend: extended && !releaseOnly && backend,
+    backend: extended && backend,
     backendSmoke: !extended && backend,
     releaseBuild: extended && (backend || testFiles.length > 0),
     webChecks,

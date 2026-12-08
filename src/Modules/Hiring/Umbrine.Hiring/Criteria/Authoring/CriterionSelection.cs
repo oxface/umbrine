@@ -74,8 +74,7 @@ internal static class CriterionTaskPreparation
                 || selection.DraftingInstruction.Length > 8000
             )
                 throw new InferenceException(InferenceFailure.InvalidOutput);
-            var current =
-                retained
+            var current = retained
                 ?? (
                     selection.Action == CriterionSuggestionAction.Revise
                         ? references
@@ -86,8 +85,9 @@ internal static class CriterionTaskPreparation
                             .Content
                         : null
                 );
-            var taskScale =
-                current?.Levels.Select(x => new RatingScaleLevel(x.Key, x.Label)).ToArray()
+            var taskScale = current
+                ?.Levels.Select(x => new RatingScaleLevel(x.Key, x.Label))
+                .ToArray()
                 ?? scale;
             tasks.Add(
                 new(
@@ -116,8 +116,7 @@ internal static class CriterionTaskPreparation
             return selection.ToSuggestion(null);
 
         var result = batch.Results.SingleOrDefault(x => x.Key == selection.Key)?.Content;
-        var content =
-            result
+        var content = result
             ?? (selection.DraftingInstruction is null ? FindPrevious(selection, previous) : null)
             ?? throw new InferenceException(InferenceFailure.InvalidOutput);
         return selection.ToSuggestion(content);

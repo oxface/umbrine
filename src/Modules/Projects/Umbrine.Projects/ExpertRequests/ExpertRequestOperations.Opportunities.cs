@@ -128,8 +128,8 @@ internal sealed partial class ExpertRequestOperations
     )
     {
         var (item, person, user) = await LoadEmployeeOpportunityAsync(id, cancellationToken);
-        var response =
-            FindOwnInterest(item, person.Id, user) ?? throw new ProjectNotFoundException();
+        var response = FindOwnInterest(item, person.Id, user)
+            ?? throw new ProjectNotFoundException();
         item.WithdrawInterest(response);
         await RecordChangeAsync(
             "projects.expert-opportunity.interest-withdrawn",
@@ -152,8 +152,7 @@ internal sealed partial class ExpertRequestOperations
     )
     {
         var item = await LoadOwnedAsync(id, cancellationToken);
-        var response =
-            item.Responses.SingleOrDefault(response => response.Id == interestId)
+        var response = item.Responses.SingleOrDefault(response => response.Id == interestId)
             ?? throw new ProjectNotFoundException();
         var person = await people.FindByUserAsync(response.UserId, cancellationToken);
         if (person?.Id != response.PersonId)
@@ -205,12 +204,10 @@ internal sealed partial class ExpertRequestOperations
     )> LoadEmployeeOpportunityAsync(Guid id, CancellationToken cancellationToken)
     {
         var user = UserId();
-        var person =
-            await people.FindByUserAsync(user, cancellationToken)
+        var person = await people.FindByUserAsync(user, cancellationToken)
             ?? throw new ProjectNotFoundException();
-        var item =
-            await EmployeeOpportunities(person.Id, user)
-                .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
+        var item = await EmployeeOpportunities(person.Id, user)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new ProjectNotFoundException();
         return (item, person, user);
     }

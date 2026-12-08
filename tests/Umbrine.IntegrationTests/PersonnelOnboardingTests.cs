@@ -129,21 +129,18 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         var active = (await onboarding.StartAsync(person.Slug, new(revised.Version), token)).Case!;
         var activities = await inbox.ListAsync(token);
         Assert.Equal(2, activities.Count);
-        var external = Assert.Single(
-            activities,
-            item => item.Kind == ChecklistActivityKind.External
+        var external = Assert.Single(activities, item =>
+            item.Kind == ChecklistActivityKind.External
         );
-        var managerTask = Assert.Single(
-            activities,
-            item => item.Kind == ChecklistActivityKind.DirectManager
+        var managerTask = Assert.Single(activities, item =>
+            item.Kind == ChecklistActivityKind.DirectManager
         );
         Assert.Empty(await outsiderInbox.ListAsync(token));
         Assert.Empty(await outsiderNotices.ListCurrentAsync(token));
         var assignments = await notices.ListCurrentAsync(token);
         Assert.Equal(2, assignments.Count);
-        var initialManager = Assert.Single(
-            assignments,
-            notice => notice.Key.ActivityId == managerTask.ActivityId
+        var initialManager = Assert.Single(assignments, notice =>
+            notice.Key.ActivityId == managerTask.ActivityId
         );
         Assert.Equal(ChecklistPurpose.Onboarding, initialManager.Key.Purpose);
         Assert.NotNull(initialManager.ActivityAt);
@@ -157,9 +154,8 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         await notices.MarkReadAsync(initialManager.Key, token);
         Assert.True(
             Assert
-                .Single(
-                    await notices.ListCurrentAsync(token),
-                    notice => notice.Key == initialManager.Key
+                .Single(await notices.ListCurrentAsync(token), notice =>
+                    notice.Key == initialManager.Key
                 )
                 .IsRead
         );

@@ -92,11 +92,10 @@ public sealed class AllowanceChatClient(
                     break;
                 }
 
-                reported =
-                    stream
-                        .Current.Contents.OfType<UsageContent>()
-                        .LastOrDefault()
-                        ?.Details.TotalTokenCount
+                reported = stream
+                    .Current.Contents.OfType<UsageContent>()
+                    .LastOrDefault()
+                    ?.Details.TotalTokenCount
                     ?? reported;
                 yield return stream.Current;
             }

@@ -74,9 +74,8 @@ public sealed class BaselineImportTests(FoundationFixture fixture)
         Assert.Equal(riley.Id, changed.Id);
         Assert.Equal(new("Riley Chen", "new@example.test"), changed.Recorded);
         Assert.Null(changed.LinkedAccount);
-        Assert.Contains(
-            await people.ListAsync(Token),
-            person => person.DisplayName == "Morgan Vale"
+        Assert.Contains(await people.ListAsync(Token), person =>
+            person.DisplayName == "Morgan Vale"
         );
         var latest = (await people.HistoryAsync(riley.Slug, Token))[0];
         var entry = Assert.IsType<PersonProfileImportedV1>(latest.Details);

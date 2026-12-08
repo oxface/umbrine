@@ -54,10 +54,9 @@ internal static class HandbookDraftAgent
     {
         var settings = new ChatOptions
         {
-            ModelId =
-                (
-                    client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
-                )?.DefaultModelId
+            ModelId = (
+                client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
+            )?.DefaultModelId
                 ?? Model,
             Instructions = Instructions,
             MaxOutputTokens = 16_384,

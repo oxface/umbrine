@@ -1,3 +1,4 @@
+import '../git-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -6,9 +7,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import ts from 'typescript';
-import { readRepository, selectChecks } from './selection.mjs';
+import { isReleaseProposal, readRepository, selectChecks } from './selection.mjs';
 
-const root = resolve(import.meta.dirname, '../..');
+const root = resolve(import.meta.dirname, '../../..');
 const repository = readRepository(root, { discoverSmoke: true });
 const select = (paths, options = {}) => selectChecks({ paths, ...options }, repository);
 const manual = (paths, options = {}) => select(paths, { event: 'workflow_dispatch', ...options });
@@ -199,7 +200,7 @@ void test('automatic backend, configuration and unknown changes select Debug smo
     'Directory.Packages.props',
     'pnpm-lock.yaml',
     'NuGet.Config',
-    'eng/ci/selection.mjs',
+    'eng/repository/ci/selection.mjs',
     'apps/future-employee/src/new.tsx',
     'new-root/runtime.md',
   ]) {
@@ -242,12 +243,6 @@ void test('adding changed inputs or both sides of a move cannot reduce coverage'
 });
 
 void test('extended coverage is isolated from ready PR and main push plans', () => {
-  const release = manual([], { suite: 'release' });
-  assert.equal(release.releaseBuild, true);
-  assert.equal(release.backend, false);
-  assert.equal(release.backendSmoke, false);
-  assert.deepEqual(release.testFiles, []);
-  assert.deepEqual(release.webBuilds, []);
   const full = manual([], { suite: 'full' });
   assert.equal(full.backend, true);
   assert.equal(full.releaseBuild, true);
@@ -270,19 +265,33 @@ void test('extended coverage is isolated from ready PR and main push plans', () 
   }
 });
 
-void test('release proposal plans require full proof despite release-only metadata', () => {
+void test('only the ready same-repository release PR requests full PR validation', () => {
+  const proposal = {
+    draft: false,
+    base: { ref: 'main', repo: { full_name: 'oxface/umbrine' } },
+    head: {
+      ref: 'release-please--branches--main--components--umbrine',
+      repo: { full_name: 'oxface/umbrine' },
+    },
+  };
+  const eligible = (pull, event = 'pull_request') =>
+    isReleaseProposal(event, 'oxface/umbrine', pull);
+  assert(eligible(proposal));
+  assert(!eligible(proposal, 'push'));
+  for (const pull of [
+    { ...proposal, draft: true },
+    { ...proposal, head: { ...proposal.head, repo: { full_name: 'fork/umbrine' } } },
+    { ...proposal, head: { ...proposal.head, ref: 'feat/ordinary-pr' } },
+    { ...proposal, base: { ...proposal.base, ref: 'maintenance' } },
+  ])
+    assert(!eligible(pull));
+
   const paths = ['Version.props', '.release-please-manifest.json', 'CHANGELOG.md'];
   const expected = manual(paths, { suite: 'full' });
-  for (const event of ['pull_request', 'push']) {
-    const plan = select(paths, {
-      event,
-      suite: 'full',
-      releaseCandidate: true,
-      releaseMetadataOnly: true,
-    });
-    assert.deepEqual({ ...plan, reasons: expected.reasons }, expected);
-  }
-  assert.throws(() => select(paths, { suite: 'affected', releaseCandidate: true }));
+  const plan = select(paths, { suite: 'full', releasePr: true });
+  assert.deepEqual({ ...plan, reasons: expected.reasons }, expected);
+  assert.throws(() => select(paths, { suite: 'affected', releasePr: true }));
+  assert.throws(() => select(paths, { event: 'push', suite: 'full', releasePr: true }));
 });
 
 void test('lock-repair CI dispatch preserves automatic checks without Release or hosted journeys', () => {
@@ -473,7 +482,7 @@ void test('manually requested smoke writes exact browser test lists and job outp
     execFileSync(
       process.execPath,
       [
-        'eng/ci/plan.mjs',
+        'eng/repository/ci/plan.mjs',
         '--event',
         'workflow_dispatch',
         '--suite',
@@ -530,7 +539,7 @@ void test('large selections retain full diagnostics in the artifact and a compac
     execFileSync(
       process.execPath,
       [
-        'eng/ci/plan.mjs',
+        'eng/repository/ci/plan.mjs',
         '--event',
         'push',
         '--output',

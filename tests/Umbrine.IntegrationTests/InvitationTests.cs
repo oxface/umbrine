@@ -61,9 +61,8 @@ public sealed class InvitationTests(FoundationFixture fixture)
             .WaitAsync(TimeSpan.FromSeconds(5), Token);
 
         Assert.Contains("/alive", processor.Paths);
-        Assert.DoesNotContain(
-            processor.Paths,
-            path => path.Contains(marker, StringComparison.Ordinal)
+        Assert.DoesNotContain(processor.Paths, path =>
+            path.Contains(marker, StringComparison.Ordinal)
         );
     }
 
@@ -101,14 +100,12 @@ public sealed class InvitationTests(FoundationFixture fixture)
         Assert.Equal(riley.Id, summary.AcceptedBy);
         Assert.Equal(2, summary.Version);
         var history = await admin.GetRequiredService<IOrganizationAccess>().GetHistoryAsync(Token);
-        Assert.Contains(
-            history,
-            x =>
-                x.Action == "invitation.accepted"
-                && x.ActorId == riley.Id.ToString("D")
-                && x.Details is InvitationAcceptedV1 details
-                && details.InvitationId == created.Invitation.Id
-                && details.RecipientEmail == "Riley@example.test"
+        Assert.Contains(history, x =>
+            x.Action == "invitation.accepted"
+            && x.ActorId == riley.Id.ToString("D")
+            && x.Details is InvitationAcceptedV1 details
+            && details.InvitationId == created.Invitation.Id
+            && details.RecipientEmail == "Riley@example.test"
         );
         Assert.DoesNotContain(created.Token, System.Text.Json.JsonSerializer.Serialize(history));
     }
@@ -174,9 +171,8 @@ public sealed class InvitationTests(FoundationFixture fixture)
         var access = admin.GetRequiredService<IOrganizationAccess>();
         var member = Assert.Single(await access.ListMembersAsync(Token), x => x.UserId == user);
         Assert.Single(await access.GetHistoryAsync(Token), x => x.Action == "invitation.accepted");
-        Assert.Single(
-            await access.GetHistoryAsync(Token),
-            x => x.Details is MembershipCreatedV1 details && details.MemberUserId == user
+        Assert.Single(await access.GetHistoryAsync(Token), x =>
+            x.Details is MembershipCreatedV1 details && details.MemberUserId == user
         );
         await access.SuspendMembershipAsync(user, member.Version, Token);
 

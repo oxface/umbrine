@@ -162,14 +162,13 @@ internal sealed class Skills(
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
-        var revision =
-            await db
-                .SkillRevisions.AsNoTracking()
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(
-                    x => x.SkillId == skill.Id && x.Number == number,
-                    cancellationToken
-                )
+        var revision = await db
+            .SkillRevisions.AsNoTracking()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(
+                x => x.SkillId == skill.Id && x.Number == number,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
         return revision.ToDetail();
     }
@@ -223,11 +222,10 @@ internal sealed class Skills(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
         skill.EnsureVersionMatches(expectedVersion);
-        var published =
-            await db.SkillRevisions.SingleOrDefaultAsync(
-                x => x.SkillId == skill.Id && x.Number == skill.PublishedNumber,
-                cancellationToken
-            ) ?? throw new GrowthConflictException();
+        var published = await db.SkillRevisions.SingleOrDefaultAsync(
+            x => x.SkillId == skill.Id && x.Number == skill.PublishedNumber,
+            cancellationToken
+        ) ?? throw new GrowthConflictException();
         var revision = skill.Revise(published);
         db.SkillRevisions.Add(revision);
         audit.Stage(
@@ -426,11 +424,10 @@ internal sealed class Skills(
         await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
         skill.EnsureVersionMatches(expectedVersion);
-        var revision =
-            await db.SkillRevisions.SingleOrDefaultAsync(
-                x => x.SkillId == skill.Id && x.Number == skill.DraftNumber,
-                cancellationToken
-            ) ?? throw new GrowthConflictException();
+        var revision = await db.SkillRevisions.SingleOrDefaultAsync(
+            x => x.SkillId == skill.Id && x.Number == skill.DraftNumber,
+            cancellationToken
+        ) ?? throw new GrowthConflictException();
         change(skill, revision);
         audit.Stage("skill", skill.Id, skill.Version, action, revision.ToDetail());
         await SaveChangesAsync(cancellationToken);

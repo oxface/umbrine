@@ -111,8 +111,7 @@ public static class PlanningDraftAgent
         ChatOptions? options = null
     )
     {
-        var request =
-            options?.Clone()
+        var request = options?.Clone()
             ?? new ChatOptions
             {
                 MaxOutputTokens = 32768,

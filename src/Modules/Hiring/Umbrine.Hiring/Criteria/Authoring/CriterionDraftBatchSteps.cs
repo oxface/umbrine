@@ -112,9 +112,11 @@ internal sealed class CriterionDraftBatchSteps
             CancellationToken cancellationToken = default
         )
         {
-            var state =
-                await context.ReadStateAsync<BatchState>("batch", StateScope, cancellationToken)
-                ?? throw new InvalidOperationException("No criterion batch is available.");
+            var state = await context.ReadStateAsync<BatchState>(
+                "batch",
+                StateScope,
+                cancellationToken
+            ) ?? throw new InvalidOperationException("No criterion batch is available.");
             if (
                 state.Results.Length >= state.Tasks.Count
                 || state.Tasks[state.Results.Length].Key != result.Key

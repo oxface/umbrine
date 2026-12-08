@@ -110,9 +110,8 @@ public sealed partial class TimeReportingTests
         Assert.Equal(cutoff.AddHours(-1), reminder.ActivityAt);
         Assert.Equal("/time-reporting?month=2026-10-01", reminder.Path);
         clock.Now = cutoff.AddHours(-2);
-        Assert.DoesNotContain(
-            await ReportingNoticesAsync(employee, organization.Slug),
-            item => item.DueAt == cutoff
+        Assert.DoesNotContain(await ReportingNoticesAsync(employee, organization.Slug), item =>
+            item.DueAt == cutoff
         );
 
         clock.Now = cutoff;
@@ -129,9 +128,8 @@ public sealed partial class TimeReportingTests
         Assert.Equal(32, onTime.AcceptedAbsenceHours);
         Assert.Equal(ReportingDeadlineStatus.Complete, onTime.DeadlineStatus);
 
-        Assert.DoesNotContain(
-            await ReportingNoticesAsync(employee, organization.Slug),
-            item => item.DueAt == cutoff
+        Assert.DoesNotContain(await ReportingNoticesAsync(employee, organization.Slug), item =>
+            item.DueAt == cutoff
         );
 
         clock.Now = cutoff.AddDays(3);
@@ -306,19 +304,16 @@ public sealed partial class TimeReportingTests
             reported.Entries.Select(entry => entry.WorkDate)
         );
         Assert.Equal(16, reported.Entries.Sum(entry => entry.Hours));
-        Assert.All(
-            reported.Entries,
-            entry =>
-            {
-                Assert.Equal(WorkEntryStatus.SourceAccepted, entry.Status);
-                Assert.Equal(internalProject.Id, entry.ProjectId);
-                Assert.Equal(sicknessArticle.Id, entry.ArticleId);
-                Assert.Equal(
-                    new(sickness.Id, AbsenceReportingCategory.Sickness, true),
-                    entry.AbsenceSource
-                );
-            }
-        );
+        Assert.All(reported.Entries, entry =>
+        {
+            Assert.Equal(WorkEntryStatus.SourceAccepted, entry.Status);
+            Assert.Equal(internalProject.Id, entry.ProjectId);
+            Assert.Equal(sicknessArticle.Id, entry.ArticleId);
+            Assert.Equal(
+                new(sickness.Id, AbsenceReportingCategory.Sickness, true),
+                entry.AbsenceSource
+            );
+        });
 
         var personnelPath = $"/api/organizations/{organization.Slug}/personnel";
         var requestsPath = $"{personnelPath}/people/{employee.Slug}/absences/leave";
@@ -336,9 +331,8 @@ public sealed partial class TimeReportingTests
         var withPending = (
             await employeeClient.GetFromJsonAsync<TimeReportingMonth>(monthPath, Token)
         )!;
-        var pending = Assert.Single(
-            withPending.Entries,
-            entry => entry.AbsenceSource?.AbsenceId == leave.Id
+        var pending = Assert.Single(withPending.Entries, entry =>
+            entry.AbsenceSource?.AbsenceId == leave.Id
         );
         Assert.Equal(WorkEntryStatus.LeavePending, pending.Status);
         Assert.Equal(2, pending.Hours);
@@ -555,9 +549,8 @@ public sealed partial class TimeReportingTests
             await employeeClient.GetAsync(monthPath, Token)
         );
         Assert.Equal(closing, finalReport.Closing);
-        var frozenLeave = Assert.Single(
-            finalReport.Entries,
-            entry => entry.AbsenceSource?.AbsenceId == pendingAtClosure.Id
+        var frozenLeave = Assert.Single(finalReport.Entries, entry =>
+            entry.AbsenceSource?.AbsenceId == pendingAtClosure.Id
         );
         Assert.True(frozenLeave.IsProvisional);
         Assert.True(frozenLeave.IsInClosedMonth);
@@ -576,9 +569,8 @@ public sealed partial class TimeReportingTests
         var afterRejection = await ReadAsync<TimeReportingMonth>(
             await employeeClient.GetAsync(monthPath, Token)
         );
-        var frozenAfterRejection = Assert.Single(
-            afterRejection.Entries,
-            entry => entry.Id == frozenLeave.Id
+        var frozenAfterRejection = Assert.Single(afterRejection.Entries, entry =>
+            entry.Id == frozenLeave.Id
         );
         Assert.Equal(frozenLeave.Hours, frozenAfterRejection.Hours);
         Assert.Equal(frozenLeave.Status, frozenAfterRejection.Status);
@@ -593,9 +585,8 @@ public sealed partial class TimeReportingTests
         var proposals = await ReadAsync<PagedResult<AbsenceReconciliationProposal>>(
             await employeeClient.GetAsync($"{root}/absence-adjustments", Token)
         );
-        var leaveAdjustment = Assert.Single(
-            proposals.Items,
-            item => item.AbsenceId == pendingAtClosure.Id
+        var leaveAdjustment = Assert.Single(proposals.Items, item =>
+            item.AbsenceId == pendingAtClosure.Id
         );
         Assert.Equal(AbsenceReconciliationStatus.Pending, leaveAdjustment.Status);
         Assert.Equal(rejectedAfterClosure.Version, leaveAdjustment.SourceVersion);

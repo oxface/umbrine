@@ -94,12 +94,10 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         Assert.Equal("HTTP APIs", second.PublishedRevisions[1].Name);
         foreach (var revision in second.PublishedRevisions)
         {
-            var publication = Assert.Single(
-                history.Items,
-                item =>
-                    item.Action == "criterion.published"
-                    && item.Details.GetProperty("Revision").GetProperty("Number").GetInt32()
-                        == revision.Number
+            var publication = Assert.Single(history.Items, item =>
+                item.Action == "criterion.published"
+                && item.Details.GetProperty("Revision").GetProperty("Number").GetInt32()
+                    == revision.Number
             );
             Assert.Equal(publication.OccurredAt, revision.PublishedAt);
         }

@@ -91,11 +91,9 @@ public sealed partial class GrowthPerformanceReviewTests
         );
 
         await reviews.CancelAsync(active.Id, new(active.Version, "Reschedule"), Token);
-        Assert.Contains(
-            (await employeeNotices.ListAsync(page, Token)).Items,
-            notice =>
-                notice.Key.Kind == GrowthNotificationKind.ReviewRequestCancelled
-                && notice.Key.SubjectId == request.Id
+        Assert.Contains((await employeeNotices.ListAsync(page, Token)).Items, notice =>
+            notice.Key.Kind == GrowthNotificationKind.ReviewRequestCancelled
+            && notice.Key.SubjectId == request.Id
         );
         var history = await own.ListOwnAsync(page, Token);
         Assert.False(history.HasPendingRequest);

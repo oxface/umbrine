@@ -159,9 +159,8 @@ public static class HiringRegistration
         services.AddScoped<CriterionSuggestionApplication>();
         services.AddScoped<IOpeningTypeConversations, OpeningTypeConversations>();
         services.AddDbContext<HiringDbContext>(options =>
-            options.UseNpgsql(
-                connectionString,
-                postgres => postgres.MigrationsHistoryTable("__migrations", "hiring")
+            options.UseNpgsql(connectionString, postgres =>
+                postgres.MigrationsHistoryTable("__migrations", "hiring")
             )
         );
         services.AddSingleton(new BusinessPermissionDefinition(InterviewContentPermissions.View));

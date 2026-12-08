@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repository = fileURLToPath(new URL('../', import.meta.url));
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
 
 export function readProductVersion(xml: string): string {
   const versions = [...xml.matchAll(/<Version>([^<]*)<\/Version>/g)];
@@ -35,22 +35,6 @@ export function readBuildInfo(root = repository) {
   return { version, revision, informationalVersion: `${version}+${revision}` };
 }
 
-export function checkReleaseInputs(root = repository) {
-  const info = readBuildInfo(root);
-  const errors: string[] = [];
-  if (!/^\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?$/.test(info.version))
-    errors.push('Select a stable version or numbered rc in Version.props.');
-
-  const status = execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=normal'], {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  if (status.trim()) errors.push('Release inputs must be committed in a clean checkout.');
-  if (errors.length) throw new Error(errors.join('\n'));
-  return info;
-}
-
 // Build-time metadata only; neither the shell nor application routes own release identity.
 export function umbrineBuildInfo() {
   const info = readBuildInfo();
@@ -73,8 +57,6 @@ export function umbrineBuildInfo() {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const args = process.argv.slice(2);
-  if (args.length > 1 || (args.length === 1 && args[0] !== '--release'))
-    throw new Error('Usage: node eng/build-info.ts [--release]');
-  console.log(JSON.stringify(args[0] === '--release' ? checkReleaseInputs() : readBuildInfo()));
+  if (process.argv.length > 2) throw new Error('Usage: node eng/repository/build/build-info.ts');
+  console.log(JSON.stringify(readBuildInfo()));
 }

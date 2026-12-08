@@ -56,11 +56,10 @@ internal sealed partial class TimeReportingOperations
             throw new AccessDeniedException();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var personId =
-            await db
-                .AbsenceReconciliations.Where(row => row.Id == proposalId)
-                .Select(row => (Guid?)row.PersonId)
-                .SingleOrDefaultAsync(cancellationToken)
+        var personId = await db
+            .AbsenceReconciliations.Where(row => row.Id == proposalId)
+            .Select(row => (Guid?)row.PersonId)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new TimeEntryNotFoundException();
         await LockPersonReportingAsync(personId, cancellationToken);
         var proposal = await db.AbsenceReconciliations.SingleAsync(

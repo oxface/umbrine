@@ -163,8 +163,8 @@ internal sealed partial class TimeReportingOperations
                 OvertimeStatus.Refused => "time.overtime-refused",
                 _ => throw new InvalidOperationException("Unexpected overtime request status."),
             };
-            var month =
-                row.AdjustmentMonth ?? ReportingMonth.Containing(row.Work.WorkDate).FirstDate;
+            var month = row.AdjustmentMonth
+                ?? ReportingMonth.Containing(row.Work.WorkDate).FirstDate;
             var monthAddress = month.ToString(
                 "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture

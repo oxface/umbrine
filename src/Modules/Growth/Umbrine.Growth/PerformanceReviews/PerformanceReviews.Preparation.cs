@@ -85,18 +85,16 @@ internal sealed partial class PerformanceReviews
             )
         )
             throw new AccessDeniedException();
-        var skill =
-            await db
-                .Skills.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Slug == slug && !x.IsArchived, cancellationToken)
+        var skill = await db
+            .Skills.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Slug == slug && !x.IsArchived, cancellationToken)
             ?? throw new GrowthNotFoundException();
-        var definition =
-            await db
-                .SkillRevisions.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.SkillId == skill.Id && x.Number == revision && x.IsPublished,
-                    cancellationToken
-                )
+        var definition = await db
+            .SkillRevisions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.SkillId == skill.Id && x.Number == revision && x.IsPublished,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
         return new(definition.Number, definition.ToDraft(), true);
     }
@@ -236,19 +234,16 @@ internal sealed partial class PerformanceReviews
             )
                 continue;
 
-            var skill =
-                await db.Skills.SingleOrDefaultAsync(
-                    x => x.Slug == selection.SkillSlug && !x.IsArchived,
-                    cancellationToken
-                ) ?? throw new GrowthValidationException("growth.review.skill-unavailable");
-            var revision =
-                await db.SkillRevisions.SingleOrDefaultAsync(
-                    x => x.SkillId == skill.Id && x.Number == selection.Revision && x.IsPublished,
-                    cancellationToken
-                ) ?? throw new GrowthValidationException("growth.review.published-rubric-required");
+            var skill = await db.Skills.SingleOrDefaultAsync(
+                x => x.Slug == selection.SkillSlug && !x.IsArchived,
+                cancellationToken
+            ) ?? throw new GrowthValidationException("growth.review.skill-unavailable");
+            var revision = await db.SkillRevisions.SingleOrDefaultAsync(
+                x => x.SkillId == skill.Id && x.Number == selection.Revision && x.IsPublished,
+                cancellationToken
+            ) ?? throw new GrowthValidationException("growth.review.published-rubric-required");
             var definition = revision.ToDraft();
-            var target =
-                definition.Levels.SingleOrDefault(x => x.Key == selection.TargetLevelKey)
+            var target = definition.Levels.SingleOrDefault(x => x.Key == selection.TargetLevelKey)
                 ?? throw new GrowthValidationException("growth.review.target-level-required");
             var allPoints = definition
                 .Levels.SelectMany(x => x.Points)
@@ -337,10 +332,9 @@ internal sealed partial class PerformanceReviews
             || row.ApproverUserId == null
         )
             throw new GrowthValidationException("growth.review.preparation-incomplete");
-        var subject =
-            (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-                x.Id == row.PersonId && x.IsAvailable
-            ) ?? throw new GrowthValidationException("growth.review.person-unavailable");
+        var subject = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Id == row.PersonId && x.IsAvailable
+        ) ?? throw new GrowthValidationException("growth.review.person-unavailable");
         foreach (var participant in row.Participants)
         {
             participant.IsSelfAssessment = participant.UserId == subject.UserId;

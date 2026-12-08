@@ -63,15 +63,13 @@ internal sealed class JobProfileDirectory(GrowthDbContext db, IBusinessPermissio
     )
     {
         await permissions.ListMineAsync(cancellationToken);
-        var row =
-            await (
-                from profile in db.Profiles.AsNoTracking()
-                join definition in db.ProfileRevisions.AsNoTracking()
-                    on profile.Id equals definition.ProfileId
-                where
-                    profile.Slug == slug && definition.Number == revision && definition.IsPublished
-                select definition
-            ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
+        var row = await (
+            from profile in db.Profiles.AsNoTracking()
+            join definition in db.ProfileRevisions.AsNoTracking()
+                on profile.Id equals definition.ProfileId
+            where profile.Slug == slug && definition.Number == revision && definition.IsPublished
+            select definition
+        ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
         return new(new(slug, revision, row.Name), row.ToDetail().Content);
     }
 }

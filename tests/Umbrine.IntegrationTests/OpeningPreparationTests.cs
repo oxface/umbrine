@@ -154,13 +154,9 @@ public sealed class OpeningPreparationTests(FoundationFixture fixture)
             .Items.Where(item => item.Action == "opening.preparation-reviewed")
             .ToArray();
         Assert.Equal(2, reviews.Length);
-        Assert.Contains(
-            reviews,
-            item =>
-                item.Details.GetProperty("Opening")
-                    .GetProperty("Draft")
-                    .GetProperty("Name")
-                    .GetString() == "Engineer"
+        Assert.Contains(reviews, item =>
+            item.Details.GetProperty("Opening").GetProperty("Draft").GetProperty("Name").GetString()
+            == "Engineer"
         );
     }
 

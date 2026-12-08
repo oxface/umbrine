@@ -161,9 +161,8 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
                 )
             ).Items
         );
-        Assert.Contains(
-            (await service.GetHistoryAsync(item.Slug, new(), Token)).Items,
-            entry => entry.Action == "interview-content.published"
+        Assert.Contains((await service.GetHistoryAsync(item.Slug, new(), Token)).Items, entry =>
+            entry.Action == "interview-content.published"
         );
     }
 
@@ -468,9 +467,8 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
         Assert.NotNull(retained);
         Assert.Equal(refining ? "review" : "failed", retained.Status);
         Assert.Contains(retained.Messages, message => message.Text == "failed");
-        Assert.DoesNotContain(
-            retained.Messages,
-            message => message.Text.Contains("Private provider", StringComparison.Ordinal)
+        Assert.DoesNotContain(retained.Messages, message =>
+            message.Text.Contains("Private provider", StringComparison.Ordinal)
         );
         var restored = fresh.GetRequiredService<HiringDbContext>();
         Assert.Equal(history, await restored.Set<AgentHistorySnapshot>().CountAsync(Token));

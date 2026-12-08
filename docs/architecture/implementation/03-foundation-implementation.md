@@ -188,7 +188,7 @@ databases, a mediator or a generic repository layer.
 
 ## Development
 
-Prerequisites: .NET SDK from `global.json`, Node 24.21.0, pnpm 12.4.1, npm and Python 3,
+Prerequisites: .NET SDK from `global.json`, Node from `.node-version` (24.21.0), pnpm 12.4.1, npm and Python 3,
 and a working Docker-compatible container engine. Aspire CLI 13.6.5 is pinned locally in
 `orchestration/local/package.json`; no global CLI is required. Configure Aspire to use your
 engine. Trust the local .NET/Aspire development certificate as required by your operating system.
@@ -199,7 +199,6 @@ From the repository root:
 dotnet restore Umbrine.slnx --locked-mode --disable-parallel
 pnpm install --frozen-lockfile
 npm ci --prefix orchestration/local
-dotnet tool restore
 pnpm hooks:install
 pnpm build:dotnet
 pnpm generate:api
@@ -297,8 +296,11 @@ shared controls and application blocks.
 Prettier formats source/configuration, CSharpier formats handwritten C#/project XML, and Oxlint
 checks JavaScript/TypeScript with type-aware deprecation detection. Generated EF migrations and
 NuGet lock files retain native formatting. Documentation prose stays in its own review workflow.
-C# IDE2003 also requires blank lines after completed control blocks; Roslyn style checking runs
-alongside CSharpier. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
+CSharpier and `dotnet-ef` are local tools pinned in `.config/dotnet-tools.json`;
+`pnpm hooks:install` restores them. Every CI run checks CSharpier formatting. Dependabot skips
+CSharpier because a formatter upgrade reformats sources, so it lands deliberately with that
+reformat in the same PR. C# IDE2003 also requires blank lines after completed control blocks;
+Roslyn style checking needs the compiled solution and runs with backend CI coverage. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
 requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
 The installed React declarations deprecate `FormEvent`; submit handlers use
 `SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.
@@ -318,6 +320,9 @@ pnpm lint
 pnpm build:web
 ```
 
+### Git hooks
+
+This section owns local hook behaviour; other guides link here.
 Run `pnpm hooks:install` after installing dependencies and when the repository adds a hook.
 Lefthook checks each proposed message in `commit-msg` using `@commitlint/config-conventional`
 with `subject-case` disabled, including Dependabot's capitalized subjects. Its pre-push hook
@@ -328,9 +333,18 @@ hooks.
 
 The pre-commit check exports staged blobs to temporary storage, reuses installed external
 dependencies and redirects workspace package links to staged sources before running checks there.
-It neither formats/re-stages files nor validates unfinished working-tree edits in place of the
-reviewed snapshot. `eng/` contains repository engineering/test/codegen helpers; see its
-[inventory](../../../eng/README.md).
+It passes every staged file to Prettier (`--check --ignore-unknown`, honoring the staged
+`.prettierignore` like `prettier --check .`), lints staged Markdown with markdownlint, checks staged
+C#/project XML with CSharpier and staged JavaScript/TypeScript with Oxlint. Tools run without the
+hook's `GIT_*` variables. It neither formats/re-stages files nor validates unfinished working-tree
+edits in place of the reviewed snapshot. Hook scripts live in `eng/repository/hooks/<hook>/` (Lefthook's
+`source_dir`); script jobs run even when a push carries no file changes.
+
+Hooks export `GIT_DIR`, `GIT_INDEX_FILE` and related variables. Repository tests that create or
+query Git repositories import `eng/repository/git-fixture.mjs` first, which removes every `GIT_*`
+variable, so a test run from a hook cannot rewrite the repository being committed. A regression
+test reruns those files against a sentinel repository. `eng/` contains repository
+engineering/test/codegen helpers; see its [inventory](../../../eng/README.md).
 
 ## Package distribution and CI
 

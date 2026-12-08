@@ -22,16 +22,16 @@ internal static class OpeningsQueries
         CancellationToken cancellationToken
     )
     {
-        var id =
-            await ForSlug(db, slug).Select(x => (Guid?)x.Id).SingleOrDefaultAsync(cancellationToken)
+        var id = await ForSlug(db, slug)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new OpeningNotFoundException();
 
-        _ =
-            await db
-                .Database.SqlQuery<Guid?>(
-                    $"SELECT \"Id\" AS \"Value\" FROM hiring.openings WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} FOR UPDATE"
-                )
-                .SingleOrDefaultAsync(cancellationToken)
+        _ = await db
+            .Database.SqlQuery<Guid?>(
+                $"SELECT \"Id\" AS \"Value\" FROM hiring.openings WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} FOR UPDATE"
+            )
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new OpeningNotFoundException();
     }
 }

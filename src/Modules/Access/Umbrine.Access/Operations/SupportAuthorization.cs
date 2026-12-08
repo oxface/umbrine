@@ -61,16 +61,15 @@ internal sealed class SupportAuthorization(
         if (request.PageSlug is not { Length: > 0 and <= 63 })
             throw new AccessValidationException("support.scope-invalid");
 
-        var effectiveMember =
-            await access
-                .Memberships.AsNoTracking()
-                .ActiveAt(now)
-                .SingleOrDefaultAsync(
-                    row =>
-                        row.OrganizationId == actor.OrganizationId
-                        && row.UserId == request.EffectiveUserId,
-                    cancellationToken
-                )
+        var effectiveMember = await access
+            .Memberships.AsNoTracking()
+            .ActiveAt(now)
+            .SingleOrDefaultAsync(
+                row =>
+                    row.OrganizationId == actor.OrganizationId
+                    && row.UserId == request.EffectiveUserId,
+                cancellationToken
+            )
             ?? throw new AccessValidationException("support.scope-invalid");
 
         await using var db = await operations.CreateDbContextAsync(cancellationToken);

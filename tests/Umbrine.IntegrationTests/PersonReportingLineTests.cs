@@ -128,9 +128,8 @@ public sealed class PersonReportingLineTests(FoundationFixture fixture)
             ),
             token
         );
-        var newSuccessor = Assert.Single(
-            replanned.Periods,
-            line => line.Manager.Id == taylor.Id && line.CancelledAt is null
+        var newSuccessor = Assert.Single(replanned.Periods, line =>
+            line.Manager.Id == taylor.Id && line.CancelledAt is null
         );
         // This relationship starts after the handover and makes restoration of the previous manager unsafe.
         await ReadAsync(
@@ -173,23 +172,19 @@ public sealed class PersonReportingLineTests(FoundationFixture fixture)
             $"{root}/{riley.Slug}/history",
             token
         );
-        Assert.Contains(
-            history!,
-            entry =>
-                entry.ActorId == actor.Id.ToString("D")
-                && entry.Details is PersonReportingLineChangedV1 change
-                && change.After.Manager.Id == taylor.Id
-                && change.RelatedBefore?.Manager.Id == jordan.Id
-                && change.RelatedAfter?.EndsOn == next.StartsOn.AddDays(-1)
+        Assert.Contains(history!, entry =>
+            entry.ActorId == actor.Id.ToString("D")
+            && entry.Details is PersonReportingLineChangedV1 change
+            && change.After.Manager.Id == taylor.Id
+            && change.RelatedBefore?.Manager.Id == jordan.Id
+            && change.RelatedAfter?.EndsOn == next.StartsOn.AddDays(-1)
         );
-        Assert.Contains(
-            history!,
-            entry =>
-                entry.Details is PersonReportingLineChangedV1 change
-                && change.After.Id == successor.Id
-                && change.After.CancelledAt is not null
-                && change.RelatedBefore?.EndsOn is not null
-                && change.RelatedAfter is { EndsOn: null }
+        Assert.Contains(history!, entry =>
+            entry.Details is PersonReportingLineChangedV1 change
+            && change.After.Id == successor.Id
+            && change.After.CancelledAt is not null
+            && change.RelatedBefore?.EndsOn is not null
+            && change.RelatedAfter is { EndsOn: null }
         );
     }
 

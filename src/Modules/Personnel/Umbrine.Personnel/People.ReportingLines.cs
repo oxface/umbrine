@@ -26,8 +26,11 @@ internal sealed partial class People : IPersonReportingLines
             .ReportingTimelines.AsNoTracking()
             .Include(item => item.Periods)
             .SingleOrDefaultAsync(item => item.PersonId == person.Id, cancellationToken);
-        var referencedManagerIds =
-            timeline?.Periods.Select(line => line.ManagerId).Distinct().ToArray() ?? [];
+        var referencedManagerIds = timeline
+            ?.Periods.Select(line => line.ManagerId)
+            .Distinct()
+            .ToArray()
+            ?? [];
         var managerRows = RecordedPeopleForReporting()
             .Where(item =>
                 item.Id != person.Id && (canManage || referencedManagerIds.Contains(item.Id))
@@ -187,12 +190,11 @@ internal sealed partial class People : IPersonReportingLines
         CancellationToken cancellationToken
     )
     {
-        var periods =
-            timeline
-                ?.Periods.OrderByDescending(line => line.StartsOn)
-                .ThenBy(line => line.Id)
-                .Select(line => line.Describe(managers[line.ManagerId]))
-                .ToArray()
+        var periods = timeline
+            ?.Periods.OrderByDescending(line => line.StartsOn)
+            .ThenBy(line => line.Id)
+            .Select(line => line.Describe(managers[line.ManagerId]))
+            .ToArray()
             ?? [];
         var directReportIds = db
             .ReportingLines.Where(line =>

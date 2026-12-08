@@ -8,13 +8,11 @@ internal sealed class OrganizationAddressConfiguration
 {
     public void Configure(EntityTypeBuilder<OrganizationAddressRow> builder)
     {
-        builder.ToTable(
-            "organization_addresses",
-            table =>
-                table.HasCheckConstraint(
-                    "ck_organization_addresses_slug",
-                    "\"Slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'"
-                )
+        builder.ToTable("organization_addresses", table =>
+            table.HasCheckConstraint(
+                "ck_organization_addresses_slug",
+                "\"Slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'"
+            )
         );
         builder.HasKey(x => x.Slug).HasName("pk_organization_addresses");
         builder.Property(x => x.Slug).HasMaxLength(63).UseCollation("C");

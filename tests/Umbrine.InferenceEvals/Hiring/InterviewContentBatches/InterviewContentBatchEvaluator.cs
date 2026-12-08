@@ -43,50 +43,44 @@ public sealed class InterviewContentBatchEvaluator(
 
         var checks = new LocalEvaluator(
             FunctionEvaluator.Create("DomainValidity", (string text) => Read(text) is not null),
-            FunctionEvaluator.Create(
-                "DurationEstimate",
-                (string text) =>
-                    Read(text) is { } proposal
-                    && (
-                        preserveDuration
-                            ? input.CurrentDraft is { } original
-                                && original
-                                    .Items.Select(item => item.Text.EstimatedMinutes)
-                                    .SequenceEqual(
-                                        proposal.Items.Select(item => item.Text.EstimatedMinutes)
-                                    )
-                            : (
-                                input.CurrentDraft is not null
-                                || proposal.Items.All(item => item.Text.EstimatedMinutes > 0)
-                            )
-                                && (
-                                    expectedTimings is null
-                                    || expectedTimings.Count == proposal.Items.Count
-                                        && proposal
-                                            .Items.Select(
-                                                (item, index) =>
-                                                    expectedTimings[index]
-                                                        .Includes(item.Text.EstimatedMinutes)
-                                            )
-                                            .All(matches => matches)
-                                )
-                    )
-            ),
-            FunctionEvaluator.Create(
-                "HumanFieldPreservation",
-                (string text) =>
-                    Read(text) is { } proposal
-                    && (
-                        !preservePrompts
-                        || input.CurrentDraft is { } original
+            FunctionEvaluator.Create("DurationEstimate", (string text) =>
+                Read(text) is { } proposal
+                && (
+                    preserveDuration
+                        ? input.CurrentDraft is { } original
                             && original
-                                .Items.Select(item => (item.Text.Name, item.Text.Prompt))
+                                .Items.Select(item => item.Text.EstimatedMinutes)
                                 .SequenceEqual(
-                                    proposal.Items.Select(item =>
-                                        (item.Text.Name, item.Text.Prompt)
-                                    )
+                                    proposal.Items.Select(item => item.Text.EstimatedMinutes)
                                 )
-                    )
+                        : (
+                            input.CurrentDraft is not null
+                            || proposal.Items.All(item => item.Text.EstimatedMinutes > 0)
+                        )
+                            && (
+                                expectedTimings is null
+                                || expectedTimings.Count == proposal.Items.Count
+                                    && proposal
+                                        .Items.Select(
+                                            (item, index) =>
+                                                expectedTimings[index]
+                                                    .Includes(item.Text.EstimatedMinutes)
+                                        )
+                                        .All(matches => matches)
+                            )
+                )
+            ),
+            FunctionEvaluator.Create("HumanFieldPreservation", (string text) =>
+                Read(text) is { } proposal
+                && (
+                    !preservePrompts
+                    || input.CurrentDraft is { } original
+                        && original
+                            .Items.Select(item => (item.Text.Name, item.Text.Prompt))
+                            .SequenceEqual(
+                                proposal.Items.Select(item => (item.Text.Name, item.Text.Prompt))
+                            )
+                )
             )
         );
         var result = await checks.EvaluateAsync(

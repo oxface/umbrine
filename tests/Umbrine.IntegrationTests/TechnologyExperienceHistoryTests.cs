@@ -68,17 +68,14 @@ public sealed class TechnologyExperienceHistoryTests(FoundationFixture fixture)
         Assert.Empty(await fresh.GetRequiredService<IMyTechnologyExperience>().ListAsync(Token));
         var rows = await HistoryAsync(fresh.GetRequiredService<PersonnelDbContext>(), original.Id);
         Assert.Equal(3, rows.Length);
-        Assert.All(
-            rows,
-            row =>
-            {
-                Assert.Equal(owner.ToString("D"), row.ActorKey);
-                Assert.Equal(organization.Id.ToString("D"), row.TenantKey);
-                Assert.Equal(2, row.SchemaVersion);
-                Assert.NotEqual(default, row.OccurredAt);
-                Assert.Equal(person.Id, row.Details.GetProperty("PersonId").GetGuid());
-            }
-        );
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(owner.ToString("D"), row.ActorKey);
+            Assert.Equal(organization.Id.ToString("D"), row.TenantKey);
+            Assert.Equal(2, row.SchemaVersion);
+            Assert.NotEqual(default, row.OccurredAt);
+            Assert.Equal(person.Id, row.Details.GetProperty("PersonId").GetGuid());
+        });
         Assert.Equal("technology-experience.recorded", rows[0].Action);
         Assert.Equal("technology-experience.updated", rows[1].Action);
         Assert.Equal("technology-experience.removed", rows[2].Action);

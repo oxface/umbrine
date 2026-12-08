@@ -192,9 +192,8 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
             Token
         );
         var history = await service.ObjectiveHistoryAsync(objective.Slug, new(0, 100), Token);
-        var completed = Assert.Single(
-            history.Items,
-            x => x.Action == "roadmap-objective.self-completed"
+        var completed = Assert.Single(history.Items, x =>
+            x.Action == "roadmap-objective.self-completed"
         );
         Assert.Equal(completedVersion, completed.Details.GetProperty("Version").GetInt64());
         Assert.Equal(
@@ -631,9 +630,8 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
             "2026 development",
             (await service.GetRoadmapAsync(first.Id, Token)).Roadmap!.Title
         );
-        Assert.Contains(
-            (await service.HistoryAsync(first.Id, new(), Token)).Items,
-            x => x.Action == "roadmap.closed"
+        Assert.Contains((await service.HistoryAsync(first.Id, new(), Token)).Items, x =>
+            x.Action == "roadmap.closed"
         );
 
         await Assert.ThrowsAsync<GrowthConflictException>(() =>

@@ -24,8 +24,7 @@ internal sealed class ReportingSettingsOperations(
     public async Task<TimeReportingSettingsWorkspace> GetAsync(CancellationToken cancellationToken)
     {
         await RequireMaintainerAsync(cancellationToken);
-        var settings =
-            await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+        var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             ?? new OrganizationReportingSettings(db.OrganizationId);
         var internalProjects = await projects.ListInternalProjectsAsync(cancellationToken);
         var people = await personnel.ListAsync(cancellationToken);
@@ -62,8 +61,7 @@ internal sealed class ReportingSettingsOperations(
 
         var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
         var today = TodayIn(calendar);
-        var settings =
-            await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+        var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             ?? new OrganizationReportingSettings(db.OrganizationId);
         var range = ReportingDateRange.For(request.Period, request.Date ?? today);
 

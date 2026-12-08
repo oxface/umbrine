@@ -27,10 +27,9 @@ public static class OpeningFixtureResponses
                 .Source.Criteria.Where(x => x.IsInherited)
                 .Select(source =>
                 {
-                    var previous =
-                        input.CurrentDraft.Requirements.SingleOrDefault(x =>
-                            x.CriterionSlug == source.CriterionSlug
-                        ) ?? new(source.CriterionSlug, null, null, "", false);
+                    var previous = input.CurrentDraft.Requirements.SingleOrDefault(x =>
+                        x.CriterionSlug == source.CriterionSlug
+                    ) ?? new(source.CriterionSlug, null, null, "", false);
                     previous = previous with { RevisionOverride = null };
                     if (
                         input.Feedback.Contains(

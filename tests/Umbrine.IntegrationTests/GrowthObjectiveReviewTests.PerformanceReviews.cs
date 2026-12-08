@@ -165,9 +165,8 @@ public sealed partial class GrowthObjectiveReviewTests
             new(review.Version, self.Version),
             Token
         );
-        var selfDraft = Assert.Single(
-            review.Contributions,
-            item => item.ParticipantId == self.Id && item.SubmittedAt == null
+        var selfDraft = Assert.Single(review.Contributions, item =>
+            item.ParticipantId == self.Id && item.SubmittedAt == null
         );
         var narrative = Assert.Single(selfDraft.Content.Skills).Narrative;
         Assert.Contains("Explained rollback", narrative);

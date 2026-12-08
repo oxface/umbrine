@@ -34,9 +34,8 @@ public sealed class DisposableAppHostTests
             )
                 await callback.Callback(context);
 
-            Assert.Contains(
-                arguments.OfType<string>(),
-                value => value.StartsWith("io.umbrine.aspire.test-owner=", StringComparison.Ordinal)
+            Assert.Contains(arguments.OfType<string>(), value =>
+                value.StartsWith("io.umbrine.aspire.test-owner=", StringComparison.Ordinal)
             );
         }
     }

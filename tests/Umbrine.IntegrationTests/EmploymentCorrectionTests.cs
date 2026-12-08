@@ -103,14 +103,11 @@ public sealed class EmploymentCorrectionTests(FoundationFixture fixture)
             StartOn = request.Proposed.StartOn,
             ExistingSource = request.Proposed.Source,
         };
-        Assert.All(
-            confirmations,
-            result =>
-            {
-                Assert.Equal(corrected, Assert.Single(result.Periods));
-                Assert.Empty(result.PendingCorrections);
-            }
-        );
+        Assert.All(confirmations, result =>
+        {
+            Assert.Equal(corrected, Assert.Single(result.Periods));
+            Assert.Empty(result.PendingCorrections);
+        });
         var replay = await employment.ProposeCorrectionAsync(
             setup.Slug,
             original.Id,
@@ -149,9 +146,8 @@ public sealed class EmploymentCorrectionTests(FoundationFixture fixture)
         Assert.Equal(corrected, Assert.Single(originalRecord.Periods));
 
         var history = await approver.GetRequiredService<IPeople>().HistoryAsync(setup.Slug, Token);
-        var recorded = Assert.Single(
-            history,
-            entry => entry.Details is ExistingEmploymentRecordedV1
+        var recorded = Assert.Single(history, entry =>
+            entry.Details is ExistingEmploymentRecordedV1
         );
         Assert.Equal(setup.Owner.ToString("D"), recorded.ActorId);
         Assert.Equal(
@@ -162,9 +158,8 @@ public sealed class EmploymentCorrectionTests(FoundationFixture fixture)
             ),
             recorded.Details
         );
-        var proposed = Assert.Single(
-            history,
-            entry => entry.Details is EmploymentCorrectionProposedV1
+        var proposed = Assert.Single(history, entry =>
+            entry.Details is EmploymentCorrectionProposedV1
         );
         Assert.Equal(setup.Hr.ToString("D"), proposed.ActorId);
         Assert.Equal(
@@ -178,9 +173,8 @@ public sealed class EmploymentCorrectionTests(FoundationFixture fixture)
             ),
             proposed.Details
         );
-        var applied = Assert.Single(
-            history,
-            entry => entry.Details is EmploymentCorrectionAppliedV1
+        var applied = Assert.Single(history, entry =>
+            entry.Details is EmploymentCorrectionAppliedV1
         );
         Assert.Equal(setup.Approver.ToString("D"), applied.ActorId);
         Assert.Equal(

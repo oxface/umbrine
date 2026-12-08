@@ -39,7 +39,6 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm test:eval` | Run the offline evaluator console through Nx |
 | `pnpm perf` | Run k6 and BenchmarkDotNet serially with a shared run ID |
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
-| `pnpm evals:offline` | Fixture-based native reports without model calls |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | All smoke journeys with the disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build` | Complete browser suite with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
@@ -61,7 +60,7 @@ Use the exact GitHub Actions check `Repository integrity` as the merge signal on
 not configure branch protection. The check fails when selection or a selected check fails,
 is cancelled or is unexpectedly skipped.
 
-`eng/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
+`eng/repository/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
 Main pushes compare against the last successful push of this CI workflow, so changes from
 failed or cancelled intervening runs remain in scope. An unavailable lookup, a current-head
 fallback or a non-ancestor baseline requests full event-eligible coverage. PRs retain their
@@ -82,10 +81,13 @@ PR publishes the release without retesting the merge; see
 [publish a numbered release](03-release-rehearsal.md#publish-a-numbered-release).
 
 The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
-runs `full` nightly at 04:23 UTC and accepts `full`, `smoke`, `affected` or build-only `release`
-through **Actions → Full validation (nightly and manual) → Run workflow**. It shares plan, build,
-check and verification logic, but reports `Extended validation` and cannot cancel or satisfy the
-PR gate. Performance stays on demand.
+runs `full` nightly at 04:23 UTC and accepts `full`, `smoke` or `affected`
+through **Actions → Full validation (nightly and manual) → Run workflow**. Both workflows call the
+[shared validation graph](../../.github/workflows/validation.yml): selection, Release build,
+repository checks, repository tests, browser batches and a final coverage verification. Each
+caller keeps its own concurrency group and reports its gate from its own job, because checks from
+inside a reusable workflow carry the caller job's prefix. The extended run reports
+`Extended validation` and cannot cancel or satisfy the PR gate. Performance stays on demand.
 
 | Changed input | Selected verification |
 | --- | --- |
@@ -94,14 +96,10 @@ PR gate. Performance stays on demand.
 | Individual browser spec | Browser test type check |
 | Shared frontend source | Nx affected consumer type checks and frontend unit tests |
 | Shared browser helpers | Browser test types and all frontend checks |
-| Verified release metadata only | Repository and version checks plus Debug architecture smoke; no frontend suite |
 | Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Debug architecture smoke and all frontend checks |
 
-Fast CI narrows a release-metadata diff only when Git confirms that the only changes are the
-`Version.props` version value, the matching Release Please root version, and optionally the
-changelog. Other edits to either metadata file, mixed changes, or an unverifiable comparison
-retain normal coverage. Hosted fast CI uses the classifier from the verified comparison base;
-if it cannot load that classifier it keeps normal coverage. Full release checks take precedence.
+The release PR always runs the full suite. The main push after its merge receives ordinary fast
+coverage for its release metadata changes.
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
@@ -117,7 +115,9 @@ UI-driven setup, including workforce sign-in, does. Backend provider changes sta
 finer runtime ownership is accepted.
 Shared helpers and configuration directly under `tests/e2e/` are inputs to every browser project.
 
-Repository checks always run. Automatic backend smoke builds the architecture test project
+Repository checks always run. The repository tooling tests (`pnpm test:repository`, every
+`eng/**/*.test.mjs`) run once per validation in their own job beside selection and the Release
+build; the gate requires their result. Automatic backend smoke builds the architecture test project
 and its module references in Debug, then runs the existing boundary tests without Aspire.
 Manual backend verification retains locked restore, the serialized Release build, generated-client
 drift checks, C# formatting, and the selected .NET and deterministic evaluation suites.
@@ -168,7 +168,7 @@ selected browser batch. Missing, incomplete or stale reports fail that job.
 Build artifacts are retained for one day and shared only within their producing workflow run.
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
-`eng/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
+`eng/repository/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
 Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact case
 selectors for manual `smoke` runs and complete file selectors for `full` or `affected`
 runs. Nx scopes the .NET test projects separately.
@@ -192,7 +192,7 @@ in one host using Release builds.
 
 Use `pnpm exec nx graph` to inspect frontend and journey dependencies. Browser portal ownership
 is explicit in each journey project's configuration because URL navigation cannot be inferred
-from package imports. `pnpm check:editor` aliases the discovered frontend checks, and
+from package imports. `pnpm check:web` runs the discovered frontend checks, and
 `pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
 the local task cache between machines; remote caching remains a separate change.
 
@@ -222,7 +222,7 @@ Each batch retains its own JSON report and HTML/trace diagnostics. The final gat
 planned group/shard exactly once, matching test-list/plan/revision metadata, files only from the
 correct group, all selected files and every planned smoke case. It rejects duplicate,
 skipped, failed or expected-failing cases and requires one passing attempt per case. It publishes
-`ci-coverage` separately from the native reports. Run `pnpm test:ci` for selection/gate regression
+`ci-coverage` separately from the native reports. Run `pnpm test:repository` for selection/gate regression
 checks and `pnpm ci:verify` to reconcile locally retained batch results. When the verifier runs,
 it writes a fresh `coverage.json` with `status: passed` or `status: failed`; failed jobs, missing
 reports and invalid input still exit unsuccessfully. Artifact upload runs only when that file
@@ -322,7 +322,7 @@ successful writes after asynchronous success/settled callbacks finish, so a slow
 cannot consume the saved feedback window while the mutation is still pending. Editor acknowledgement
 must also cover newer edits made during an in-flight save.
 Use `openPopup` and `closePopup` for shared menus and navigation sheets so assertions about their
-contents run after expansion or dismissal. `pnpm test:ci` guards against direct URL waits and
+contents run after expansion or dismissal. `pnpm test:repository` guards against direct URL waits and
 unacknowledged shared-menu opening in journeys. Delayed-response regressions exercise these
 boundaries without automatic retries or sleeps used as readiness checks.
 Use `chooseOption(trigger, option)` when selecting from a popup before interacting with another
@@ -446,7 +446,7 @@ dotnet build tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj --co
 pnpm test:performance --no-build
 pnpm test:performance:baseline --no-build --environment Performance__Workflows=hiring-criteria
 pnpm test:performance:steady --no-build --environment Performance__Dataset=large --environment Performance__Workflows=personnel-profiles
-pnpm test:performance:unit
+pnpm test:repository # includes the performance configuration tests
 ```
 
 `Performance__Workflows` selects `all` (default), `hiring-criteria`, `personnel-profiles`,

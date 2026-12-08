@@ -20,12 +20,11 @@ internal sealed partial class People
     )
     {
         var userId = Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
-        var ownHr =
-            await db
-                .People.AsNoTracking()
-                .Where(x => x.LinkedUserId == userId)
-                .Select(x => x.ResponsibleHrUserIds)
-                .SingleOrDefaultAsync(cancellationToken)
+        var ownHr = await db
+            .People.AsNoTracking()
+            .Where(x => x.LinkedUserId == userId)
+            .Select(x => x.ResponsibleHrUserIds)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? [];
         var supported = await db
             .People.AsNoTracking()

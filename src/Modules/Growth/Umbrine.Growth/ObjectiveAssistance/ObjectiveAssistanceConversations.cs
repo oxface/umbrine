@@ -254,12 +254,11 @@ internal sealed partial class ObjectiveAssistanceConversations(
         ObjectiveAssistanceConversationRow row;
         try
         {
-            row =
-                await db
-                    .ObjectiveAssistanceConversations.FromSqlInterpolated(
-                        $"SELECT * FROM growth.objective_assistance_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ObjectiveId\" = {objectiveId} AND \"OwnerId\" = {actor.UserId} AND \"OwnerPersonId\" = {actor.PersonId} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .ObjectiveAssistanceConversations.FromSqlInterpolated(
+                    $"SELECT * FROM growth.objective_assistance_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ObjectiveId\" = {objectiveId} AND \"OwnerId\" = {actor.UserId} AND \"OwnerPersonId\" = {actor.PersonId} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new GrowthNotFoundException();
         }
         catch (Exception error)

@@ -24,11 +24,9 @@ internal sealed partial class ChecklistCases
                 cancellationToken
             );
             await ReportingLineChangeLock.AcquireAsync(db, cancellationToken);
-            var current =
-                await FindEmploymentAsync(personId, periodId, cancellationToken)
+            var current = await FindEmploymentAsync(personId, periodId, cancellationToken)
                 ?? throw new ChecklistNotFoundException();
-            var item =
-                await CaseAsync(current.Id, cancellationToken)
+            var item = await CaseAsync(current.Id, cancellationToken)
                 ?? throw new ChecklistNotFoundException();
             item.RequireActive(request.ExpectedVersion);
             if (request.Date == default)

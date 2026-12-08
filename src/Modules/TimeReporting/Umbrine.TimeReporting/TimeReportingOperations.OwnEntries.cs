@@ -67,10 +67,9 @@ internal sealed partial class TimeReportingOperations
         var person = await GetLinkedPersonAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockOpenMonthAsync(person.Id, month, cancellationToken);
-        var row =
-            await OwnEntries(person.Id, period.FirstDate)
-                .Include(entry => entry.History)
-                .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
+        var row = await OwnEntries(person.Id, period.FirstDate)
+            .Include(entry => entry.History)
+            .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
             ?? throw new TimeEntryNotFoundException();
         row.EnsureVersion(request.ExpectedVersion);
 
@@ -119,9 +118,8 @@ internal sealed partial class TimeReportingOperations
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockOpenMonthAsync(person.Id, month, cancellationToken);
         // The database cascades removal of unused history. Runtime has no direct history deletion grant.
-        var row =
-            await OwnEntries(person.Id, period.FirstDate)
-                .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
+        var row = await OwnEntries(person.Id, period.FirstDate)
+            .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
             ?? throw new TimeEntryNotFoundException();
         row.EnsureVersion(expectedVersion);
 

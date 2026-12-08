@@ -1,13 +1,11 @@
+import '../git-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkReleaseInputs, readBuildInfo, readProductVersion } from '../build-info.ts';
+import { readBuildInfo, readProductVersion } from './build-info.ts';
 
-const repository = fileURLToPath(new URL('../../', import.meta.url));
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
 
 void test('portal and native .NET artifacts use the same product version and source identity', () => {
   const expected = readBuildInfo();
@@ -40,7 +38,7 @@ void test('portal and native .NET artifacts use the same product version and sou
 });
 
 void test('release versions round-trip through the portal reader and native SDK', () => {
-  for (const version of ['0.1.0-dev', '0.1.0-rc.1', '0.1.0', '0.2.3']) {
+  for (const version of ['0.1.0-dev', '0.1.0-dev.1', '0.1.0', '0.2.3']) {
     const xml = `<Project><PropertyGroup><Version>${version}</Version></PropertyGroup></Project>`;
     const { Properties: actual } = JSON.parse(
       execFileSync(
@@ -62,59 +60,14 @@ void test('release versions round-trip through the portal reader and native SDK'
 });
 
 void test('invalid or ambiguous product versions fail before portal artifacts are emitted', () => {
-  const xml = '<Project><PropertyGroup><Version>0.1.0-rc.1</Version></PropertyGroup></Project>';
+  const xml = '<Project><PropertyGroup><Version>0.1.0-dev.1</Version></PropertyGroup></Project>';
   for (const invalid of [
-    xml.replace('0.1.0-rc.1', '01.1.0'),
-    xml.replace('0.1.0-rc.1', '65535.1.0'),
-    xml.replace('0.1.0-rc.1', '0.1.0-rc.01'),
-    xml.replace('0.1.0-rc.1', '0.1.0-rc.1+replacement'),
-    xml.replace('0.1.0-rc.1', '0.1.0-rc..1'),
+    xml.replace('0.1.0-dev.1', '01.1.0'),
+    xml.replace('0.1.0-dev.1', '65535.1.0'),
+    xml.replace('0.1.0-dev.1', '0.1.0-dev.01'),
+    xml.replace('0.1.0-dev.1', '0.1.0-dev.1+replacement'),
+    xml.replace('0.1.0-dev.1', '0.1.0-dev..1'),
     xml.replace('</PropertyGroup>', '<Version>0.2.0</Version></PropertyGroup>'),
   ])
     assert.throws(() => readProductVersion(invalid));
-});
-
-void test('release input checks require a committed candidate or stable product version', () => {
-  const root = mkdtempSync(join(tmpdir(), 'umbrine-release-inputs-'));
-  const git = (...args) =>
-    execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
-  const commit = () => {
-    git('add', '.');
-    git(
-      '-c',
-      'user.name=Release test',
-      '-c',
-      'user.email=release@example.invalid',
-      '-c',
-      'commit.gpgsign=false',
-      'commit',
-      '--no-verify',
-      '-m',
-      'test: select release inputs',
-    );
-  };
-  const version = (value) =>
-    writeFileSync(
-      join(root, 'Version.props'),
-      `<Project><PropertyGroup><Version>${value}</Version></PropertyGroup></Project>`,
-    );
-  try {
-    git('init', '--initial-branch=test/release-inputs');
-    version('0.1.0-dev');
-    commit();
-    assert.throws(() => checkReleaseInputs(root), /Select a stable version or numbered rc/);
-
-    version('0.1.0-rc.1');
-    commit();
-    assert.equal(checkReleaseInputs(root).version, '0.1.0-rc.1');
-    writeFileSync(join(root, 'unfinished.txt'), 'not included in the source commit');
-    assert.throws(() => checkReleaseInputs(root), /clean checkout/);
-    rmSync(join(root, 'unfinished.txt'));
-
-    version('0.1.0');
-    commit();
-    assert.equal(checkReleaseInputs(root).version, '0.1.0');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 });

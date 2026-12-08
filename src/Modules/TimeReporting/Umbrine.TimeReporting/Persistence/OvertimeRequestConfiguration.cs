@@ -7,21 +7,18 @@ internal sealed class OvertimeRequestConfiguration : IEntityTypeConfiguration<Ov
 {
     public void Configure(EntityTypeBuilder<OvertimeRequest> builder)
     {
-        builder.ToTable(
-            "overtime_requests",
-            table =>
-            {
-                table.HasCheckConstraint("CK_overtime_requests_positive_hours", "\"Hours\" > 0");
-                table.HasCheckConstraint(
-                    "CK_overtime_requests_work_context",
-                    """
-                    ("EntryId" IS NULL AND "EntryHours" IS NULL AND "ArticleName" IS NULL
-                        AND "AdjustmentMonth" IS NULL AND "AdvanceRequestId" IS NULL)
-                    OR ("EntryId" IS NOT NULL AND "EntryHours" IS NOT NULL AND "ArticleName" IS NOT NULL)
-                    """
-                );
-            }
-        );
+        builder.ToTable("overtime_requests", table =>
+        {
+            table.HasCheckConstraint("CK_overtime_requests_positive_hours", "\"Hours\" > 0");
+            table.HasCheckConstraint(
+                "CK_overtime_requests_work_context",
+                """
+                ("EntryId" IS NULL AND "EntryHours" IS NULL AND "ArticleName" IS NULL
+                    AND "AdjustmentMonth" IS NULL AND "AdvanceRequestId" IS NULL)
+                OR ("EntryId" IS NOT NULL AND "EntryHours" IS NOT NULL AND "ArticleName" IS NOT NULL)
+                """
+            );
+        });
         builder.HasKey(request => new { request.OrganizationId, request.Id });
         builder.HasIndex(request => new
         {

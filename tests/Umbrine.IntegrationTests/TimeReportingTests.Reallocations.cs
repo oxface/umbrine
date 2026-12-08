@@ -139,15 +139,12 @@ public sealed partial class TimeReportingTests
         var draft = await CreateAsync(request);
         Assert.Equal(-2, draft[0].Hours);
         Assert.Equal(2, draft[1].Hours);
-        Assert.All(
-            draft,
-            entry =>
-            {
-                Assert.Equal(draft[0].Id, entry.Reallocation!.Id);
-                Assert.Equal(original.Id, entry.Adjustment!.OriginalEntryId);
-                Assert.Equal(firstMonday, entry.WorkDate);
-            }
-        );
+        Assert.All(draft, entry =>
+        {
+            Assert.Equal(draft[0].Id, entry.Reallocation!.Id);
+            Assert.Equal(original.Id, entry.Adjustment!.OriginalEntryId);
+            Assert.Equal(firstMonday, entry.WorkDate);
+        });
         using var wrongEditor = await reporting.PutAsJsonAsync(
             $"{postingMonth}/adjustments/{draft[0].Id}",
             new ReviseHoursAdjustment(-3, "Invalid split.", draft[0].Version),
@@ -197,19 +194,15 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(WorkEntryStatus.Returned, returned.Status);
         var returnedMonth = await ReadPostedAsync();
-        Assert.All(
-            returnedMonth.Entries,
-            entry =>
-            {
-                Assert.Equal(WorkEntryStatus.Returned, entry.Status);
-                Assert.False(entry.Reallocation!.ProjectApproved);
-                Assert.Contains(entry.History, item => item.ReturnReason == returnReason);
-            }
-        );
+        Assert.All(returnedMonth.Entries, entry =>
+        {
+            Assert.Equal(WorkEntryStatus.Returned, entry.Status);
+            Assert.False(entry.Reallocation!.ProjectApproved);
+            Assert.Contains(entry.History, item => item.ReturnReason == returnReason);
+        });
         var returnedSource = Assert.Single(returnedMonth.Entries, entry => entry.Id == draft[0].Id);
-        Assert.Contains(
-            returnedSource.History,
-            item => item.Action == WorkEntryAction.ReallocationPartApproved
+        Assert.Contains(returnedSource.History, item =>
+            item.Action == WorkEntryAction.ReallocationPartApproved
         );
         var revised = await ReadAsync<TimeEntry[]>(
             await reporting.PutAsJsonAsync(
@@ -297,9 +290,8 @@ public sealed partial class TimeReportingTests
             Token
         );
         Assert.Equal(HttpStatusCode.NoContent, discard.StatusCode);
-        Assert.DoesNotContain(
-            (await ReadPostedAsync()).Entries,
-            entry => entry.Reallocation?.Id == discardedDraft[0].Id
+        Assert.DoesNotContain((await ReadPostedAsync()).Entries, entry =>
+            entry.Reallocation?.Id == discardedDraft[0].Id
         );
 
         async Task<(Project Project, ProjectArticle Article)> ConfigureAsync(

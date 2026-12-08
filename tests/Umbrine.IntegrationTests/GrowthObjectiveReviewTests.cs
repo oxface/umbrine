@@ -166,32 +166,26 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
                 .GetRequiredService<IRoadmapAssessors>()
                 .HistoryAsync(setup.Person.Slug, setup.Objective.RoadmapId, new(), Token);
             Assert.Equal(3, history.TotalCount);
-            Assert.Contains(
-                history.Items,
-                entry =>
-                    entry
-                        .Details.GetProperty("Snapshot")
-                        .GetProperty("Assessors")
-                        .EnumerateArray()
-                        .Any(x =>
-                            x.GetProperty("Actor").GetProperty("UserId").GetGuid() == setup.Reviewer
-                        )
+            Assert.Contains(history.Items, entry =>
+                entry
+                    .Details.GetProperty("Snapshot")
+                    .GetProperty("Assessors")
+                    .EnumerateArray()
+                    .Any(x =>
+                        x.GetProperty("Actor").GetProperty("UserId").GetGuid() == setup.Reviewer
+                    )
             );
-            Assert.Contains(
-                history.Items,
-                entry =>
-                    entry
-                        .Details.GetProperty("Snapshot")
-                        .GetProperty("Assessors")
-                        .EnumerateArray()
-                        .Any(x =>
-                            x.GetProperty("Actor").GetProperty("UserId").GetGuid()
-                            == setup.Replacement
-                        )
+            Assert.Contains(history.Items, entry =>
+                entry
+                    .Details.GetProperty("Snapshot")
+                    .GetProperty("Assessors")
+                    .EnumerateArray()
+                    .Any(x =>
+                        x.GetProperty("Actor").GetProperty("UserId").GetGuid() == setup.Replacement
+                    )
             );
-            Assert.All(
-                history.Items,
-                entry => Assert.DoesNotContain("Rollback objective", entry.Details.ToString())
+            Assert.All(history.Items, entry =>
+                Assert.DoesNotContain("Rollback objective", entry.Details.ToString())
             );
         }
 

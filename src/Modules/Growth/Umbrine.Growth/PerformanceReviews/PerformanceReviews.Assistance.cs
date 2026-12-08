@@ -434,12 +434,11 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         ReviewDraftConversationRow row;
         try
         {
-            row =
-                await db
-                    .ReviewDraftConversations.FromSqlInterpolated(
-                        $"SELECT * FROM growth.review_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ReviewId\" = {reviewId} AND \"OwnerId\" = {user} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .ReviewDraftConversations.FromSqlInterpolated(
+                    $"SELECT * FROM growth.review_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ReviewId\" = {reviewId} AND \"OwnerId\" = {user} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new GrowthNotFoundException();
         }
         catch (Exception error)

@@ -129,14 +129,11 @@ public sealed partial class GrowthObjectiveReviewTests
             ["ApproveLeave", "RespondToLeaveCoverage"],
             page.Items.Select(item => item.GetProperty("action").GetString())
         );
-        Assert.All(
-            page.Items,
-            item =>
-            {
-                Assert.Equal(leave.Id, item.GetProperty("id").GetGuid());
-                Assert.DoesNotContain(privateDescription, item.GetRawText());
-            }
-        );
+        Assert.All(page.Items, item =>
+        {
+            Assert.Equal(leave.Id, item.GetProperty("id").GetGuid());
+            Assert.DoesNotContain(privateDescription, item.GetRawText());
+        });
         var next = (
             await client.GetFromJsonAsync<PagedResult<JsonElement>>(
                 $"{path}?pageIndex=1&pageSize=2",

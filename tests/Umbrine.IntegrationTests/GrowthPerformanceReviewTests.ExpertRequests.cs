@@ -314,9 +314,8 @@ public sealed partial class GrowthPerformanceReviewTests
             );
             var cancelled = await ownerRequests.CancelAsync(request.Id, Token);
             Assert.True(cancelled.IsCancelled);
-            Assert.Contains(
-                cancelled.Invitations,
-                invitation => invitation.Status == ExpertInvitationStatus.Declined
+            Assert.Contains(cancelled.Invitations, invitation =>
+                invitation.Status == ExpertInvitationStatus.Declined
             );
         }
 

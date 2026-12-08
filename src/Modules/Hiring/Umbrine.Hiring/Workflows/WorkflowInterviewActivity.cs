@@ -69,8 +69,7 @@ internal sealed class WorkflowInterviewActivity(
                 cancellationToken
             );
         var stage = template.Stages.Single(row => row.Position == stagePosition);
-        var interview =
-            stage.Interviews.SingleOrDefault(row => row.Position == interviewPosition)
+        var interview = stage.Interviews.SingleOrDefault(row => row.Position == interviewPosition)
             ?? throw new HiringValidationException("hiring.workflow.activity-unavailable");
         var opening = await openings.GetAsync(consideration.Opening.Slug, cancellationToken);
         var included = OpeningAssessmentScope
@@ -113,13 +112,9 @@ internal sealed class WorkflowInterviewActivity(
         CancellationToken cancellationToken
     )
     {
-        var pipeline =
-            await db.Set<HiringPipelineCase>()
-                .AsSplitQuery()
-                .SingleOrDefaultAsync(
-                    row => row.ConsiderationId == considerationId,
-                    cancellationToken
-                )
+        var pipeline = await db.Set<HiringPipelineCase>()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(row => row.ConsiderationId == considerationId, cancellationToken)
             ?? throw new HiringValidationException("hiring.workflow.activity-unavailable");
         if (pipeline.CoordinatorId != actor)
             throw new AccessDeniedException();
@@ -129,18 +124,17 @@ internal sealed class WorkflowInterviewActivity(
             throw new HiringValidationException("hiring.workflow.activity-unavailable");
 
         var position = (key - 1) % MaximumInterviewsPerStage;
-        var minimum =
-            await db.Set<HiringWorkflowInterviewRow>()
-                .AsNoTracking()
-                .IgnoreAutoIncludes()
-                .Where(row =>
-                    row.TemplateId == pipeline.TemplateId
-                    && row.Revision == pipeline.Revision
-                    && row.StagePosition == stage
-                    && row.Position == position
-                )
-                .Select(row => (int?)row.RequiredAssessorCount)
-                .SingleOrDefaultAsync(cancellationToken)
+        var minimum = await db.Set<HiringWorkflowInterviewRow>()
+            .AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(row =>
+                row.TemplateId == pipeline.TemplateId
+                && row.Revision == pipeline.Revision
+                && row.StagePosition == stage
+                && row.Position == position
+            )
+            .Select(row => (int?)row.RequiredAssessorCount)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new HiringValidationException("hiring.workflow.activity-unavailable");
         return (pipeline, position, minimum);
     }

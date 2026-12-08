@@ -1,22 +1,29 @@
 # Repository engineering
 
-`eng/` contains repository build, verification and maintenance scripts.
+`eng/` holds repository build, verification and maintenance tooling. Policy lives in
+[testing and performance](../docs/architecture/03-testing-and-performance.md); local setup and
+hook behaviour live in the [foundation guide](../docs/architecture/implementation/03-foundation-implementation.md#git-hooks).
+`project.json` exposes uncached, serialized repository targets and evaluation presets through Nx
+(`repository:evals-{offline,smoke,regression,calibrate}`); root pnpm scripts remain the entry points.
 
-`project.json` exposes uncached, serialized repository targets and evaluation presets through Nx.
-Root pnpm commands remain the entry points for common work; agent-specific evaluation settings
-are Nx configurations on `repository:evals-{offline,smoke,regression,calibrate}`.
+| Tooling | Responsibility | Entry point |
+| --- | --- | --- |
+| `repository/ci/` | CI selection, Nx affected journey projects, workspace checks, browser batches and required-job/browser-report reconciliation. The [CI policy](../docs/architecture/03-testing-and-performance.md#continuous-integration) owns scope and fallbacks. | `pnpm ci:plan --path <path>`, `pnpm ci:verify` |
+| `repository/hooks/` | Lefthook scripts: staged-snapshot checks and pushed commit history. See [Git hooks](../docs/architecture/implementation/03-foundation-implementation.md#git-hooks). | `pnpm hooks:install` |
+| `repository/workflows/` | Workflow policy tests: action pins, release workflow and the shared validation gate. | `pnpm test:repository` |
+| `repository/nuget-locks/` | Solution-wide NuGet lock refresh/check and bounded Dependabot repair. See [lock maintenance](../docs/architecture/03-testing-and-performance.md#nuget-lock-maintenance). | `pnpm deps:nuget:refresh`, `pnpm deps:nuget:check` |
+| `repository/build/` | Product version and source identity for portals and .NET, and the frontend build-environment fingerprint. See [version handling](../docs/architecture/implementation/03-version-handling.md). | `pnpm version:check` |
+| `repository/git-fixture.mjs` | Removes inherited `GIT_*` variables for tests that create or query Git repositories. | Imported first by those tests |
+| `run-suites.mjs`, `run-eval.mjs`, `run-offline-evals.mjs`, `run-benchmarks.mjs` | Nx entry points for .NET tests, affected browser batches, evaluations and the combined performance run. | `pnpm test`, `pnpm test:affected`, `pnpm test:e2e`, `pnpm test:eval`, `pnpm perf` |
+| `performance/` | Business workflow load profiles, synthetic HTTP fixtures, native reports and persisted-outcome verification. See the [performance baseline](../docs/architecture/03-testing-and-performance.md#backend-performance-baseline). | `pnpm test:performance` |
+| `browser-review/` | E2E browser login, disposable fixtures, session checks and a Playwright CLI opener. See the [browser workflow](../docs/architecture/implementation/03-browser-review-workflow.md). | `pnpm browser:open` |
+| `dev-https.mjs` | Certificate provisioning and verified TLS environment for hosted suites. | `pnpm test:certs` |
+| `aspire-cleanup.mjs` | Removes containers that earlier disposable Aspire test sessions abandoned when their owner process ended. | `pnpm test:e2e`, `pnpm test:performance` |
+| `generate-api.mjs` | Frontend API types from native .NET OpenAPI; `--check` detects drift without writing. | `pnpm generate:api`, `pnpm generate:api:check` |
 
-- `build-info.ts`: reads the product version from `Version.props`, stamps portal HTML/build manifests and checks release inputs. `pnpm version:check` prints identity; `pnpm test:version` compares it with native .NET metadata. `pnpm release:check` requires a committed candidate or stable product version; see [version handling](../docs/architecture/implementation/03-version-handling.md).
-- `check-staged.mjs`: checks staged blobs and staged workspace dependencies in scratch storage without modifying the review snapshot.
-- `nuget-lockfiles.mjs`: shared solution-wide lock refresh/check and bounded Dependabot repair. `pnpm deps:nuget:refresh` refreshes then verifies locks without staging; `pnpm deps:nuget:check` requires the committed dependency graph. The [testing guide](../docs/architecture/03-testing-and-performance.md#nuget-lock-maintenance) owns automation and trust boundaries.
-- `generate-api.mjs`: frontend API types from native .NET OpenAPI; `--check` detects drift without writing.
-- `run-suites.mjs`: shared Nx entry point for .NET tests, affected browser batches, direct evals, and the combined performance run. Aspire manages disposable PostgreSQL through the integration test fixture.
-- `ci/`: CI coverage policy, native Nx affected journey projects, selected workspace checks and required-job/browser-result reconciliation. PRs use affected type checks, frontend unit tests and Debug architecture smoke tests. Manual dispatch handles Release builds and hosted journeys through the eight native Aspire browser projects. Run `pnpm test:ci` for regressions, `pnpm ci:plan --path <repository-relative-path>` to preview and `pnpm ci:verify` to reconcile retained reports. The [testing guide](../docs/architecture/03-testing-and-performance.md#continuous-integration) owns scope, task caching and fallback policy.
-- `performance/`: selectable business workflows/load profiles, synthetic HTTP fixtures, native HTML reports and persisted-outcome verification. The performance test project controls k6 phases. Aspire manages the pinned k6 image, API and infrastructure; see [testing and performance](../docs/architecture/03-testing-and-performance.md#backend-performance-baseline).
-- `dev-https.mjs`: shared certificate provisioning and verified TLS environment for hosted suite commands.
-- The Playwright journeys live in `tests/e2e/` and execute through `Umbrine.BrowserTests`.
-- `Umbrine.HostedEvalTests` owns the hosted evaluation lifecycle and profile tests. The native evaluator remains in `Umbrine.InferenceEvals`.
-- `browser-review/`: E2E browser login, disposable business fixtures, environment/session checks and a Playwright CLI opener. Aspire owns lifecycle; requested local reviews use manual sign-in in a separate browser. See the [browser workflow](../docs/architecture/implementation/03-browser-review-workflow.md).
-
-Local setup and CI restore published NuGet packages using committed dependency locks.
-See the [implementation guide](../docs/architecture/implementation/03-foundation-implementation.md) for commands.
+`pnpm test:repository` runs every `eng/**/*.test.mjs`. Automatic CI selects affected type checks,
+frontend unit tests and Debug architecture smoke tests; the ready release PR, the nightly run and
+manual Full validation run Release builds and hosted journeys through the nine native Aspire
+browser projects in `tests/e2e/`, executed by `Umbrine.BrowserTests`. `Umbrine.HostedEvalTests`
+owns the hosted evaluation lifecycle; the native evaluator remains in `Umbrine.InferenceEvals`.
+Local setup and CI restore NuGet packages from committed dependency locks.

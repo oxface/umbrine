@@ -127,8 +127,7 @@ internal sealed class InterviewSession
             throw new HiringValidationException("hiring.interview.clock-invalid");
         if (request.Action == InterviewClockAction.Start)
         {
-            var section =
-                sections.SingleOrDefault(x => x.Key == request.SectionKey)
+            var section = sections.SingleOrDefault(x => x.Key == request.SectionKey)
                 ?? throw new HiringValidationException("hiring.interview.reference-invalid");
             if (
                 request.MaterialSlug is not null
@@ -173,8 +172,7 @@ internal sealed class InterviewSession
     {
         if (Version != expectedVersion)
             throw new HiringConflictException();
-        var participant =
-            participants.SingleOrDefault(x => x.PersonId == personId)
+        var participant = participants.SingleOrDefault(x => x.PersonId == personId)
             ?? throw new HiringValidationException("hiring.interview.participant-invalid");
         participant.SetSharedAccount(userId, now);
         Version++;

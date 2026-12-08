@@ -324,13 +324,11 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
         var history = await fresh
             .GetRequiredService<IConsiderationsService>()
             .GetHistoryAsync(data.Case.Slug, new(), Token);
-        Assert.Contains(
-            history.Items,
-            entry =>
-                entry.Action == "consideration.brief-saved"
-                && entry
-                    .Details.ToString()
-                    .Contains("Clarify failure recovery.", StringComparison.Ordinal)
+        Assert.Contains(history.Items, entry =>
+            entry.Action == "consideration.brief-saved"
+            && entry
+                .Details.ToString()
+                .Contains("Clarify failure recovery.", StringComparison.Ordinal)
         );
         var removed = await service.SaveAsync(
             data.Case.Slug,

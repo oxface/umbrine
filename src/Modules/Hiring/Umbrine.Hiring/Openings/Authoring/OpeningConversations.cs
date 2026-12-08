@@ -305,12 +305,11 @@ internal sealed class OpeningConversations(
         OpeningConversationRow row;
         try
         {
-            row =
-                await db
-                    .OpeningConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.opening_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningId\" = {openingId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningAuthoringWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .OpeningConversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.opening_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningId\" = {openingId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningAuthoringWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningNotFoundException();
         }
         catch (Exception error)

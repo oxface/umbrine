@@ -60,9 +60,9 @@ public sealed class PreparationCatalogueTools(IReadOnlyList<PreparationCatalogue
 
     public PreparationCatalogueItem ReadMaterial(string slug, int revision)
     {
-        var item =
-            Items.SingleOrDefault(x => x.Material.Slug == slug && x.Material.Revision == revision)
-            ?? throw new HiringValidationException("hiring.preparation.material-unavailable");
+        var item = Items.SingleOrDefault(x =>
+            x.Material.Slug == slug && x.Material.Revision == revision
+        ) ?? throw new HiringValidationException("hiring.preparation.material-unavailable");
         read.TryAdd((slug, revision), 0);
         return item;
     }

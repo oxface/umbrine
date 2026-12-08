@@ -117,10 +117,9 @@ internal sealed partial class PerformanceReviews
         if (row.ReviewId is { } existingId)
             return existingId;
 
-        var person =
-            (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-                x.Id == row.PersonId && x.IsAvailable
-            ) ?? throw new GrowthValidationException("growth.review.person-unavailable");
+        var person = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Id == row.PersonId && x.IsAvailable
+        ) ?? throw new GrowthValidationException("growth.review.person-unavailable");
         await LockReviewPersonAsync(person.Id, cancellationToken);
         var reviewId = Guid.CreateVersion7(clock.GetUtcNow());
         row.AttachPreparation(reviewId);
@@ -199,9 +198,9 @@ internal sealed partial class PerformanceReviews
             db.Entry(tracked).State = EntityState.Detached;
 
         return await db.PerformanceReviewRequests.SingleOrDefaultAsync(
-                x => x.Id == id,
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+            x => x.Id == id,
+            cancellationToken
+        ) ?? throw new GrowthNotFoundException();
     }
 
     private Task<bool> HasOpenRequestAsync(Guid personId, CancellationToken cancellationToken) =>

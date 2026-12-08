@@ -94,16 +94,15 @@ internal sealed class ProjectAssignmentOperations(
         );
         var project = await LoadProjectAsync(projectId, cancellationToken);
         project.EnsureActive();
-        var team =
-            await db
-                .Teams.AsNoTracking()
-                .Include(item => item.Members)
-                .SingleOrDefaultAsync(
-                    item =>
-                        item.Id == request.TeamId
-                        && item.ProjectLinks.Any(link => link.ProjectId == projectId),
-                    cancellationToken
-                )
+        var team = await db
+            .Teams.AsNoTracking()
+            .Include(item => item.Members)
+            .SingleOrDefaultAsync(
+                item =>
+                    item.Id == request.TeamId
+                    && item.ProjectLinks.Any(link => link.ProjectId == projectId),
+                cancellationToken
+            )
             ?? throw new ProjectNotFoundException();
         team.EnsureRosterContains(people);
         var assignments = await StageAssignmentsAsync(
@@ -185,11 +184,10 @@ internal sealed class ProjectAssignmentOperations(
             db,
             cancellationToken
         );
-        var assignment =
-            await db.Assignments.SingleOrDefaultAsync(
-                record => record.Id == assignmentId && record.ProjectId == projectId,
-                cancellationToken
-            ) ?? throw new ProjectNotFoundException();
+        var assignment = await db.Assignments.SingleOrDefaultAsync(
+            record => record.Id == assignmentId && record.ProjectId == projectId,
+            cancellationToken
+        ) ?? throw new ProjectNotFoundException();
         if (!assignment.End(request.EndsOn))
             return ToAssignment(assignment);
 

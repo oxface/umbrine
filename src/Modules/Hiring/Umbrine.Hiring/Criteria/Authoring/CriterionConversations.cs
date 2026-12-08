@@ -277,12 +277,11 @@ internal sealed class CriterionConversations(
         CriterionConversationRow row;
         try
         {
-            row =
-                await db
-                    .Conversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.criterion_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"CriterionId\" = {criterionId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
-                    )
-                    .SingleOrDefaultAsync(cancellationToken)
+            row = await db
+                .Conversations.FromSqlInterpolated(
+                    $"SELECT * FROM hiring.criterion_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"CriterionId\" = {criterionId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                )
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new CriterionNotFoundException();
         }
         catch (Exception error)

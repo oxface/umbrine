@@ -22,15 +22,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24.21.0
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+          node-packages: 'false'
       - name: Build the full solution
         if: inputs.full_solution
         run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1

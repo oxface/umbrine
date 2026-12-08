@@ -142,13 +142,11 @@ public sealed class PersonnelTests(FoundationFixture fixture)
             await scope.GetRequiredService<IOrganizationAccess>().ListMembersAsync(Token)
         );
         var history = await people.HistoryAsync(draft.Slug, Token);
-        Assert.Single(
-            history,
-            x => x.Details is PersonProfileAppliedV1 { Profile.DisplayName: "Riley" }
+        Assert.Single(history, x =>
+            x.Details is PersonProfileAppliedV1 { Profile.DisplayName: "Riley" }
         );
-        Assert.Contains(
-            history,
-            x => x.Details is PersonDraftSavedV1 { Draft.ContactEmail: "partial" }
+        Assert.Contains(history, x =>
+            x.Details is PersonDraftSavedV1 { Draft.ContactEmail: "partial" }
         );
     }
 

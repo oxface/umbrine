@@ -71,8 +71,7 @@ public static class ProjectsRegistration
         this DbContextOptionsBuilder options,
         string connectionString
     ) =>
-        options.UseNpgsql(
-            connectionString,
-            postgres => postgres.MigrationsHistoryTable("__migrations", ProjectsDbContext.Schema)
+        options.UseNpgsql(connectionString, postgres =>
+            postgres.MigrationsHistoryTable("__migrations", ProjectsDbContext.Schema)
         );
 }

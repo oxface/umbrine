@@ -421,8 +421,8 @@ accepts an owning view's translated label while retaining shared progress/error 
 
 The applications use the native TypeScript 7 compiler. VS Code's JavaScript language-service
 SDK is pinned separately at the repository root to TypeScript 5.9.3 because the installed native
-package does not supply that SDK. Shared workspace settings point at the supported SDK, and
-`pnpm check:editor` type-checks both portals with it. `pnpm check:web` runs both compiler checks.
+package does not supply that SDK. Shared workspace settings point at the supported SDK;
+`pnpm check:web` runs the portal compiler checks.
 Fresh checks resolve the current HR/role translation keys; stale editor diagnostics can require
 **TypeScript: Restart TS Server** after the dependency/source update.
 

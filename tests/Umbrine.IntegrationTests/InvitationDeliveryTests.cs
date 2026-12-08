@@ -84,12 +84,10 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         }
 
         await fixture.DrainEmails();
-        Assert.DoesNotContain(
-            fixture.Emails.Messages,
-            email =>
-                email.Token == revoked.Token
-                || email.Token == accepted.Token
-                || email.Token == expired.Token
+        Assert.DoesNotContain(fixture.Emails.Messages, email =>
+            email.Token == revoked.Token
+            || email.Token == accepted.Token
+            || email.Token == expired.Token
         );
     }
 
@@ -135,17 +133,14 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
         Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
         Assert.Equal(OutboxDispatchResult.NoWork, await dispatcher.DispatchNextAsync(Token));
-        Assert.DoesNotContain(
-            fixture.Emails.Messages,
-            message => message.Token == superseded.Token
+        Assert.DoesNotContain(fixture.Emails.Messages, message =>
+            message.Token == superseded.Token
         );
-        Assert.Single(
-            fixture.Emails.Messages,
-            message => message.Token == differentRecipient.Token
+        Assert.Single(fixture.Emails.Messages, message =>
+            message.Token == differentRecipient.Token
         );
-        Assert.Single(
-            fixture.Emails.Messages,
-            message => message.Token == differentOrganization.Token
+        Assert.Single(fixture.Emails.Messages, message =>
+            message.Token == differentOrganization.Token
         );
 
         await invitations.RevokeAsync(

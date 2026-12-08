@@ -311,20 +311,17 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
                 )
                 .Order(StringComparer.Ordinal)
         );
-        Assert.All(
-            limited,
-            endpoint =>
-            {
-                Assert.Equal(
-                    "inference-concurrency",
-                    endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()!.PolicyName
-                );
-                Assert.Contains(
-                    endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
-                    metadata => metadata.StatusCode == 429
-                );
-            }
-        );
+        Assert.All(limited, endpoint =>
+        {
+            Assert.Equal(
+                "inference-concurrency",
+                endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()!.PolicyName
+            );
+            Assert.Contains(
+                endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
+                metadata => metadata.StatusCode == 429
+            );
+        });
     }
 
     private WebApplicationFactory<Program> CreateApplication(

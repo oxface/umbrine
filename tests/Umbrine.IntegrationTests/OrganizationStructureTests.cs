@@ -83,9 +83,8 @@ public sealed class OrganizationStructureTests(FoundationFixture fixture)
                 cancellationToken
             )
         );
-        var department = Assert.Single(
-            next.Definitions,
-            row => row.Kind == StructureDefinitionKind.Department
+        var department = Assert.Single(next.Definitions, row =>
+            row.Kind == StructureDefinitionKind.Department
         );
         Assert.Equal(businessUnit.Id, department.ParentId);
         using var duplicate = await client.PostAsJsonAsync(
@@ -178,10 +177,8 @@ public sealed class OrganizationStructureTests(FoundationFixture fixture)
             .OfType<OrganizationStructureChangedV1>()
             .ToArray();
         Assert.Equal(5, changes.Length);
-        Assert.Contains(
-            changes,
-            change =>
-                change.Before?.Name == "Engineering" && change.After.Name == "Product Engineering"
+        Assert.Contains(changes, change =>
+            change.Before?.Name == "Engineering" && change.After.Name == "Product Engineering"
         );
 
         async Task<OrganizationStructureWorkspace> ReadAsync(HttpResponseMessage response)

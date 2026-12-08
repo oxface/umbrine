@@ -43,12 +43,11 @@ internal sealed partial class HiringTextFormatting(
     )
     {
         await candidates.EnsureCanMaintainCandidatesAsync(cancellationToken);
-        var archived =
-            await db
-                .Candidates.AsNoTracking()
-                .Where(x => x.Slug == candidateSlug)
-                .Select(x => (bool?)x.IsArchived)
-                .SingleOrDefaultAsync(cancellationToken)
+        var archived = await db
+            .Candidates.AsNoTracking()
+            .Where(x => x.Slug == candidateSlug)
+            .Select(x => (bool?)x.IsArchived)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new CandidateNotFoundException();
         if (archived)
             throw new HiringConflictException();
@@ -90,11 +89,10 @@ internal sealed partial class HiringTextFormatting(
             candidates.CurrentUserId,
             await candidates.CanViewAllConsiderationsAsync(cancellationToken)
         );
-        var archived =
-            await visible
-                .Where(x => x.Slug == slug)
-                .Select(x => (bool?)x.IsArchived)
-                .SingleOrDefaultAsync(cancellationToken)
+        var archived = await visible
+            .Where(x => x.Slug == slug)
+            .Select(x => (bool?)x.IsArchived)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new ConsiderationNotFoundException();
         if (archived)
             throw new HiringConflictException();

@@ -28,14 +28,13 @@ internal sealed partial class HistoricalBaselines(
     )
     {
         var person = await ownAuthorization.RequireSelfAsync(cancellationToken);
-        var source =
-            await db
-                .HistoricalAssessments.AsNoTracking()
-                .IgnoreAutoIncludes()
-                .SingleOrDefaultAsync(
-                    x => x.PersonId == person.Id && x.Slug == assessmentSlug,
-                    cancellationToken
-                )
+        var source = await db
+            .HistoricalAssessments.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .SingleOrDefaultAsync(
+                x => x.PersonId == person.Id && x.Slug == assessmentSlug,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
         var rows = await db
             .HistoricalBaselines.AsNoTracking()
@@ -66,13 +65,12 @@ internal sealed partial class HistoricalBaselines(
             $"SELECT 1 FROM growth.historical_assessments WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"PersonId\" = {person.Id} AND \"Slug\" = {assessmentSlug} FOR UPDATE",
             cancellationToken
         );
-        var source =
-            await db
-                .HistoricalAssessments.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.PersonId == person.Id && x.Slug == assessmentSlug,
-                    cancellationToken
-                )
+        var source = await db
+            .HistoricalAssessments.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.PersonId == person.Id && x.Slug == assessmentSlug,
+                cancellationToken
+            )
             ?? throw new GrowthNotFoundException();
         source.EnsureVersion(request.ExpectedSourceVersion);
         if (
@@ -184,11 +182,9 @@ internal sealed partial class HistoricalBaselines(
         )
             throw new GrowthConflictException();
 
-        var rubric =
-            await ReadRubricAsync(request.SkillSlug, request.Revision, cancellationToken)
+        var rubric = await ReadRubricAsync(request.SkillSlug, request.Revision, cancellationToken)
             ?? throw new GrowthValidationException("growth.baseline.published-rubric-required");
-        var level =
-            rubric.Levels.SingleOrDefault(x => x.Key == request.LevelKey)
+        var level = rubric.Levels.SingleOrDefault(x => x.Key == request.LevelKey)
             ?? throw new GrowthValidationException("growth.baseline.published-rubric-required");
         row.Confirm(
             source,

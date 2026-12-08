@@ -11,8 +11,7 @@ internal sealed class CanonicalOrganizationAddress(LinkGenerator links) : IEndpo
     )
     {
         var http = context.HttpContext;
-        var organization =
-            http.Features.Get<OrganizationAdmission>()
+        var organization = http.Features.Get<OrganizationAdmission>()
             ?? throw new InvalidOperationException(
                 "Organization admission must precede canonical routing."
             );
@@ -30,8 +29,7 @@ internal sealed class CanonicalOrganizationAddress(LinkGenerator links) : IEndpo
             ["organizationSlug"] = organization.Slug,
         };
         var name = http.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName;
-        var path =
-            links.GetPathByName(http, name, values)
+        var path = links.GetPathByName(http, name, values)
             ?? throw new InvalidOperationException(
                 "Cannot generate the canonical organization address."
             );

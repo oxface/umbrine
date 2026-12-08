@@ -47,12 +47,11 @@ internal static partial class OpeningAuthoringWorkflow
             CancellationToken cancellationToken = default
         )
         {
-            var input =
-                await context.ReadStateAsync<OpeningDraftInput>(
-                    "input",
-                    StateScope,
-                    cancellationToken
-                ) ?? throw new InvalidOperationException("No authoring input is available.");
+            var input = await context.ReadStateAsync<OpeningDraftInput>(
+                "input",
+                StateScope,
+                cancellationToken
+            ) ?? throw new InvalidOperationException("No authoring input is available.");
             var plan = OpeningDraftAgent.ReadPlan(new AgentResponse(messages));
             if (
                 plan.Scope is { } scope
@@ -89,17 +88,19 @@ internal static partial class OpeningAuthoringWorkflow
             CancellationToken cancellationToken = default
         )
         {
-            var input =
-                await context.ReadStateAsync<OpeningDraftInput>(
-                    "input",
-                    StateScope,
-                    cancellationToken
-                ) ?? throw new InvalidOperationException("No authoring input is available.");
-            var plan =
-                await context.ReadStateAsync<OpeningPlan>("plan", StateScope, cancellationToken)
-                ?? throw new InvalidOperationException("No authoring plan is available.");
-            var previous =
-                input.PreviousProposal?.Scope?.AdditionalCriteria.Select(x => x.Criterion).ToArray()
+            var input = await context.ReadStateAsync<OpeningDraftInput>(
+                "input",
+                StateScope,
+                cancellationToken
+            ) ?? throw new InvalidOperationException("No authoring input is available.");
+            var plan = await context.ReadStateAsync<OpeningPlan>(
+                "plan",
+                StateScope,
+                cancellationToken
+            ) ?? throw new InvalidOperationException("No authoring plan is available.");
+            var previous = input
+                .PreviousProposal?.Scope?.AdditionalCriteria.Select(x => x.Criterion)
+                .ToArray()
                 ?? [];
             var scope = plan.Scope is null
                 ? null

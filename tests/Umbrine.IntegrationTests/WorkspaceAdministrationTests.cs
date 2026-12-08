@@ -17,42 +17,25 @@ public sealed class WorkspaceAdministrationTests(FoundationFixture fixture)
         var access = scope.GetRequiredService<IOrganizationAccess>();
         var founder = Assert.Single(await access.ListMembersAsync(Token));
 
-        await ValidationAsync(
-            "membership.last-technical-administrator",
-            () => access.SuspendMembershipAsync(owner.Id, founder.Version, Token)
+        await ValidationAsync("membership.last-technical-administrator", () =>
+            access.SuspendMembershipAsync(owner.Id, founder.Version, Token)
         );
-        await ValidationAsync(
-            "membership.last-technical-administrator",
-            () =>
-                access.ScheduleMembershipSuspensionAsync(owner.Id, Schedule(founder.Version), Token)
+        await ValidationAsync("membership.last-technical-administrator", () =>
+            access.ScheduleMembershipSuspensionAsync(owner.Id, Schedule(founder.Version), Token)
         );
-        await ValidationAsync(
-            "membership.last-technical-administrator",
-            () =>
-                access.ChangeTechnicalAdministrationAsync(
-                    owner.Id,
-                    new(founder.Version, false),
-                    Token
-                )
+        await ValidationAsync("membership.last-technical-administrator", () =>
+            access.ChangeTechnicalAdministrationAsync(owner.Id, new(founder.Version, false), Token)
         );
-        await ValidationAsync(
-            "membership.last-business-grant-administrator",
-            () =>
-                access.ChangeBusinessGrantAuthorityAsync(
-                    owner.Id,
-                    new(founder.Version, false),
-                    Token
-                )
+        await ValidationAsync("membership.last-business-grant-administrator", () =>
+            access.ChangeBusinessGrantAuthorityAsync(owner.Id, new(founder.Version, false), Token)
         );
         Assert.Equal(founder, Assert.Single(await access.ListMembersAsync(Token)));
-        Assert.DoesNotContain(
-            await access.GetHistoryAsync(Token),
-            entry =>
-                entry.Details
-                    is MembershipSuspendedV1
-                        or MembershipSuspensionScheduledV1
-                        or TechnicalAdministrationChangedV1
-                        or BusinessGrantAuthorityChangedV1
+        Assert.DoesNotContain(await access.GetHistoryAsync(Token), entry =>
+            entry.Details
+                is MembershipSuspendedV1
+                    or MembershipSuspensionScheduledV1
+                    or TechnicalAdministrationChangedV1
+                    or BusinessGrantAuthorityChangedV1
         );
     }
 
@@ -107,34 +90,27 @@ public sealed class WorkspaceAdministrationTests(FoundationFixture fixture)
         await founder.ChangeBusinessGrantAuthorityAsync(owner.Id, new(ownerVersion, false), Token);
         Assert.True((await founder.GetAsync(Token)).CanAdminister);
         Assert.False((await founder.GetAsync(Token)).CanManageBusinessGrants);
-        await ValidationAsync(
-            "membership.last-business-grant-administrator",
-            () => technicalAccess.SuspendMembershipAsync(grantManager.Id, grantVersion, Token)
+        await ValidationAsync("membership.last-business-grant-administrator", () =>
+            technicalAccess.SuspendMembershipAsync(grantManager.Id, grantVersion, Token)
         );
         await technicalAccess.SuspendMembershipAsync(owner.Id, ownerVersion + 1, Token);
         await Assert.ThrowsAsync<AccessDeniedException>(() => founder.GetAsync(Token));
 
         var history = await technicalAccess.GetHistoryAsync(Token);
-        Assert.Contains(
-            history,
-            entry =>
-                entry.ActorId == owner.Id.ToString("D")
-                && entry.Details is TechnicalAdministrationChangedV1 { IsGranted: true } change
-                && change.MemberUserId == technical.Id
+        Assert.Contains(history, entry =>
+            entry.ActorId == owner.Id.ToString("D")
+            && entry.Details is TechnicalAdministrationChangedV1 { IsGranted: true } change
+            && change.MemberUserId == technical.Id
         );
-        Assert.Contains(
-            history,
-            entry =>
-                entry.ActorId == owner.Id.ToString("D")
-                && entry.Details is BusinessGrantAuthorityChangedV1 { IsGranted: false } change
-                && change.MemberUserId == owner.Id
+        Assert.Contains(history, entry =>
+            entry.ActorId == owner.Id.ToString("D")
+            && entry.Details is BusinessGrantAuthorityChangedV1 { IsGranted: false } change
+            && change.MemberUserId == owner.Id
         );
-        Assert.Contains(
-            history,
-            entry =>
-                entry.ActorId == technical.Id.ToString("D")
-                && entry.Details is MembershipSuspendedV1 change
-                && change.MemberUserId == owner.Id
+        Assert.Contains(history, entry =>
+            entry.ActorId == technical.Id.ToString("D")
+            && entry.Details is MembershipSuspendedV1 change
+            && change.MemberUserId == owner.Id
         );
     }
 
@@ -158,20 +134,16 @@ public sealed class WorkspaceAdministrationTests(FoundationFixture fixture)
         );
         Assert.Single(results, result => result is null);
         Assert.Single(results, result => result == "membership.last-technical-administrator");
-        var continuing = Assert.Single(
-            await ownerAccess.ListMembersAsync(Token),
-            member => member.SuspensionAt is null
+        var continuing = Assert.Single(await ownerAccess.ListMembersAsync(Token), member =>
+            member.SuspensionAt is null
         );
         Assert.True(continuing.CanAdminister && continuing.CanManageBusinessGrants);
-        var scheduled = Assert.Single(
-            await ownerAccess.ListMembersAsync(Token),
-            member => member.SuspensionAt.HasValue
+        var scheduled = Assert.Single(await ownerAccess.ListMembersAsync(Token), member =>
+            member.SuspensionAt.HasValue
         );
         var remainingAccess = continuing.UserId == owner.Id ? ownerAccess : successorAccess;
-        await ValidationAsync(
-            "membership.last-technical-administrator",
-            () =>
-                remainingAccess.SuspendMembershipAsync(continuing.UserId, continuing.Version, Token)
+        await ValidationAsync("membership.last-technical-administrator", () =>
+            remainingAccess.SuspendMembershipAsync(continuing.UserId, continuing.Version, Token)
         );
         await remainingAccess.CancelMembershipSuspensionAsync(
             scheduled.UserId,

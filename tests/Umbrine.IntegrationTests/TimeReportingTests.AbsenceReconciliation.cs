@@ -77,9 +77,8 @@ public sealed partial class TimeReportingTests
         var first = Assert.Single((await ProposalsAsync()).Items);
         Assert.Equal(-2, Assert.Single(first.Changes).Hours);
         var latestRevision = await CorrectAsync(firstRevision, 3);
-        var latest = Assert.Single(
-            (await ProposalsAsync()).Items,
-            item => item.Status == AbsenceReconciliationStatus.Pending
+        var latest = Assert.Single((await ProposalsAsync()).Items, item =>
+            item.Status == AbsenceReconciliationStatus.Pending
         );
         Assert.Equal(latestRevision.Version, latest.SourceVersion);
         Assert.Equal(originalMonth, latest.OriginalMonth);

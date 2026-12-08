@@ -78,9 +78,8 @@ public static class PersonnelRegistration
             provider.GetRequiredService<ProbationNotifications>()
         );
         services.AddDbContext<PersonnelDbContext>(options =>
-            options.UseNpgsql(
-                connectionString,
-                postgres => postgres.MigrationsHistoryTable("__migrations", "personnel")
+            options.UseNpgsql(connectionString, postgres =>
+                postgres.MigrationsHistoryTable("__migrations", "personnel")
             )
         );
         services.AddSingleton(
