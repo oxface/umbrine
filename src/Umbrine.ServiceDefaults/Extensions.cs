@@ -25,7 +25,8 @@ public static class Extensions
         builder.Logging.AddOpenTelemetry(options =>
         {
             options.IncludeFormattedMessage = true;
-            options.IncludeScopes = true;
+            // Hosting scopes carry the raw request path, including invitation tokens.
+            options.IncludeScopes = false;
         });
         builder
             .Services.AddOpenTelemetry()

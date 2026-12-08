@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using OpenTelemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 using Umbrine.Access.Contracts;
 
@@ -64,6 +66,16 @@ public sealed class InvitationTests(FoundationFixture fixture)
         Assert.DoesNotContain(processor.Paths, path =>
             path.Contains(marker, StringComparison.Ordinal)
         );
+    }
+
+    [Fact]
+    public void InvitationTelemetry_ExportedLogs_DoNotCarryRequestPathScopes()
+    {
+        var options = fixture
+            .Application.Services.GetRequiredService<IOptionsMonitor<OpenTelemetryLoggerOptions>>()
+            .CurrentValue;
+
+        Assert.False(options.IncludeScopes);
     }
 
     [Fact]
