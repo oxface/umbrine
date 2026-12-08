@@ -14,6 +14,13 @@ internal static class Authentication
     internal static void AddIdentity(WebApplicationBuilder builder, bool generatingOpenApi)
     {
         var configuration = builder.Configuration;
+        var sessionLifetime = configuration.GetValue<TimeSpan?>("Authentication:SessionLifetime")
+            ?? TimeSpan.FromHours(12);
+        if (sessionLifetime <= TimeSpan.Zero)
+            throw new InvalidOperationException(
+                "Authentication:SessionLifetime must be a positive duration."
+            );
+
         var trustLocalEmail = configuration.GetValue<bool>("Oidc:TrustLocalEmail");
         if (trustLocalEmail && !builder.Environment.IsDevelopment())
             throw new InvalidOperationException(
@@ -35,6 +42,20 @@ internal static class Authentication
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.LoginPath = "/auth/login";
+                options.ExpireTimeSpan = sessionLifetime;
+                options.SlidingExpiration = false;
+                // Enforce the cap on tickets issued before a shorter lifetime was configured too.
+                options.Events.OnValidatePrincipal = context =>
+                {
+                    var now = (context.Options.TimeProvider ?? TimeProvider.System).GetUtcNow();
+                    if (
+                        context.Properties.IssuedUtc is not { } issuedAt
+                        || now - issuedAt >= context.Options.ExpireTimeSpan
+                    )
+                        context.RejectPrincipal();
+
+                    return Task.CompletedTask;
+                };
                 options.Events.OnRedirectToLogin = context =>
                 {
                     if (context.Request.Path.StartsWithSegments("/api"))
