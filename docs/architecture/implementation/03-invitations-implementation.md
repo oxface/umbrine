@@ -41,13 +41,17 @@ by the present slice.
 
 Before sending, the module checks the invitation's identity and organization and suppresses revoked, accepted or expired invitations. The same query checks for [committed readmission](../../platform/02-organizations-and-access.md#membership-readmission) using the stored invitation's organization, normalized email and creation time. Dispatch completion can mean either SMTP acceptance or deliberate suppression. No delivery-status UI or completed-message pruning job is selected yet.
 
+Only a still-valid invitation is then checked against [organization availability](../../platform/02-organizations-and-access.md#workforce-organization-availability), using the same suspended-organization predicate as acceptance. While the organization is suspended, the publisher throws an internal withheld signal whose message carries no recipient, token or organization name. Access registers an outbox failure policy: a withheld message retries with code `organization-suspended` after one minute, doubling per failure since the latest redrive up to one hour, and is never dead-lettered. Each retry rechecks validity first, so reactivation sends a still-pending invitation and expiry, revocation, acceptance or readmission completes the message without sending. Other publisher failures keep the dispatcher's ordinary retry delay with code `delivery-failed`.
+
 The shared `Umbrine.Hosting` adapter uses MailKit, with required STARTTLS by default, optional SMTP credentials and a ten-second attempt timeout. Local Aspire explicitly selects plaintext SMTP to its isolated Mailpit inbox. Links use the validated HTTPS `Email:PublicOrigin`, never an incoming Host header. Invitation SMTP settings belong to the worker. The server uses its own managed SMTP configuration when review preparation emails are enabled. Exceptions/logs omit credentials, recipient and usable tokens.
 
 Delivery is at least once. SMTP acceptance followed by uncertain outbox completion can produce a duplicate email; retries retain the same MIME Message-ID as a correlation aid, not an exactly-once guarantee. The acceptance action is independently replay-safe. Revoke/recreate replaces a lost link; the system never silently creates a second invitation because email is delayed.
 
 The finite migrator provisions separate host credentials. `umbrine_customer` can select/insert
 outbox rows but cannot update/delete dispatch state. `umbrine_access_worker` can select/update
-the outbox and read invitations; it cannot read memberships/accounts/history or alter the schema.
+the outbox and read invitations and organization availability; it cannot change availability, read
+memberships/accounts/history or alter the schema. External provisioning must grant the same
+availability read before deploying a worker that withholds suspended-organization invitations.
 The Access migration installs a readmission function that returns only a boolean for an organization
 and invitation ID. Setup grants execution to the worker; external provisioning must grant the same
 function access before deploying the updated worker, without granting membership reads.
@@ -73,7 +77,7 @@ Local/E2E Keycloak registration collects the profile and password without email 
 
 ## Verification boundary
 
-The PostgreSQL/HTTP tests cover recipient mismatch and ambiguous/unverified claims, ordinary-member defaults, stable account binding, concurrent acceptance, replay after suspension, existing privileges, expiry/revocation/version rules, scoped administration and transactional rollback. Delivery checks exercise encrypted queue storage, no HTTP SMTP call, worker dispatch/retry, suppression of stale mail and separate database permissions. Identity checks cover the selected local policy and its startup restriction. Playwright reads the actual invitation email from Mailpit and exercises separate administrator, intended-recipient and wrong-account sessions against the isolated E2E AppHost.
+The PostgreSQL/HTTP tests cover recipient mismatch and ambiguous/unverified claims, ordinary-member defaults, stable account binding, concurrent acceptance, replay after suspension, existing privileges, expiry/revocation/version rules, scoped administration and transactional rollback. Delivery checks exercise encrypted queue storage, no HTTP SMTP call, worker dispatch/retry, suppression of stale mail, withholding during organization suspension and separate database permissions. Identity checks cover the selected local policy and its startup restriction. Playwright reads the actual invitation email from Mailpit and exercises separate administrator, intended-recipient and wrong-account sessions against the isolated E2E AppHost.
 
 The [foundation verification guide](03-foundation-implementation.md#verification) owns shared
 verification requirements; retain individual run results in ignored artifacts. Production

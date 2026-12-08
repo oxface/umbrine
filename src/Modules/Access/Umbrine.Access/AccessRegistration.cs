@@ -118,19 +118,27 @@ public static class AccessRegistration
             OrganizationOperationsDbContext.Configure(options, connectionString)
         );
 
+    /// <summary>
+    /// Registers the invitation outbox dispatcher. Ordinary sender failures retry after
+    /// <paramref name="retryDelay"/>; invitations withheld for a suspended organization back off from
+    /// <paramref name="withheldRetryDelay"/> (default one minute), doubling to at most one hour.
+    /// </summary>
     public static IServiceCollection AddAccessDelivery(
         this IServiceCollection services,
         string connectionString,
-        TimeSpan? retryDelay = null
+        TimeSpan? retryDelay = null,
+        TimeSpan? withheldRetryDelay = null
     )
     {
+        var failureDelay = retryDelay ?? TimeSpan.FromSeconds(5);
         services.AddAccessPersistence(connectionString);
         services.AddPostgresOutboxDispatcher<AccessDbContext, InvitationEmailPublisher>(
-            new OutboxDispatchOptions(
-                TimeSpan.FromSeconds(30),
-                retryDelay ?? TimeSpan.FromSeconds(5)
-            )
+            new OutboxDispatchOptions(TimeSpan.FromSeconds(30), failureDelay)
         );
+        services.AddSingleton(
+            new InvitationDeliveryRetry(failureDelay, withheldRetryDelay ?? TimeSpan.FromMinutes(1))
+        );
+        services.AddOutboxFailurePolicy<AccessDbContext, InvitationDeliveryFailurePolicy>();
         return services;
     }
 }
