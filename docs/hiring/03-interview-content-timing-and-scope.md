@@ -46,8 +46,8 @@ There is no fixed-ID admission or string-equivalence rule for technology suitabi
 reference admission, level guidance, exclusions and permissions remain enforced.
 
 Current prompt version is `interview-content-v8`, response schema v5, individual graph v5 and batch
-graph v3. Older pending native graphs require a new conversation; retained proposals/history
-remain readable and are not deleted or converted. Gloaming owns checkpoint/working-history/
+graph v3. Older pending native graphs require a new conversation. Before 1.0 there is no
+compatibility promise for data stored by earlier versions. Gloaming owns checkpoint/working-history/
 transcript persistence; no additional orchestration is introduced.
 
 ## Scope-sensitive timing
