@@ -68,6 +68,7 @@ try {
     }
   }
   // A newly installed policy can check an older staged snapshot before the policy is staged.
+  // Tool manifests are excluded: the formatter version must come from the commit itself.
   for (const file of [
     '.prettierrc.json',
     '.prettierignore',
@@ -75,7 +76,6 @@ try {
     '.csharpierignore',
     '.markdownlint-cli2.jsonc',
     '.markdownlint.jsonc',
-    '.config/dotnet-tools.json',
   ]) {
     const destination = join(snapshot, file);
     if (!existsSync(destination)) {
@@ -102,7 +102,13 @@ try {
         snapshot,
       ),
     );
-  if (csharp.length)
+  if (csharp.length) {
+    // dotnet resolves `.config/dotnet-tools.json` or a legacy root `dotnet-tools.json`.
+    // Without either, it could silently use a globally installed CSharpier instead.
+    if (
+      !['.config/dotnet-tools.json', 'dotnet-tools.json'].some((m) => existsSync(join(snapshot, m)))
+    )
+      throw new Error('No staged .NET tool manifest: stage .config/dotnet-tools.json to check C#.');
     console.log(
       run(
         'dotnet',
@@ -116,6 +122,7 @@ try {
         snapshot,
       ),
     );
+  }
   if (javascript.length)
     console.log(
       run(
