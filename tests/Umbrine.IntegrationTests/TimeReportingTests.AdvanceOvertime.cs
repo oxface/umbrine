@@ -11,6 +11,132 @@ namespace Umbrine.IntegrationTests;
 public sealed partial class TimeReportingTests
 {
     [Fact]
+    public async Task Unit_OvertimeReassignmentNotice_UsesTheDesignationThatMadePendingWorkActionable()
+    {
+        const string kind = "time.overtime-approver-reassignment";
+        var ownerSubject = Guid.NewGuid().ToString();
+        var colleagueSubject = Guid.NewGuid().ToString();
+        var owner = await fixture.Account(ownerSubject);
+        var colleague = await fixture.Account(colleagueSubject);
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Overtime notice occurrence", Token);
+        var audience = global.GetRequiredService<INotificationAudience>();
+        var ownerEmail = $"{owner.Id:N}@example.test";
+        await audience.RecordVerifiedEmailAsync(owner.Id, ownerEmail, Token);
+        var target = await audience.FindEmailTargetAsync(organization.Id, owner.Id, Token);
+        Assert.NotNull(target);
+        var cutoff = target.EmailSince.AddTicks(
+            -(target.EmailSince.UtcTicks % TimeSpan.TicksPerSecond)
+        );
+        var clock = new ReportingTestClock(cutoff.AddHours(-2));
+        await using var admin = fixture.Services(owner.Id, organization.Id, clock: clock);
+        var colleagueEmail = await AdmitReviewerAsync(admin, colleague.Id);
+        var requester = await LinkPersonAsync(admin, owner.Id, owner.Id, "Requester");
+        var alternate = await LinkPersonAsync(admin, owner.Id, colleague.Id, "Alternate approver");
+        var grants = admin.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner.Id, new(ProjectPermissions.ManageCatalogue, true, 0), Token);
+        await grants.ChangeAsync(
+            owner.Id,
+            new(ProjectPermissions.ManageAssignments, true, 0),
+            Token
+        );
+
+        var catalogue = admin.GetRequiredService<IProjectCatalogue>();
+        var project = await catalogue.CreateProjectAsync(new("Atlas", null), Token);
+        await catalogue.AddArticleAsync(project.Id, new("Support"), Token);
+        var workDate = DateOnly.FromDateTime(cutoff.UtcDateTime.AddDays(1));
+        await admin
+            .GetRequiredService<IProjectAssignments>()
+            .CreateAssignmentAsync(
+                project.Id,
+                new(requester.Id, "Developer", workDate, null),
+                Token
+            );
+        await catalogue.ConfigureOvertimeApproverAsync(project.Id, new(requester.Id, null), Token);
+
+        await using var application = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
+        );
+        using var requesterClient = await ClientAsync(application, ownerSubject, ownerEmail);
+        using var colleagueClient = await ClientAsync(
+            application,
+            colleagueSubject,
+            colleagueEmail
+        );
+        clock.Now = cutoff.AddHours(-1);
+        var plan = await ReadAsync<ReportedOvertimeRequest>(
+            await requesterClient.PutAsJsonAsync(
+                $"/api/organizations/{organization.Slug}/time-reporting/overtime/advance-requests/{Guid.NewGuid()}",
+                new RequestAdvanceOvertime(project.Id, workDate, 4, "Deployment window."),
+                Token
+            )
+        );
+        var oldNotice = await SingleNoticeAsync();
+        Assert.Equal(plan.RequestedAt, oldNotice.ActivityAt);
+        Assert.False(target.Covers(oldNotice.ActivityAt));
+
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(alternate.Id, requester.Id),
+            Token
+        );
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            notice => notice.Key.Kind == kind
+        );
+        Assert.Contains(await ReportingNoticesAsync(colleagueClient, organization.Slug), notice =>
+            notice.Key.Kind == "time.advance-overtime-review" && notice.Key.SubjectId == plan.Id
+        );
+
+        var designatedAt = cutoff.AddMinutes(1);
+        clock.Now = designatedAt;
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(requester.Id, alternate.Id),
+            Token
+        );
+        clock.Now = cutoff.AddMinutes(5);
+        var reopened = await SingleNoticeAsync();
+        Assert.Equal(designatedAt, reopened.ActivityAt);
+        Assert.True(target.Covers(reopened.ActivityAt));
+        Assert.NotEqual(oldNotice.Key, reopened.Key);
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(colleagueClient, organization.Slug),
+            notice => notice.Key.Kind == kind
+        );
+
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(requester.Id, requester.Id),
+            Token
+        );
+        clock.Now = cutoff.AddMinutes(15);
+        Assert.Equal(reopened, await SingleNoticeAsync());
+
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(alternate.Id, requester.Id),
+            Token
+        );
+        clock.Now = designatedAt;
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(requester.Id, alternate.Id),
+            Token
+        );
+        var reopenedAgain = await SingleNoticeAsync();
+        Assert.Equal(designatedAt, reopenedAgain.ActivityAt);
+        Assert.NotEqual(reopened.Key, reopenedAgain.Key);
+
+        async Task<WorkflowNotice> SingleNoticeAsync() =>
+            Assert.Single(await ReportingNoticesAsync(requesterClient, organization.Slug), notice =>
+                notice.Key.Kind == kind && notice.Key.SubjectId == project.Id
+            );
+    }
+
+    [Fact]
     public async Task AdvanceOvertime_ApprovedPlan_CoversOnlyMatchingReportedExcessUpToItsHours()
     {
         var employeeSubject = Guid.NewGuid().ToString();
@@ -21,8 +147,10 @@ public sealed partial class TimeReportingTests
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
             .CreateAsync("Advance overtime", Token);
-        await using var admin = fixture.Services(employeeAccount.Id, organization.Id);
-        var approverEmail = await AdmitReviewerAsync(admin, approverAccount.Id);
+        await using var admission = fixture.Services(employeeAccount.Id, organization.Id);
+        var approverEmail = await AdmitReviewerAsync(admission, approverAccount.Id);
+        var clock = new ReportingTestClock(new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero));
+        await using var admin = fixture.Services(employeeAccount.Id, organization.Id, clock: clock);
         var employeePerson = await LinkPersonAsync(
             admin,
             employeeAccount.Id,
@@ -68,7 +196,6 @@ public sealed partial class TimeReportingTests
             Token
         );
 
-        var clock = new ReportingTestClock(new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero));
         await using var application = fixture.Application.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
         );

@@ -40,6 +40,7 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProjectDef
             .Property(project => project.TimeReportSubstituteReviewerReadmissionId)
             .IsConcurrencyToken();
         builder.Property(project => project.OvertimeApproverReadmissionId).IsConcurrencyToken();
+        builder.Property(project => project.OvertimeApproverDesignationId).IsConcurrencyToken();
         builder.Property(project => project.ManagerPersonId).IsConcurrencyToken();
         builder.Property(project => project.OvertimeApproverPersonId).IsConcurrencyToken();
         builder.HasIndex(project => new

@@ -306,6 +306,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("OvertimeApproverDesignationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("OvertimeApproverPersonId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");

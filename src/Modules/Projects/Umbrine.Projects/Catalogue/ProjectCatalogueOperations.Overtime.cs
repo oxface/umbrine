@@ -48,11 +48,13 @@ internal sealed partial class ProjectCatalogueOperations
             prior != request.PersonId || request.ConfirmReadmissionId.HasValue
                 ? currentReadmissionId
                 : project.OvertimeApproverReadmissionId;
+        var designationId = Guid.CreateVersion7(clock.GetUtcNow());
         if (
             !project.ConfigureOvertimeApprover(
                 request.PersonId,
                 request.ExpectedPersonId,
-                nextReadmissionId
+                nextReadmissionId,
+                designationId
             )
         )
             return new(prior, ReadmissionToApprove(currentReadmissionId, nextReadmissionId));
@@ -60,7 +62,7 @@ internal sealed partial class ProjectCatalogueOperations
         try
         {
             await history.SaveAsync(
-                "projects.overtime-approver.configured",
+                ProjectHistory.OvertimeApproverConfigured,
                 "project",
                 project.Id,
                 new
@@ -69,7 +71,8 @@ internal sealed partial class ProjectCatalogueOperations
                     request.PersonId,
                     project.OvertimeApproverReadmissionId,
                 },
-                cancellationToken
+                cancellationToken,
+                occurrenceId: designationId
             );
         }
         catch (DbUpdateConcurrencyException)

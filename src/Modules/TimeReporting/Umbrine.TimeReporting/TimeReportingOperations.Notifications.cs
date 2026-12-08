@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -207,25 +209,37 @@ internal sealed partial class TimeReportingOperations
         var awaiting = await ReadAwaitingApproverReassignmentAsync(pending, cancellationToken);
         foreach (
             var project in pending
-                .Where(row => awaiting.Contains(row.Id))
+                .Where(row => awaiting.ContainsKey(row.Id))
                 .GroupBy(row => row.Work.ProjectId)
         )
         {
-            var latest = project.MaxBy(row => row.RequestedAt)!;
+            var latest = project.MaxBy(row => (row.RequestedAt, row.Id))!;
+            var designation = awaiting[latest.Id];
+            var actionableAt =
+                designation.DesignatedAt is { } at && at > latest.RequestedAt
+                    ? at
+                    : latest.RequestedAt;
+            var occurrence = designation.OccurrenceId is { } eventId
+                ? ConflictOccurrence(eventId, latest.Id)
+                : latest.RequestedAt.UtcTicks;
             notices.Add(
                 new WorkflowNotice(
-                    new(
-                        "time.overtime-approver-reassignment",
-                        project.Key,
-                        latest.RequestedAt.UtcTicks
-                    ),
-                    latest.RequestedAt,
+                    new("time.overtime-approver-reassignment", project.Key, occurrence),
+                    actionableAt,
                     WorkflowNoticePortal.Projects,
                     $"/projects/{project.Key:D}",
                     latest.Work.ProjectName
                 )
             );
         }
+    }
+
+    private static long ConflictOccurrence(Guid designationId, Guid requestId)
+    {
+        Span<byte> identity = stackalloc byte[32];
+        designationId.TryWriteBytes(identity[..16]);
+        requestId.TryWriteBytes(identity[16..]);
+        return BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(identity));
     }
 
     private async Task AddAbsenceReconciliationNoticesAsync(

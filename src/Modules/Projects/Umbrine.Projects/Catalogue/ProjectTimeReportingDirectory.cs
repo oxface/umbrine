@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
@@ -229,6 +230,54 @@ internal sealed class ProjectTimeReportingDirectory(
 
         var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
         return EligiblePerson(approver, project.OvertimeApproverReadmissionId, eligible);
+    }
+
+    public async Task<
+        IReadOnlyDictionary<Guid, OvertimeApproverDesignation>
+    > ListOvertimeApproverDesignationsAsync(Guid[] projectIds, CancellationToken cancellationToken)
+    {
+        if (projectIds.Length == 0)
+            return new Dictionary<Guid, OvertimeApproverDesignation>();
+
+        var changes = db.Set<AuditRecord>()
+            .Where(change =>
+                change.SubjectType == "project"
+                && change.Action == ProjectHistory.OvertimeApproverConfigured
+            );
+        // The assignment and its audit entry commit together. Read them in the same statement.
+        var current = await db
+            .Projects.Where(project =>
+                projectIds.Contains(project.Id) && project.OvertimeApproverPersonId != null
+            )
+            .Select(project => new
+            {
+                project.Id,
+                project.OvertimeApproverPersonId,
+                project.OvertimeApproverReadmissionId,
+                project.OvertimeApproverDesignationId,
+                DesignatedAt = changes
+                    .Where(change => change.Id == project.OvertimeApproverDesignationId)
+                    .Select(change => (DateTimeOffset?)change.OccurredAt)
+                    .FirstOrDefault(),
+            })
+            .ToArrayAsync(cancellationToken);
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        var result = new Dictionary<Guid, OvertimeApproverDesignation>();
+        foreach (var project in current)
+            if (
+                EligiblePerson(
+                    project.OvertimeApproverPersonId,
+                    project.OvertimeApproverReadmissionId,
+                    eligible
+                ) is
+                { } personId
+            )
+                result.Add(
+                    project.Id,
+                    new(personId, project.OvertimeApproverDesignationId, project.DesignatedAt)
+                );
+
+        return result;
     }
 
     public async Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(

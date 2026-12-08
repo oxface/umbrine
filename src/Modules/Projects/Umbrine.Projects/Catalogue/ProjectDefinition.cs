@@ -18,6 +18,7 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
     public Guid? OvertimeApproverReadmissionId { get; private set; }
+    public Guid? OvertimeApproverDesignationId { get; private set; }
     public ProjectStatus Status { get; private set; } = ProjectStatus.Active;
     public DateOnly? EndedOn { get; private set; }
     public string? CancellationReason { get; private set; }
@@ -184,7 +185,12 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         return true;
     }
 
-    internal bool ConfigureOvertimeApprover(Guid? next, Guid? expected, Guid? readmissionId)
+    internal bool ConfigureOvertimeApprover(
+        Guid? next,
+        Guid? expected,
+        Guid? readmissionId,
+        Guid designationId
+    )
     {
         if (OvertimeApproverPersonId == next && OvertimeApproverReadmissionId == readmissionId)
             return false;
@@ -194,6 +200,7 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
 
         OvertimeApproverPersonId = next;
         OvertimeApproverReadmissionId = readmissionId;
+        OvertimeApproverDesignationId = designationId;
         return true;
     }
 

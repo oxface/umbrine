@@ -11,30 +11,39 @@ internal sealed class ProjectHistory(
     TimeProvider clock
 )
 {
+    internal const string OvertimeApproverConfigured = "projects.overtime-approver.configured";
+
     internal async Task SaveAsync<T>(
         string action,
         string subject,
         Guid id,
         T detail,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? occurrenceId = null
     )
     {
         await using var transaction = db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync(cancellationToken)
             : null;
-        Stage(action, subject, id, detail);
+        Stage(action, subject, id, detail, occurrenceId);
         await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>Stages audit history inside an existing caller-owned write transaction.</summary>
-    internal void Stage<T>(string action, string subject, Guid id, T detail)
+    internal void Stage<T>(
+        string action,
+        string subject,
+        Guid id,
+        T detail,
+        Guid? occurrenceId = null
+    )
     {
         var now = clock.GetUtcNow();
         new EfAudit<ProjectsDbContext>(db).Stage(
             new AuditEntry(
-                Guid.CreateVersion7(now),
+                occurrenceId ?? Guid.CreateVersion7(now),
                 now,
                 actors.Current,
                 "projects",
