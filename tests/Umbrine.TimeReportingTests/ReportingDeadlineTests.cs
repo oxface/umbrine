@@ -212,8 +212,16 @@ public sealed class ReportingDeadlineTests
         var initial = new ReportingDeadlines(new(DayOfWeek.Friday, new(12, 0)), new(2, new(12, 0)));
         var next = new ReportingDeadlines(null, new(-3, new(16, 0)));
         var current = new DateOnly(2026, 11, 3);
-        settings.Replace(ReportingPolicy.Initial, initial, 0, current.AddMonths(-1));
-        settings.Replace(ReportingPolicy.Initial, next, 1, current);
+        var initialSavedAt = new DateTimeOffset(2026, 10, 3, 9, 0, 0, TimeSpan.Zero);
+        var nextSavedAt = new DateTimeOffset(2026, 11, 3, 9, 0, 0, TimeSpan.Zero);
+        settings.Replace(
+            ReportingPolicy.Initial,
+            initial,
+            0,
+            current.AddMonths(-1),
+            initialSavedAt
+        );
+        settings.Replace(ReportingPolicy.Initial, next, 1, current, nextSavedAt);
 
         var weekly = ReportingCoveragePeriod.Week;
         var monthly = ReportingCoveragePeriod.Month;
@@ -222,10 +230,22 @@ public sealed class ReportingDeadlineTests
             settings.DeadlinesFor(weekly, ReportingDateRange.For(weekly, current.AddDays(-7)))
         );
         Assert.Equal(
+            initialSavedAt,
+            settings
+                .DeadlineRevisionFor(weekly, ReportingDateRange.For(weekly, current.AddDays(-7)))
+                ?.RecordedAt
+        );
+        Assert.Equal(
             initial,
             settings.DeadlinesFor(monthly, ReportingDateRange.For(monthly, current.AddMonths(-1)))
         );
         Assert.Equal(next, settings.DeadlinesFor(weekly, ReportingDateRange.For(weekly, current)));
+        Assert.Equal(
+            nextSavedAt,
+            settings
+                .DeadlineRevisionFor(weekly, ReportingDateRange.For(weekly, current))
+                ?.RecordedAt
+        );
         Assert.Equal(
             next,
             settings.DeadlinesFor(monthly, ReportingDateRange.For(monthly, current.AddMonths(1)))

@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -69,6 +70,26 @@ internal sealed class PersonnelDirectory(
                 );
             })
             .ToArray();
+    }
+
+    public async Task<DateTimeOffset?> FindAccountLinkedAtAsync(
+        Guid personId,
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = personId.ToString("D");
+        var user = userId.ToString("D");
+        return await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(entry =>
+                entry.SubjectType == "person"
+                && entry.SubjectKey == key
+                && entry.Action == "person.account-linked"
+                && entry.Details.GetProperty(nameof(PersonAccountLinkedV1.UserId)).GetString()
+                    == user
+            )
+            .MaxAsync(entry => (DateTimeOffset?)entry.OccurredAt, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ImportedPersonnelProfile>> ResolveAsync(

@@ -177,12 +177,12 @@ internal sealed partial class PerformanceReviews
     )
     {
         var (_, rows) = await CurrentPreparationRemindersAsync(cancellationToken);
-        return rows;
+        return rows.Select(x => x.Item).ToArray();
     }
 
     internal async Task<(
         Guid UserId,
-        IReadOnlyList<GrowthInboxItem> Items
+        IReadOnlyList<PreparationReminder> Items
     )> CurrentPreparationRemindersAsync(CancellationToken cancellationToken)
     {
         var (user, _) = await ActorAsync(cancellationToken);
@@ -199,28 +199,98 @@ internal sealed partial class PerformanceReviews
             return (user, []);
 
         var schedule = await AssignedScheduleAsync(user, settings, cancellationToken);
-        var items = schedule
+        var due = schedule
             .Where(x =>
                 x.Status
                     is PerformanceReviewScheduleStatus.PreparationDue
                         or PerformanceReviewScheduleStatus.Overdue
             )
-            .Select(x => new GrowthInboxItem(
-                x.Person.PersonId,
-                GrowthInboxAction.PreparePerformanceReview,
-                x.Person.Name,
-                "",
-                null,
-                null,
+            .ToArray();
+        var actionableAt = await PreparationActionableAtAsync(user, due, cancellationToken);
+        var items = due.Select(x => new PreparationReminder(
                 new(
-                    x.Person.PersonSlug,
-                    x.TargetOn!.Value,
-                    x.Status == PerformanceReviewScheduleStatus.Overdue,
-                    x.PrepareOn
-                )
+                    x.Person.PersonId,
+                    GrowthInboxAction.PreparePerformanceReview,
+                    x.Person.Name,
+                    "",
+                    null,
+                    null,
+                    new(
+                        x.Person.PersonSlug,
+                        x.TargetOn!.Value,
+                        x.Status == PerformanceReviewScheduleStatus.Overdue,
+                        x.PrepareOn
+                    )
+                ),
+                actionableAt[x.Person.PersonId]
             ))
             .ToArray();
         return (user, items);
+    }
+
+    /// <summary>
+    /// Dates each due reminder by when it became the preparer's work: the later of its preparation
+    /// date, when its target was recorded and when the preparer was assigned as the person's HR.
+    /// </summary>
+    private async Task<Dictionary<Guid, DateTimeOffset>> PreparationActionableAtAsync(
+        Guid user,
+        PerformanceReviewScheduleEntry[] due,
+        CancellationToken cancellationToken
+    )
+    {
+        if (due.Length == 0)
+            return [];
+
+        var ids = due.Select(x => x.Person.PersonId).ToArray();
+        var assignedAt = await responsibilities.ListResponsibilityAssignedAtAsync(
+            user,
+            ids,
+            cancellationToken
+        );
+        var firstTargetSetAt = await audit.LatestChangesAsync(
+            "first-review-target",
+            "review.first-target-changed",
+            ids,
+            cancellationToken
+        );
+        var closedAt = await db
+            .PerformanceReviews.IgnoreAutoIncludes()
+            .AsNoTracking()
+            .Where(x =>
+                ids.Contains(x.PersonId)
+                && x.State == PerformanceReviewState.Closed
+                && x.ClosedAt != null
+            )
+            .GroupBy(x => x.PersonId)
+            .Select(group => new
+            {
+                PersonId = group.Key,
+                ClosedAt = group.Max(x => x.ClosedAt)!.Value,
+            })
+            .ToDictionaryAsync(x => x.PersonId, x => x.ClosedAt, cancellationToken);
+
+        // A missing record yields DateTimeOffset.MinValue, which never moves the date.
+        return due.ToDictionary(
+            x => x.Person.PersonId,
+            x =>
+            {
+                var id = x.Person.PersonId;
+                var preparationDue = new DateTimeOffset(
+                    x.PrepareOn!.Value.ToDateTime(TimeOnly.MinValue),
+                    TimeSpan.Zero
+                );
+                // The latest approved closure anchors the target; the first target applies before one.
+                var targetRecordedAt = x.LastClosedOn is null
+                    ? firstTargetSetAt.GetValueOrDefault(id)
+                    : closedAt.GetValueOrDefault(id);
+                return new[]
+                {
+                    preparationDue,
+                    targetRecordedAt,
+                    assignedAt.GetValueOrDefault(id),
+                }.Max();
+            }
+        );
     }
 
     private async Task<IReadOnlyList<PerformanceReviewScheduleEntry>> AssignedScheduleAsync(
@@ -300,3 +370,6 @@ internal sealed partial class PerformanceReviews
         );
     }
 }
+
+/// <summary>A due preparation Inbox item and when it became actionable for the preparer.</summary>
+internal sealed record PreparationReminder(GrowthInboxItem Item, DateTimeOffset ActionableAt);

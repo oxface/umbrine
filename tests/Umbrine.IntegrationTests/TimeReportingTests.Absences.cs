@@ -107,7 +107,8 @@ public sealed partial class TimeReportingTests
             item => item.DueAt == cutoff
         );
         Assert.Equal("time.weekly-deadline", reminder.Key.Kind);
-        Assert.Equal(cutoff.AddHours(-1), reminder.ActivityAt);
+        // The account link and deadline rules were recorded after the one-hour reminder time.
+        Assert.Equal(cutoff.AddMinutes(-1), reminder.ActivityAt);
         Assert.Equal("/time-reporting?month=2026-10-01", reminder.Path);
         clock.Now = cutoff.AddHours(-2);
         Assert.DoesNotContain(await ReportingNoticesAsync(employee, organization.Slug), item =>

@@ -3,6 +3,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel.Probation;
 
@@ -58,6 +59,8 @@ internal sealed partial class Probations
         var today = DateOnly.FromDateTime(
             TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime
         );
+        var approaching =
+            new List<(ProbationCaseRow Row, string DisplayName, DateOnly PrepareOn)>();
         foreach (var item in assigned)
         {
             var row = item.Row;
@@ -82,20 +85,77 @@ internal sealed partial class Probations
             }
 
             if (prepareOn <= today)
-            {
-                var firstDay = prepareOn.ToDateTime(TimeOnly.MinValue);
-                notices.Add(
-                    new(
-                        new(ProbationNotificationKind.EndApproaching, row.Id, row.EndOn.DayNumber),
-                        item.DisplayName,
-                        row.EndOn,
-                        new DateTimeOffset(firstDay, zone.GetUtcOffset(firstDay))
-                    )
-                );
-            }
+                approaching.Add((row, item.DisplayName, prepareOn));
         }
 
+        if (approaching.Count > 0)
+            notices.AddRange(
+                await ToEndApproachingNoticesAsync(actor.Id, approaching, zone, cancellationToken)
+            );
+
         return (actor.Id, notices);
+    }
+
+    /// <summary>
+    /// Dates each follow-up reminder by when it became the HR member's work: the later of the start
+    /// of its preparation date, the case's latest date-setting change and the HR assignment.
+    /// </summary>
+    private async Task<ProbationNotification[]> ToEndApproachingNoticesAsync(
+        Guid userId,
+        IReadOnlyList<(ProbationCaseRow Row, string DisplayName, DateOnly PrepareOn)> approaching,
+        TimeZoneInfo zone,
+        CancellationToken cancellationToken
+    )
+    {
+        var assignedAt = await responsibilities.ListResponsibilityAssignedAtAsync(
+            userId,
+            approaching.Select(item => item.Row.PersonId).Distinct().ToArray(),
+            cancellationToken
+        );
+        var keys = approaching.Select(item => item.Row.Id.ToString("D")).ToArray();
+        // Application, setup revision and extension set the end date and preparation lead.
+        var scheduledAt = (
+            await db.Set<AuditRecord>()
+                .AsNoTracking()
+                .Where(entry =>
+                    entry.SubjectType == "probation-case"
+                    && keys.Contains(entry.SubjectKey)
+                    && (
+                        entry.Action == "probation.applied"
+                        || entry.Action == "probation.setup-revised"
+                        || entry.Action == ExtendedAction
+                    )
+                )
+                .Select(entry => new { entry.SubjectKey, entry.OccurredAt })
+                .ToArrayAsync(cancellationToken)
+        )
+            .GroupBy(entry => Guid.Parse(entry.SubjectKey!))
+            .ToDictionary(group => group.Key, group => group.Max(entry => entry.OccurredAt));
+
+        // A missing record yields DateTimeOffset.MinValue, which never moves the date.
+        return approaching
+            .Select(item =>
+            {
+                var firstDay = item.PrepareOn.ToDateTime(TimeOnly.MinValue);
+                var preparationDue = new DateTimeOffset(firstDay, zone.GetUtcOffset(firstDay));
+                var actionableAt = new[]
+                {
+                    preparationDue,
+                    scheduledAt.GetValueOrDefault(item.Row.Id),
+                    assignedAt.GetValueOrDefault(item.Row.PersonId),
+                }.Max();
+                return new ProbationNotification(
+                    new(
+                        ProbationNotificationKind.EndApproaching,
+                        item.Row.Id,
+                        item.Row.EndOn.DayNumber
+                    ),
+                    item.DisplayName,
+                    item.Row.EndOn,
+                    actionableAt
+                );
+            })
+            .ToArray();
     }
 
     private async Task<ProbationNotification[]> ListEmployeeNoticesAsync(

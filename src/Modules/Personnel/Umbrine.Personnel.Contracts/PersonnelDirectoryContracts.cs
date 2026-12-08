@@ -21,4 +21,12 @@ public interface IPersonnelDirectory
     );
 
     Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns when the account was last linked to the person, from Personnel history, or null when no link was recorded.</summary>
+    /// <remarks>Reads history only: callers first resolve the current link through <see cref="FindByUserAsync"/>.</remarks>
+    Task<DateTimeOffset?> FindAccountLinkedAtAsync(
+        Guid personId,
+        Guid userId,
+        CancellationToken cancellationToken
+    );
 }

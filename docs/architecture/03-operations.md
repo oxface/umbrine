@@ -62,11 +62,19 @@ or reminder clears. A source error does not pause delivery for other sources.
 Every workflow path, including Growth and Personnel, also compares the notice's activity time with
 the recipient's email start from Access: the latest of membership admission, readmission, the first
 verified address and re-enabling workflow email. Earlier notices remain in-app only and are not
-claimed for email. Undated notices fail closed; Growth preparation reminders without a preparation
-date and review, leave, probation or checklist notices without recorded activity can be undated.
+claimed for email. Undated notices fail closed; review, leave, probation or checklist notices
+without recorded activity can be undated.
 Access stores these boundaries on the membership, account and preference rows. The forward migration
 that introduced them records existing memberships as admitted at upgrade time, so earlier activity
 is not emailed.
+
+Due-work reminders carry the later of their due time and when their target or the recipient's
+assignment was recorded, so a reminder that becomes someone's work after their email start is
+mailed. Growth preparation uses the latest first-target change or approved closure anchoring the
+target. Probation follow-up uses the latest case application, setup revision or extension. Both use
+the recipient's latest HR responsibility assignment from Personnel history. Time Reporting deadline
+reminders use when the governing deadline revision was saved and when the person's account link was
+recorded. Event notices keep their event time.
 
 Use the stable delivery ID in the SMTP acknowledgement and failure logs to correlate retries with
 the relay. Acknowledgement means the relay accepted the message. The same delivery ID is reused

@@ -77,7 +77,10 @@ Any linked Growth review receives a separate authorized decision under the [Grow
 
 Assigned HR with probation preparation or decision permission receives a notice when the case
 reaches its preparation lead time, calculated from the current target end date in the
-organization's time zone. Moving the target end date reschedules that reminder. Once the
+organization's time zone. Moving the target end date reschedules that reminder. The reminder is
+dated by the later of the start of its preparation date, the case's latest application, setup
+revision or extension, and when the recipient became the employee's assigned HR; the
+[email start rule](../platform/02-personal-work.md#notifications-and-reminders) uses that date. Once the
 supporting Growth review is approved, assigned HR with probation decision permission receives a
 decision-ready notice. Recording a decision or cancelling the case clears pending HR notices.
 
