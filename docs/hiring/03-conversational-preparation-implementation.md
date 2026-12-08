@@ -51,6 +51,5 @@ continue to own execution and recovery. No extra orchestration or workflow adapt
 Content prompt is v8 (response schema unchanged); preparation prompt/schema and quality judge are
 v2. Additive optional per-use fields preserve the native workflow identity. Content quality judge
 is v6. The organization/personal profiles are relational tenant-owned tables; preparation/session
-material rows gain scalar guide and nullable duration columns in migration
-`20261110120542_ConversationalInterviewPreparation`. No legacy bridge or developer-data rewrite
-is part of this increment.
+material rows gain scalar guide and nullable duration columns in the Hiring `Init` migration. No
+legacy bridge or developer-data rewrite is part of this increment.

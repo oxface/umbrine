@@ -15,10 +15,12 @@ owns the current immutable package pins; the [API reference](03-agent-framework-
 
 The module [DbContext](../../../src/Modules/Hiring/Umbrine.Hiring/Persistence/HiringDbContext.cs)
 composes all three independent mappings and their save guards in both synchronous and asynchronous
-save paths. Gloaming's EF packages contain provider-neutral relational mappings; PostgreSQL is
+save paths; the Growth [DbContext](../../../src/Modules/Growth/Umbrine.Growth/Persistence/GrowthDbContext.cs)
+composes the same three for its assistants. Gloaming's EF packages contain provider-neutral relational mappings; PostgreSQL is
 our verified provider. Opaque native payloads remain text, preserving metadata/property order.
-`Umbrine.Inference` retains Foundry integration and organization allowance policy, without a
-second implementation of agent persistence.
+`Umbrine.Inference` owns Foundry integration, organization allowance policy and the shared
+agent-authoring pieces: `AgentHistoryPolicy`, `ReviewedAgentWorkflow` and `TextFormattingAgent`.
+It has no second implementation of agent persistence.
 
 History is one immutable context snapshot per successful agent invocation, rather than a mutable
 latest-message bag. Native session state contains the selected snapshot ID and agent-session key.
@@ -26,7 +28,7 @@ Restoring an older checkpoint loads that exact snapshot. Another invocation prod
 so later or abandoned branch messages cannot silently enter an earlier context. Native message
 serialization preserves typed tool calls/results; the base provider filters previously loaded
 history out of new request messages. An optional native `IChatReducer` runs after adding the turn,
-without changing visible transcript entries. All three Hiring authoring flows supply the shared native sliding-window reducer: retain up to
+without changing visible transcript entries. The Hiring and Growth assistants supply the shared native sliding-window reducer: retain up to
 24 complete turns / 128K estimated tokens while preserving the newest two turns. Snapshot copies trade storage for simple consistent restoration; incremental message
 storage, retention and pruning remain future design.
 
