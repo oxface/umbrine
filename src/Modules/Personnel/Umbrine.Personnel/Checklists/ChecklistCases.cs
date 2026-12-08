@@ -242,15 +242,18 @@ internal sealed partial class ChecklistCases(
     {
         await RequirePermissionAsync(purpose.ManagePermission(), cancellationToken);
         var userId = CurrentUserId();
-        var personId = await db
+        var person = await db
             .People.Where(person => person.Slug == personSlug && person.RecordedProfile != null)
-            .Select(person => (Guid?)person.Id)
+            .Select(person => new { person.Id, person.LinkedUserId })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PersonNotFoundException();
-        if (!await responsibilities.IsResponsibleHrAsync(personId, userId, cancellationToken))
+        if (
+            person.LinkedUserId == userId
+            || !await responsibilities.IsResponsibleHrAsync(person.Id, userId, cancellationToken)
+        )
             throw new AccessDeniedException();
 
-        return personId;
+        return person.Id;
     }
 
     private Guid CurrentUserId()

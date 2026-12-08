@@ -54,7 +54,20 @@ public sealed class ChecklistDateChangesTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             cases.ChangeAnchorAsync(person.Slug, new(1, latest), token, periodId)
         );
-        person = await people.LinkAccountAsync(person.Slug, new(owner.Id, person.Version), token);
+        var employee = await fixture.Account(Guid.NewGuid().ToString());
+        var email = $"{employee.Id:N}@example.test";
+        var invitation = await scope
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, token);
+        await using var recipient = fixture.Services(employee.Id, null, email);
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invitation.Token, token);
+        person = await people.LinkAccountAsync(
+            person.Slug,
+            new(employee.Id, person.Version),
+            token
+        );
         await people.ChangeResponsibleHrAsync(
             person.Slug,
             new(owner.Id, true, person.Version),
@@ -72,13 +85,12 @@ public sealed class ChecklistDateChangesTests(FoundationFixture fixture)
                     new(prior, DepartureReason.Resignation, null),
                     token
                 );
-            await fixture.AdmitAdministratorSuccessorAsync(owner.Id, organization.Id, token);
             var membership = (await access.ListMembersAsync(token)).Single(member =>
-                member.UserId == owner.Id
+                member.UserId == employee.Id
             );
             cutoff = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2), TimeSpan.Zero);
             await access.ScheduleMembershipSuspensionAsync(
-                owner.Id,
+                employee.Id,
                 new(
                     membership.Version,
                     DateOnly.FromDateTime(cutoff.Value.DateTime),

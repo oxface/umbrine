@@ -114,9 +114,42 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             employment.RecordEndAsync(slug, request.RecordId, departure, token)
         );
+        var employee = await fixture.Account(Guid.NewGuid().ToString());
+        var email = $"{Guid.NewGuid():N}@example.test";
+        var invitation = await scope
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, token);
+        await using var recipient = fixture.Services(employee.Id, null, email);
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invitation.Token, token);
+        foreach (
+            var key in new[]
+            {
+                PersonnelPermissions.View,
+                OnboardingPermissions.Manage,
+                OffboardingPermissions.Manage,
+            }
+        )
+            await permissions.ChangeAsync(employee.Id, new(key, true, 0), token);
+
         var detail = await people.GetAsync(slug, token);
-        var linked = await people.LinkAccountAsync(slug, new(owner.Id, detail.Version), token);
-        await people.ChangeResponsibleHrAsync(slug, new(owner.Id, true, linked.Version), token);
+        var linked = await people.LinkAccountAsync(slug, new(employee.Id, detail.Version), token);
+        var selfAssigned = await people.ChangeResponsibleHrAsync(
+            slug,
+            new(employee.Id, true, linked.Version),
+            token
+        );
+        await people.ChangeResponsibleHrAsync(
+            slug,
+            new(owner.Id, true, selfAssigned.Version),
+            token
+        );
+        await using var self = fixture.Services(employee.Id, organization.Id);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            self.GetRequiredService<IPersonEmployment>()
+                .RecordEndAsync(slug, request.RecordId, departure, token)
+        );
         var onboarding = scope.GetRequiredService<IOnboarding>();
         Assert.Null((await onboarding.GetAsync(slug, token, request.RecordId)).Employment);
         var ended = await employment.RecordEndAsync(slug, request.RecordId, departure, token);
@@ -126,6 +159,12 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
             Assert.Single((await retry.RecordExistingAsync(slug, request, token)).Periods).EndOn
         );
         var offboarding = scope.GetRequiredService<IOffboarding>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            self.GetRequiredService<IOnboarding>().GetAsync(slug, token, request.RecordId)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            self.GetRequiredService<IOffboarding>().GetAsync(slug, token, request.RecordId)
+        );
         var preset = await offboarding.CreatePresetAsync(
             new("Handover", [new("Return equipment", 0, ChecklistActivityKind.External)], 0),
             token
@@ -141,17 +180,19 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
             slug,
             new(
                 prepared.Case.Version,
-                [new(activity.Id, activity.Title, activity.Kind, owner.Id, activity.DueOn)]
+                [new(activity.Id, activity.Title, activity.Kind, employee.Id, activity.DueOn)]
             ),
             token,
             request.RecordId
         );
         await offboarding.StartAsync(slug, new(assigned.Case!.Version), token, request.RecordId);
-        var inbox = scope.GetRequiredService<IOffboardingInbox>();
+        var inbox = self.GetRequiredService<IOffboardingInbox>();
         Assert.Equal(activity.Id, Assert.Single(await inbox.ListAsync(token)).ActivityId);
         await inbox.ConfirmExternalAsync(activity.Id, token);
-        var completed = await offboarding.GetAsync(slug, token, request.RecordId);
-        var closed = await offboarding.CloseAsync(
+        await using var reopened = fixture.Services(owner.Id, organization.Id);
+        var coordinator = reopened.GetRequiredService<IOffboarding>();
+        var completed = await coordinator.GetAsync(slug, token, request.RecordId);
+        var closed = await coordinator.CloseAsync(
             slug,
             new(completed.Case!.Version),
             token,
@@ -247,10 +288,19 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
             employment.RecordEndAsync(slug, original.Id, departure, cancellationToken)
         );
 
+        var employee = await fixture.Account(Guid.NewGuid().ToString());
+        var employeeEmail = $"{employee.Id:N}@example.test";
+        var employeeInvitation = await scope
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(employeeEmail, cancellationToken);
+        await using var employeeRecipient = fixture.Services(employee.Id, null, employeeEmail);
+        await employeeRecipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(employeeInvitation.Token, cancellationToken);
         var person = await people.GetAsync(slug, cancellationToken);
         var linked = await people.LinkAccountAsync(
             slug,
-            new(owner.Id, person.Version),
+            new(employee.Id, person.Version),
             cancellationToken
         );
         await people.ChangeResponsibleHrAsync(
@@ -292,7 +342,7 @@ public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
             Assert.Single(recorded.Periods)
         );
         Assert.Equal(
-            owner.Id,
+            employee.Id,
             (await people.GetAsync(slug, cancellationToken)).LinkedAccount?.UserId
         );
 

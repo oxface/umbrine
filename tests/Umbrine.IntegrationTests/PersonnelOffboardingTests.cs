@@ -112,8 +112,17 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             new(period.Id, otherPreset.Id, otherPreset.Version),
             token
         );
+        var employee = await fixture.Account(Guid.NewGuid().ToString());
+        var email = $"{employee.Id:N}@example.test";
+        var invitation = await scope
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, token);
+        await using var recipient = fixture.Services(employee.Id, null, email);
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invitation.Token, token);
         var current = await people.GetAsync(person.Slug, token);
-        await people.LinkAccountAsync(person.Slug, new(owner.Id, current.Version), token);
+        await people.LinkAccountAsync(person.Slug, new(employee.Id, current.Version), token);
         var access = scope.GetRequiredService<IOrganizationAccess>();
         var calendar = await access.GetWorkingCalendarAsync(token);
         await access.SaveWorkingCalendarAsync(
@@ -141,11 +150,12 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             )
         );
 
-        await fixture.AdmitAdministratorSuccessorAsync(owner.Id, organization.Id, token);
-        var member = (await access.ListMembersAsync(token)).Single(item => item.UserId == owner.Id);
+        var member = (await access.ListMembersAsync(token)).Single(item =>
+            item.UserId == employee.Id
+        );
         var cutoff = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2), TimeSpan.Zero);
         await access.ScheduleMembershipSuspensionAsync(
-            owner.Id,
+            employee.Id,
             new(member.Version, DateOnly.FromDateTime(cutoff.DateTime), TimeOnly.MinValue, "UTC"),
             token
         );
@@ -307,7 +317,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         Assert.Equal(cancel ? ChecklistState.Cancelled : ChecklistState.Closed, done.Case!.State);
         Assert.Equal(available.MembershipAccess, done.MembershipAccess);
         var departingMember = (await access.ListMembersAsync(token)).Single(item =>
-            item.UserId == owner.Id
+            item.UserId == employee.Id
         );
         Assert.Equal(cutoff, departingMember.SuspensionAt);
         Assert.Contains(done.Case.History, row => row.Action == "offboarding.external-confirmed");

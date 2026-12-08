@@ -47,6 +47,7 @@ internal sealed partial class People : IPersonEmployment
         var actor = actors.Current.RequireIdentifiedActor();
         return actor.Kind == ActorKind.Human
             && Guid.TryParse(actor.Id!.Value, out var userId)
+            && person.LinkedUserId != userId
             && await permissions.IsAllowedAsync(OffboardingPermissions.Manage, cancellationToken)
             && await responsibilities.IsResponsibleHrAsync(person.Id, userId, cancellationToken);
     }
