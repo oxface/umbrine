@@ -388,8 +388,10 @@ weekly Monday checks, seven-day minimum release age, thirty days for major updat
 for GitHub Actions. It covers NuGet, the .NET SDK, the root pnpm workspace, the independently npm-locked
 Aspire CLI and Actions. Related dependency families are grouped; other dependencies stay individual,
 with at most three open version PRs per update entry. Security updates are not delayed by cooldowns.
-Minor/patch NuGet updates group Gloaming, Agent Framework and AI Evaluation separately from .NET servicing;
-the servicing group includes the framework-versioned cryptography packages. Aspire and OpenTelemetry
+Minor/patch NuGet updates group Agent Framework and AI Evaluation separately from .NET servicing;
+the servicing group includes the framework-versioned cryptography packages. Gloaming is pre-1.0, so
+Dependabot proposes only its patch updates; a minor or major release is adopted manually on a separate
+adaptation card once it publishes. Aspire and OpenTelemetry
 retain their own groups. Major upgrades remain individual proposals with the longer cooldown.
 Review Aspire SDK/integration/CLI compatibility together and apply the
 [Gloaming upgrade checks](implementation/03-gloaming-adoption.md) to its package updates. This policy controls automated proposals, not developer install commands.
