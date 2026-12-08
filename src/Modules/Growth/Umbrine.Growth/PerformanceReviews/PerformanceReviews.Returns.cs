@@ -93,6 +93,8 @@ internal sealed partial class PerformanceReviews
         foreach (var participant in affected)
         {
             participant.NeedsRevision = true;
+            // Later revisions get dated when their stage actually opens again.
+            participant.ActionabilityPending = true;
             participant.Required = true;
             participant.RequestedSkills = participant
                 .RequestedSkills.Concat(skills)
@@ -106,7 +108,8 @@ internal sealed partial class PerformanceReviews
 
         foreach (var stage in row.Stages.Where(x => x.Position >= first))
             stage.IsClosed = false;
-        row.ActiveStage = first;
+        // Returning later work cannot skip an earlier, still active stage.
+        row.ActiveStage = Math.Min(row.ActiveStage, first);
         row.MoveTo(PerformanceReviewState.Assessing);
         // Reuse remains visible after disclosure; a return cannot restore independence or erase prior submissions.
         row.ConsolidationInputStamp = "";
@@ -152,7 +155,10 @@ internal sealed partial class PerformanceReviews
         )
             throw new GrowthValidationException("growth.review.participant-not-ready");
         var stage = row.Stages.Single(s => s.Key == previous.StageKey);
-        if (row.State != PerformanceReviewState.Draft)
+        var reopensWork =
+            row.State != PerformanceReviewState.Draft
+            && (stage.IsClosed || previous.SubmissionId is not null);
+        if (reopensWork)
             RequireCompletedStageReturn(row, access, stage.Position);
 
         previous.IsActive = false;
@@ -168,7 +174,7 @@ internal sealed partial class PerformanceReviews
             AfterDisclosure = stage.WasDisclosed,
         };
         row.Participants.Add(replacement);
-        if (row.State != PerformanceReviewState.Draft)
+        if (reopensWork)
             Reopen(
                 row,
                 [replacement],

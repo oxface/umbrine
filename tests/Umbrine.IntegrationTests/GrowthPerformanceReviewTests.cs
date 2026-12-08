@@ -461,10 +461,11 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
         IReadOnlyList<string>? points = null,
         int revision = 1,
         string levelKey = "basic",
-        bool isPartial = false
+        bool isPartial = false,
+        TimeProvider? clock = null
     )
     {
-        await using var scope = fixture.Services(s.Hr, s.Organization);
+        await using var scope = fixture.Services(s.Hr, s.Organization, clock: clock);
         var service = scope.GetRequiredService<IPerformanceReviews>();
         var review = await service.CreateAsync(new(s.Person.Slug), Token);
         var stages = new List<ReviewStageSetup>();

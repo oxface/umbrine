@@ -651,7 +651,7 @@ internal sealed partial class PerformanceReviews(
         };
     }
 
-    private void StageEvent(
+    private DateTimeOffset StageEvent(
         PerformanceReview row,
         Guid actor,
         string name,
@@ -661,13 +661,14 @@ internal sealed partial class PerformanceReviews(
         IReadOnlyList<string>? skillSlugs = null
     )
     {
+        var occurredAt = clock.GetUtcNow();
         db.ReviewEvents.Add(
             new()
             {
                 OrganizationId = row.OrganizationId,
-                Id = Guid.CreateVersion7(clock.GetUtcNow()),
+                Id = Guid.CreateVersion7(occurredAt),
                 ReviewId = row.Id,
-                OccurredAt = clock.GetUtcNow(),
+                OccurredAt = occurredAt,
                 ActorUserId = actor,
                 ActorName = name,
                 Action = action,
@@ -690,6 +691,7 @@ internal sealed partial class PerformanceReviews(
                 SkillSlugs = skillSlugs?.ToArray() ?? [],
             }
         );
+        return occurredAt;
     }
 
     private void StageEvent(
@@ -727,7 +729,31 @@ internal sealed partial class PerformanceReviews(
         IReadOnlyList<string>? skillSlugs = null
     )
     {
-        StageEvent(row, access.UserId, access.Name, action, reason, participantIds, skillSlugs);
+        var occurredAt = StageEvent(
+            row,
+            access.UserId,
+            access.Name,
+            action,
+            reason,
+            participantIds,
+            skillSlugs
+        );
+        if (row.State == PerformanceReviewState.Assessing)
+        {
+            var stage = row.Stages.Single(x => x.Position == row.ActiveStage);
+            foreach (
+                var participant in row.Participants.Where(x =>
+                    x.ActionabilityPending
+                    && x.StageKey == stage.Key
+                    && IsPendingContribution(row, x, stage)
+                )
+            )
+            {
+                participant.ActionableAt = occurredAt;
+                participant.ActionabilityPending = false;
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(row, access, cancellationToken);
     }
