@@ -35,6 +35,7 @@ const labelKeys = {
   'time.overtime-review': 'overtimeReviewNotice',
   'time.overtime-approved': 'overtimeApprovedNotice',
   'time.overtime-refused': 'overtimeRefusedNotice',
+  'time.overtime-approver-reassignment': 'overtimeApproverReassignmentNotice',
   'time.absence-adjustment-review': 'absenceAdjustmentReviewNotice',
   'time.absence-adjustment-applied': 'absenceAdjustmentAppliedNotice',
   'time.weekly-deadline': 'weeklyReportingNotice',

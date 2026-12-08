@@ -25,6 +25,11 @@ export function OvertimeRequestStatus({ request }: { request: OvertimeRequest })
   return (
     <div className="grid min-w-0 justify-items-start gap-1">
       <Badge variant={variant}>{t(($) => $[label])}</Badge>
+      {request.status === 'Pending' && request.awaitsApproverReassignment && (
+        <p className="m-0 text-xs wrap-break-word text-muted-foreground">
+          {t(($) => $.overtimeAwaitingReassignment)}
+        </p>
+      )}
       {request.decisionReason && (
         <p className="m-0 text-xs wrap-break-word whitespace-pre-wrap text-muted-foreground">
           {request.decisionReason}

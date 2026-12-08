@@ -82,6 +82,7 @@ export default {
   overtimeReviewNotice: 'Reported overtime requested',
   overtimeApprovedNotice: 'Overtime approved',
   overtimeRefusedNotice: 'Overtime request declined',
+  overtimeApproverReassignmentNotice: 'Overtime approver must be reassigned',
   absenceAdjustmentReviewNotice: 'Absence adjustment ready for review',
   absenceAdjustmentAppliedNotice: 'Absence adjustment applied',
   timeNotificationSource: 'Time Reporting',

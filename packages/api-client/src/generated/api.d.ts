@@ -14598,6 +14598,8 @@ export interface components {
       adjustmentMonth?: null | string;
       /** Format: uuid */
       advanceRequestId?: null | string;
+      /** @default false */
+      awaitsApproverReassignment: boolean;
     };
     ReportingCoverage: {
       /** Format: double */

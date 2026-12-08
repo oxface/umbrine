@@ -144,11 +144,40 @@ public sealed partial class TimeReportingTests
                 await employee.GetAsync(approvalsPath, Token)
             )
         );
+        var awaitingReassignment = Assert.Single(
+            (await ReadAsync<OvertimeWeek>(await employee.GetAsync(weekPath, Token))).Requests,
+            item => item.Id == plan.Id
+        );
+        Assert.True(awaitingReassignment.AwaitsApproverReassignment);
+        var reassignmentNotice = Assert.Single(
+            await ReportingNoticesAsync(employee, organization.Slug),
+            item => item.Key.Kind == "time.overtime-approver-reassignment"
+        );
+        Assert.Equal(project.Id, reassignmentNotice.Key.SubjectId);
+        Assert.Equal(WorkflowNoticePortal.Projects, reassignmentNotice.Portal);
+        Assert.Equal($"/projects/{project.Id:D}", reassignmentNotice.Path);
+        Assert.Equal(awaitingReassignment.RequestedAt, reassignmentNotice.ActivityAt);
+        Assert.DoesNotContain(await ReportingNoticesAsync(approver, organization.Slug), item =>
+            item.Key.Kind == "time.overtime-approver-reassignment"
+        );
 
         await catalogue.ConfigureOvertimeApproverAsync(
             project.Id,
             new(approverPerson.Id, employeePerson.Id),
             Token
+        );
+        Assert.False(
+            Assert
+                .Single(
+                    (
+                        await ReadAsync<OvertimeWeek>(await employee.GetAsync(weekPath, Token))
+                    ).Requests,
+                    item => item.Id == plan.Id
+                )
+                .AwaitsApproverReassignment
+        );
+        Assert.DoesNotContain(await ReportingNoticesAsync(employee, organization.Slug), item =>
+            item.Key.Kind == "time.overtime-approver-reassignment"
         );
         Assert.Equal(
             plan.Id,

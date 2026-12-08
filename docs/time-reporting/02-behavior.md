@@ -180,7 +180,8 @@ Categorized absence, including sickness and paid/unpaid leave, counts toward the
 Each project designates its overtime approver separately from its time-report reviewer. The same person can hold both responsibilities. The overtime approver authorizes extra work attributed to that project; ordinary time-report review does not itself grant that authority.
 An approver cannot decide their own overtime request. When the requester is the project's
 approver, an authorized project catalogue manager reassigns overtime approval to another
-eligible person before the request can be decided.
+eligible person before the request can be decided. Until then, the requester sees that the
+request awaits reassignment, and project catalogue managers are notified about the project.
 
 The reporter identifies which project's worked hours are overtime; the person's weekly total across all projects determines whether overtime authorization is required. For example, against a 40-hour target, 24 hours on Project A and 20 on Project B give four hours of overtime. If those four extra hours were work for A, A's overtime approver handles them. Identifying the project does not itself authorize the extra hours or change the person-wide threshold.
 

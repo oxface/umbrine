@@ -260,6 +260,10 @@ internal sealed partial class TimeReportingOperations
             .OrderBy(item => item.RequestedAt)
             .ThenBy(item => item.Id)
             .ToArrayAsync(cancellationToken);
+        var awaitingReassignment = await ReadAwaitingApproverReassignmentAsync(
+            requests,
+            cancellationToken
+        );
 
         var actualHours = actual.Sum(entry => entry.Details.Hours);
         var excess = Math.Max(0, actualHours - Math.Max(0, expected - absence));
@@ -317,8 +321,39 @@ internal sealed partial class TimeReportingOperations
             excess,
             unrequested,
             candidates,
-            requests.Select(ToOvertimeRequest).ToArray()
+            requests
+                .Select(request =>
+                    ToOvertimeRequest(request) with
+                    {
+                        AwaitsApproverReassignment = awaitingReassignment.Contains(request.Id),
+                    }
+                )
+                .ToArray()
         );
+    }
+
+    /// <summary>Finds pending requests whose requester is the project's current overtime approver.</summary>
+    /// <remarks>An approver cannot decide their own request, so a project catalogue manager must
+    /// designate another approver first.</remarks>
+    private async Task<HashSet<Guid>> ReadAwaitingApproverReassignmentAsync(
+        IEnumerable<OvertimeRequest> requests,
+        CancellationToken cancellationToken
+    )
+    {
+        var awaiting = new HashSet<Guid>();
+        foreach (
+            var project in requests
+                .Where(request => request.Status == OvertimeStatus.Pending)
+                .GroupBy(request => request.Work.ProjectId)
+        )
+        {
+            var approver = await projects.FindOvertimeApproverAsync(project.Key, cancellationToken);
+            awaiting.UnionWith(
+                project.Where(request => request.PersonId == approver).Select(request => request.Id)
+            );
+        }
+
+        return awaiting;
     }
 
     private async Task RequestAdjustmentOvertimeAsync(
