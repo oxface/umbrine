@@ -121,8 +121,8 @@ secret handling still applies. Module registration owns EF and migration-history
 The Migrator receives the setup credential. The customer runtime can use the selected modules'
 business tables, with append/read history grants. It cannot alter schemas,
 update/delete history, dispatch queued work or rewrite/delete address claims. The Worker keeps
-its separate `umbrine_access_worker` credential, with outbox select/update and invitation read
-access and no Personnel access. The [delivery implementation](03-invitations-implementation.md#transactional-email-delivery)
+its separate `umbrine_access_worker` credential, with outbox select/update, invitation and
+organization-availability read access and no Personnel access. The [delivery implementation](03-invitations-implementation.md#transactional-email-delivery)
 owns its full boundary. Cloud storage/identity and production provisioning remain deployment work.
 
 Using a credential per module within one trusted Server did not provide a process security

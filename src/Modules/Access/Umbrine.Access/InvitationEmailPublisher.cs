@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gloaming.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 
@@ -43,6 +44,10 @@ internal sealed class InvitationEmailPublisher(
             );
         if (!eligible)
             return;
+
+        // Acceptance rejects a suspended organization; retain the message for its remaining validity.
+        if (await db.SuspendedOrganizations().ContainsAsync(organizationId, cancellationToken))
+            throw new InvitationDeliveryWithheldException();
 
         await sender.SendAsync(
             message.MessageId,

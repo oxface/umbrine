@@ -126,6 +126,10 @@ other organizations continue. Activation again evaluates the original membership
 suspension cutoff. Organization availability does not change individual memberships or AI
 allowance.
 
+Invitation email waits while the organization is suspended. If the organization is activated
+while the invitation is still pending, the queued email is sent then. An invitation that expires,
+is revoked or is otherwise closed during suspension is never emailed.
+
 ## Capability wind-down and retention
 
 Planned capability deactivation has a deadline. During wind-down, historical data remains read-only, no new independent records/processes may be started, and existing active work can be processed until the deadline. Data and actions needed to complete an existing process, such as a remaining assessment contribution or approval, are permitted. The owning module defines which operations belong to finishing current work. Existing resource permissions and inference allowances still apply.

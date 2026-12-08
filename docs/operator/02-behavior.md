@@ -56,7 +56,8 @@ status. If another operator changes the status while the action is open, reload 
 before making a new decision.
 
 Suspension removes the organization from the customer's organization picker and denies new
-protected requests and invitation admission, including from previously signed-in members. Other
+protected requests and invitation admission, including from previously signed-in members. Queued
+invitation email waits until activation and is sent only if that invitation is still pending. Other
 organizations and global account access continue. Activating it restores normal admission for
 eligible members. Membership state, business records and AI allowance remain independent. Planned
 closure and capability wind-down follow their own [lifecycle](../platform/02-organizations-and-access.md#capability-wind-down-and-retention).

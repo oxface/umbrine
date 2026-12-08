@@ -312,7 +312,7 @@ public sealed class FoundationFixture : IAsyncLifetime
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddAccessDelivery(WorkerConnectionString, TimeSpan.Zero);
+        services.AddAccessDelivery(WorkerConnectionString, TimeSpan.Zero, TimeSpan.Zero);
         AddProtection(services);
         services.AddSingleton<IInvitationEmailSender>(Emails);
         return services.BuildServiceProvider();
