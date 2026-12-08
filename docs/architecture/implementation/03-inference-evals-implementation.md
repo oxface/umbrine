@@ -87,8 +87,8 @@ underlying facilities.
 
 ## Working-context retention
 
-Hiring authoring flows pass the shared Hiring-owned
-`AuthoringHistoryPolicy` native reducer to Gloaming's EF history provider. Default standalone
+Hiring authoring flows pass `AuthoringHistoryPolicy`, a Hiring pass-through to the shared
+`AgentHistoryPolicy` in `Umbrine.Inference`, as the native reducer to Gloaming's EF history provider. Default standalone
 in-memory history uses the same policy. MAF's `SlidingWindowCompactionStrategy` keeps complete
 user turns and their tool exchanges together: retain up to 24 turns, reduce sooner above
 131,072 estimated history tokens (128K), and preserve at least the newest two turns. Reduction makes
@@ -113,7 +113,7 @@ context; current saved content/Background notes and, for
 Opening types, the latest proposal are supplied again on refinement. The independent visible
 transcript remains complete, as do audit and committed checkpoint ownership. No bespoke
 compaction algorithm or Gloaming change is introduced. The native compaction API is experimental
-in MAF 1.26.0; its diagnostic suppression is limited to the policy factory.
+in MAF 1.28.0; its diagnostic suppression is limited to the policy factory.
 
 Production-workflow tests reconstruct
 both authoring graphs from PostgreSQL between turns and verify that older working context is

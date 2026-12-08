@@ -56,6 +56,9 @@ unselected ratings and plan metadata.
 Objective planning admits selected published skill/level references, dates, target, provisional ratings,
 approved standing and existing objective titles/requirement links; unrelated objective notes stay out.
 It uses the shared framework requirement expansion for inherited levels and explicit exceptions.
+Planning and objective drafting read the employee's own saved roadmap plan, including its free-text
+roadmap notes. Those notes are admitted input in the same way as the saved objective fields; they
+belong to the person who asks and reach no other participant.
 Selected proposals append through `MyRoadmap` with ordinary requirement validation and audit, without
 progress, findings or agreement requests. Users edit the saved objectives before requesting agreement.
 
