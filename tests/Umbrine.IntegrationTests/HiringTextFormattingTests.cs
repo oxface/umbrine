@@ -116,6 +116,23 @@ public sealed class HiringTextFormattingTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Unit_TextFormatting_UsesConfiguredProviderModel()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization.Id);
+        var before = fixture.InferenceClients.Calls;
+
+        await scope
+            .GetRequiredService<IHiringTextFormatting>()
+            .FormatOpeningTextAsync(data.Opening.Slug, new("Selected opening text"), Token);
+
+        Assert.Equal(
+            "fixture-deployment",
+            Assert.Single(fixture.InferenceClients.Models.Skip(before))
+        );
+    }
+
+    [Fact]
     public async Task HiringTextFormatting_ArchivedOrForeignRecord_RejectsBeforeInference()
     {
         var data = await PrepareAsync();
