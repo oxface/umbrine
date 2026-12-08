@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Persistence;
@@ -624,6 +625,82 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
         ReplaceRubricLevels(db.Entry(revision));
         await Assert.ThrowsAsync<TenantOwnershipException>(() => SaveAsync(db, asynchronous));
     }
+
+    [Fact]
+    public async Task SessionTimeSlice_ForeignTenantQuery_ReturnsNoRows()
+    {
+        var data = await StartSessionClockAsync();
+        await using (var source = fixture.Services(data.Owner, data.Organization))
+            Assert.Equal(
+                1,
+                await CountTimeSlicesAsync(source.GetRequiredService<HiringDbContext>())
+            );
+
+        var other = await new HiringCriteriaTests(fixture).Organization();
+        await using var target = fixture.Services(other.Owner, other.Organization);
+        Assert.Equal(0, await CountTimeSlicesAsync(target.GetRequiredService<HiringDbContext>()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SessionTimeSlice_ForeignAttachedChange_IsRejected(bool asynchronous)
+    {
+        var data = await StartSessionClockAsync();
+        object slice;
+        await using (var source = fixture.Services(data.Owner, data.Organization))
+        {
+            var sourceDb = source.GetRequiredService<HiringDbContext>();
+            var id = await sourceDb
+                .Database.SqlQuery<Guid>(
+                    $"""SELECT "Id" AS "Value" FROM hiring.interview_time_slices WHERE "OrganizationId" = {data.Organization}"""
+                )
+                .SingleAsync(Token);
+            slice = (
+                await sourceDb.FindAsync(TimeSliceType(sourceDb), [data.Organization, id], Token)
+            )!;
+        }
+
+        var other = await new HiringCriteriaTests(fixture).Organization();
+        await using var target = fixture.Services(other.Owner, other.Organization);
+        var db = target.GetRequiredService<HiringDbContext>();
+        db.Attach(slice);
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        SetValue(slice, "SectionKey", "foreign");
+        await Assert.ThrowsAsync<TenantOwnershipException>(() => SaveAsync(db, asynchronous));
+    }
+
+    /// <summary>Starts a prepared interview's clock so its organization owns one time slice.</summary>
+    private async Task<(Guid Owner, Guid Organization)> StartSessionClockAsync()
+    {
+        var workspace = await new InterviewSessionTests(fixture).PrepareAsync();
+        var data = workspace.Data;
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var session = await scope
+            .GetRequiredService<IInterviewSessions>()
+            .StartAsync(data.CaseSlug, InterviewSessionTests.Request(workspace), Token);
+        await scope
+            .GetRequiredService<IInterviewSessionConduct>()
+            .ChangeClockAsync(
+                session.Slug,
+                new(session.Version, InterviewClockAction.Start, "intro", null),
+                Token
+            );
+        return (data.Owner, data.Organization);
+    }
+
+    private static Type TimeSliceType(HiringDbContext db) =>
+        db.Model.GetEntityTypes().Single(x => x.ClrType.Name == "SessionTimeSlice").ClrType;
+
+    private static Task<int> CountTimeSlicesAsync(HiringDbContext db) =>
+        (Task<int>)
+            typeof(HiringPersistenceTests)
+                .GetMethod(nameof(CountAsync), BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(TimeSliceType(db))
+                .Invoke(null, [db])!;
+
+    private static Task<int> CountAsync<T>(HiringDbContext db)
+        where T : class => db.Set<T>().CountAsync(Token);
 
     private static void ReplaceRubricLevels(EntityEntry revision)
     {

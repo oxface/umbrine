@@ -2006,6 +2006,7 @@ namespace Umbrine.Hiring.Persistence.Migrations
             modelBuilder.Entity("Umbrine.Hiring.Interviews.SessionTimeSlice", b =>
                 {
                     b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("Id")
@@ -2034,6 +2035,11 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.HasIndex("OrganizationId", "SessionId");
 
                     b.ToTable("interview_time_slices", "hiring");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
             modelBuilder.Entity("Umbrine.Hiring.OpeningTypes.OpeningType", b =>

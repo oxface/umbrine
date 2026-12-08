@@ -264,6 +264,13 @@ public sealed class HiringDbContext(
                 "OrganizationScope"
             );
         modelBuilder
+            .Entity<SessionTimeSlice>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
             .Entity<InterviewSession>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
