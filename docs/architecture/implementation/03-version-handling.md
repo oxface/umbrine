@@ -20,7 +20,7 @@ GitHub may require workflow approval on the generated PR. Follow the
 `Directory.Build.props` imports this file for all .NET projects. `VersionPrefix` derives the
 numeric file version from `Version`. `AssemblyInformationalVersion` is
 `<product-version>+<Git revision>`.
-The CLR `AssemblyVersion` stays at its existing `1.0.0.0`: retained native checkpoints include
+The CLR `AssemblyVersion` stays at its existing `1.0.0.0`: native checkpoints include
 that assembly-qualified identity. Changing the product version must not rename persisted types.
 This identity does not replace explicit checkpoint/payload compatibility checks.
 Service defaults use the informational version for OpenTelemetry `service.version`. No custom
@@ -72,18 +72,17 @@ Hiring's execution revision records checkpoint identity, compatible implementati
 participating prompt versions. It does not gate recovery. Growth checks its stored contract before
 native resume. Domain validation and optimistic concurrency still apply when adopting proposals.
 Transcript payload readers enforce their own type/schema versions. PostgreSQL integration cases
-cover admission and transactions; retained Criterion, bulk-content and Growth objective-assistance
-fixtures cover native restore/accept/refine and Growth discard without rewriting their baselines.
-Extend retained evidence before adopting
-a changed persisted executor/serializer or a different graph family.
+cover admission and transactions; the offline graph tests cover native start, checkpoint,
+accept/refine and Growth discard with the current builders.
 
 Unsupported pending contracts must not be admitted by relaxing string checks or editing opaque
-native checkpoint JSON. Current pre-v1 code has no general old-builder compatibility layer.
-Fresh-run/discard behavior and retained-history limits are owned by each feature. Future breaking
-changes require an explicit feature decision and proof before introducing compatibility machinery.
+native checkpoint JSON. Before 1.0 there is no compatibility with data stored by earlier versions
+(maintainer decision 8) and no old-builder compatibility layer.
+Fresh-run/discard behavior is owned by each feature. Future breaking
+changes before 1.0 start fresh runs rather than introducing compatibility machinery.
 The [inference guide](03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
 owns the detailed existing recovery/provenance behavior.
 
 Module-owned EF migrations, audit/transcript schema versions and entity `ExpectedVersion` values
 remain independent. A release suffix change neither creates a migration nor resets an entity's
-concurrency token. Existing developer data is preserved during ordinary version/package adoption.
+concurrency token. Before 1.0 data stored by earlier versions carries no compatibility promise.

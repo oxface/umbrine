@@ -21,9 +21,6 @@ docs/
 README.md
 src/Umbrine.Server/wwwroot/
 
-# Preserve native checkpoint producer bytes in retained compatibility fixtures.
-tests/Umbrine.InferenceTests/Fixtures/Checkpoints/
-
 # Native TanStack generated route trees.
 **/routeTree.gen.ts
 

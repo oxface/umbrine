@@ -15,7 +15,6 @@
     "build": "pnpm build:dotnet && pnpm generate:api && pnpm build:web",
     "build:dotnet": "nx run repository:build-dotnet --outputStyle=static --",
     "test": "node eng/run-suites.mjs backend",
-    "test:workflow-compatibility": "dotnet test --project tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj --filter-class Umbrine.InferenceTests.CheckpointCompatibilityTests",
     "test:unit": "node eng/run-suites.mjs unit",
     "test:architecture": "dotnet test --project tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj",
     "test:integration": "node eng/run-suites.mjs integration",

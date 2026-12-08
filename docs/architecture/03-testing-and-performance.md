@@ -14,8 +14,8 @@ exercise the owning interface over repeated assertions of framework/library beha
 | Offline inference fixtures | Our graph branches, source masks, native human review/recovery and report wiring | Claiming fixtures establish model quality |
 | Live inference/judge evals | Source fidelity and semantic quality on the deployed agent/model, with calibrated controls | Unbounded calls or unrelated suite reruns after a UI-only change |
 
-Keep retained-checkpoint compatibility tests: current graph identities/state must restore real
-saved contracts. Keep the production restored-conversation compaction test: it catches unbounded
+Keep no fixtures or tests of data stored by earlier versions: before 1.0 there is no such
+compatibility (maintainer decision 8). Keep the production restored-conversation compaction test: it catches unbounded
 nested checkpoints and verifies that visible history survives working-context reduction. Keep
 consumer partition/rollback tests and both native save-path guards. These are application proof,
 not a second MAF/Gloaming test suite. Library-only tool round trips, standalone reducer behavior

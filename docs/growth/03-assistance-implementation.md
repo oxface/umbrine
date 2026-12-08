@@ -13,7 +13,7 @@ reduced EF working history, append-only native checkpoints and complete private 
 for planning, objective and PPR assistance. Each conversation retains organization, author, target,
 selected published references, source stamp and native execution head. Graph/agent/executor identities,
 request types and checkpoint versions follow the shared compatibility policy; graph reuse must not
-invalidate retained Hiring checkpoints.
+change Hiring's current checkpoint contracts.
 
 Every read, turn, refinement and adoption checks live ownership or the workflow's assignment and
 capability. Conversations, instructions and unapplied proposals remain author-private. Mentoring or
