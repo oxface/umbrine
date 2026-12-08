@@ -6,7 +6,8 @@ namespace Umbrine.Access;
 
 internal sealed class WorkflowEmailPreferences(
     IDbContextFactory<AccessDbContext> contexts,
-    AccessAuthorization authorization
+    AccessAuthorization authorization,
+    TimeProvider clock
 ) : IWorkflowEmailPreferences
 {
     public async Task<WorkflowEmailPreference> GetAsync(CancellationToken cancellationToken)
@@ -29,12 +30,19 @@ internal sealed class WorkflowEmailPreferences(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, cancellationToken);
+        // Email starts enabled, so only a disabled-to-enabled change moves the coverage start.
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO access.workflow_email_preferences ("OrganizationId", "UserId", "EmailEnabled")
             VALUES ({member.OrganizationId}, {member.UserId}, {preference.EmailEnabled})
             ON CONFLICT ("OrganizationId", "UserId")
-            DO UPDATE SET "EmailEnabled" = EXCLUDED."EmailEnabled"
+            DO UPDATE SET
+                "EmailEnabled" = EXCLUDED."EmailEnabled",
+                "EmailEnabledSince" = CASE
+                    WHEN EXCLUDED."EmailEnabled" AND NOT workflow_email_preferences."EmailEnabled"
+                        THEN {clock.GetUtcNow()}
+                    ELSE workflow_email_preferences."EmailEnabledSince"
+                END
             """,
             cancellationToken
         );

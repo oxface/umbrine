@@ -75,7 +75,11 @@ internal sealed partial class OrganizationAccess(
             if (isDemo)
                 organization.SeedDemoCalendar(clock.GetUtcNow().Year);
 
-            var membership = MembershipRow.FoundingAdministrator(organization.Id, user);
+            var membership = MembershipRow.FoundingAdministrator(
+                organization.Id,
+                user,
+                clock.GetUtcNow()
+            );
             db.Organizations.Add(organization);
             db.OrganizationAddresses.Add(
                 new OrganizationAddressRow

@@ -800,6 +800,42 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         Assert.Equal(updated, await authoring.GetAsync(draft.Slug, Token));
     }
 
+    [Fact]
+    public async Task HandbookNotice_PublishedBeforeAdmission_StaysInAppWithoutEmailCoverage()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        await GrantAuthorAndPublisherAsync(administration, owner);
+        await PublishPageAsync(owner, organization.Id, "before-admission");
+
+        var reader = await AdmitMemberAsync(administration);
+        await using var readerScope = fixture.Services(reader, organization.Id);
+        var audience = readerScope.GetRequiredService<INotificationAudience>();
+        await audience.RecordVerifiedEmailAsync(reader, $"{reader:N}@example.test", Token);
+        await PublishPageAsync(owner, organization.Id, "after-admission");
+
+        var notices = await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+            readerScope,
+            "handbook.",
+            Token
+        );
+        Assert.Equal(2, notices.Count);
+        var target = await audience.FindEmailTargetAsync(organization.Id, reader, Token);
+        Assert.NotNull(target);
+        var earlier = notices.MinBy(notice => notice.ActivityAt)!;
+        var later = notices.MaxBy(notice => notice.ActivityAt)!;
+        Assert.False(target.Covers(earlier.ActivityAt));
+        Assert.True(target.Covers(later.ActivityAt));
+    }
+
+    private async Task PublishPageAsync(Guid publisher, Guid organizationId, string slug)
+    {
+        await using var scope = fixture.Services(publisher, organizationId);
+        var author = scope.GetRequiredService<IHandbookAuthoring>();
+        var created = await author.CreateAsync(new(slug, slug, "Policies", 0, "# Policy"), Token);
+        await author.PublishAsync(created.Slug, created.Version, Token);
+    }
+
     private async Task<(Guid Owner, OrganizationSummary Organization)> CreateOrganizationAsync(
         string? subject = null
     )

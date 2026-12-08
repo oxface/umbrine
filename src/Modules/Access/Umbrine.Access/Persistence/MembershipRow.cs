@@ -12,16 +12,35 @@ internal sealed class MembershipRow
     public long Version { get; private set; } = 1;
     public DateTimeOffset? SuspensionAt { get; private set; }
 
+    // Workflow activity before admission stays in-app only; readmission moves that boundary forward.
+    public DateTimeOffset AdmittedAt { get; private init; }
     public DateTimeOffset? ReadmittedAt { get; private set; }
     public Guid? ReadmissionId { get; private set; }
 
-    internal static MembershipRow FoundingAdministrator(Guid organizationId, Guid userId) =>
+    internal static MembershipRow FoundingAdministrator(
+        Guid organizationId,
+        Guid userId,
+        DateTimeOffset admittedAt
+    ) =>
         new()
         {
             OrganizationId = organizationId,
             UserId = userId,
+            AdmittedAt = admittedAt,
             CanAdminister = true,
             CanManageBusinessGrants = true,
+        };
+
+    internal static MembershipRow InvitedMember(
+        Guid organizationId,
+        Guid userId,
+        DateTimeOffset admittedAt
+    ) =>
+        new()
+        {
+            OrganizationId = organizationId,
+            UserId = userId,
+            AdmittedAt = admittedAt,
         };
 
     internal bool IsActiveAt(DateTimeOffset now) =>

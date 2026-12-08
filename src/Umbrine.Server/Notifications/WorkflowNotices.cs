@@ -91,9 +91,22 @@ internal sealed partial class WorkflowNotices(
     {
         var notices = await source.ListCurrentAsync(cancellationToken);
         var stored = await LoadReceiptsAsync(notices, cancellationToken);
+        NotificationEmailTarget? target = null;
         foreach (var item in notices)
         {
             if (stored.TryGetValue(item.Key, out var receipt) && receipt.WasEmailed)
+                continue;
+
+            target ??= await audience.FindEmailTargetAsync(
+                organization.Id,
+                recipientId,
+                cancellationToken
+            );
+            if (target is null)
+                return;
+
+            // Activity before admission or email enablement stays in-app only.
+            if (!target.Covers(item.ActivityAt))
                 continue;
 
             var lease = await receipts.ClaimEmailAsync(item.Key, cancellationToken);
@@ -106,20 +119,23 @@ internal sealed partial class WorkflowNotices(
             if (current is null)
                 continue;
 
-            var address = await audience.FindVerifiedEmailAsync(
+            target = await audience.FindEmailTargetAsync(
                 organization.Id,
                 recipientId,
                 cancellationToken
             );
-            if (address is null)
+            if (target is null)
                 return;
+
+            if (!target.Covers(current.ActivityAt))
+                continue;
 
             var sent = await SendAsync(
                 sender,
                 options,
                 organization,
                 recipientId,
-                address,
+                target.Address,
                 current,
                 cancellationToken
             );

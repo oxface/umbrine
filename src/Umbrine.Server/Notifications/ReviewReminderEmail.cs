@@ -102,6 +102,7 @@ internal sealed partial class ReviewReminderEmail(
                 ),
             cancellationToken
         );
+        // Each callback mails only activity its current target covers; the rest stays in-app.
         var growth = services.GetRequiredService<IGrowthNotificationEmailDelivery>();
         var leave = services.GetRequiredService<ILeaveNotificationEmailDelivery>();
         var probation = services.GetRequiredService<IProbationNotificationEmailDelivery>();
@@ -111,17 +112,18 @@ internal sealed partial class ReviewReminderEmail(
                 growth.DeliverAsync(
                     async (message, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(
+                        var target = await audience.FindEmailTargetAsync(
                             organization.Id,
                             recipientId,
                             token
                         );
-                        return address is not null
+                        return target is not null
+                            && target.Covers(message.Notice.ActivityAt)
                             && await SendAsync(
                                 sender,
                                 options.Value,
                                 organization,
-                                address,
+                                target.Address,
                                 message,
                                 token
                             );
@@ -135,17 +137,18 @@ internal sealed partial class ReviewReminderEmail(
                 leave.DeliverAsync(
                     async (messageId, notice, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(
+                        var target = await audience.FindEmailTargetAsync(
                             organization.Id,
                             recipientId,
                             token
                         );
-                        return address is not null
+                        return target is not null
+                            && target.Covers(notice.ActivityAt)
                             && await LeaveNotificationEmail.SendAsync(
                                 sender,
                                 options.Value.EmployeeOrigin,
                                 organization,
-                                address,
+                                target.Address,
                                 messageId,
                                 notice,
                                 token
@@ -160,17 +163,18 @@ internal sealed partial class ReviewReminderEmail(
                 probation.DeliverAsync(
                     async (messageId, notice, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(
+                        var target = await audience.FindEmailTargetAsync(
                             organization.Id,
                             recipientId,
                             token
                         );
-                        return address is not null
+                        return target is not null
+                            && target.Covers(notice.ActivityAt)
                             && await ProbationNotificationEmail.SendAsync(
                                 sender,
                                 options.Value.PersonnelOrigin,
                                 organization,
-                                address,
+                                target.Address,
                                 messageId,
                                 notice,
                                 token
@@ -185,17 +189,18 @@ internal sealed partial class ReviewReminderEmail(
                 checklists.DeliverAsync(
                     async (messageId, notice, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(
+                        var target = await audience.FindEmailTargetAsync(
                             organization.Id,
                             recipientId,
                             token
                         );
-                        return address is not null
+                        return target is not null
+                            && target.Covers(notice.ActivityAt)
                             && await ChecklistNotificationEmail.SendAsync(
                                 sender,
                                 options.Value.EmployeeOrigin,
                                 organization,
-                                address,
+                                target.Address,
                                 messageId,
                                 notice,
                                 token

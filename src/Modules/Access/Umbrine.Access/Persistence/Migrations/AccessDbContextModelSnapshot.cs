@@ -255,6 +255,9 @@ namespace Umbrine.Access.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("NotificationEmailSince")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("VerifiedNotificationEmail")
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)");
@@ -444,6 +447,9 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset>("AdmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("CanAdminister")
                         .HasColumnType("boolean");
 
@@ -568,6 +574,9 @@ namespace Umbrine.Access.Persistence.Migrations
 
                     b.Property<bool>("EmailEnabled")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("EmailEnabledSince")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("OrganizationId", "UserId");
 
