@@ -94,6 +94,16 @@ Secure, HttpOnly, host-only `__Host-umbrine` cookie. Cookies do not isolate port
 and Personnel on `localhost` share that cookie. This is intentional local session reuse, but
 cross-port navigation alone cannot prove provider SSO.
 
+A customer application session ends no later than 12 hours after sign-in by default, even
+while active. Set `Authentication:SessionLifetime` on the customer Server to a positive .NET
+`TimeSpan` to choose a different maximum (for example, `Authentication__SessionLifetime=08:00:00`).
+An empty setting uses the default; malformed or nonpositive durations prevent startup. Use a
+practical duration that can be added to the current UTC time. This limit does not immediately
+revoke sessions when an identity-provider account is disabled, or invalidate copies of a ticket
+at logout. A new OIDC sign-in can still reuse a valid provider session. After upgrading from
+sliding sessions, previously issued tickets are capped from their last recorded renewal;
+new tickets are capped from sign-in.
+
 The isolated SSO journey removes Umbrine cookies while retaining Keycloak's session, then
 performs a fresh authorization-code/PKCE challenge and callback through each portal. The same
 immutable account is restored without another credential prompt. Native RP-initiated logout
