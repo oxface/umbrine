@@ -67,6 +67,15 @@ public static class AccessRegistration
         services.AddScoped<INotificationAudience, NotificationAudience>();
         services.AddScoped<IWorkflowNoticeReceipts, WorkflowNoticeReceipts>();
         services.AddScoped<IWorkflowEmailPreferences, WorkflowEmailPreferences>();
+        services
+            .AddOptions<AccessWriteLimits>()
+            .Validate(
+                limits =>
+                    limits.OrganizationChangesPerAccount > 0
+                    && limits.InvitationsPerOrganization > 0,
+                "Access write limits must be positive."
+            )
+            .ValidateOnStart();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();
         AddOperationsPersistence(services, connectionString);

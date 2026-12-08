@@ -10,6 +10,7 @@ internal static class AccessEndpoints
     )
     {
         services.AddExceptionHandler<AccessExceptionHandler>();
+        services.AddOptions<AccessWriteLimits>().BindConfiguration("Access:WriteLimits");
         return services.AddAccessModule(connectionString);
     }
 

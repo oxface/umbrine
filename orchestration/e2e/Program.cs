@@ -11,6 +11,9 @@ var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchP
 
 UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, worker, operations);
 server.WithEnvironment("Inference__DeterministicTestClient", "true");
+
+// Every fixture-backed journey seeds its own organization with the shared review owner account.
+server.WithEnvironment("Access__WriteLimits__OrganizationChangesPerAccount", "1000");
 BrowserReview.Configure(builder);
 
 DisposableAppHost.ConfigureCleanup(builder);
