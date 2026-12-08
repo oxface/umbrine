@@ -16,6 +16,29 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Unit_AssignedObjectiveSkill_RetainsHistoricalRequirementAccess()
+    {
+        var setup = await SetupAsync();
+        await using var owner = fixture.Services(setup.Owner, setup.Organization.Id);
+        var own = owner.GetRequiredService<IMyRoadmap>();
+        var objective = await own.GetObjectiveAsync(setup.Objective.Slug, Token);
+        await own.SaveObjectiveAsync(
+            objective.Slug,
+            new(objective.Content with { Requirements = [] }, objective.Version),
+            Token
+        );
+
+        await using var reviewer = fixture.Services(setup.Reviewer, setup.Organization.Id);
+        var assigned = reviewer.GetRequiredService<IAssignedObjectiveReviews>();
+        var retainedSkill = await assigned.SkillAsync(objective.Slug, setup.SkillSlug, 1, Token);
+
+        Assert.Equal(1, retainedSkill.Number);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            assigned.SkillAsync(objective.Slug, setup.SkillSlug, 2, Token)
+        );
+    }
+
+    [Fact]
     public async Task ObjectiveReview_ReturnAndResubmit_RetainsPartialFindingsAndExactEvidenceWithoutConfirmingLevels()
     {
         var setup = await SetupAsync();

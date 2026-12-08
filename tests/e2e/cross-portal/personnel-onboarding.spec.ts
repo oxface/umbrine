@@ -241,7 +241,7 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     const hrName = agenda.members.find((member) => member.userId === session.user.id)!.name;
     await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(0), itName);
     await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(1), hrName);
-    await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(2), itName);
+    await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(2), hrName);
     await checklist
       .getByRole('button', { name: 'Save checklist', exact: true })
       .scrollIntoViewIfNeeded();
@@ -330,6 +330,16 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await start.click();
     await expect(tab.getByText('Active', { exact: true })).toBeVisible();
     await expectSaved(tab);
+    const adoptedRow = tab.getByRole('row').filter({ hasText: adopted });
+    await expect(adoptedRow.getByRole('cell', { name: hrName, exact: true })).toBeVisible();
+    await tab.getByRole('button', { name: 'Reassign an activity', exact: true }).click();
+    const reassignment = page.getByRole('dialog', { name: 'Reassign an activity', exact: true });
+    await pick(reassignment.getByRole('combobox', { name: 'Activity', exact: true }), adopted);
+    await pick(reassignment.getByRole('combobox', { name: 'Assignee', exact: true }), itName);
+    await reassignment.getByRole('button', { name: 'Save assignment', exact: true }).click();
+    await expect(reassignment).toBeHidden();
+    await expect(adoptedRow.getByRole('cell', { name: itName, exact: true })).toBeVisible();
+
     const revisedJoining = new Date(`${joiningOn}T00:00:00Z`);
     revisedJoining.setUTCDate(revisedJoining.getUTCDate() + 7);
     await tab.getByRole('button', { name: 'Change joining date', exact: true }).click();

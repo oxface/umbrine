@@ -144,6 +144,19 @@ internal sealed class ChecklistCaseRecord
         return change;
     }
 
+    internal ChecklistActivityRecord Reassign(ReassignChecklistActivity request, DateTimeOffset at)
+    {
+        RequireActive(request.ExpectedVersion);
+        var activity = activities.SingleOrDefault(activity => activity.Id == request.ActivityId)
+            ?? throw new ChecklistNotFoundException();
+        if (activity.CompletedAt.HasValue || activity.AssigneeId == request.AssigneeId)
+            throw new PersonnelConflictException();
+
+        activity.Reassign(request.AssigneeId, at);
+        Version++;
+        return activity;
+    }
+
     internal void Start(long expectedVersion, DateTimeOffset at)
     {
         RequireVersion(expectedVersion);

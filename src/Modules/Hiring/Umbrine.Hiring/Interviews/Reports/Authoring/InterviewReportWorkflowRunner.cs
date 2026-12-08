@@ -34,10 +34,10 @@ internal sealed partial class InterviewReportWorkflowRunner(
             allowance,
             db.RequiredOrganization
         );
-        conversation.Deployment = (
-            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
-        )?.DefaultModelId
-            ?? conversation.Model;
+        if (conversation.CheckpointId is null)
+            conversation.Deployment = client.GetService<ChatClientMetadata>()?.DefaultModelId
+                ?? conversation.Model;
+
         var graph = BuildWorkflow(client, conversation);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(

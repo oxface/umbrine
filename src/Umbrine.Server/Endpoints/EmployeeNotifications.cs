@@ -69,7 +69,7 @@ internal static class EmployeeNotifications
             )
             .Concat(
                 workflowItems.Select(item => new FeedEntry(
-                    new(Workflow: item),
+                    new(Workflow: EmployeeWorkflowNotice.From(item.Notice, item.IsRead)),
                     item.Notice.ActivityAt,
                     item.Notice.Key.SubjectId,
                     0,

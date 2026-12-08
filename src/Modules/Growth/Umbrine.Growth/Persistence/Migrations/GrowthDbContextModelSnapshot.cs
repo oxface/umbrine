@@ -2472,6 +2472,12 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("ActionabilityPending")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("ActionableAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("AfterDisclosure")
                         .HasColumnType("boolean");
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting.Contracts;
 using Umbrine.TimeReporting.Persistence;
 
@@ -325,7 +326,7 @@ internal sealed partial class TimeReportingOperations
                 .Select(request =>
                     ToOvertimeRequest(request) with
                     {
-                        AwaitsApproverReassignment = awaitingReassignment.Contains(request.Id),
+                        AwaitsApproverReassignment = awaitingReassignment.ContainsKey(request.Id),
                     }
                 )
                 .ToArray()
@@ -335,25 +336,27 @@ internal sealed partial class TimeReportingOperations
     /// <summary>Finds pending requests whose requester is the project's current overtime approver.</summary>
     /// <remarks>An approver cannot decide their own request, so a project catalogue manager must
     /// designate another approver first.</remarks>
-    private async Task<HashSet<Guid>> ReadAwaitingApproverReassignmentAsync(
+    private async Task<
+        Dictionary<Guid, OvertimeApproverDesignation>
+    > ReadAwaitingApproverReassignmentAsync(
         IEnumerable<OvertimeRequest> requests,
         CancellationToken cancellationToken
     )
     {
-        var awaiting = new HashSet<Guid>();
-        foreach (
-            var project in requests
-                .Where(request => request.Status == OvertimeStatus.Pending)
-                .GroupBy(request => request.Work.ProjectId)
-        )
-        {
-            var approver = await projects.FindOvertimeApproverAsync(project.Key, cancellationToken);
-            awaiting.UnionWith(
-                project.Where(request => request.PersonId == approver).Select(request => request.Id)
-            );
-        }
+        var pending = requests.Where(request => request.Status == OvertimeStatus.Pending).ToArray();
+        var designations = await projects.ListOvertimeApproverDesignationsAsync(
+            pending.Select(request => request.Work.ProjectId).Distinct().ToArray(),
+            cancellationToken
+        );
+        var conflicts = new Dictionary<Guid, OvertimeApproverDesignation>();
+        foreach (var request in pending)
+            if (
+                designations.TryGetValue(request.Work.ProjectId, out var designation)
+                && request.PersonId == designation.PersonId
+            )
+                conflicts.Add(request.Id, designation);
 
-        return awaiting;
+        return conflicts;
     }
 
     private async Task RequestAdjustmentOvertimeAsync(

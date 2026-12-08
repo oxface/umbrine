@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Candidates;
@@ -130,11 +131,13 @@ internal sealed partial class HiringTextFormatting(
             allowance,
             db.RequiredOrganization
         );
+        var deployment = client.GetService<ChatClientMetadata>()?.DefaultModelId
+            ?? TextFormattingAgent.DefaultModel;
         try
         {
             var response = await TextFormattingAgent.RunAsync(
                 client,
-                TextFormattingAgent.DefaultModel,
+                deployment,
                 request,
                 cancellationToken: cancellationToken
             );

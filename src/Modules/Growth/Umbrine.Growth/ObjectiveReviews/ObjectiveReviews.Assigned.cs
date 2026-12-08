@@ -1,5 +1,3 @@
-using System.Text.Json;
-using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
@@ -114,23 +112,17 @@ internal sealed partial class ObjectiveReviews
                 .Where(x => x.Kind == "agreement-request")
                 .SelectMany(x => x.Read<ObjectiveAgreementRequest>().Scope.Requirements)
         );
-        var key = objective.Id.ToString("D");
-        var history = await db.Set<AuditRecord>()
-            .AsNoTracking()
-            .Where(x => x.SubjectType == "roadmap-objective" && x.SubjectKey == key)
-            .Select(x => x.Details)
-            .ToArrayAsync(cancellationToken);
-        references = references.Concat(
-            history
-                .Where(x => x.TryGetProperty("Snapshot", out _))
-                .SelectMany(x =>
-                    x.GetProperty("Snapshot")
-                        .Deserialize<RoadmapObjectiveDetail>()!
-                        .Content.Requirements
-                )
-        );
-        if (!references.Any(x => x.SkillSlug == skillSlug && x.Revision == revision))
+        if (
+            !references.Any(x => x.SkillSlug == skillSlug && x.Revision == revision)
+            && !await audit.HasObjectiveRequirementAsync(
+                [objective.Id],
+                skillSlug,
+                revision,
+                cancellationToken
+            )
+        )
             throw new GrowthNotFoundException();
+
         return await framework.RequireSkillAsync(skillSlug, revision, cancellationToken);
     }
 

@@ -102,6 +102,19 @@ internal static class OffboardingEndpoints
             .WithName("AdjustDeadlineOffboarding");
         cases
             .MapPost(
+                "/activities/reassign",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid periodId,
+                    ReassignChecklistActivity request,
+                    IOffboarding service,
+                    CancellationToken cancellationToken
+                ) => service.ReassignActivityAsync(personSlug, request, cancellationToken, periodId)
+            )
+            .WithName("ReassignActivityOffboarding");
+        cases
+            .MapPost(
                 "/start",
                 (
                     string organizationSlug,

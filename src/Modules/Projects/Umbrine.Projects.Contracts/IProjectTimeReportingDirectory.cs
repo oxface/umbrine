@@ -19,6 +19,13 @@ public sealed record ProjectReviewDesignation(
     string? CustomerAccountName
 );
 
+/// <summary>Identifies the eligible current approver and the committed designation time, if recorded.</summary>
+public sealed record OvertimeApproverDesignation(
+    Guid PersonId,
+    Guid? OccurrenceId,
+    DateTimeOffset? DesignatedAt
+);
+
 /// <summary>Provides attribution and configured reviewers within the admitted organization to Time Reporting.</summary>
 /// <remarks>The consuming application enforces actor linkage, attribution and review authority.
 /// This contract is for trusted module operations and is not exposed directly over HTTP.</remarks>
@@ -98,6 +105,12 @@ public interface IProjectTimeReportingDirectory
 
     /// <summary>Returns the current overtime approver for the project, when designated.</summary>
     Task<Guid?> FindOvertimeApproverAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>Reads current eligible overtime approvers with their committed designation times.</summary>
+    /// <remarks>The consuming operation must establish the caller's scope for the requested projects.</remarks>
+    Task<
+        IReadOnlyDictionary<Guid, OvertimeApproverDesignation>
+    > ListOvertimeApproverDesignationsAsync(Guid[] projectIds, CancellationToken cancellationToken);
 
     /// <summary>Lists only projects where the supplied Personnel identity is the current overtime approver.</summary>
     Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(

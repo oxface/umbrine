@@ -56,6 +56,80 @@ internal sealed class GrowthAudit(
             .ToDictionary(group => group.Key, group => group.Max(x => x.OccurredAt));
     }
 
+    /// <summary>Checks whether an admitted roadmap's saved history refers to the exact skill revision.</summary>
+    internal Task<bool> HasRoadmapBaselineAsync(
+        Guid[] roadmapIds,
+        string skillSlug,
+        int revision,
+        CancellationToken cancellationToken
+    ) =>
+        HasRetainedReferenceAsync(
+            "roadmap",
+            roadmapIds,
+            new { Baselines = new[] { new { SkillSlug = skillSlug, Revision = revision } } },
+            cancellationToken
+        );
+
+    /// <summary>Checks whether an admitted objective's saved history refers to the exact skill revision.</summary>
+    internal Task<bool> HasObjectiveRequirementAsync(
+        Guid[] objectiveIds,
+        string skillSlug,
+        int revision,
+        CancellationToken cancellationToken
+    ) =>
+        HasRetainedReferenceAsync(
+            "roadmap-objective",
+            objectiveIds,
+            new { Requirements = new[] { new { SkillSlug = skillSlug, Revision = revision } } },
+            cancellationToken
+        );
+
+    /// <summary>Reads distinct profile references, without transferring the admitted roadmaps' audit snapshots.</summary>
+    internal async Task<RoadmapProfileReference[]> ReadRetainedProfilesAsync(
+        Guid[] roadmapIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var references = await RetainedSnapshots("roadmap", roadmapIds)
+            .Select(row =>
+                row.Details.GetProperty("Snapshot")
+                    .GetProperty(nameof(RoadmapDetail.Content))
+                    .GetProperty(nameof(RoadmapPlan.TargetProfile))
+            )
+            .Select(profile => new
+            {
+                Slug = profile.GetProperty(nameof(RoadmapProfileReference.Slug)).GetString(),
+                Revision = (int?)
+                    profile.GetProperty(nameof(RoadmapProfileReference.Revision)).GetInt32(),
+            })
+            .Where(profile => profile.Slug != null && profile.Revision != null)
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+        return references
+            .Select(profile => new RoadmapProfileReference(profile.Slug!, profile.Revision!.Value))
+            .ToArray();
+    }
+
+    private Task<bool> HasRetainedReferenceAsync(
+        string subject,
+        Guid[] ids,
+        object content,
+        CancellationToken cancellationToken
+    )
+    {
+        var match = JsonSerializer.SerializeToElement(new { Snapshot = new { Content = content } });
+        return RetainedSnapshots(subject, ids)
+            .AnyAsync(row => EF.Functions.JsonContains(row.Details, match), cancellationToken);
+    }
+
+    private IQueryable<AuditRecord> RetainedSnapshots(string subject, Guid[] ids)
+    {
+        var keys = ids.Select(id => id.ToString("D")).ToArray();
+        return db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(row => row.SubjectType == subject && keys.Contains(row.SubjectKey));
+    }
+
     internal async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string subjectType,
         Guid id,

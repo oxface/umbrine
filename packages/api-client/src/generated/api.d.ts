@@ -1188,6 +1188,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/onboarding/activities/reassign': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ReassignActivityOnboarding'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/onboarding/start': {
     parameters: {
       query?: never;
@@ -1310,6 +1326,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['AdjustDeadlineOffboarding'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding/activities/reassign': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ReassignActivityOffboarding'];
     delete?: never;
     options?: never;
     head?: never;
@@ -10499,8 +10531,15 @@ export interface components {
       workflow?: null | components['schemas']['EmployeeWorkflowNotice'];
     };
     EmployeeWorkflowNotice: {
-      notice: components['schemas']['WorkflowNotice'];
+      notice: components['schemas']['WorkflowNoticeResponse'];
       isRead: boolean;
+    };
+    EmployeeWorkflowNoticeKey: {
+      kind: string;
+      /** Format: uuid */
+      subjectId: string;
+      /** @default 0 */
+      occurrence: string;
     };
     EmploymentCorrectionReview: {
       /** Format: uuid */
@@ -14378,6 +14417,14 @@ export interface components {
       expectedVersion: number | string;
       reason: string;
     };
+    ReassignChecklistActivity: {
+      /** Format: uuid */
+      activityId: string;
+      /** Format: uuid */
+      assigneeId: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     RecordEmploymentEnd: {
       /** Format: date */
       endOn: string;
@@ -16161,8 +16208,10 @@ export interface components {
     WorkflowEmailPreference: {
       emailEnabled: boolean;
     };
-    WorkflowNotice: {
-      key: components['schemas']['WorkflowNoticeKey'];
+    /** @enum {unknown} */
+    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring' | 'Organization';
+    WorkflowNoticeResponse: {
+      key: components['schemas']['EmployeeWorkflowNoticeKey'];
       /** Format: date-time */
       activityAt: string;
       portal: components['schemas']['WorkflowNoticePortal'];
@@ -16171,18 +16220,6 @@ export interface components {
       /** Format: date-time */
       dueAt?: null | string;
     };
-    WorkflowNoticeKey: {
-      kind: string;
-      /** Format: uuid */
-      subjectId: string;
-      /**
-       * Format: int64
-       * @default 0
-       */
-      occurrence: number | string;
-    };
-    /** @enum {unknown} */
-    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring' | 'Organization';
     WorkingCalendar: {
       timeZoneId: string;
       workingDays: components['schemas']['DayOfWeek'][];
@@ -23009,6 +23046,98 @@ export interface operations {
       };
     };
   };
+  ReassignActivityOnboarding: {
+    parameters: {
+      query?: {
+        periodId?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReassignChecklistActivity'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   StartOnboarding: {
     parameters: {
       query?: {
@@ -23887,6 +24016,97 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['AdjustChecklistDeadline'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReassignActivityOffboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReassignChecklistActivity'];
       };
     };
     responses: {
@@ -53640,12 +53860,19 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['WorkflowNoticeKey'];
+        'application/json': components['schemas']['EmployeeWorkflowNoticeKey'];
       };
     };
     responses: {
       /** @description No Content */
       204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
         headers: {
           [name: string]: unknown;
         };

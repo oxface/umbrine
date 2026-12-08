@@ -171,13 +171,14 @@ internal sealed class InterviewReportConversations(
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
 
+        var sourcesChanged = row.InputSourceVersion != target.SourceVersion;
         var layoutOnly = request.Scope != InterviewReportRefinementScope.General;
         if (
             layoutOnly
             && (
                 row.Proposal is null
                 || row.InputVersion != version
-                || row.InputSourceVersion != target.SourceVersion
+                || sourcesChanged
                 || target.Detail.IsSourceChanged
             )
         )
@@ -185,7 +186,7 @@ internal sealed class InterviewReportConversations(
 
         input = input with
         {
-            PreviousProposal = row.Proposal,
+            PreviousProposal = sourcesChanged ? null : row.Proposal,
             LayoutScope = layoutOnly ? request.Scope : null,
         };
         if (layoutOnly)
@@ -207,11 +208,16 @@ internal sealed class InterviewReportConversations(
             request.Instruction,
             async () =>
             {
-                await workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                );
+                // An earlier native session can contain evidence outside the current selection.
+                if (sourcesChanged)
+                    await workflow.StartAsync(row, input, cancellationToken);
+                else
+                    await workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    );
+
                 await AppendProposalForReviewAsync(row, cancellationToken);
                 row.Version++;
                 row.UpdatedAt = clock.GetUtcNow();

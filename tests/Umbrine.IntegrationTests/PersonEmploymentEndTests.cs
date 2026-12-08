@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -7,6 +9,196 @@ namespace Umbrine.IntegrationTests;
 [Collection("Foundation")]
 public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
 {
+    [Fact]
+    public async Task Unit_ActiveOffboarding_SuspendedAssigneeCanBeReplacedAndCaseClosed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var subject = Guid.NewGuid().ToString();
+        var owner = await fixture.Account(subject);
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Checklist recovery", token);
+        await using var scope = fixture.Services(owner.Id, organization.Id);
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var key in new[]
+            {
+                PersonnelPermissions.Manage,
+                PersonnelPermissions.AssignHr,
+                PersonnelPermissions.LinkAccounts,
+                OffboardingPermissions.Manage,
+                OffboardingPermissions.MaintainPresets,
+            }
+        )
+            await permissions.ChangeAsync(owner.Id, new(key, true, 0), token);
+
+        var replacementSubject = Guid.NewGuid().ToString();
+        var nextAssignee = await fixture.Account(replacementSubject);
+        await AdmitAsync(nextAssignee.Id);
+        await permissions.ChangeAsync(
+            nextAssignee.Id,
+            new(OffboardingPermissions.Manage, true, 0),
+            token
+        );
+        var employee = await fixture.Account(Guid.NewGuid().ToString());
+        await AdmitAsync(employee.Id);
+
+        async Task AdmitAsync(Guid userId)
+        {
+            var email = $"{userId:N}@example.test";
+            var invitation = await scope
+                .GetRequiredService<IOrganizationInvitations>()
+                .CreateAsync(email, token);
+            await using var recipient = fixture.Services(userId, null, email);
+            await recipient
+                .GetRequiredService<IOrganizationInvitations>()
+                .AcceptAsync(invitation.Token, token);
+        }
+
+        var employment = await scope
+            .GetRequiredService<IConfirmedHireEmployment>()
+            .RecordAsync(
+                new(Guid.NewGuid(), new("Demo employee", null), new(2025, 1, 1)),
+                null,
+                token
+            );
+        var slug = employment.PersonSlug;
+        var people = scope.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(slug, token);
+        var linked = await people.LinkAccountAsync(slug, new(employee.Id, person.Version), token);
+        await people.ChangeResponsibleHrAsync(slug, new(owner.Id, true, linked.Version), token);
+        await scope
+            .GetRequiredService<IPersonEmployment>()
+            .RecordEndAsync(
+                slug,
+                employment.Id,
+                new(new(2026, 1, 1), DepartureReason.Resignation, null),
+                token
+            );
+        var checklists = scope.GetRequiredService<IOffboarding>();
+        var preset = await checklists.CreatePresetAsync(
+            new("Exit tasks", [new("Return equipment", 0, ChecklistActivityKind.External)], 0),
+            token
+        );
+        var draft = await checklists.CreateDraftAsync(
+            slug,
+            new(employment.Id, preset.Id, preset.Version),
+            token,
+            employment.Id
+        );
+        var draftActivity = Assert.Single(draft.Case!.Activities);
+        var assigned = await checklists.ReviseDraftAsync(
+            slug,
+            new(
+                draft.Case.Version,
+                [
+                    new(
+                        draftActivity.Id,
+                        draftActivity.Title,
+                        draftActivity.Kind,
+                        employee.Id,
+                        draftActivity.DueOn
+                    ),
+                ]
+            ),
+            token,
+            employment.Id
+        );
+        var active = await checklists.StartAsync(
+            slug,
+            new(assigned.Case!.Version),
+            token,
+            employment.Id
+        );
+        var members = scope.GetRequiredService<IOrganizationAccess>();
+        var membership = Assert.Single(await members.ListMembersAsync(token), row =>
+            row.UserId == employee.Id
+        );
+        await members.SuspendMembershipAsync(employee.Id, membership.Version, token);
+
+        using var client = fixture.Client(subject);
+        var endpoint =
+            $"/api/organizations/{organization.Slug}/personnel/people/{slug}/employment/{employment.Id}/offboarding/activities/reassign";
+        var assignOwner = new ReassignChecklistActivity(
+            draftActivity.Id,
+            owner.Id,
+            active.Case!.Version
+        );
+        using var withoutToken = await client.PostAsJsonAsync(endpoint, assignOwner, token);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutToken.StatusCode);
+
+        using var nonCoordinator = fixture.Client(replacementSubject);
+        var otherSession = await nonCoordinator.GetFromJsonAsync<Session>("/api/session", token);
+        nonCoordinator.DefaultRequestHeaders.Add("X-CSRF-TOKEN", otherSession!.CsrfToken);
+        using var unassigned = await nonCoordinator.PostAsJsonAsync(endpoint, assignOwner, token);
+        Assert.Equal(HttpStatusCode.Forbidden, unassigned.StatusCode);
+
+        var session = await client.GetFromJsonAsync<Session>("/api/session", token);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session!.CsrfToken);
+        using var response = await client.PostAsJsonAsync(endpoint, assignOwner, token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var updated = (await response.Content.ReadFromJsonAsync<ChecklistWorkspace>(token))!;
+        var activity = Assert.Single(updated.Case!.Activities);
+        Assert.Equal(owner.Id, activity.AssigneeId);
+        Assert.Equal(draftActivity.DueOn, activity.DueOn);
+        var entry = Assert.Single(updated.Case.History, row =>
+            row.Action == "offboarding.activity-reassigned"
+        );
+        Assert.Equal(owner.Id.ToString("D"), entry.ActorId);
+        Assert.Equal(active.Case.Version + 1, updated.Case.Version);
+        Assert.True(entry.OccurredAt >= active.Case.History.Max(row => row.OccurredAt));
+        Assert.Equal(employee.Id, Assert.Single(entry.ActivitiesBefore!).AssigneeId);
+        Assert.Equal(owner.Id, Assert.Single(entry.ActivitiesAfter!).AssigneeId);
+
+        using var unavailable = await client.PostAsJsonAsync(
+            endpoint,
+            new ReassignChecklistActivity(activity.Id, employee.Id, updated.Case.Version),
+            token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unavailable.StatusCode);
+        using var stale = await client.PostAsJsonAsync(
+            endpoint,
+            new ReassignChecklistActivity(activity.Id, nextAssignee.Id, active.Case!.Version),
+            token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+
+        using var valid = await client.PostAsJsonAsync(
+            endpoint,
+            new ReassignChecklistActivity(activity.Id, nextAssignee.Id, updated.Case.Version),
+            token
+        );
+        Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
+        var reassigned = (await valid.Content.ReadFromJsonAsync<ChecklistWorkspace>(token))!.Case!;
+        Assert.Equal(updated.Case.Version + 1, reassigned.Version);
+        Assert.Equal(nextAssignee.Id, Assert.Single(reassigned.Activities).AssigneeId);
+        var nextEntry = Assert.Single(reassigned.History, row =>
+            row.Action == "offboarding.activity-reassigned" && row.Id != entry.Id
+        );
+        Assert.Equal(owner.Id.ToString("D"), nextEntry.ActorId);
+        Assert.Equal(owner.Id, Assert.Single(nextEntry.ActivitiesBefore!).AssigneeId);
+        Assert.Equal(nextAssignee.Id, Assert.Single(nextEntry.ActivitiesAfter!).AssigneeId);
+
+        await using var replacement = fixture.Services(nextAssignee.Id, organization.Id);
+        var inbox = replacement.GetRequiredService<IOffboardingInbox>();
+        Assert.Equal(activity.Id, Assert.Single(await inbox.ListAsync(token)).ActivityId);
+        await inbox.ConfirmExternalAsync(activity.Id, token);
+        await using var closeScope = fixture.Services(owner.Id, organization.Id);
+        var coordinator = closeScope.GetRequiredService<IOffboarding>();
+        var ready = await coordinator.GetAsync(slug, token, employment.Id);
+        var closed = await coordinator.CloseAsync(
+            slug,
+            new(ready.Case!.Version),
+            token,
+            employment.Id
+        );
+        Assert.Equal(ChecklistState.Closed, closed.Case!.State);
+    }
+
+    private sealed record Session(string CsrfToken);
+
     [Fact]
     public async Task ExistingEmployment_ImportedProfile_RetainsOneVerifiedPeriodWithScopedDeparture()
     {

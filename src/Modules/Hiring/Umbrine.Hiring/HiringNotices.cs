@@ -23,6 +23,7 @@ internal sealed class HiringNotices(
     InterviewSessionAccess interviews,
     IOpeningPreparationService preparation,
     IHiringPipeline pipeline,
+    WorkflowCorrections corrections,
     IPersonnelDirectory people,
     IBusinessPermissions permissions,
     TimeProvider clock
@@ -39,8 +40,9 @@ internal sealed class HiringNotices(
             await AddOpeningNoticesAsync(person.Id, notices, cancellationToken);
 
         await AddInterviewNoticesAsync(userId, notices, cancellationToken);
-        if ((await candidates.GetConsiderationAccessAsync(cancellationToken)).CanView)
-            await AddPipelineNoticesAsync(userId, notices, cancellationToken);
+        var considerationAccess = await candidates.GetConsiderationAccessAsync(cancellationToken);
+        if (considerationAccess.CanView)
+            await AddPipelineNoticesAsync(userId, considerationAccess, notices, cancellationToken);
 
         return notices;
     }
@@ -241,6 +243,7 @@ internal sealed class HiringNotices(
 
     private async Task AddPipelineNoticesAsync(
         Guid userId,
+        ConsiderationAccess access,
         List<WorkflowNotice> notices,
         CancellationToken cancellationToken
     )
@@ -248,7 +251,9 @@ internal sealed class HiringNotices(
         var cases = await (
             from flow in HiringPipelineAccess.NoticeCandidates(
                 db.Set<HiringPipelineCase>().AsNoTracking(),
-                userId
+                corrections.RevisedPublicationIds(),
+                userId,
+                access.CanDecide
             )
             join item in db.Considerations.AsNoTracking()
                 on new { flow.OrganizationId, Id = flow.ConsiderationId } equals new
@@ -257,11 +262,30 @@ internal sealed class HiringNotices(
                     item.Id,
                 }
             where !item.IsArchived
-            select new { item.Id, item.Slug }
+            select new
+            {
+                item.Id,
+                item.Slug,
+                flow.State,
+            }
         ).ToArrayAsync(cancellationToken);
+        var hiredWithPendingCorrection = await corrections.FindNoticeCasesAsync(
+            cases
+                .Where(item => item.State == HiringPipelineState.Hired)
+                .Select(item => item.Id)
+                .ToArray(),
+            userId,
+            cancellationToken
+        );
 
         foreach (var item in cases)
         {
+            if (
+                item.State == HiringPipelineState.Hired
+                && !hiredWithPendingCorrection.ContainsKey(item.Id)
+            )
+                continue;
+
             HiringPipelineDetail? details;
             try
             {
@@ -293,11 +317,33 @@ internal sealed class HiringNotices(
             if (kind is null)
                 continue;
 
-            var activityAt = details
-                .History.Select(entry => entry.OccurredAt)
-                .Concat(details.Reports.Select(report => CreatedAt(report.PublicationId)))
-                .Append(CreatedAt(item.Id))
-                .Max();
+            DateTimeOffset activityAt;
+            if (kind == "hiring.correction-review")
+            {
+                var correction =
+                    item.State == HiringPipelineState.Hired
+                        ? hiredWithPendingCorrection[item.Id]
+                        : (
+                            await corrections.FindNoticeCasesAsync(
+                                [item.Id],
+                                userId,
+                                cancellationToken
+                            )
+                        ).GetValueOrDefault(item.Id);
+                if (correction is null || correction.EvidenceVersion != details.EvidenceVersion)
+                    continue;
+
+                activityAt = correction.CompletedAt;
+            }
+            else
+            {
+                activityAt = details
+                    .History.Select(entry => entry.OccurredAt)
+                    .Concat(details.Reports.Select(report => CreatedAt(report.PublicationId)))
+                    .Append(CreatedAt(item.Id))
+                    .Max();
+            }
+
             notices.Add(
                 new(
                     new(kind, item.Id, Occurrence(details.EvidenceVersion)),

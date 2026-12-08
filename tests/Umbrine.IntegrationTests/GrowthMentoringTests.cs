@@ -1,10 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -13,6 +16,30 @@ namespace Umbrine.IntegrationTests;
 public sealed class GrowthMentoringTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private sealed class AuditPayloadReads : DbCommandInterceptor
+    {
+        internal int FullSnapshots { get; private set; }
+
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (
+                Enumerable
+                    .Range(0, result.FieldCount)
+                    .Any(index =>
+                        result.GetName(index).Equals("details", StringComparison.OrdinalIgnoreCase)
+                    )
+            )
+                FullSnapshots++;
+
+            return ValueTask.FromResult(result);
+        }
+    }
 
     [Fact]
     public async Task Assignments_PreparedBeforeRoadmap_KeepIndependentVersionsAndAttributedHistory()
@@ -320,7 +347,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         await GrantAsync(setup, setup.Mentor, GrowthPermissions.ViewAssignedRoadmaps);
         await GrantAsync(setup, setup.Owner, GrowthPermissions.MaintainFramework);
         await using var admin = fixture.Services(setup.Owner, setup.Organization.Id);
-        await admin
+        var assignment = await admin
             .GetRequiredService<IMentoringAssignments>()
             .ChangeAsync(
                 setup.Subject.Slug,
@@ -328,6 +355,16 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
                 Token
             );
         var skills = admin.GetRequiredService<ISkills>();
+        var profileSkill = await skills.CreateAsync(Token);
+        profileSkill = await skills.SaveDraftAsync(
+            profileSkill.Slug,
+            new(
+                new("Restore from backup", "", "", [new("basic", "Basic", "Verify a restore", [])]),
+                profileSkill.Version
+            ),
+            Token
+        );
+        profileSkill = await skills.PublishAsync(profileSkill.Slug, profileSkill.Version, Token);
         var skill = await skills.CreateAsync(Token);
         skill = await skills.SaveDraftAsync(
             skill.Slug,
@@ -338,6 +375,17 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
             Token
         );
         skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        var profiles = admin.GetRequiredService<ITargetProfiles>();
+        var profile = await profiles.CreateAsync(Token);
+        profile = await profiles.SaveDraftAsync(
+            profile.Slug,
+            new(
+                new("Pinned profile", "", "", [new(profileSkill.Slug, 1, "basic")]),
+                profile.Version
+            ),
+            Token
+        );
+        profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
         var own = admin.GetRequiredService<IMyRoadmap>();
         var plan = await own.CreateAsync(Token);
         plan = await own.SaveAsync(
@@ -345,6 +393,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
             new(
                 plan.Content with
                 {
+                    TargetProfile = new(profile.Slug, 1),
                     Baselines = [new(skill.Slug, 1, "basic", new(2024, 1, 1), "Prior result", "")],
                 },
                 plan.Version
@@ -353,7 +402,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         );
         await own.SaveAsync(
             plan.Id,
-            new(plan.Content with { Baselines = [] }, plan.Version),
+            new(plan.Content with { Baselines = [], TargetProfile = null }, plan.Version),
             Token
         );
         skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
@@ -368,10 +417,29 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         Assert.Equal(1, (await shared.ListAsync(new(1, 1), "Employee", Token)).TotalCount);
         Assert.Empty((await shared.ListAsync(new(1, 1), "Employee", Token)).Items);
         Assert.Empty((await shared.ListAsync(new(), "Reader", Token)).Items);
+        var reads = new AuditPayloadReads();
+        await using var observed = fixture.Services(
+            setup.Mentor,
+            setup.Organization.Id,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var contextual = observed.GetRequiredService<ISharedRoadmaps>();
         Assert.Equal(
             "Rollback",
-            (await shared.SkillAsync(setup.Subject.Slug, skill.Slug, 1, Token)).Content.Name
+            (await contextual.SkillAsync(setup.Subject.Slug, skill.Slug, 1, Token)).Content.Name
         );
+        Assert.Equal(
+            "Pinned profile",
+            (await contextual.ProfileAsync(setup.Subject.Slug, profile.Slug, 1, Token)).Content.Name
+        );
+        Assert.Equal(
+            "Restore from backup",
+            (await contextual.SkillAsync(setup.Subject.Slug, profileSkill.Slug, 1, Token))
+                .Content
+                .Name
+        );
+        Assert.Equal(0, reads.FullSnapshots);
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             shared.SkillAsync(setup.Subject.Slug, skill.Slug, 2, Token)
         );
@@ -381,6 +449,20 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             shared.ProfileAsync(setup.Subject.Slug, "other", 1, Token)
         );
+        await admin
+            .GetRequiredService<IMentoringAssignments>()
+            .ChangeAsync(
+                setup.Subject.Slug,
+                new(setup.Mentor, RoadmapParticipantKind.Reader, false, assignment.Version),
+                Token
+            );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            contextual.SkillAsync(setup.Subject.Slug, profileSkill.Slug, 1, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            contextual.ProfileAsync(setup.Subject.Slug, profile.Slug, 1, Token)
+        );
+
         var other = await SetupAsync();
         await using var foreign = fixture.Services(other.Owner, other.Organization.Id);
         await GrantAsync(other, other.Owner, GrowthPermissions.ViewAssignedRoadmaps);

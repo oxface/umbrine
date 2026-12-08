@@ -934,6 +934,130 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Unit_HiredPipelineNotices_ProjectOnlyPendingCorrections()
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        var sessionSlug = await ConfirmHireAsync(data);
+        var path = $"/considerations/{data.CaseSlug}?tab=pipeline";
+
+        await AssertNoPipelineProjectionAsync();
+
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await using var account = fixture.Services(data.Owner, null);
+        var audience = account.GetRequiredService<INotificationAudience>();
+        await audience.RecordVerifiedEmailAsync(data.Owner, $"{data.Owner:N}@example.test", Token);
+        var target = await audience.FindEmailTargetAsync(data.Organization, data.Owner, Token);
+        Assert.NotNull(target);
+        var cutoff = target.EmailSince.AddTicks(
+            -(target.EmailSince.UtcTicks % TimeSpan.TicksPerSecond)
+        );
+        await ReviseAsync(cutoff.AddMinutes(-1));
+        var staleNotice = Assert.Single((await ReadNoticesAsync()).Notices, notice =>
+            notice.Path == path
+        );
+        Assert.Equal(cutoff.AddMinutes(-1), staleNotice.ActivityAt);
+        Assert.False(target.Covers(staleNotice.ActivityAt));
+        var publishedAt = cutoff.AddMinutes(1);
+        await ReviseAsync(publishedAt);
+
+        var (pending, queried) = await ReadNoticesAsync();
+        var notice = Assert.Single(pending, notice => notice.Path == path);
+        Assert.Equal("hiring.correction-review", notice.Key.Kind);
+        Assert.Equal(publishedAt, notice.ActivityAt);
+        Assert.True(target.Covers(notice.ActivityAt));
+        Assert.NotEqual(staleNotice.Key, notice.Key);
+        Assert.Contains(data.CaseSlug, queried);
+
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        var decide = Assert.Single(
+            (await permissions.GetAdministrationAsync(Token)).Grants,
+            grant =>
+                grant.UserId == data.Owner && grant.Permission == ConsiderationPermissions.Decide
+        );
+        var revoked = await permissions.ChangeAsync(
+            data.Owner,
+            new(ConsiderationPermissions.Decide, false, decide.Version),
+            Token
+        );
+        var pipeline = scope.GetRequiredService<IHiringPipeline>();
+        Assert.NotNull(await pipeline.GetAsync(data.CaseSlug, Token));
+        await AssertNoPipelineProjectionAsync();
+        await permissions.ChangeAsync(
+            data.Owner,
+            new(ConsiderationPermissions.Decide, true, revoked.Version),
+            Token
+        );
+
+        var current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        await pipeline.RecordAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                HiringPipelineAction.KeepPriorDecision,
+                "Reviewed the new report.",
+                current.EvidenceVersion,
+                null,
+                null
+            ),
+            Token
+        );
+        await AssertNoPipelineProjectionAsync();
+
+        async Task ReviseAsync(DateTimeOffset completedAt)
+        {
+            await using var publisher = fixture.Services(
+                data.Owner,
+                data.Organization,
+                clock: new PublicationClock(completedAt)
+            );
+            var completions = publisher.GetRequiredService<IInterviewReportCompletions>();
+            var report = await publisher
+                .GetRequiredService<IInterviewReports>()
+                .GetAsync(sessionSlug, Token);
+            var revision = await completions.StartRevisionAsync(
+                sessionSlug,
+                new(report.Version),
+                Token
+            );
+            var completed = await completions.CompleteAsync(
+                sessionSlug,
+                new(revision.Version, revision.SourceVersion),
+                Token
+            );
+            Assert.Equal(completedAt, completed.LatestCompletion!.CompletedAt);
+        }
+
+        async Task AssertNoPipelineProjectionAsync()
+        {
+            var (notices, values) = await ReadNoticesAsync();
+            Assert.DoesNotContain(notices, notice => notice.Path == path);
+            Assert.DoesNotContain(data.CaseSlug, values);
+        }
+
+        async Task<(
+            IReadOnlyList<WorkflowNotice> Notices,
+            IReadOnlyCollection<string> Values
+        )> ReadNoticesAsync()
+        {
+            var recorder = new StringParameterRecorder();
+            await using var observed = fixture.Services(
+                data.Owner,
+                data.Organization,
+                configureServices: services =>
+                    services.AddDbContext<HiringDbContext>(options =>
+                        options.AddInterceptors(recorder)
+                    )
+            );
+            var notices = await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                observed,
+                "hiring.",
+                Token
+            );
+            return (notices, recorder.Values);
+        }
+    }
+
+    [Fact]
     public async Task HireEmploymentIntake_ArchivedConfirmedSources_KeepOnlyRecordedWithdrawals()
     {
         var data = await new InterviewPreparationTests(fixture).PrepareAsync();
@@ -982,8 +1106,8 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         Assert.Null(await otherHandoffs.GetAsync(unrecorded.CaseSlug, Token));
     }
 
-    /// <summary>Confirms the prepared consideration's hire through a minimal three-stage workflow.</summary>
-    private async Task ConfirmHireAsync(InterviewPreparationTests.Workspace data)
+    /// <summary>Confirms the prepared consideration's hire and returns its assessment session slug.</summary>
+    private async Task<string> ConfirmHireAsync(InterviewPreparationTests.Workspace data)
     {
         await using var scope = fixture.Services(data.Owner, data.Organization);
         await scope
@@ -1071,6 +1195,7 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         current = await RecordAsync(HiringPipelineAction.AcceptOffer);
         current = await RecordAsync(HiringPipelineAction.ConfirmHire, new DateOnly(2027, 2, 1));
         Assert.Equal(HiringPipelineState.Hired, current.State);
+        return session.Slug;
 
         async Task<HiringPipelineDetail> RecordAsync(
             HiringPipelineAction action,
@@ -1267,6 +1392,11 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         )
             .Items.Select(item => item.Slug)
             .ToArray();
+
+    private sealed class PublicationClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     /// <summary>Records string parameter values bound to Hiring queries in one test scope.</summary>
     private sealed class StringParameterRecorder : DbCommandInterceptor

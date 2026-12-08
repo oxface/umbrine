@@ -144,6 +144,8 @@ internal sealed class ReviewParticipantRow
     public string[] RequestedSkills { get; set; } = [];
     public Guid? SubmissionId { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
+    public DateTimeOffset? ActionableAt { get; set; }
+    public bool ActionabilityPending { get; set; } = true;
     public string OverallConclusion { get; set; } = "";
     public List<ReviewDraftFindingRow> Findings { get; set; } = [];
 

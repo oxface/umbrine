@@ -35,6 +35,12 @@ internal sealed class ChecklistActivityRecord
         AssignmentOccurrence++;
     }
 
+    internal void Reassign(Guid assigneeId, DateTimeOffset at)
+    {
+        AssigneeId = assigneeId;
+        OpenAssignment(at);
+    }
+
     internal void Revise(ChecklistActivityInput input)
     {
         Title = input.Title.Trim();

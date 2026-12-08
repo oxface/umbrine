@@ -47,16 +47,22 @@ internal static class EmployeeNotificationEndpoints
                 "/workflow/read",
                 async (
                     string organizationSlug,
-                    WorkflowNoticeKey key,
+                    EmployeeWorkflowNoticeKey key,
                     WorkflowNotices service,
                     CancellationToken cancellationToken
                 ) =>
-                    await service.MarkReadAsync(key, cancellationToken)
+                {
+                    if (key.ToKey() is not { } occurrence)
+                        return Results.BadRequest();
+
+                    return await service.MarkReadAsync(occurrence, cancellationToken)
                         ? Results.NoContent()
-                        : Results.NotFound()
+                        : Results.NotFound();
+                }
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .Produces(204)
+            .Produces(400)
             .Produces(404)
             .WithName("ReadMyWorkflowNotice");
         notifications
