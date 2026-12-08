@@ -29,9 +29,12 @@ the shared [migration lifecycle](../architecture/03-coding-conventions.md#migrat
 
 ## Access and audit
 
-Candidate profile viewing/maintenance is separate from consideration viewing/maintenance. Current
-considerations are visible to their creator unless the caller also holds the explicit
-`hiring.considerations.view-all` permission. Maintenance does not imply view-all. Candidate and
+Candidate profile viewing/maintenance is separate from consideration viewing/maintenance. The
+Considerations list and search show a consideration to its creator, to callers with the explicit
+`hiring.considerations.view-all` permission and to its current workflow participants: the
+coordinator, current-stage approvers and current-stage assessors. Past approvers keep
+[pipeline-only access](02-recruiting-workflow-proposal.md#recruiter-queue-and-progression-rules)
+and are not listed. Maintenance does not imply view-all. Candidate and
 Opening viewing remain prerequisites; brief sources and history also retain criterion/type viewing
 requirements. Owning or viewing one consideration never reveals another one's context implicitly.
 

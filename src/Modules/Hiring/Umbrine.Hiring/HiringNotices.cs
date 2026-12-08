@@ -246,23 +246,17 @@ internal sealed class HiringNotices(
     )
     {
         var cases = await (
-            from flow in db.Set<HiringPipelineCase>().AsNoTracking()
+            from flow in HiringPipelineAccess.NoticeCandidates(
+                db.Set<HiringPipelineCase>().AsNoTracking(),
+                userId
+            )
             join item in db.Considerations.AsNoTracking()
                 on new { flow.OrganizationId, Id = flow.ConsiderationId } equals new
                 {
                     item.OrganizationId,
                     item.Id,
                 }
-            where
-                !item.IsArchived
-                && (
-                    flow.CoordinatorId == userId
-                    || flow.ApproverIds.Contains(userId)
-                    || flow.Decisions.Any(decision =>
-                        decision.Action == HiringPipelineAction.Approve
-                        && decision.ActorId == userId
-                    )
-                )
+            where !item.IsArchived
             select new { item.Id, item.Slug }
         ).ToArrayAsync(cancellationToken);
 

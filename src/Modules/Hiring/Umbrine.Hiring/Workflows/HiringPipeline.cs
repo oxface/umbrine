@@ -329,20 +329,7 @@ internal sealed class HiringPipeline(
         if (
             !access.CanViewAll
             && consideration.OwnerId != actor
-            && !(
-                row is not null
-                && (
-                    row.CoordinatorId == actor
-                    || row.ApproverIds.Contains(actor)
-                    || row.Assessments.Any(assessment =>
-                        assessment.StagePosition == row.StagePosition
-                        && assessment.AssessorIds.Contains(actor)
-                    )
-                    || row.Decisions.Any(decision =>
-                        decision.Action == HiringPipelineAction.Approve && decision.ActorId == actor
-                    )
-                )
-            )
+            && !(row is not null && HiringPipelineAccess.CanReadPipeline(row, actor))
         )
             throw new ConsiderationNotFoundException();
 

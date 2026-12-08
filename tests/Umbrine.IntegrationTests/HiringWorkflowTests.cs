@@ -678,4 +678,300 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
             return publication.LatestCompletion!.Id;
         }
     }
+
+    [Fact]
+    public async Task HiringPipelineAccess_PastApproverAfterAdvance_ReadsPipelineWithoutConsiderationListing()
+    {
+        var stage = await PrepareApprovalStageAsync();
+        var data = stage.Workspace.Data;
+        await using var recruiter = fixture.Services(data.Owner, data.Organization);
+        var pipeline = recruiter.GetRequiredService<IHiringPipeline>();
+        await using (var approver = ApproverServices())
+        {
+            var approverPipeline = approver.GetRequiredService<IHiringPipeline>();
+            var assigned = (await approverPipeline.GetAsync(data.CaseSlug, Token))!;
+            Assert.Contains(HiringPipelineAction.Approve, assigned.AvailableActions);
+            Assert.Equal([data.CaseSlug], await ListConsiderationSlugsAsync(approver));
+
+            await approverPipeline.RecordAsync(
+                data.CaseSlug,
+                new(
+                    assigned.Version,
+                    HiringPipelineAction.Approve,
+                    "",
+                    assigned.EvidenceVersion,
+                    null,
+                    null
+                ),
+                Token
+            );
+        }
+
+        var approved = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        await pipeline.RecordAsync(
+            data.CaseSlug,
+            new(
+                approved.Version,
+                HiringPipelineAction.Advance,
+                "",
+                approved.EvidenceVersion,
+                null,
+                null
+            ),
+            Token
+        );
+
+        await using (var pastApprover = ApproverServices())
+        {
+            var past = (
+                await pastApprover
+                    .GetRequiredService<IHiringPipeline>()
+                    .GetAsync(data.CaseSlug, Token)
+            )!;
+            Assert.Equal(2, past.StagePosition);
+            Assert.Empty(past.AssignedApprovers);
+            Assert.DoesNotContain(HiringPipelineAction.Approve, past.AvailableActions);
+            Assert.DoesNotContain(HiringPipelineAction.Clarify, past.AvailableActions);
+            Assert.Empty(await ListConsiderationSlugsAsync(pastApprover));
+            Assert.Empty(await ListConsiderationSlugsAsync(pastApprover, state: "all"));
+            Assert.Empty(
+                await ListConsiderationSlugsAsync(pastApprover, search: "Synthetic", state: "all")
+            );
+            Assert.Empty(
+                await ListConsiderationSlugsAsync(pastApprover, openingSlug: data.OpeningSlug)
+            );
+            Assert.Empty(
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                    pastApprover,
+                    "hiring.",
+                    Token
+                )
+            );
+        }
+
+        var completions = recruiter.GetRequiredService<IInterviewReportCompletions>();
+        var report = await recruiter
+            .GetRequiredService<IInterviewReports>()
+            .GetAsync(stage.SessionSlug, Token);
+        var revision = await completions.StartRevisionAsync(
+            stage.SessionSlug,
+            new(report.Version),
+            Token
+        );
+        await completions.CompleteAsync(
+            stage.SessionSlug,
+            new(revision.Version, revision.SourceVersion),
+            Token
+        );
+
+        await using var reviewer = ApproverServices();
+        var reviewing = (
+            await reviewer.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+        )!;
+        Assert.True(reviewing.CorrectionPending);
+        Assert.Contains(HiringPipelineAction.KeepPriorDecision, reviewing.AvailableActions);
+        Assert.DoesNotContain(HiringPipelineAction.Approve, reviewing.AvailableActions);
+        var notice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(reviewer, "hiring.", Token)
+        );
+        Assert.Equal("hiring.correction-review", notice.Key.Kind);
+        Assert.Equal($"/considerations/{data.CaseSlug}?tab=pipeline", notice.Path);
+        Assert.Empty(await ListConsiderationSlugsAsync(reviewer, state: "all"));
+
+        // Each read uses a new scope so tracked pipeline rows cannot hide committed changes.
+        ServiceProvider ApproverServices() =>
+            fixture.Services(stage.Workspace.Interviewer, data.Organization);
+    }
+
+    [Fact]
+    public async Task HiringPipelineAccess_ReassignedApproverWithoutDecision_LosesPipelineAndListing()
+    {
+        var stage = await PrepareApprovalStageAsync();
+        var data = stage.Workspace.Data;
+        await using var recruiter = fixture.Services(data.Owner, data.Organization);
+        await using var approver = fixture.Services(stage.Workspace.Interviewer, data.Organization);
+        var pipeline = recruiter.GetRequiredService<IHiringPipeline>();
+
+        Assert.NotNull(
+            await approver.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+        );
+        Assert.Equal([data.CaseSlug], await ListConsiderationSlugsAsync(approver));
+        Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                approver,
+                "hiring.decision-requested",
+                Token
+            )
+        );
+
+        var current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        await pipeline.AssignAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                [data.Owner],
+                [new(0, stage.SessionSlug, [data.Owner])],
+                "Replace the approver"
+            ),
+            Token
+        );
+
+        await using var replaced = fixture.Services(stage.Workspace.Interviewer, data.Organization);
+        await Assert.ThrowsAsync<ConsiderationNotFoundException>(() =>
+            replaced.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+        );
+        Assert.Empty(await ListConsiderationSlugsAsync(replaced, state: "all"));
+        Assert.Empty(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(replaced, "hiring.", Token)
+        );
+    }
+
+    private sealed record ApprovalStage(
+        InterviewSessionTests.Workspace Workspace,
+        string SessionSlug
+    );
+
+    /// <summary>
+    /// Reaches an assessment stage whose only approver is the shared interviewer. The recruiter is the
+    /// coordinator and sole assessor, and their report is published so the approver can decide.
+    /// </summary>
+    private async Task<ApprovalStage> PrepareApprovalStageAsync()
+    {
+        var workspace = await new InterviewSessionTests(fixture).PrepareAsync();
+        var data = workspace.Data;
+        await using var recruiter = fixture.Services(data.Owner, data.Organization);
+        var permissions = recruiter.GetRequiredService<IBusinessPermissions>();
+        await permissions.ChangeAsync(
+            data.Owner,
+            new(ConsiderationPermissions.Decide, true, 0),
+            Token
+        );
+        foreach (
+            var permission in new[]
+            {
+                CandidatePermissions.View,
+                OpeningPermissions.View,
+                ConsiderationPermissions.View,
+                ConsiderationPermissions.Decide,
+            }
+        )
+            await permissions.ChangeAsync(workspace.Interviewer, new(permission, true, 0), Token);
+
+        var plans = recruiter.GetRequiredService<IHiringWorkflowPlans>();
+        var pipeline = recruiter.GetRequiredService<IHiringPipeline>();
+        var screening = recruiter.GetRequiredService<IScreeningDecisions>();
+        var source = await recruiter
+            .GetRequiredService<IOpeningBlueprintService>()
+            .GetAsync(data.OpeningSlug, Token);
+        var template = await plans.PublishAsync(
+            new(
+                null,
+                0,
+                "Approval",
+                [
+                    new("Applications", HiringStageKind.ApplicationReview, [], []),
+                    new(
+                        "Panel assessment",
+                        HiringStageKind.Assessment,
+                        ["Progression approver"],
+                        [new("Panel", source.Content)]
+                    ),
+                    new("Offer", HiringStageKind.Offer, [], []),
+                ]
+            ),
+            Token
+        );
+        var adopted = await plans.AdoptAsync(data.OpeningSlug, new(template.Id, 1, 0), Token);
+        await pipeline.BeginAsync(data.CaseSlug, 1, adopted.Version, Token);
+        var initial = await screening.GetAsync(data.CaseSlug, Token);
+        await screening.RecordAsync(
+            data.CaseSlug,
+            new(ScreeningOutcome.ProceedToInterview, "", initial.Version, initial.BasisVersion),
+            Token
+        );
+        var current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        await pipeline.RecordAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                HiringPipelineAction.Advance,
+                "",
+                current.EvidenceVersion,
+                null,
+                null
+            ),
+            Token
+        );
+
+        var prep = recruiter.GetRequiredService<IInterviewPreparationService>();
+        var draft = await prep.GetAsync(data.CaseSlug, Token, 11);
+        var saved = await prep.SaveAsync(
+            data.CaseSlug,
+            new(
+                draft
+                    .Sections.Select(section =>
+                        section.Selection with
+                        {
+                            ParticipantIds = [data.PersonId],
+                        }
+                    )
+                    .ToArray(),
+                draft.Version,
+                draft.SourceVersion
+            ),
+            Token,
+            11
+        );
+        var session = await recruiter
+            .GetRequiredService<IInterviewSessions>()
+            .StartAsync(data.CaseSlug, new(saved.Version, saved.SourceVersion, "", 11), Token);
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        await pipeline.AssignAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                [workspace.Interviewer],
+                [new(0, session.Slug, [data.Owner])],
+                "Assign the progression approver"
+            ),
+            Token
+        );
+
+        var reports = recruiter.GetRequiredService<IInterviewReports>();
+        var report = await reports.GetAsync(session.Slug, Token);
+        report = await reports.SaveAsync(
+            session.Slug,
+            new(
+                report.Version,
+                report.SourceVersion,
+                report.Content with
+                {
+                    Summary = "Published panel evidence",
+                },
+                "",
+                report.Sources,
+                InterviewOverallRating.Yes
+            ),
+            Token
+        );
+        await recruiter
+            .GetRequiredService<IInterviewReportCompletions>()
+            .CompleteAsync(session.Slug, new(report.Version, report.SourceVersion), Token);
+        Assert.True((await pipeline.GetAsync(data.CaseSlug, Token))!.ReportsReady);
+        return new(workspace, session.Slug);
+    }
+
+    private static async Task<string[]> ListConsiderationSlugsAsync(
+        IServiceProvider scope,
+        string? search = null,
+        string? openingSlug = null,
+        string? state = null
+    ) =>
+        (
+            await scope
+                .GetRequiredService<IConsiderationsService>()
+                .ListAsync(new(), search, null, openingSlug, state, null, false, Token)
+        )
+            .Items.Select(item => item.Slug)
+            .ToArray();
 }

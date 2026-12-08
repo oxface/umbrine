@@ -147,7 +147,15 @@ assignment and while a selected approver is waiting without the required Hiring 
 the grants preserves the assignment and submitted evidence. Approvers can read the published
 recommendations and criterion findings after collection closes. Allow **Request clarification**, **Hold**, **Decline** and **Withdrawn** with attributable
 history. Reassignment preserves the original history and still requires the replacement's report
-or approval. Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).
+or approval.
+
+Considerations list and search admit the owner, view-all holders and current workflow participants:
+the coordinator, the current stage's assigned approvers and its current assessors. A past
+approver, meaning a person with a recorded approval decision at any stage of the case, keeps
+pipeline-only access after the stage advances or the assignment changes. They can open and read
+the Workflow and receive a correction-review notice for evidence they approved, but the
+consideration is not listed or searchable for them. An approver who was replaced before approving
+keeps no access through that assignment. Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).
 Review decisions refer to the exact report revisions. Pending material correction review blocks
 later progression, including hire confirmation. Recheck stage, permissions, assignments and
 evidence versions on state-changing actions.
