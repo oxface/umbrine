@@ -67,11 +67,22 @@ internal sealed partial class TimeReportingOperations
             includeReadiness: period == ReportingCoveragePeriod.Month
         );
 
+        // Mirrors CloseAsync: a coordinator never counts pending leave for their own month.
+        var userIds = selectedPeople.ToDictionary(person => person.Id, person => person.UserId);
+        var people = rows.Select(row =>
+                row with
+                {
+                    CanCountPendingLeave =
+                        row.Readiness is not null && userIds[row.PersonId] != UserId,
+                }
+            )
+            .ToArray();
+
         return new(
             checkpoint.Today,
             checkpoint.Range.StartsOn,
             checkpoint.Range.EndsOn,
-            new(rows, offset / page.PageSize, page.PageSize, visiblePeople.Length),
+            new(people, offset / page.PageSize, page.PageSize, visiblePeople.Length),
             checkpoint.Deadline
         );
     }

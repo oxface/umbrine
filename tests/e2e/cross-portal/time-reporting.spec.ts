@@ -1166,6 +1166,78 @@ timeReportingTest(
   },
 );
 
+timeReportingTest(
+  'a coordinator cannot count their own pending leave at month closure',
+  async ({
+    reporting: {
+      reviewer,
+      employee,
+      slug,
+      organizationApi,
+      headers,
+      previousWorkDate,
+      extraAttributions,
+    },
+  }) => {
+    const month = `${previousWorkDate.slice(0, 7)}-01`;
+    const people = await reviewer.request.get(`${organizationApi}/personnel/people`);
+    await expect(people).toBeOK();
+    const peopleList = (await people.json()) as Schema['PersonSummary'][];
+    const subject = peopleList.find((person) => person.displayName === 'Morgan Reed')!;
+    const approverGrant = await reviewer.request.put(
+      `${organizationApi}/business-grants/${employee.user.id}`,
+      {
+        headers,
+        data: { permission: 'personnel.absence.approve', isGranted: true, expectedVersion: 0 },
+      },
+    );
+    await expect(approverGrant).toBeOK();
+    const settingsUrl = `${organizationApi}/time-reporting/settings`;
+    const settingsResponse = await reviewer.request.get(settingsUrl);
+    await expect(settingsResponse).toBeOK();
+    const { settings } =
+      (await settingsResponse.json()) as Schema['TimeReportingSettingsWorkspace'];
+    await expect(
+      await reviewer.request.put(settingsUrl, {
+        headers,
+        data: {
+          defaultWeeklyHours: 1,
+          personalTargets: [],
+          mappings: [{ category: 1, ...extraAttributions.get('Mentoring/Coaching')! }],
+          deadlines: settings.deadlines,
+          expectedVersion: settings.version,
+        } satisfies Schema['SaveTimeReportingSettings'],
+      }),
+    ).toBeOK();
+    await expect(
+      await reviewer.request.post(
+        `${organizationApi}/personnel/people/${subject.slug}/absences/leave`,
+        {
+          headers,
+          data: {
+            period: { startOn: month, endOn: previousWorkDate, hours: null },
+            isPaid: true,
+            approverUserIds: [employee.user.id],
+            coveringUserId: employee.user.id,
+          } satisfies Schema['RequestLeave'],
+        },
+      ),
+    ).toBeOK();
+
+    const coverageUrl = `${organizationOrigin}/organizations/${slug}?coverage=people&period=Month&date=${month}`;
+    await reviewer.goto(coverageUrl);
+    const own = reviewer
+      .getByRole('table', { name: 'Reporting coverage', exact: true })
+      .getByRole('row', { name: /Morgan Reed/ });
+    await own.getByRole('button', { name: 'Review closure', exact: true }).click();
+    const dialog = reviewer.getByRole('alertdialog', { name: 'Close month for Morgan Reed' });
+    await expect(dialog.getByRole('checkbox', { name: /pending leave provisionally/ })).toHaveCount(
+      0,
+    );
+    await expect(dialog.getByRole('button', { name: 'Close month', exact: true })).toBeDisabled();
+  },
+);
+
 historicalOvertimeTest(
   'a coordinator closes a reporting month and reviewers resolve later adjustments and reallocations',
   async ({ reporting }, testInfo) => {

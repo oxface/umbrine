@@ -12,7 +12,9 @@ recorded employment, even after their linked account is suspended.
 Resolve drafts and returns, obtain project approvals and overtime decisions, and make sure
 expected hours are covered. Resolve missing absence mappings in
 [Time reporting settings](/time-reporting/review#help-deadlines). The closure form can count
-eligible mapped pending leave provisionally when you select that option.
+eligible mapped pending leave provisionally when you select that option. You cannot count
+pending leave for your own month. If your month needs it to close, another coordinator with
+**Close reporting months** must close it.
 
 Choose **Close month** when the checks pass. The month closes for that one person, and ordinary
 entries become read-only. The report retains the closure totals and absence state. An employee

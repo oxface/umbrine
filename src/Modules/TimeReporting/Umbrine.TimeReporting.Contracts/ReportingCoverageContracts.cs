@@ -33,7 +33,8 @@ public sealed record PersonReportingCoverage(
     string PersonName,
     ReportingCoverage Coverage,
     ReportingMonthReadiness? Readiness = null,
-    ReportingMonthClosing? Closing = null
+    ReportingMonthClosing? Closing = null,
+    bool CanCountPendingLeave = false
 );
 
 public sealed record OrganizationReportingCoverage(
