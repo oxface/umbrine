@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting.Contracts;
 
 namespace Umbrine.TimeReporting;
@@ -31,6 +32,7 @@ internal sealed partial class TimeReportingOperations
             decisionWindow,
             cancellationToken
         );
+        await AddOvertimeApproverReassignmentNoticesAsync(notices, cancellationToken);
         return notices.DistinctBy(item => item.Key).ToArray();
     }
 
@@ -183,6 +185,44 @@ internal sealed partial class TimeReportingOperations
                         ? $"/reviews?tab=overtime&month={monthAddress}"
                         : $"/time-reporting?section=overtime&month={monthAddress}&day={workDate}",
                     row.Work.ProjectName
+                )
+            );
+        }
+    }
+
+    private async Task AddOvertimeApproverReassignmentNoticesAsync(
+        List<WorkflowNotice> notices,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            !await permissions.IsAllowedAsync(ProjectPermissions.ManageCatalogue, cancellationToken)
+        )
+            return;
+
+        var pending = await db
+            .OvertimeRequests.AsNoTracking()
+            .Where(row => row.Status == OvertimeStatus.Pending)
+            .ToArrayAsync(cancellationToken);
+        var awaiting = await ReadAwaitingApproverReassignmentAsync(pending, cancellationToken);
+        foreach (
+            var project in pending
+                .Where(row => awaiting.Contains(row.Id))
+                .GroupBy(row => row.Work.ProjectId)
+        )
+        {
+            var latest = project.MaxBy(row => row.RequestedAt)!;
+            notices.Add(
+                new WorkflowNotice(
+                    new(
+                        "time.overtime-approver-reassignment",
+                        project.Key,
+                        latest.RequestedAt.UtcTicks
+                    ),
+                    latest.RequestedAt,
+                    WorkflowNoticePortal.Projects,
+                    $"/projects/{project.Key:D}",
+                    latest.Work.ProjectName
                 )
             );
         }

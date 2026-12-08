@@ -44,6 +44,8 @@ export default {
   excessHours: 'Overtime identified',
   unrequestedOvertimeHours: 'Overtime still to request',
   overtimePending: 'Awaiting authorization',
+  overtimeAwaitingReassignment:
+    'You are this project’s overtime approver. A project catalogue manager must assign another approver before this can be decided.',
   overtimeAuthorized: 'Overtime authorized',
   overtimeRefused: 'Overtime refused',
   overtimeDetails: 'Overtime request details',
@@ -58,7 +60,7 @@ export default {
   reapproveOvertimeApprover: 'Reapprove overtime approver',
   noOvertimeApprover: 'No overtime approver',
   overtimeApproverHelp:
-    'The overtime approver handles extra hours separately from time report review.',
+    'The overtime approver handles extra hours separately from time report review. They cannot decide their own requests; assign another approver while those are pending.',
   month: 'Reporting month',
   hoursAdjustment: 'Hours adjustment',
   absenceAdjustments: 'Absence adjustments',
