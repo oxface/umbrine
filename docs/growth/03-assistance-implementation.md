@@ -22,7 +22,9 @@ stage disclosure; private peer drafts never enter another participant's context.
 assessment documents do not enter an objective assessor's context. URLs remain unfetched references.
 
 Private conversation writes use a tenant/author-qualified NOWAIT lock. Provider calls hold no business
-source lock. Failed turns roll back provisional checkpoint/history/proposal changes. After the provider
+source lock. Failed turns roll back provisional checkpoint/history/proposal changes. A denied or failed
+initial planning or review-draft generation then records its own failed turn, and the latest-conversation
+read lists failed attempts after the others, so a failure never hides the last usable draft. After the provider
 turn, generation and refinement re-admit the author through the same source admission before the
 proposal commits, so access revoked during the turn rejects it without retaining a proposal. Apply locks the
 conversation and business target in its ordinary lock order, reauthorizes, compares source fingerprints

@@ -54,7 +54,8 @@ internal sealed class PlanningAssistance(
                 && x.SkillSlug == target.SkillSlug
                 && x.ProfileSlug == target.ProfileSlug
             )
-            .OrderByDescending(x => x.UpdatedAt)
+            .OrderBy(x => x.Status == "failed")
+            .ThenByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
             .FirstOrDefaultAsync(cancellationToken);
         return row == null
@@ -129,7 +130,29 @@ internal sealed class PlanningAssistance(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
-        await runner.RunAsync(row, input, null, cancellationToken);
+        try
+        {
+            await runner.RunAsync(row, input, null, cancellationToken);
+        }
+        catch (Exception error)
+            when (error
+                    is GrowthPlanningAssistanceUnavailableException
+                        or InferenceAllowanceException
+            )
+        {
+            // Roll back provisional checkpoints, then record the failed turn so the unfinished
+            // preparation never stays the latest conversation.
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            db.ChangeTracker.Clear();
+            await AdmitTargetAsync(request.Target, cancellationToken);
+            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
+            await FinishAsync(row, "failed", cancellationToken);
+            await failure.CommitAsync(cancellationToken);
+            throw;
+        }
+
         // Re-admit after the provider turn so access revoked meanwhile retains no proposal.
         var current = await CaptureAsync(row, "", cancellationToken);
         await RetainProposalAsync(row, cancellationToken);
