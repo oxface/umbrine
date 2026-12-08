@@ -540,6 +540,41 @@ public sealed partial class TimeReportingTests
             Token
         );
         Assert.Equal(HttpStatusCode.Conflict, selfClosure.StatusCode);
+        foreach (var grantee in new[] { owner.Id, colleague.Id })
+            await ReadAsync<BusinessPermissionGrant>(
+                await employeeClient.PutAsJsonAsync(
+                    $"/api/organizations/{organization.Slug}/business-grants/{grantee}",
+                    new ChangeBusinessGrant(TimeReportingPermissions.ViewCoverage, true, 0),
+                    Token
+                )
+            );
+
+        var peoplePath = $"{root}/coverage/people?period=Month&date={month:yyyy-MM-dd}";
+        var ownerView = await ReadAsync<OrganizationReportingCoverage>(
+            await employeeClient.GetAsync(peoplePath, Token)
+        );
+        var ownRow = Assert.Single(ownerView.People.Items, row => row.PersonId == employee.Id);
+        Assert.True(ownRow.Coverage.PendingLeaveHours > 0);
+        Assert.False(ownRow.CanCountPendingLeave);
+        Assert.True(
+            Assert
+                .Single(ownerView.People.Items, row => row.PersonId == reviewer.Id)
+                .CanCountPendingLeave
+        );
+        var colleagueView = await ReadAsync<OrganizationReportingCoverage>(
+            await colleagueClient.GetAsync(peoplePath, Token)
+        );
+        Assert.True(
+            Assert
+                .Single(colleagueView.People.Items, row => row.PersonId == employee.Id)
+                .CanCountPendingLeave
+        );
+        Assert.False(
+            Assert
+                .Single(colleagueView.People.Items, row => row.PersonId == reviewer.Id)
+                .CanCountPendingLeave
+        );
+
         await ReadAsync<BusinessPermissionGrant>(
             await employeeClient.PutAsJsonAsync(
                 $"/api/organizations/{organization.Slug}/business-grants/{colleague.Id}",
@@ -588,13 +623,6 @@ public sealed partial class TimeReportingTests
         Assert.Equal(frozenLeave.Hours, frozenAfterRejection.Hours);
         Assert.Equal(frozenLeave.Status, frozenAfterRejection.Status);
         Assert.Equal(closing, afterRejection.Closing);
-        await ReadAsync<BusinessPermissionGrant>(
-            await employeeClient.PutAsJsonAsync(
-                $"/api/organizations/{organization.Slug}/business-grants/{owner.Id}",
-                new ChangeBusinessGrant(TimeReportingPermissions.ViewCoverage, true, 0),
-                Token
-            )
-        );
         var proposals = await ReadAsync<PagedResult<AbsenceReconciliationProposal>>(
             await employeeClient.GetAsync($"{root}/absence-adjustments", Token)
         );

@@ -368,6 +368,8 @@ export default {
   closureOvertimePending: 'Decide the pending overtime requests for this month.',
   closureAbsenceUnmapped: 'Set a reporting destination for the unmapped absence.',
   countPendingLeave: 'Count {{hours}} hours of pending leave provisionally',
+  closurePendingLeaveOwnMonth:
+    'Pending leave can’t be counted for your own month. Another reporting coordinator must close it.',
   closureProvisionalLeave: '{{hours}} hours of pending leave counted at closure.',
   returnReasonRequired: 'Enter a reason for returning this entry.',
   history: 'Entry history',

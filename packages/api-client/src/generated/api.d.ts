@@ -13806,6 +13806,8 @@ export interface components {
       coverage: components['schemas']['ReportingCoverage'];
       readiness?: null | components['schemas']['ReportingMonthReadiness'];
       closing?: null | components['schemas']['ReportingMonthClosing'];
+      /** @default false */
+      canCountPendingLeave: boolean;
     };
     PersonReportingLineChangedV1: {
       before: null | components['schemas']['PersonReportingLinePeriod'];

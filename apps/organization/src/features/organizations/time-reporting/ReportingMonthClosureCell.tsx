@@ -76,7 +76,8 @@ export function ReportingMonthClosureCell({
   if (!person.readiness) return null;
 
   const requiresAttention =
-    requiresReview(person.readiness) || missingHours(person.readiness, true) > 0;
+    requiresReview(person.readiness) ||
+    missingHours(person.readiness, person.canCountPendingLeave) > 0;
   const status = requiresAttention
     ? 'monthNeedsAttention'
     : missingHours(person.readiness, false) > 0
@@ -92,6 +93,7 @@ export function ReportingMonthClosureCell({
           personId={person.personId}
           personName={person.personName}
           readiness={person.readiness}
+          canCountPendingLeave={person.canCountPendingLeave}
         />
       )}
     </div>
@@ -104,12 +106,14 @@ function MonthClosureDialog({
   personId,
   personName,
   readiness,
+  canCountPendingLeave: pendingLeaveCountable,
 }: {
   organizationSlug: string;
   month: string;
   personId: string;
   personName: string;
   readiness: ReportingMonthReadiness;
+  canCountPendingLeave: boolean;
 }) {
   const { t } = useTranslation('timeReporting');
   const { user } = useAccount();
@@ -169,7 +173,7 @@ function MonthClosureDialog({
           <dt>{t(($) => $.acceptedAbsenceHours)}</dt>
           <dd className="m-0 tabular-nums">{hours(Number(readiness.acceptedAbsenceHours))}</dd>
         </dl>
-        {pending > 0 && (
+        {pending > 0 && pendingLeaveCountable && (
           <label htmlFor={checkboxId} className="flex items-center gap-3 text-sm">
             <Checkbox
               id={checkboxId}
@@ -179,6 +183,11 @@ function MonthClosureDialog({
             />
             {t(($) => $.countPendingLeave, { hours: hours(pending) })}
           </label>
+        )}
+        {pending > 0 && !pendingLeaveCountable && remaining > 0 && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $.closurePendingLeaveOwnMonth)}
+          </p>
         )}
         {(requiresReview(readiness) || remaining > 0) && (
           <ul className="m-0 space-y-1 pl-5 text-sm text-muted-foreground">
