@@ -59,12 +59,12 @@ public sealed partial class TimeReportingTests
         );
         await catalogue.ConfigureTimeReportReviewerAsync(
             project.Id,
-            new(employeePerson.Id, null),
+            new(employeePerson.Id, null, approverPerson.Id),
             Token
         );
         await catalogue.ConfigureOvertimeApproverAsync(
             project.Id,
-            new(approverPerson.Id, null),
+            new(employeePerson.Id, null),
             Token
         );
 
@@ -128,6 +128,28 @@ public sealed partial class TimeReportingTests
         Assert.Empty(
             (await ReadAsync<TimeReportingMonth>(await employee.GetAsync(monthPath, Token))).Entries
         );
+        Assert.DoesNotContain(await ReportingNoticesAsync(employee, organization.Slug), item =>
+            item.Key.Kind == "time.advance-overtime-review" && item.Key.SubjectId == plan.Id
+        );
+        var decisionPath = $"{overtime}/requests/{plan.Id}/decision";
+        var decision = new DecideOvertime(
+            OvertimeStatus.Approved,
+            plan.Version,
+            "Deployment approved."
+        );
+        using var selfDecision = await employee.PostAsJsonAsync(decisionPath, decision, Token);
+        Assert.Equal(HttpStatusCode.NotFound, selfDecision.StatusCode);
+        Assert.Empty(
+            await ReadAsync<ReportedOvertimeRequest[]>(
+                await employee.GetAsync(approvalsPath, Token)
+            )
+        );
+
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(approverPerson.Id, employeePerson.Id),
+            Token
+        );
         Assert.Equal(
             plan.Id,
             Assert
@@ -138,12 +160,8 @@ public sealed partial class TimeReportingTests
                 )
                 .Id
         );
-
-        var decisionPath = $"{overtime}/requests/{plan.Id}/decision";
-        var decision = new DecideOvertime(
-            OvertimeStatus.Approved,
-            plan.Version,
-            "Deployment approved."
+        Assert.Contains(await ReportingNoticesAsync(approver, organization.Slug), item =>
+            item.Key.Kind == "time.advance-overtime-review" && item.Key.SubjectId == plan.Id
         );
         using var ordinaryReviewer = await employee.PostAsJsonAsync(decisionPath, decision, Token);
         Assert.Equal(HttpStatusCode.NotFound, ordinaryReviewer.StatusCode);
@@ -253,6 +271,21 @@ public sealed partial class TimeReportingTests
         var unchanged = Assert.Single(reported.Entries, entry => entry.Id == matching.Id);
         Assert.Equal(WorkEntryStatus.Submitted, unchanged.Status);
         Assert.Equal(23, unchanged.Hours);
+        using var selfApproval = await employee.PostAsJsonAsync(
+            $"{time}/reviews/{matching.Id}/approve",
+            new ApproveTimeEntry(matching.Version),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NotFound, selfApproval.StatusCode);
+        var approvedEntry = await ReadAsync<TimeEntry>(
+            await approver.PostAsJsonAsync(
+                $"{time}/reviews/{matching.Id}/approve",
+                new ApproveTimeEntry(matching.Version),
+                Token
+            )
+        );
+        Assert.Equal(WorkEntryStatus.Approved, approvedEntry.Status);
+
         var coverage = await ReadAsync<OrganizationReportingCoverage>(
             await employee.GetAsync($"{time}/coverage/people?period=Month&date=2026-09-29", Token)
         );

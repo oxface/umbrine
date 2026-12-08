@@ -82,7 +82,9 @@ history, and a reviewer for a different project cannot see them if the entry is 
 People can submit individual selections or select all submittable entries in the filtered view. The employee and project reviewer can see the selected hours before submitting or approving them. Reviewers can review those entries without waiting for the whole week to be submitted. Submitting additional entries does not require submitting earlier entries again or withdraw their existing approvals; corrections to approved entries follow their own rules. Reporting deadlines still require the person's complete applicable capacity to be covered by submitted entries or automatically accepted absence. Draft work alone does not meet that submission requirement.
 
 The project catalogue manager designates a primary time-report reviewer and can add a substitute.
-Either can approve or return a submission attributed to that project. One decision applies to the
+Either can approve or return a submission attributed to that project. A reviewer cannot
+approve their own time, including hours corrections and reallocations. If the primary
+reviewer reported the work, the designated substitute can approve it. One decision applies to the
 submitted revision, and history names the person who made it. A new configuration applies
 immediately, including to submissions already waiting for review. When a person reports work
 across several projects, each project handles its own attributed time. The same person can review
@@ -126,7 +128,10 @@ An overtime refusal remains visible with the worked hours and does not authorize
 
 A month can close with approved provisional hours when its other required checks pass. An
 authorized reporting coordinator can explicitly count submitted, pending leave as provisional
-hours for closure. Personnel approval and coverage continue independently. After closing,
+hours for closure, but not for their own month. A coordinator may close their own month only
+if all normal checks pass without counting pending leave. Otherwise a different authorized
+coordinator must close it, subject to the same readiness checks. Personnel approval and
+coverage continue independently. After closing,
 a matching confirmation resolves the pending source in history. Rejection or a changed quantity
 uses the later-adjustment workflow. Closure does not confirm that the expected work has happened; retain that distinction and reconcile with actual work afterward. Handle later differences through the agreed adjustment flow.
 
@@ -172,6 +177,9 @@ These targets describe reporting expectations independently of project allocatio
 Categorized absence, including sickness and paid/unpaid leave, counts toward the applicable weekly target when determining the remaining regular-work allowance. Worked hours beyond that allowance require explicit overtime approval. For example, a 40-hour target with eight hours of absence leaves 32 hours of regular work; working 34 hours requires approval for two hours of overtime. The absence retains its category and is not itself worked time or overtime. These cases may be straightforward to approve, but they still follow the overtime authorization process without automatic approval.
 
 Each project designates its overtime approver separately from its time-report reviewer. The same person can hold both responsibilities. The overtime approver authorizes extra work attributed to that project; ordinary time-report review does not itself grant that authority.
+An approver cannot decide their own overtime request. When the requester is the project's
+approver, an authorized project catalogue manager reassigns overtime approval to another
+eligible person before the request can be decided.
 
 The reporter identifies which project's worked hours are overtime; the person's weekly total across all projects determines whether overtime authorization is required. For example, against a 40-hour target, 24 hours on Project A and 20 on Project B give four hours of overtime. If those four extra hours were work for A, A's overtime approver handles them. Identifying the project does not itself authorize the extra hours or change the person-wide threshold.
 

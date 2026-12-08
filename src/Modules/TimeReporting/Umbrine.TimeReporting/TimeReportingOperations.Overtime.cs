@@ -151,7 +151,8 @@ internal sealed partial class TimeReportingOperations
         var requests = await db
             .OvertimeRequests.AsNoTracking()
             .Where(request =>
-                projectIds.Contains(request.Work.ProjectId)
+                request.PersonId != person.Id
+                && projectIds.Contains(request.Work.ProjectId)
                 && (
                     request.AdjustmentMonth == range.StartsOn
                     || (
@@ -181,8 +182,9 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         ) ?? throw new OvertimeNotFoundException();
         if (
-            await projects.FindOvertimeApproverAsync(overtime.Work.ProjectId, cancellationToken)
-            != approver.Id
+            overtime.PersonId == approver.Id
+            || await projects.FindOvertimeApproverAsync(overtime.Work.ProjectId, cancellationToken)
+                != approver.Id
         )
             throw new OvertimeNotFoundException();
 
