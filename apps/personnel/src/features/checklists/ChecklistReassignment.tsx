@@ -15,7 +15,6 @@ import {
 } from './api';
 
 type Assignment = {
-  expectedVersion: ChecklistCase['version'];
   activityId: string;
   assigneeId: string;
 };
@@ -71,7 +70,7 @@ export function ChecklistReassignment({
         disabled={disabled}
         onClick={() => {
           mutation.reset();
-          setEdit({ expectedVersion: item.version, activityId: '', assigneeId: '' });
+          setEdit({ activityId: '', assigneeId: '' });
         }}
       >
         {t(($) => $['checklistAssignment.reassign'])}
@@ -86,7 +85,9 @@ export function ChecklistReassignment({
             className="grid gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              if (ready && !disabled) mutation.mutate(edit);
+              // Submit against the case as currently displayed, so a retry after a conflicting
+              // refetch is checked against the refreshed version, not the one seen on opening.
+              if (ready && !disabled) mutation.mutate({ ...edit, expectedVersion: item.version });
             }}
           >
             <FieldSelect
