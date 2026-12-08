@@ -20,6 +20,15 @@ Previous addresses remain aliases reserved to that organization, so existing lin
 
 The [implementation record](../architecture/implementation/03-foundation-implementation.md#organization-address-resolution) owns normalization, collision handling, and redirects. [The architecture decision](../architecture/adr/0008-public-slugs-and-stable-identities.md) records the shared direction for other addressable objects.
 
+### Daily write limits
+
+In v1, each account can create organizations, rename them or change their address at most five
+times per UTC calendar day in total, across all of its organizations and including demo
+organizations. Saving the current name or address, a stale edit and an address claimed elsewhere do
+not count. Each organization can create at most 50 invitations per UTC calendar day; revoking an
+invitation does not return its place. A write over either limit saves nothing and reports that the
+daily limit was reached; the allowance resets at midnight UTC.
+
 ### Invitation acceptance exceptions
 
 Invitations are personal and non-transferable, as confirmed on 22 October 2026. Forwarding a link does not authorize another person's admission. Acceptance must establish that the authenticated application user is the intended recipient; an unresolved recipient/account mismatch creates no membership and does not bind the invitation to that account.
