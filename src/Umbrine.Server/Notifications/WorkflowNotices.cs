@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Umbrine.Access.Contracts;
@@ -5,7 +6,51 @@ using Umbrine.Hosting.Email;
 
 namespace Umbrine.Server.Notifications;
 
-internal sealed record EmployeeWorkflowNotice(WorkflowNotice Notice, bool IsRead);
+// This key crosses browser JSON in both directions; keep the full signed integer as decimal text.
+internal sealed record EmployeeWorkflowNoticeKey(
+    string Kind,
+    Guid SubjectId,
+    string Occurrence = "0"
+)
+{
+    internal static EmployeeWorkflowNoticeKey From(WorkflowNoticeKey key) =>
+        new(key.Kind, key.SubjectId, key.Occurrence.ToString(CultureInfo.InvariantCulture));
+
+    internal WorkflowNoticeKey? ToKey() =>
+        long.TryParse(
+            Occurrence,
+            NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture,
+            out var value
+        )
+            ? new(Kind, SubjectId, value)
+            : null;
+}
+
+internal sealed record WorkflowNoticeResponse(
+    EmployeeWorkflowNoticeKey Key,
+    DateTimeOffset ActivityAt,
+    WorkflowNoticePortal Portal,
+    string Path,
+    string? Title,
+    DateTimeOffset? DueAt = null
+);
+
+internal sealed record EmployeeWorkflowNotice(WorkflowNoticeResponse Notice, bool IsRead)
+{
+    internal static EmployeeWorkflowNotice From(WorkflowNotice notice, bool isRead) =>
+        new(
+            new(
+                EmployeeWorkflowNoticeKey.From(notice.Key),
+                notice.ActivityAt,
+                notice.Portal,
+                notice.Path,
+                notice.Title,
+                notice.DueAt
+            ),
+            isRead
+        );
+}
 
 internal sealed partial class WorkflowNotices(
     IEnumerable<IWorkflowNoticeSource> sources,
@@ -13,17 +58,14 @@ internal sealed partial class WorkflowNotices(
     ILogger<WorkflowNotices> logger
 )
 {
-    internal async Task<IReadOnlyList<EmployeeWorkflowNotice>> ListAsync(
+    internal async Task<IReadOnlyList<(WorkflowNotice Notice, bool IsRead)>> ListAsync(
         CancellationToken cancellationToken
     )
     {
         var notices = await ListCurrentAsync(cancellationToken);
         var stored = await LoadReceiptsAsync(notices, cancellationToken);
         return notices
-            .Select(item => new EmployeeWorkflowNotice(
-                item,
-                stored.TryGetValue(item.Key, out var receipt) && receipt.IsRead
-            ))
+            .Select(item => (item, stored.TryGetValue(item.Key, out var receipt) && receipt.IsRead))
             .ToArray();
     }
 

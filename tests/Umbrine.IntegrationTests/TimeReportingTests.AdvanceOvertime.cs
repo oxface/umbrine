@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -102,6 +104,35 @@ public sealed partial class TimeReportingTests
         Assert.Equal(designatedAt, reopened.ActivityAt);
         Assert.True(target.Covers(reopened.ActivityAt));
         Assert.NotEqual(oldNotice.Key, reopened.Key);
+
+        var notifications = $"/api/organizations/{organization.Slug}/employee/notifications";
+        var workflow = await CurrentWorkflowAsync();
+        Assert.False(workflow.GetProperty("isRead").GetBoolean());
+        var wireKey = workflow.GetProperty("notice").GetProperty("key");
+        Assert.Equal(
+            reopened.Key.Occurrence.ToString(CultureInfo.InvariantCulture),
+            wireKey.GetProperty("occurrence").GetString()
+        );
+        using var unavailable = await colleagueClient.PutAsJsonAsync(
+            $"{notifications}/workflow/read",
+            wireKey,
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NotFound, unavailable.StatusCode);
+        Assert.False((await CurrentWorkflowAsync()).GetProperty("isRead").GetBoolean());
+
+        using var marked = await requesterClient.PutAsJsonAsync(
+            $"{notifications}/workflow/read",
+            wireKey,
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NoContent, marked.StatusCode);
+        var readBack = await CurrentWorkflowAsync();
+        Assert.Equal(
+            wireKey.GetRawText(),
+            readBack.GetProperty("notice").GetProperty("key").GetRawText()
+        );
+        Assert.True(readBack.GetProperty("isRead").GetBoolean());
         Assert.DoesNotContain(
             await ReportingNoticesAsync(colleagueClient, organization.Slug),
             notice => notice.Key.Kind == kind
@@ -129,6 +160,21 @@ public sealed partial class TimeReportingTests
         var reopenedAgain = await SingleNoticeAsync();
         Assert.Equal(designatedAt, reopenedAgain.ActivityAt);
         Assert.NotEqual(reopened.Key, reopenedAgain.Key);
+        Assert.False((await CurrentWorkflowAsync()).GetProperty("isRead").GetBoolean());
+
+        async Task<JsonElement> CurrentWorkflowAsync()
+        {
+            var feed = await requesterClient.GetFromJsonAsync<JsonElement>(notifications, Token);
+            return Assert.Single(
+                feed.GetProperty("items")
+                    .EnumerateArray()
+                    .Select(item => item.GetProperty("workflow")),
+                item =>
+                    item.ValueKind == JsonValueKind.Object
+                    && item.GetProperty("notice").GetProperty("key").GetProperty("kind").GetString()
+                        == kind
+            );
+        }
 
         async Task<WorkflowNotice> SingleNoticeAsync() =>
             Assert.Single(await ReportingNoticesAsync(requesterClient, organization.Slug), notice =>

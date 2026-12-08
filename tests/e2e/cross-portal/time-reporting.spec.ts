@@ -337,12 +337,16 @@ async function prepareReportingScenario(
   }
 
   for (const permission of ['projects.catalogue.manage', 'projects.assignments.manage']) {
-    await expect(
-      await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
+    const response = await reviewer.request.put(
+      `${organizationApi}/business-grants/${owner.user.id}`,
+      {
         headers,
         data: { permission, isGranted: false, expectedVersion: grantVersions.get(permission)! },
-      }),
-    ).toBeOK();
+      },
+    );
+    await expect(response).toBeOK();
+    const grant = (await response.json()) as Schema['BusinessPermissionGrant'];
+    grantVersions.set(permission, grant.version);
   }
 
   const employeeArea = `${employeeOrigin}/organizations/${slug}`;
@@ -434,6 +438,93 @@ reportingTest('none', true)(
     await own.getByRole('button', { name: 'Atlas', exact: true }).click();
     const details = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
     await expect(details.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  },
+);
+
+// The manager's current designation conflicts with their own pending request.
+reportingTest('api')(
+  'an overtime reassignment notice keeps its exact occurrence when marked read',
+  async (
+    {
+      reporting: {
+        reviewer,
+        owner,
+        today,
+        organizationApi,
+        headers,
+        grantVersions,
+        extraAttributions,
+        employeeArea,
+      },
+    },
+    info,
+  ) => {
+    const { projectId } = extraAttributions.get('Atlas/Testing')!;
+    const grant = 'projects.catalogue.manage';
+    await expect(
+      await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
+        headers,
+        data: { permission: grant, isGranted: true, expectedVersion: grantVersions.get(grant)! },
+      }),
+    ).toBeOK();
+    const requestId = crypto.randomUUID();
+    await expect(
+      await reviewer.request.put(
+        `${organizationApi}/time-reporting/overtime/advance-requests/${requestId}`,
+        {
+          headers,
+          data: {
+            projectId,
+            workDate: today,
+            hours: 4,
+            description: 'Deployment window.',
+          } satisfies Schema['RequestAdvanceOvertime'],
+        },
+      ),
+    ).toBeOK();
+
+    const notifications = `${organizationApi}/employee/notifications`;
+    const feedResponse = reviewer.waitForResponse(
+      (response) =>
+        response.ok() &&
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === notifications,
+    );
+    const path = `${employeeArea}/notifications`;
+    await reviewer.goto(path);
+    const feed = (await (await feedResponse).json()) as { items: Schema['EmployeeNotification'][] };
+    const workflow = feed.items.find(
+      (item) => item.workflow?.notice.key.kind === 'time.overtime-approver-reassignment',
+    )?.workflow;
+    expect(workflow?.isRead).toBe(false);
+    const key = workflow!.notice.key;
+    expect(typeof key.occurrence).toBe('string');
+    expect(key.subjectId).toBe(projectId);
+    const exact = BigInt(key.occurrence);
+    await info.attach('occurrence-round-trip', {
+      body: JSON.stringify({
+        occurrence: key.occurrence,
+        wouldRoundAsNumber: BigInt(Number(exact)) !== exact,
+      }),
+      contentType: 'application/json',
+    });
+
+    const card = reviewer
+      .getByRole('listitem')
+      .filter({ hasText: 'Overtime approver must be reassigned' });
+    await expectScreen(reviewer, path, card);
+    const marked = reviewer.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' &&
+        new URL(response.url()).pathname === `${notifications}/workflow/read`,
+    );
+    await card.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    const response = await marked;
+    expect(response.status()).toBe(204);
+    expect(response.request().postDataJSON()).toEqual(key);
+    await expect(card.getByText('Read', { exact: true })).toBeVisible();
+    await reviewer.reload();
+    await expect(card.getByText('Read', { exact: true })).toBeVisible();
   },
 );
 

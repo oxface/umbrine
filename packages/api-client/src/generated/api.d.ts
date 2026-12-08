@@ -10531,8 +10531,15 @@ export interface components {
       workflow?: null | components['schemas']['EmployeeWorkflowNotice'];
     };
     EmployeeWorkflowNotice: {
-      notice: components['schemas']['WorkflowNotice'];
+      notice: components['schemas']['WorkflowNoticeResponse'];
       isRead: boolean;
+    };
+    EmployeeWorkflowNoticeKey: {
+      kind: string;
+      /** Format: uuid */
+      subjectId: string;
+      /** @default 0 */
+      occurrence: string;
     };
     EmploymentCorrectionReview: {
       /** Format: uuid */
@@ -16201,8 +16208,10 @@ export interface components {
     WorkflowEmailPreference: {
       emailEnabled: boolean;
     };
-    WorkflowNotice: {
-      key: components['schemas']['WorkflowNoticeKey'];
+    /** @enum {unknown} */
+    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring' | 'Organization';
+    WorkflowNoticeResponse: {
+      key: components['schemas']['EmployeeWorkflowNoticeKey'];
       /** Format: date-time */
       activityAt: string;
       portal: components['schemas']['WorkflowNoticePortal'];
@@ -16211,18 +16220,6 @@ export interface components {
       /** Format: date-time */
       dueAt?: null | string;
     };
-    WorkflowNoticeKey: {
-      kind: string;
-      /** Format: uuid */
-      subjectId: string;
-      /**
-       * Format: int64
-       * @default 0
-       */
-      occurrence: number | string;
-    };
-    /** @enum {unknown} */
-    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring' | 'Organization';
     WorkingCalendar: {
       timeZoneId: string;
       workingDays: components['schemas']['DayOfWeek'][];
@@ -53863,12 +53860,19 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['WorkflowNoticeKey'];
+        'application/json': components['schemas']['EmployeeWorkflowNoticeKey'];
       };
     };
     responses: {
       /** @description No Content */
       204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
         headers: {
           [name: string]: unknown;
         };
