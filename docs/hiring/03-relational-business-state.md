@@ -26,7 +26,9 @@ registry. Blueprint scalars use `opening_blueprints`; ordered sections and asses
 use `opening_blueprint_sections` and `opening_blueprint_section_criteria`.
 
 Every child has explicit organization ownership, a composite key including its parent,
-and a parent foreign key. Both save paths retain Gloaming tenant guards. Published rubric/content
+and a parent foreign key. Both save paths retain Gloaming tenant guards. Interview-session children,
+including the server-timed `interview_time_slices`, are tenant-owned like their parent session:
+other organizations neither read nor update them. Published rubric/content
 revisions also reject child-only changes, including when automatic change detection is disabled.
 Runtime grants cover the child operations each feature needs. Database lists/counts filter through
 the relational links. Authoring mutations replace their private child lists with validated new
