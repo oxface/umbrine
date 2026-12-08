@@ -335,7 +335,10 @@ The pre-commit check exports staged blobs to temporary storage, reuses installed
 dependencies and redirects workspace package links to staged sources before running checks there.
 It passes every staged file to Prettier (`--check --ignore-unknown`, honoring the staged
 `.prettierignore` like `prettier --check .`), lints staged Markdown with markdownlint, checks staged
-C#/project XML with CSharpier and staged JavaScript/TypeScript with Oxlint. Tools run without the
+C#/project XML with CSharpier and staged JavaScript/TypeScript with Oxlint. Prettier skips the
+dependency manifests that package managers and Dependabot write in their own layout
+(`.config/dotnet-tools.json`, `global.json` and `package.json` files), so automated version bumps
+don't fail formatting. Tools run without the
 hook's `GIT_*` variables. It neither formats/re-stages files nor validates unfinished working-tree
 edits in place of the reviewed snapshot. Hook scripts live in `eng/repository/hooks/<hook>/` (Lefthook's
 `source_dir`); script jobs run even when a push carries no file changes.
