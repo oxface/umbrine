@@ -83,6 +83,31 @@ public sealed class ObjectiveAssistanceTests
     }
 
     [Fact]
+    public void ObjectiveAssistance_CoverageAdmission_RefusesCitationsOfEmptyProgressNotes()
+    {
+        var emptyNote = Input with
+        {
+            Source = Input.Source with { Progress = [new("note", new(2026, 11, 1), "  ", [])] },
+        };
+        var citing = Proposal with
+        {
+            Coverage =
+            [
+                Proposal.Coverage[0] with
+                {
+                    Outcome = CoverageOutcome.Supported,
+                    EvidenceKeys = ["note:notes"],
+                },
+            ],
+        };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            ObjectiveAssistanceAgent.Validate(citing, emptyNote)
+        );
+        ObjectiveAssistanceAgent.Validate(citing, Input);
+    }
+
+    [Fact]
     public void ObjectiveAssistance_LevelExpansion_IncludesLowerPointsOnlyWithoutExceptions()
     {
         ObjectiveAssistanceSkill skill = new(
