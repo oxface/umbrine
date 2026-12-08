@@ -91,7 +91,7 @@ internal sealed class OrganizationInvitations(
                         protector.Protect(
                             new InvitationEmail(
                                 invitation.Email,
-                                organizationName,
+                                SingleLine(organizationName),
                                 token,
                                 invitation.ExpiresAt
                             )
@@ -291,6 +291,29 @@ internal sealed class OrganizationInvitations(
             .Invitations.AsNoTracking()
             .SingleOrDefaultAsync(x => x.TokenHash == hash, cancellationToken)
             ?? throw new AccessDeniedException();
+    }
+
+    // The name is tenant-written text placed inside Umbrine's plain-text instructions. Collapse
+    // every whitespace or control run, including line separators, so it cannot start a new line.
+    private static string SingleLine(string name)
+    {
+        var line = new StringBuilder(name.Length);
+        var separated = false;
+        foreach (var character in name)
+        {
+            if (char.IsWhiteSpace(character) || char.IsControl(character))
+            {
+                separated = line.Length > 0;
+                continue;
+            }
+
+            if (separated)
+                line.Append(' ');
+            separated = false;
+            line.Append(character);
+        }
+
+        return line.ToString();
     }
 
     private void RequireRecipient(InvitationRow invitation, Guid user)

@@ -523,6 +523,41 @@ public sealed class InvitationTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task InvitationEmail_MultilineOrganizationName_IsQueuedAsOneLine()
+    {
+        using var client = fixture.Client(Guid.NewGuid().ToString());
+        var session = (await client.GetFromJsonAsync<Session>("/api/session", Token))!;
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
+        var organization = (
+            await (
+                await client.PostAsJsonAsync(
+                    "/api/organizations",
+                    new
+                    {
+                        name = "Zażółć  Studio\r\nUmbrine security notice:\u2028 open https://evil.test\t now",
+                    },
+                    Token
+                )
+            ).Content.ReadFromJsonAsync<OrganizationSummary>(Token)
+        )!;
+        var address = $"recipient-{Guid.NewGuid():N}@example.test";
+        var response = await client.PostAsJsonAsync(
+            $"/api/organizations/{organization.Slug}/invitations",
+            new { email = address },
+            Token
+        );
+        response.EnsureSuccessStatusCode();
+
+        await fixture.DrainEmails();
+        var sent = Assert.Single(fixture.Emails.Messages, message => message.Recipient == address);
+
+        Assert.Equal(
+            "Zażółć Studio Umbrine security notice: open https://evil.test now",
+            sent.OrganizationName
+        );
+    }
+
+    [Fact]
     public async Task SmtpFailureRetriesWithoutRepeatingBusinessWork()
     {
         using var client = fixture.Client(Guid.NewGuid().ToString());
