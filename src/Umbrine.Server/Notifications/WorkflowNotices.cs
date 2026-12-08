@@ -212,6 +212,7 @@ internal sealed partial class WorkflowNotices(
             "time.overtime-review" => "Reported overtime requested",
             "time.overtime-approved" => "Overtime approved",
             "time.overtime-refused" => "Overtime request declined",
+            "time.overtime-approver-reassignment" => "Overtime approver needs reassignment",
             "time.absence-adjustment-review" => "Absence adjustment ready for review",
             "time.absence-adjustment-applied" => "Absence adjustment applied",
             "time.weekly-deadline" => "Weekly time reporting deadline",
