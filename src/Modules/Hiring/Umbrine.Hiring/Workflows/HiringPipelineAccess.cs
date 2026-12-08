@@ -38,21 +38,31 @@ internal static class HiringPipelineAccess
             )
             .Select(row => row.ConsiderationId);
 
-    /// <summary>Selects the pipelines whose decision notices the actor may receive.</summary>
+    /// <summary>Selects the open pipelines whose decision notices the actor may receive.</summary>
     /// <remarks>
     /// Current assessors are omitted because their interview and feedback notices come from their
     /// sessions. For a past approver only correction review can apply, since approval actions require
-    /// a current assignment. Each candidate is still read through the pipeline's own admission.
+    /// a current assignment. Declined and withdrawn pipelines are omitted: they offer no decision or
+    /// correction-review action, so projecting them could never yield a notice. Hired pipelines stay
+    /// because a correction can still be reviewed. This narrows candidates only and has no in-memory
+    /// twin; each candidate is still read through the pipeline's own admission and actions.
     /// </remarks>
     internal static IQueryable<HiringPipelineCase> NoticeCandidates(
         IQueryable<HiringPipelineCase> pipelines,
         Guid actor
     ) =>
         pipelines.Where(row =>
-            row.CoordinatorId == actor
-            || row.ApproverIds.Contains(actor)
-            || row.Decisions.Any(decision =>
-                decision.Action == HiringPipelineAction.Approve && decision.ActorId == actor
+            (
+                row.State == HiringPipelineState.Active
+                || row.State == HiringPipelineState.Held
+                || row.State == HiringPipelineState.Hired
+            )
+            && (
+                row.CoordinatorId == actor
+                || row.ApproverIds.Contains(actor)
+                || row.Decisions.Any(decision =>
+                    decision.Action == HiringPipelineAction.Approve && decision.ActorId == actor
+                )
             )
         );
 

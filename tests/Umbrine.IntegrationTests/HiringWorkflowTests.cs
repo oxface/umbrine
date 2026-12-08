@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
@@ -11,6 +14,7 @@ using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Contracts.Workflows;
+using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -826,6 +830,109 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         );
     }
 
+    [Theory]
+    [InlineData(HiringPipelineAction.Decline, HiringPipelineState.Declined)]
+    [InlineData(HiringPipelineAction.Withdraw, HiringPipelineState.Withdrawn)]
+    public async Task HiringNotices_ClosedCoordinatedConsideration_SkipsPipelineProjection(
+        HiringPipelineAction closing,
+        HiringPipelineState closedState
+    )
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        var pipelinePath = $"/considerations/{data.CaseSlug}?tab=pipeline";
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            await scope
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(data.Owner, new(ConsiderationPermissions.Decide, true, 0), Token);
+            var plans = scope.GetRequiredService<IHiringWorkflowPlans>();
+            var screening = scope.GetRequiredService<IScreeningDecisions>();
+            var source = await scope
+                .GetRequiredService<IOpeningBlueprintService>()
+                .GetAsync(data.OpeningSlug, Token);
+            var template = await plans.PublishAsync(
+                new(
+                    null,
+                    0,
+                    "Closure",
+                    [
+                        new("Applications", HiringStageKind.ApplicationReview, [], []),
+                        new(
+                            "Interview",
+                            HiringStageKind.Assessment,
+                            [],
+                            [new("Panel", source.Content)]
+                        ),
+                        new("Offer", HiringStageKind.Offer, [], []),
+                    ]
+                ),
+                Token
+            );
+            var adopted = await plans.AdoptAsync(data.OpeningSlug, new(template.Id, 1, 0), Token);
+            await scope
+                .GetRequiredService<IHiringPipeline>()
+                .BeginAsync(data.CaseSlug, 1, adopted.Version, Token);
+
+            var initial = await screening.GetAsync(data.CaseSlug, Token);
+            await screening.RecordAsync(
+                data.CaseSlug,
+                new(ScreeningOutcome.ProceedToInterview, "", initial.Version, initial.BasisVersion),
+                Token
+            );
+        }
+
+        var open = await ListObservedNoticesAsync();
+        var readyNotice = Assert.Single(open.Notices, notice => notice.Path == pipelinePath);
+        Assert.Equal("hiring.decision-ready", readyNotice.Key.Kind);
+        // The open case proves the recorder sees the pipeline's slug-bound consideration read.
+        Assert.Contains(data.CaseSlug, open.Parameters);
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var pipeline = scope.GetRequiredService<IHiringPipeline>();
+            var current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+            var closed = await pipeline.RecordAsync(
+                data.CaseSlug,
+                new(
+                    current.Version,
+                    closing,
+                    "The candidate is not progressing.",
+                    null,
+                    null,
+                    null
+                ),
+                Token
+            );
+            Assert.Equal(closedState, closed.State);
+        }
+
+        var after = await ListObservedNoticesAsync();
+        Assert.DoesNotContain(after.Notices, notice => notice.Path == pipelinePath);
+        Assert.DoesNotContain(data.CaseSlug, after.Parameters);
+
+        async Task<(
+            IReadOnlyList<WorkflowNotice> Notices,
+            string[] Parameters
+        )> ListObservedNoticesAsync()
+        {
+            var recorder = new StringParameterRecorder();
+            await using var observed = fixture.Services(
+                data.Owner,
+                data.Organization,
+                configureServices: services =>
+                    services.AddDbContext<HiringDbContext>(options =>
+                        options.AddInterceptors(recorder)
+                    )
+            );
+            var notices = await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                observed,
+                "hiring.",
+                Token
+            );
+            return (notices, recorder.Values);
+        }
+    }
+
     [Fact]
     public async Task HireEmploymentIntake_ArchivedConfirmedSources_KeepOnlyRecordedWithdrawals()
     {
@@ -1160,4 +1267,40 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         )
             .Items.Select(item => item.Slug)
             .ToArray();
+
+    /// <summary>Records string parameter values bound to Hiring queries in one test scope.</summary>
+    private sealed class StringParameterRecorder : DbCommandInterceptor
+    {
+        private readonly ConcurrentQueue<string> values = new();
+
+        public string[] Values => values.ToArray();
+
+        public override InterceptionResult<DbDataReader> ReaderExecuting(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result
+        )
+        {
+            Record(command);
+            return result;
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            Record(command);
+            return ValueTask.FromResult(result);
+        }
+
+        private void Record(DbCommand command)
+        {
+            foreach (DbParameter parameter in command.Parameters)
+                if (parameter.Value is string value)
+                    values.Enqueue(value);
+        }
+    }
 }
