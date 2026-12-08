@@ -16,8 +16,14 @@ void test('pre-push rejects an earlier invalid subject even when the latest comm
   const remote = join(scratch, 'remote.git');
   const refs = 'refs/heads';
   // This test exercises its own installed pre-push hook, so it selects a fixture-owned hooks
-  // directory instead of the disabled default.
-  const env = { ...process.env, ...hooksEnvironment(join(scratch, 'hooks')) };
+  // directory instead of the disabled default. Lefthook refuses to install while a global
+  // core.hooksPath exists, so global and system Git configuration are ignored entirely.
+  const env = {
+    ...process.env,
+    ...hooksEnvironment(join(scratch, 'hooks')),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+  };
   const git = (...args) =>
     execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', stdio: 'pipe', env }).trim();
 

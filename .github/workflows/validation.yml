@@ -57,6 +57,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # The staged-check tests run the pinned CSharpier, as `pnpm hooks:install` does locally.
+      - run: dotnet tool restore
       # Runs beside selection and the Release build; verification requires its result.
       - run: pnpm test:repository
 
