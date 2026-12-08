@@ -3,6 +3,30 @@
 // target the repository being committed instead of their working directory, so a fixture's
 // init, config, commit, reset or push would rewrite the developer's repository. Fixtures set
 // their commit identity explicitly, so the global and system configuration stay available.
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) delete process.env[name];
+}
+
+// Developer-wide hooks and templates must not run in fixture repositories: `--no-verify`
+// still runs post-index-change, prepare-commit-msg, post-commit and reference-transaction.
+// Command-scoped configuration overrides global, system and fixture-local settings; the hooks
+// path names a directory that is never created.
+const disabledHooks = join(tmpdir(), `umbrine-git-fixture-${process.pid}-no-hooks`);
+Object.assign(process.env, hooksEnvironment(disabledHooks));
+
+/**
+ * Environment for a fixture whose test exercises its own installed hooks.
+ * @param {string} hooks Fixture-owned hooks directory.
+ */
+export function hooksEnvironment(hooks) {
+  return {
+    GIT_CONFIG_COUNT: '2',
+    GIT_CONFIG_KEY_0: 'core.hooksPath',
+    GIT_CONFIG_VALUE_0: hooks,
+    GIT_CONFIG_KEY_1: 'init.templateDir',
+    GIT_CONFIG_VALUE_1: '',
+  };
 }
