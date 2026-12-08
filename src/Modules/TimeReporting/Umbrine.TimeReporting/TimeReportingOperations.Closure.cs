@@ -88,6 +88,8 @@ internal sealed partial class TimeReportingOperations
                 cancellationToken
             )
         );
+        var actor = CurrentActor();
+        var countPendingLeave = request.CountPendingLeave && person.UserId != actor.UserId;
         ReportingMonthClosure closing;
         try
         {
@@ -95,8 +97,8 @@ internal sealed partial class TimeReportingOperations
                 report,
                 facts,
                 absences.Entries,
-                request.CountPendingLeave,
-                CurrentActor(),
+                countPendingLeave,
+                actor,
                 basis
             );
         }

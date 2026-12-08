@@ -534,8 +534,21 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(HttpStatusCode.Conflict, closeWithoutProvisional.StatusCode);
 
+        using var selfClosure = await employeeClient.PostAsJsonAsync(
+            closePath,
+            new CloseReportingMonth(true),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, selfClosure.StatusCode);
+        await ReadAsync<BusinessPermissionGrant>(
+            await employeeClient.PutAsJsonAsync(
+                $"/api/organizations/{organization.Slug}/business-grants/{colleague.Id}",
+                new ChangeBusinessGrant(TimeReportingPermissions.CloseMonths, true, 0),
+                Token
+            )
+        );
         var closing = await ReadAsync<ReportingMonthClosing>(
-            await employeeClient.PostAsJsonAsync(closePath, new CloseReportingMonth(true), Token)
+            await colleagueClient.PostAsJsonAsync(closePath, new CloseReportingMonth(true), Token)
         );
         var closureNotice = Assert.Single(
             await ReportingNoticesAsync(employeeClient, organization.Slug),
@@ -543,7 +556,7 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal($"/time-reporting?month={month:yyyy-MM-dd}", closureNotice.Path);
 
-        Assert.Equal(owner.Id, closing.ClosedByUserId);
+        Assert.Equal(colleague.Id, closing.ClosedByUserId);
         Assert.Equal(openCoverage.UnreportedHours, closing.ProvisionalLeaveHours);
         var finalReport = await ReadAsync<TimeReportingMonth>(
             await employeeClient.GetAsync(monthPath, Token)

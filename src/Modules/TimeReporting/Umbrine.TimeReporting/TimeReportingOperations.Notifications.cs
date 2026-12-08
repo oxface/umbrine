@@ -147,6 +147,7 @@ internal sealed partial class TimeReportingOperations
             .Where(row =>
                 (
                     row.Status == OvertimeStatus.Pending
+                    && row.PersonId != person.Id
                     && approvalProjects.Contains(row.Work.ProjectId)
                 ) || (row.PersonId == person.Id && row.DecidedAt >= decisionWindow)
             )

@@ -65,7 +65,10 @@ internal sealed partial class TimeReportingOperations
     {
         var ids = ReadEntrySelection(request);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var rows = await LoadLockedReviewEntriesAsync(ids, cancellationToken);
+        var (rows, reviewerId) = await LoadLockedReviewEntriesAsync(ids, cancellationToken);
+        if (rows.Values.Any(row => row.PersonId == reviewerId))
+            throw new TimeEntryNotFoundException();
+
         foreach (var entry in request.Entries)
             rows[entry.EntryId].EnsureVersion(entry.ExpectedVersion);
 
@@ -131,7 +134,7 @@ internal sealed partial class TimeReportingOperations
     )
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var rows = await LoadLockedReviewEntriesAsync([entryId], cancellationToken);
+        var (rows, _) = await LoadLockedReviewEntriesAsync([entryId], cancellationToken);
         var row = rows[entryId];
         row.EnsureVersion(request.ExpectedVersion);
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 2000)
@@ -174,10 +177,10 @@ internal sealed partial class TimeReportingOperations
             entry.Status == WorkEntryStatus.Submitted || entry.Status == WorkEntryStatus.Approved
         );
 
-    private async Task<Dictionary<Guid, TimeEntryRecord>> LoadLockedReviewEntriesAsync(
-        Guid[] ids,
-        CancellationToken cancellationToken
-    )
+    private async Task<(
+        Dictionary<Guid, TimeEntryRecord> Rows,
+        Guid ReviewerId
+    )> LoadLockedReviewEntriesAsync(Guid[] ids, CancellationToken cancellationToken)
     {
         var reviewer = await GetLinkedPersonAsync(cancellationToken);
         var projectsInScope = await projects.ListReviewedProjectIdsAsync(
@@ -217,6 +220,6 @@ internal sealed partial class TimeReportingOperations
         if (rows.Count != ids.Length)
             throw new TimeEntryNotFoundException();
 
-        return rows;
+        return (rows, currentReviewer.Id);
     }
 }
