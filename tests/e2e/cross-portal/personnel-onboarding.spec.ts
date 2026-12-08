@@ -336,7 +336,46 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     const reassignment = page.getByRole('dialog', { name: 'Reassign an activity', exact: true });
     await pick(reassignment.getByRole('combobox', { name: 'Activity', exact: true }), adopted);
     await pick(reassignment.getByRole('combobox', { name: 'Assignee', exact: true }), itName);
-    await reassignment.getByRole('button', { name: 'Save assignment', exact: true }).click();
+
+    // Another coordinator moves the case while this panel is open: the first save conflicts, and
+    // the retry must use the refreshed version instead of the one seen when the panel opened.
+    const beforeAdjustment = await read<Schema['ChecklistWorkspace']>(
+      await hr.request.get(`${personPath}/onboarding`),
+    );
+    const adoptedActivity = beforeAdjustment.case!.activities.find(
+      (activity) => activity.title === adopted,
+    )!;
+    const adjustedDue = new Date(`${adoptedActivity.dueOn}T00:00:00Z`);
+    adjustedDue.setUTCDate(adjustedDue.getUTCDate() + 1);
+    await read<Schema['ChecklistWorkspace']>(
+      await hr.request.post(`${personPath}/onboarding/deadlines/adjust`, {
+        headers: { 'X-CSRF-TOKEN': session.csrfToken },
+        data: {
+          expectedVersion: beforeAdjustment.case!.version,
+          activityId: adoptedActivity.id,
+          dueOn: adjustedDue.toISOString().slice(0, 10),
+        },
+      }),
+    );
+    const saveAssignment = reassignment.getByRole('button', {
+      name: 'Save assignment',
+      exact: true,
+    });
+    const staleAssignment = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' && response.url().includes('/activities/reassign'),
+    );
+    const refreshedWorkspace = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        response.url().includes(`/people/${personSlug}/onboarding?periodId=`),
+    );
+    await saveAssignment.click();
+    expect((await staleAssignment).status()).toBe(409);
+    await refreshedWorkspace;
+    await expect(reassignment).toBeVisible();
+    await expect(saveAssignment).toBeEnabled();
+    await saveAssignment.click();
     await expect(reassignment).toBeHidden();
     await expect(adoptedRow.getByRole('cell', { name: itName, exact: true })).toBeVisible();
 

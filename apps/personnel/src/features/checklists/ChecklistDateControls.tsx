@@ -24,8 +24,8 @@ import {
 } from './api';
 
 type Edit =
-  | { version: ChecklistCase['version']; kind: 'changeDate'; date: string }
-  | { version: ChecklistCase['version']; kind: 'adjustDeadline'; date: string; activityId: string };
+  | { kind: 'changeDate'; date: string }
+  | { kind: 'adjustDeadline'; date: string; activityId: string };
 type Action = Edit | { kind: 'applyDeadlines' };
 
 export function ChecklistDateControls({
@@ -49,7 +49,9 @@ export function ChecklistDateControls({
   const api = checklistApi(address);
   const mutation = useMutation({
     mutationFn: (action: Action) => {
-      const expectedVersion = action.kind === 'applyDeadlines' ? item.version : action.version;
+      // Submit against the case as currently displayed, so a retry after a conflicting refetch
+      // is checked against the refreshed version, not the one seen when the edit opened.
+      const expectedVersion = item.version;
       if (action.kind === 'changeDate')
         return api.changeDate({ expectedVersion, date: action.date });
       if (action.kind === 'adjustDeadline')
@@ -92,7 +94,7 @@ export function ChecklistDateControls({
           disabled={disabled}
           onClick={() => {
             mutation.reset();
-            setEdit({ version: item.version, kind: 'changeDate', date: item.anchorOn });
+            setEdit({ kind: 'changeDate', date: item.anchorOn });
           }}
         >
           {anchorLabel}
@@ -104,7 +106,7 @@ export function ChecklistDateControls({
             disabled={disabled}
             onClick={() => {
               mutation.reset();
-              setEdit({ version: item.version, kind: 'adjustDeadline', activityId: '', date: '' });
+              setEdit({ kind: 'adjustDeadline', activityId: '', date: '' });
             }}
           >
             {t(($) => $['checklistDates.adjust'])}
