@@ -82,6 +82,7 @@ public sealed record ChecklistDeadlineChange(
     DateOnly After
 );
 
+/// <summary>Names the unfinished activity, active replacement assignee and expected checklist version.</summary>
 public sealed record ReassignChecklistActivity(
     Guid ActivityId,
     Guid AssigneeId,
@@ -222,7 +223,12 @@ public interface IEmploymentChecklists
         Guid? periodId = null
     );
 
-    /// <summary>Reassigns an unfinished activity in an active checklist to an active member.</summary>
+    /// <summary>Reassigns an unfinished activity in an active checklist to a different active member.</summary>
+    /// <remarks>
+    /// Requires the checklist's manage permission and current responsible HR assignment for the person;
+    /// the checklist subject cannot act as coordinator. The change advances the expected checklist version
+    /// and records an attributable, dated history entry with the previous and new assignments.
+    /// </remarks>
     Task<ChecklistWorkspace> ReassignActivityAsync(
         string personSlug,
         ReassignChecklistActivity request,

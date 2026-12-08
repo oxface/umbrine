@@ -104,6 +104,7 @@ internal static class OnboardingEndpoints
             .MapPost(
                 "/activities/reassign",
                 (
+                    string organizationSlug,
                     string personSlug,
                     Guid? periodId,
                     ReassignChecklistActivity request,

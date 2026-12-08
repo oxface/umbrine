@@ -23056,6 +23056,7 @@ export interface operations {
       };
       header?: never;
       path: {
+        organizationSlug: string;
         personSlug: string;
       };
       cookie?: never;
@@ -24100,6 +24101,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        organizationSlug: string;
         personSlug: string;
         periodId: string;
       };

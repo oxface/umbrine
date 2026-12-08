@@ -1,5 +1,5 @@
 import { client, parameters } from '@umbrine/api-client';
-import type { components } from '@umbrine/api-client/schema';
+import type { components, operations } from '@umbrine/api-client/schema';
 
 type Schema = components['schemas'];
 export type ChecklistCase = Schema['ChecklistCase'];
@@ -20,7 +20,8 @@ const offboarding =
   '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding';
 
 export function checklistApi(address: ChecklistAddress) {
-  const { periodId, process, ...person } = address;
+  const { periodId, process, organizationSlug, personSlug } = address;
+  const person = { organizationSlug, personSlug };
   if (process === 'offboarding') {
     if (!periodId) throw new Error('An offboarding employment period is required.');
     const params = { path: { ...person, periodId } };
@@ -33,7 +34,12 @@ export function checklistApi(address: ChecklistAddress) {
       adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
         client.POST(`${offboarding}/deadlines/adjust`, { params, body }),
       reassignActivity: (body: Schema['ReassignChecklistActivity']) =>
-        client.POST(`${offboarding}/activities/reassign`, { params, body }),
+        client.POST(`${offboarding}/activities/reassign`, {
+          params: {
+            path: { organizationSlug, personSlug, periodId },
+          } satisfies operations['ReassignActivityOffboarding']['parameters'],
+          body,
+        }),
       readAssistant: () => client.GET(`${offboarding}/draft-assistant`, { params }),
       sendInstruction: (body: Schema['DraftChecklistActivities']) =>
         client.POST(`${offboarding}/draft-assistant`, { params, body }),
@@ -58,7 +64,13 @@ export function checklistApi(address: ChecklistAddress) {
     adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
       client.POST(`${onboarding}/deadlines/adjust`, { params, body }),
     reassignActivity: (body: Schema['ReassignChecklistActivity']) =>
-      client.POST(`${onboarding}/activities/reassign`, { params, body }),
+      client.POST(`${onboarding}/activities/reassign`, {
+        params: {
+          path: { organizationSlug, personSlug },
+          query: { periodId },
+        } satisfies operations['ReassignActivityOnboarding']['parameters'],
+        body,
+      }),
     readAssistant: () => client.GET(`${onboarding}/draft-assistant`, { params }),
     sendInstruction: (body: Schema['DraftChecklistActivities']) =>
       client.POST(`${onboarding}/draft-assistant`, { params, body }),
