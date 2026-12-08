@@ -38,9 +38,11 @@ unsaved-change protection and history components own presentation.
 The Terra report agent uses the common reviewed-draft MAF workflow and native typed review input.
 Draft → Refine → Apply/Discard uses Gloaming checkpoint, working-history and visible-transcript
 stores already composed by Hiring. Default generation needs no additional instruction. Refinement
-supplies the latest selected source snapshot, current saved report and preceding proposal.
-The established context/turn limits and compaction apply; the report has its own workflow identity,
-conversation rows and history scope.
+supplies the latest selected source snapshot and current saved report. If the source fingerprint
+is unchanged it also supplies the preceding proposal and resumes the current working history.
+If the fingerprint changed, general refinement starts a fresh native session without the prior
+proposal; the private visible transcript is retained and is not replayed to the model. The
+established context/turn limits and compaction apply across this workflow and conversation.
 
 The assistant suggests evidence-grounded findings, not a hiring decision. It must distinguish
 observations, claims and uncertainty, leave unsupported criteria unassessed, cite selected source

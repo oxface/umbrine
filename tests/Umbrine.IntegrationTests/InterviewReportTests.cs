@@ -177,6 +177,52 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Unit_InterviewReportRefinement_AddedEvidenceStartsFreshWorkingHistory()
+    {
+        var (data, slug) = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var conversations = scope.GetRequiredService<IInterviewReportConversations>();
+        var report = await reports.GetAsync(slug, Token);
+        const string firstInstruction = "Draft a concise assessment.";
+        var proposal = await conversations.GenerateProposalAsync(
+            slug,
+            new(report.Version, firstInstruction),
+            Token
+        );
+        report = await reports.SaveAsync(
+            slug,
+            Save(report, "Current working draft") with
+            {
+                Sources = report.Sources with
+                {
+                    TranscriptText = "New synthetic supporting evidence.",
+                },
+            },
+            Token
+        );
+        var before = fixture.InferenceClients.Calls;
+
+        var refined = await conversations.RefineProposalAsync(
+            slug,
+            proposal.Id,
+            new(report.Version, proposal.Version, "Assess the latest selected evidence."),
+            Token
+        );
+
+        Assert.Equal(proposal.Id, refined.Id);
+        Assert.Equal(2, refined.Messages.Count(message => message.Proposal is not null));
+        var request = Assert.Single(fixture.InferenceClients.Requests.Skip(before));
+        Assert.DoesNotContain(request, message => message.Text?.Contains(firstInstruction) == true);
+        var input = JsonSerializer.Deserialize<InterviewReportDraftInput>(
+            request.Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User).Text!,
+            JsonSerializerOptions.Web
+        )!;
+        Assert.Null(input.PreviousProposal);
+        Assert.Contains(input.Sources, source => source.Key == "transcript");
+    }
+
+    [Fact]
     public async Task InterviewReport_ChangedNotes_RejectsStaleApplyAndSupportsRefinementOrDiscard()
     {
         var (data, slug) = await PrepareAsync();
@@ -238,6 +284,21 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             Token
         );
         Assert.False(proposal.IsStale);
+        var currentRequest = Assert.Single(
+            fixture.InferenceClients.Requests.Skip(callsBeforeScopedRefinement)
+        );
+        var outbound = JsonSerializer.Serialize(currentRequest);
+        Assert.DoesNotContain("Initial selected observation", outbound, StringComparison.Ordinal);
+        Assert.Contains(
+            "Corrected observation after discussion",
+            outbound,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "Initial selected observation",
+            JsonSerializer.Serialize(proposal.Proposal),
+            StringComparison.Ordinal
+        );
         await Assert.ThrowsAsync<HiringConflictException>(() =>
             conversations.RefineProposalAsync(
                 slug,
