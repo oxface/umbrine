@@ -43,21 +43,23 @@ internal static class HiringPipelineAccess
     /// Current assessors are omitted because their interview and feedback notices come from their
     /// sessions. For a past approver only correction review can apply, since approval actions require
     /// a current assignment. Declined and withdrawn pipelines are omitted: they offer no decision or
-    /// correction-review action. Hired pipelines are candidates only when evidence used by an
-    /// advance decision has a newer publication; correction review and pipeline admission remain
-    /// authoritative for the actual notice.
+    /// correction-review action. Hired pipelines are candidates only when the actor can decide and
+    /// evidence used by an advance decision has a newer publication; correction review and pipeline
+    /// admission remain authoritative for the actual notice.
     /// </remarks>
     internal static IQueryable<HiringPipelineCase> NoticeCandidates(
         IQueryable<HiringPipelineCase> pipelines,
         IQueryable<Guid> revisedPublications,
-        Guid actor
+        Guid actor,
+        bool canDecide
     ) =>
         pipelines.Where(row =>
             (
                 row.State == HiringPipelineState.Active
                 || row.State == HiringPipelineState.Held
                 || (
-                    row.State == HiringPipelineState.Hired
+                    canDecide
+                    && row.State == HiringPipelineState.Hired
                     && row.Decisions.Any(decision =>
                         decision.Action == HiringPipelineAction.Advance
                         && revisedPublications.Any(id => decision.EvidenceIds.Contains(id))

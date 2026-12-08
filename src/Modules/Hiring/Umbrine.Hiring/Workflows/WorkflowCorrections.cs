@@ -23,8 +23,8 @@ internal sealed class WorkflowCorrections(HiringDbContext db)
             .Select(original => original.Id);
     }
 
-    /// <summary>Filters preselected hired cases to those with a pending correction for the recipient.</summary>
-    internal async Task<HashSet<Guid>> FindNoticeCasesAsync(
+    /// <summary>Finds pending corrections assigned to the recipient for the supplied candidates.</summary>
+    internal async Task<Dictionary<Guid, PendingWorkflowCorrection>> FindNoticeCasesAsync(
         Guid[] considerationIds,
         Guid recipientId,
         CancellationToken cancellationToken
@@ -40,9 +40,9 @@ internal sealed class WorkflowCorrections(HiringDbContext db)
         var revisions = await ReadRevisionsAsync(decisions, cancellationToken);
         return decisions
             .GroupBy(decision => decision.ConsiderationId)
-            .Where(group => FindPending(group, revisions)?.Reviewers.Contains(recipientId) == true)
-            .Select(group => group.Key)
-            .ToHashSet();
+            .Select(group => (group.Key, Correction: FindPending(group, revisions)))
+            .Where(item => item.Correction?.Reviewers.Contains(recipientId) == true)
+            .ToDictionary(item => item.Key, item => item.Correction!);
     }
 
     internal async Task<PendingWorkflowCorrection?> FindAsync(
@@ -76,7 +76,12 @@ internal sealed class WorkflowCorrections(HiringDbContext db)
                 original.OrganizationId == revision.OrganizationId
                 && original.ReportId == revision.ReportId
                 && revision.Revision > original.Revision
-            select new ReportRevision(original.Id, revision.Id, revision.Revision)
+            select new ReportRevision(
+                original.Id,
+                revision.Id,
+                revision.Revision,
+                revision.CompletedAt
+            )
         ).ToArrayAsync(cancellationToken);
     }
 
@@ -91,15 +96,16 @@ internal sealed class WorkflowCorrections(HiringDbContext db)
         var decisions = history.OrderBy(row => row.Version).ToArray();
         foreach (var decision in decisions.Where(row => row.Action == HiringPipelineAction.Advance))
         {
-            var revisions = reports
+            var latest = reports
                 .Where(row => decision.EvidenceIds.Contains(row.Original))
                 .GroupBy(row => row.Original)
-                .Select(group => group.MaxBy(row => row.Revision)!.Id)
-                .Order()
+                .Select(group => group.MaxBy(row => row.Revision)!)
+                .OrderBy(row => row.Id)
                 .ToArray();
-            if (revisions.Length == 0)
+            if (latest.Length == 0)
                 continue;
 
+            var revisions = latest.Select(row => row.Id).ToArray();
             var key = Convert.ToHexStringLower(
                 SHA256.HashData(
                     Encoding.UTF8.GetBytes($"{decision.Version}/{string.Join(',', revisions)}")
@@ -127,17 +133,28 @@ internal sealed class WorkflowCorrections(HiringDbContext db)
                 .Select(row => row.ActorId)
                 .Distinct()
                 .ToArray();
-            return new(key, revisions, approvers.Length == 0 ? [decision.ActorId] : approvers);
+            return new(
+                key,
+                revisions,
+                approvers.Length == 0 ? [decision.ActorId] : approvers,
+                latest.Max(row => row.CompletedAt)
+            );
         }
 
         return null;
     }
 
-    private sealed record ReportRevision(Guid Original, Guid Id, int Revision);
+    private sealed record ReportRevision(
+        Guid Original,
+        Guid Id,
+        int Revision,
+        DateTimeOffset CompletedAt
+    );
 }
 
 internal sealed record PendingWorkflowCorrection(
     string EvidenceVersion,
     Guid[] Publications,
-    Guid[] Reviewers
+    Guid[] Reviewers,
+    DateTimeOffset CompletedAt
 );
