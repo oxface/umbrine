@@ -397,6 +397,14 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             Token
         );
 
+        var previousBinding = await NativeBindingAsync(scope.GetRequiredService<HiringDbContext>());
+        using (var binding = JsonDocument.Parse(previousBinding))
+        {
+            Assert.All(binding.RootElement.EnumerateArray(), value =>
+                Assert.False(string.IsNullOrWhiteSpace(value.GetString()))
+            );
+        }
+
         const string failedInstruction = "Refine with selected evidence.";
         var before = fixture.InferenceClients.Calls;
         if (hitQuota)
@@ -439,6 +447,10 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         var current = await fresh.GetRequiredService<IInterviewReports>().GetAsync(slug, Token);
         Assert.Equal(revised.Version, current.Version);
         Assert.Equal("Reviewed working draft", current.Content.Summary);
+        Assert.Equal(
+            previousBinding,
+            await NativeBindingAsync(fresh.GetRequiredService<HiringDbContext>())
+        );
 
         var retried = await reopened.RefineProposalAsync(
             slug,
@@ -448,6 +460,21 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         );
         Assert.False(retried.IsStale);
         Assert.Equal(2, retried.Messages.Count(message => message.Proposal is not null));
+
+        Task<string> NativeBindingAsync(HiringDbContext db) =>
+            db
+                .Database.SqlQuery<string>(
+                    $"""
+                    SELECT json_build_array(c."CheckpointId", c."NativeSessionId", c."RequestId")::text AS "Value"
+                    FROM hiring.interview_report_conversations AS c
+                    JOIN hiring.agent_checkpoints AS k
+                      ON k."PartitionKey" = {organization.ToString("D")}
+                      AND k."ConversationKey" = {accepted.Id.ToString("D")}
+                      AND k."CheckpointId" = c."CheckpointId" AND k."SessionId" = c."NativeSessionId"
+                    WHERE c."OrganizationId" = {organization} AND c."Id" = {accepted.Id} AND c."OwnerId" = {data.Data.Owner}
+                    """
+                )
+                .SingleAsync(Token);
 
         Task RefineAsync() =>
             conversations.RefineProposalAsync(
