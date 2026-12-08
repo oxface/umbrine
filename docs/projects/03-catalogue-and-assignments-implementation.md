@@ -77,6 +77,22 @@ entries in one transaction. The workspace in **Projects → Assignment requests*
 requests to assignment managers. Approval creates a one-day assignment. Employees send,
 track, or withdraw their own requests from **Employee → Time reporting → Assignment requests**.
 
+`RequestAsync` checks for an existing pending request for the same person and work date and
+returns `422 projects.assignment-request.already-pending`. The partial unique index
+`ux_assignment_requests_pending_person_date` on `(OrganizationId, PersonId, WorkDate)` where
+`Status` is pending enforces the rule under concurrency; its unique violation maps to the same
+error. Withdrawn, declined and assigned requests leave the index, so the date can be requested
+again. Before v1 the migration adds no data fix: a development database that already holds
+duplicate pending requests for one person and date must be reset.
+
+`GET …/projects/assignment-requests` returns pending requests only, which keeps the
+notification deep link (`?request=`) working. `GET …/projects/assignment-requests/history`
+accepts `pageIndex`/`pageSize` and returns a `PagedResult` of decided requests ordered by request
+time and identity, newest first; invalid paging returns `422 collection.page.invalid`. Both reads
+require the assignment management grant. The history tab uses the shared server-collection
+pattern and does not search or sort in the browser; an `(OrganizationId, Status, RequestedAt)`
+index supports the page query.
+
 Complete or cancel a project from **General**, review the affected assignment endings, then
 confirm. Completion and cancellation retain distinct states, and cancellation records its reason.
 Closing a customer account is separate and requires all its projects to have ended. Tenant-scoped

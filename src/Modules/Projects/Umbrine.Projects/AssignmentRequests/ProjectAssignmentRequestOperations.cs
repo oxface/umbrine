@@ -1,6 +1,8 @@
 using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Contracts;
@@ -18,6 +20,8 @@ internal sealed class ProjectAssignmentRequestOperations(
     ProjectHistory history
 ) : IProjectAssignmentRequests
 {
+    private const string AlreadyPending = "projects.assignment-request.already-pending";
+
     public async Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListMineAsync(
         CancellationToken cancellationToken
     )
@@ -45,6 +49,17 @@ internal sealed class ProjectAssignmentRequestOperations(
             request,
             clock.GetUtcNow()
         );
+        if (
+            await db.AssignmentRequests.AnyAsync(
+                existing =>
+                    existing.PersonId == item.PersonId
+                    && existing.WorkDate == item.WorkDate
+                    && existing.Status == AssignmentRequestStatus.Pending,
+                cancellationToken
+            )
+        )
+            throw new ProjectValidationException(AlreadyPending);
+
         db.AssignmentRequests.Add(item);
         return await SaveAsync(item, "projects.assignment-request.created", cancellationToken);
     }
@@ -65,12 +80,36 @@ internal sealed class ProjectAssignmentRequestOperations(
         return await SaveAsync(item, "projects.assignment-request.withdrawn", cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListQueueAsync(
+    public async Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListPendingAsync(
         CancellationToken cancellationToken
     )
     {
         await EnsureCanManageAsync(cancellationToken);
-        return await ListAsync(db.AssignmentRequests, cancellationToken);
+        return await ListAsync(
+            db.AssignmentRequests.Where(item => item.Status == AssignmentRequestStatus.Pending),
+            cancellationToken
+        );
+    }
+
+    public async Task<PagedResult<ProjectAssignmentRequestItem>> ListHistoryAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        await EnsureCanManageAsync(cancellationToken);
+        var offset = page.Offset;
+        var query = db
+            .AssignmentRequests.AsNoTracking()
+            .Where(item => item.Status != AssignmentRequestStatus.Pending);
+
+        var total = await query.CountAsync(cancellationToken);
+        var rows = await query
+            .OrderByDescending(item => item.RequestedAt)
+            .ThenByDescending(item => item.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .ToArrayAsync(cancellationToken);
+        return new(rows.Select(ToItem).ToArray(), page.PageIndex, page.PageSize, total);
     }
 
     public async Task<ProjectAssignmentRequestItem> ApproveAsync(
@@ -153,6 +192,18 @@ internal sealed class ProjectAssignmentRequestOperations(
         catch (DbUpdateConcurrencyException)
         {
             throw new AssignmentRequestConflictException();
+        }
+        catch (DbUpdateException error)
+            when (error.InnerException
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation,
+                        ConstraintName: ProjectAssignmentRequestConfiguration.PendingPersonDateIndex,
+                    }
+            )
+        {
+            // A concurrent request for the same person and date passed the pending pre-check.
+            throw new ProjectValidationException(AlreadyPending);
         }
 
         return result;

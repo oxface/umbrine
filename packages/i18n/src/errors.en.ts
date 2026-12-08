@@ -619,6 +619,8 @@ export default {
   'projects.assignment-request.date-invalid': 'Enter a valid work date.',
   'projects.assignment-request.description-invalid': 'Describe the work in up to 500 characters.',
   'projects.assignment-request.reason-invalid': 'Enter a reason of up to 500 characters.',
+  'projects.assignment-request.already-pending':
+    'You already have a pending assignment request for this work date.',
   'projects.assignment-request.conflict':
     'This request was already decided. Refresh the list to see its current state.',
   'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',

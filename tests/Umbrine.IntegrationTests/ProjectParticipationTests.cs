@@ -1,5 +1,8 @@
+using System.Net;
+using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Contracts;
 
@@ -164,7 +167,10 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
             await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(scope, "assignment.", Token)
         );
         Assert.Empty(await assignments.ListMyProjectsForDateAsync(date, Token));
-        await Assert.ThrowsAsync<AccessDeniedException>(() => requests.ListQueueAsync(Token));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => requests.ListPendingAsync(Token));
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            requests.ListHistoryAsync(new(), Token)
+        );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             requests.ApproveAsync(pending.Id, new(project.Id, "Interview"), Token)
         );
@@ -174,7 +180,7 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
             new(ProjectPermissions.ManageAssignments, true, 0),
             Token
         );
-        Assert.Equal(pending.Id, Assert.Single(await requests.ListQueueAsync(Token)).Id);
+        Assert.Equal(pending.Id, Assert.Single(await requests.ListPendingAsync(Token)).Id);
         var assigned = await requests.ApproveAsync(pending.Id, new(project.Id, "Interview"), Token);
         Assert.Equal(AssignmentRequestStatus.Assigned, assigned.Status);
         var approvalNotice = Assert.Single(
@@ -218,5 +224,230 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
             item.Key == new WorkflowNoticeKey("assignment.declined", declined.Id)
         );
         Assert.DoesNotContain(notices, item => item.Key.SubjectId == withdrawn.Id);
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_SecondPendingForSameWorkDate_RejectedUntilDecided()
+    {
+        var setup = await SetupRequesterAsync("Pending assignment requests");
+        await using var scope = fixture.Services(setup.Account, setup.Organization);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+        var date = new DateOnly(2035, 2, 4);
+
+        var first = await requests.RequestAsync(new(date, "Mentored a new hire"), Token);
+        var duplicate = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(date, "Mentored the same new hire"), Token)
+        );
+        Assert.Equal("projects.assignment-request.already-pending", duplicate.Code);
+        var nextDay = await requests.RequestAsync(
+            new(date.AddDays(1), "Interviewed a candidate"),
+            Token
+        );
+
+        await requests.WithdrawAsync(first.Id, Token);
+        var afterWithdrawal = await requests.RequestAsync(new(date, "Mentoring session"), Token);
+        await requests.DeclineAsync(afterWithdrawal.Id, new("Use the Mentoring assignment"), Token);
+        var afterDecline = await requests.RequestAsync(new(date, "Mentoring follow-up"), Token);
+        Assert.Equal(AssignmentRequestStatus.Pending, afterDecline.Status);
+
+        var colleague = await AddLinkedMemberAsync(scope, "Morgan Vale");
+        await using var colleagueScope = fixture.Services(colleague, setup.Organization);
+        var colleagueRequest = await colleagueScope
+            .GetRequiredService<IProjectAssignmentRequests>()
+            .RequestAsync(new(date, "Joined the interview panel"), Token);
+
+        Assert.Equal(
+            new HashSet<Guid> { afterDecline.Id, nextDay.Id, colleagueRequest.Id },
+            (await requests.ListPendingAsync(Token)).Select(item => item.Id).ToHashSet()
+        );
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_ConcurrentDuplicates_LeaveOnePending()
+    {
+        var setup = await SetupRequesterAsync("Concurrent assignment requests");
+        var firstDate = new DateOnly(2035, 4, 1);
+
+        // Several rounds make it likely that both writers pass the pending pre-check and one
+        // reaches the database's partial unique index instead.
+        for (var round = 0; round < 4; round++)
+        {
+            var date = firstDate.AddDays(round);
+            await using var first = fixture.Services(setup.Account, setup.Organization);
+            await using var second = fixture.Services(setup.Account, setup.Organization);
+            var outcomes = await Task.WhenAll(
+                Task.Run(() => TryRequestAsync(first, date)),
+                Task.Run(() => TryRequestAsync(second, date))
+            );
+
+            Assert.Single(outcomes, outcome => outcome is null);
+            Assert.Single(outcomes, outcome =>
+                outcome == "projects.assignment-request.already-pending"
+            );
+        }
+
+        await using var scope = fixture.Services(setup.Account, setup.Organization);
+        var pending = await scope
+            .GetRequiredService<IProjectAssignmentRequests>()
+            .ListPendingAsync(Token);
+        Assert.Equal(
+            Enumerable.Range(0, 4).Select(firstDate.AddDays).ToHashSet(),
+            pending.Select(item => item.WorkDate).ToHashSet()
+        );
+        Assert.Equal(4, pending.Count);
+
+        static async Task<string?> TryRequestAsync(IServiceProvider services, DateOnly date)
+        {
+            try
+            {
+                await services
+                    .GetRequiredService<IProjectAssignmentRequests>()
+                    .RequestAsync(new(date, "Facilitated a workshop"), Token);
+                return null;
+            }
+            catch (ProjectValidationException error)
+            {
+                return error.Code;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task AssignmentRequestHistory_DecidedRequests_PagedNewestFirst()
+    {
+        var setup = await SetupRequesterAsync("Assignment request history");
+        var clock = new MutableClock(new(2035, 3, 1, 9, 0, 0, TimeSpan.Zero));
+        await using var scope = fixture.Services(setup.Account, setup.Organization, clock: clock);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+        var project = await scope
+            .GetRequiredService<IProjectCatalogue>()
+            .CreateProjectAsync(new("Mentoring", null), Token);
+
+        async Task<ProjectAssignmentRequestItem> RequestAsync(int day, string description)
+        {
+            clock.Now = clock.Now.AddMinutes(1);
+            return await requests.RequestAsync(new(new(2035, 3, day), description), Token);
+        }
+
+        var declined = await RequestAsync(1, "Interviewed a candidate");
+        await requests.DeclineAsync(declined.Id, new("Covered by Hiring"), Token);
+        var withdrawn = await RequestAsync(2, "Reviewed onboarding material");
+        await requests.WithdrawAsync(withdrawn.Id, Token);
+        var assigned = await RequestAsync(3, "Mentored a new hire");
+        await requests.ApproveAsync(assigned.Id, new(project.Id, "Mentor"), Token);
+        var pending = await RequestAsync(4, "Ran a training session");
+
+        var first = await requests.ListHistoryAsync(new(0, 2), Token);
+        Assert.Equal(3, first.TotalCount);
+        Assert.Equal(0, first.PageIndex);
+        Assert.Equal(2, first.PageSize);
+        Assert.Equal([assigned.Id, withdrawn.Id], first.Items.Select(item => item.Id));
+        Assert.Equal(
+            [AssignmentRequestStatus.Assigned, AssignmentRequestStatus.Withdrawn],
+            first.Items.Select(item => item.Status)
+        );
+
+        var second = await requests.ListHistoryAsync(new(1, 2), Token);
+        Assert.Equal(3, second.TotalCount);
+        var oldest = Assert.Single(second.Items);
+        Assert.Equal(declined.Id, oldest.Id);
+        Assert.Equal("Covered by Hiring", oldest.DecisionNote);
+        Assert.Equal(pending.Id, Assert.Single(await requests.ListPendingAsync(Token)).Id);
+        await Assert.ThrowsAsync<InvalidPageException>(() =>
+            requests.ListHistoryAsync(new(0, 101), Token)
+        );
+    }
+
+    [Fact]
+    public async Task AssignmentRequestHistoryEndpoint_PermissionAndPage_Enforced()
+    {
+        var subject = "assignment-history-" + Guid.NewGuid();
+        var account = await fixture.Account(subject);
+        await using var global = fixture.Services(account.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Assignment request history HTTP", Token);
+        using var client = fixture.Client(subject);
+        var path = $"/api/organizations/{organization.Slug}/projects/assignment-requests/history";
+
+        using var denied = await client.GetAsync(path, Token);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        await using var scope = fixture.Services(account.Id, organization.Id);
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(account.Id, new(ProjectPermissions.ManageAssignments, true, 0), Token);
+        using var invalid = await client.GetAsync(path + "?pageSize=101", Token);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.StatusCode);
+
+        var page = await client.GetFromJsonAsync<PagedResult<ProjectAssignmentRequestItem>>(
+            path + "?pageIndex=0&pageSize=10",
+            Token
+        );
+        Assert.NotNull(page);
+        Assert.Empty(page.Items);
+        Assert.Equal(10, page.PageSize);
+        Assert.Equal(0, page.TotalCount);
+    }
+
+    private async Task<RequesterSetup> SetupRequesterAsync(string organizationName)
+    {
+        var account = await fixture.Account(Guid.NewGuid().ToString());
+        await using var global = fixture.Services(account.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync(organizationName, Token);
+        await using var scope = fixture.Services(account.Id, organization.Id);
+        var grants = scope.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var permission in new[]
+            {
+                ProjectPermissions.ManageCatalogue,
+                ProjectPermissions.ManageAssignments,
+                PersonnelPermissions.Manage,
+                PersonnelPermissions.LinkAccounts,
+            }
+        )
+            await grants.ChangeAsync(account.Id, new(permission, true, 0), Token);
+
+        await LinkPersonAsync(scope, account.Id, "Riley Chen");
+        return new(account.Id, organization.Id);
+    }
+
+    private async Task<Guid> AddLinkedMemberAsync(IServiceProvider owner, string displayName)
+    {
+        var user = (await fixture.Account(Guid.NewGuid().ToString())).Id;
+        var email = $"{Guid.NewGuid():N}@example.test";
+        var invitation = await owner
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, Token);
+        await using (var recipient = fixture.Services(user, null, email))
+            await recipient
+                .GetRequiredService<IOrganizationInvitations>()
+                .AcceptAsync(invitation.Token, Token);
+
+        await LinkPersonAsync(owner, user, displayName);
+        return user;
+    }
+
+    private static async Task LinkPersonAsync(
+        IServiceProvider services,
+        Guid user,
+        string displayName
+    )
+    {
+        var personnel = services.GetRequiredService<IPeople>();
+        var person = await personnel.CreateAsync(new(displayName, null), Token);
+        person = await personnel.ApplyAsync(person.Slug, person.Version, Token);
+        await personnel.LinkAccountAsync(person.Slug, new(user, person.Version), Token);
+    }
+
+    private sealed record RequesterSetup(Guid Account, Guid Organization);
+
+    private sealed class MutableClock(DateTimeOffset now) : TimeProvider
+    {
+        internal DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }
