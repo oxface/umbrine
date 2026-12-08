@@ -181,8 +181,9 @@ and probation before the first work day. Before Personnel completes the handoff,
 if the offer is withdrawn or the confirmed source has changed. Reverify any replacement offer
 or corrected start date before making the updated handoff available. Once Personnel completes it,
 keep a withdrawn confirmation visible in **Confirmed hires** for authorized Personnel review.
-A withdrawal before employment is recorded is not listed. Withdrawal never changes the recorded
-employment period or probation automatically.
+Archiving the consideration does not remove a recorded withdrawal; other archived confirmations
+are not listed. A withdrawal before employment is recorded is not listed. Withdrawal never changes
+the recorded employment period or probation automatically.
 
 - **Hiring owns confirmation and its source.** An explicit transition creates one handoff for the
   confirmed consideration. Expose the reviewed candidate identity/contact fields needed for

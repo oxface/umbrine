@@ -826,6 +826,192 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         );
     }
 
+    [Fact]
+    public async Task HireEmploymentIntake_ArchivedConfirmedSources_KeepOnlyRecordedWithdrawals()
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        await ConfirmHireAsync(data);
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var handoffs = scope.GetRequiredService<IHiringEmploymentHandoffs>();
+        var confirmed = (await handoffs.GetAsync(data.CaseSlug, Token))!;
+        var recorded = await handoffs.ApplyAsync(
+            data.CaseSlug,
+            new(confirmed.Version, null),
+            Token
+        );
+
+        await SetArchivedAsync(scope, data.CaseSlug, true);
+        var archivedHire = await handoffs.ListAsync(new PageRequest(0, 10), Token);
+        Assert.Empty(archivedHire.Items);
+        Assert.Equal(0, archivedHire.TotalCount);
+        Assert.Null(await handoffs.GetAsync(data.CaseSlug, Token));
+
+        await SetArchivedAsync(scope, data.CaseSlug, false);
+        await WithdrawAsync(scope, data.CaseSlug);
+        await SetArchivedAsync(scope, data.CaseSlug, true);
+        var intake = await handoffs.ListAsync(new PageRequest(0, 10), Token);
+        var withdrawal = Assert.Single(intake.Items);
+        Assert.Equal(data.CaseSlug, withdrawal.ConsiderationSlug);
+        Assert.True(withdrawal.EmploymentRecorded);
+        Assert.True(withdrawal.SourceWithdrawn);
+        Assert.Equal(1, intake.TotalCount);
+        var withdrawn = await handoffs.GetAsync(data.CaseSlug, Token);
+        Assert.NotNull(withdrawn);
+        Assert.True(withdrawn.SourceWithdrawn);
+        Assert.Equal(recorded.EmploymentPeriodId, withdrawn.EmploymentPeriodId);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            handoffs.ApplyAsync(data.CaseSlug, new(withdrawn.Version, null), Token)
+        );
+
+        var unrecorded = await new InterviewPreparationTests(fixture).PrepareAsync();
+        await ConfirmHireAsync(unrecorded);
+        await using var other = fixture.Services(unrecorded.Owner, unrecorded.Organization);
+        await WithdrawAsync(other, unrecorded.CaseSlug);
+        await SetArchivedAsync(other, unrecorded.CaseSlug, true);
+        var otherHandoffs = other.GetRequiredService<IHiringEmploymentHandoffs>();
+        var hidden = await otherHandoffs.ListAsync(new PageRequest(0, 10), Token);
+        Assert.Empty(hidden.Items);
+        Assert.Equal(0, hidden.TotalCount);
+        Assert.Null(await otherHandoffs.GetAsync(unrecorded.CaseSlug, Token));
+    }
+
+    /// <summary>Confirms the prepared consideration's hire through a minimal three-stage workflow.</summary>
+    private async Task ConfirmHireAsync(InterviewPreparationTests.Workspace data)
+    {
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(data.Owner, new(ConsiderationPermissions.Decide, true, 0), Token);
+        var plans = scope.GetRequiredService<IHiringWorkflowPlans>();
+        var pipeline = scope.GetRequiredService<IHiringPipeline>();
+        var screening = scope.GetRequiredService<IScreeningDecisions>();
+        var source = await scope
+            .GetRequiredService<IOpeningBlueprintService>()
+            .GetAsync(data.OpeningSlug, Token);
+        var template = await plans.PublishAsync(
+            new(
+                null,
+                0,
+                "Confirmation",
+                [
+                    new("Applications", HiringStageKind.ApplicationReview, [], []),
+                    new(
+                        "Interview",
+                        HiringStageKind.Assessment,
+                        [],
+                        [new("Panel", source.Content)]
+                    ),
+                    new("Offer", HiringStageKind.Offer, [], []),
+                ]
+            ),
+            Token
+        );
+        var adopted = await plans.AdoptAsync(data.OpeningSlug, new(template.Id, 1, 0), Token);
+        var current = await pipeline.BeginAsync(data.CaseSlug, 1, adopted.Version, Token);
+        var initial = await screening.GetAsync(data.CaseSlug, Token);
+        await screening.RecordAsync(
+            data.CaseSlug,
+            new(ScreeningOutcome.ProceedToInterview, "", initial.Version, initial.BasisVersion),
+            Token
+        );
+        current = await RecordAsync(HiringPipelineAction.Advance);
+
+        var prep = scope.GetRequiredService<IInterviewPreparationService>();
+        var draft = await prep.GetAsync(data.CaseSlug, Token, 11);
+        var saved = await prep.SaveAsync(
+            data.CaseSlug,
+            new(
+                draft
+                    .Sections.Select(section =>
+                        section.Selection with
+                        {
+                            ParticipantIds = [data.PersonId],
+                        }
+                    )
+                    .ToArray(),
+                draft.Version,
+                draft.SourceVersion
+            ),
+            Token,
+            11
+        );
+        var session = await scope
+            .GetRequiredService<IInterviewSessions>()
+            .StartAsync(data.CaseSlug, new(saved.Version, saved.SourceVersion, "", 11), Token);
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var report = await reports.GetAsync(session.Slug, Token);
+        report = await reports.SaveAsync(
+            session.Slug,
+            new(
+                report.Version,
+                report.SourceVersion,
+                report.Content with
+                {
+                    Summary = "Published hiring evidence",
+                },
+                "",
+                report.Sources,
+                InterviewOverallRating.Yes
+            ),
+            Token
+        );
+        await scope
+            .GetRequiredService<IInterviewReportCompletions>()
+            .CompleteAsync(session.Slug, new(report.Version, report.SourceVersion), Token);
+
+        current = await RecordAsync(HiringPipelineAction.Advance);
+        current = await RecordAsync(HiringPipelineAction.SendOffer);
+        current = await RecordAsync(HiringPipelineAction.AcceptOffer);
+        current = await RecordAsync(HiringPipelineAction.ConfirmHire, new DateOnly(2027, 2, 1));
+        Assert.Equal(HiringPipelineState.Hired, current.State);
+
+        async Task<HiringPipelineDetail> RecordAsync(
+            HiringPipelineAction action,
+            DateOnly? startDate = null
+        )
+        {
+            var observed = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+            return await pipeline.RecordAsync(
+                data.CaseSlug,
+                new(observed.Version, action, "", observed.EvidenceVersion, startDate, null),
+                Token
+            );
+        }
+    }
+
+    private static async Task WithdrawAsync(IServiceProvider scope, string considerationSlug)
+    {
+        var pipeline = scope.GetRequiredService<IHiringPipeline>();
+        var current = (await pipeline.GetAsync(considerationSlug, Token))!;
+        await pipeline.RecordAsync(
+            considerationSlug,
+            new(
+                current.Version,
+                HiringPipelineAction.Withdraw,
+                "Candidate changed their plans.",
+                null,
+                null,
+                null
+            ),
+            Token
+        );
+    }
+
+    private static async Task SetArchivedAsync(
+        IServiceProvider scope,
+        string considerationSlug,
+        bool archived
+    )
+    {
+        var considerations = scope.GetRequiredService<IConsiderationsService>();
+        var current = await considerations.GetAsync(considerationSlug, Token);
+        await considerations.SetArchivedAsync(
+            considerationSlug,
+            new(archived, current.Version),
+            Token
+        );
+    }
+
     private sealed record ApprovalStage(
         InterviewSessionTests.Workspace Workspace,
         string SessionSlug
