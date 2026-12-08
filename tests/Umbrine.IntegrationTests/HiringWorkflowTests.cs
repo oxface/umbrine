@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
@@ -384,6 +385,12 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         var withdrawn = (await handoffs.GetAsync(data.CaseSlug, Token))!;
         Assert.True(withdrawn.SourceWithdrawn);
         Assert.Equal(recorded.EmploymentPeriodId, withdrawn.EmploymentPeriodId);
+        var intake = await handoffs.ListAsync(new PageRequest(0, 1), Token);
+        var withdrawal = Assert.Single(intake.Items);
+        Assert.Equal(data.CaseSlug, withdrawal.ConsiderationSlug);
+        Assert.True(withdrawal.EmploymentRecorded);
+        Assert.True(withdrawal.SourceWithdrawn);
+        Assert.Equal(1, intake.TotalCount);
         await Assert.ThrowsAsync<HiringConflictException>(() =>
             handoffs.ApplyAsync(data.CaseSlug, new(confirmed.Version, null), Token)
         );

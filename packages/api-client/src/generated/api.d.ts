@@ -11058,6 +11058,7 @@ export interface components {
       /** Format: date */
       startOn: string;
       employmentRecorded: boolean;
+      sourceWithdrawn: boolean;
     };
     HiringAssessmentAssignment: {
       /** Format: int32 */

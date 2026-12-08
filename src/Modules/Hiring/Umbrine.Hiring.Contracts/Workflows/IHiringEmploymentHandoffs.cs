@@ -7,7 +7,8 @@ public sealed record HireEmploymentIntakeItem(
     string CandidateName,
     string OpeningName,
     DateOnly StartOn,
-    bool EmploymentRecorded
+    bool EmploymentRecorded,
+    bool SourceWithdrawn
 );
 
 public sealed record HireEmploymentHandoff(
