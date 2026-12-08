@@ -145,6 +145,42 @@ internal sealed partial class ChecklistCases(
             cancellationToken
         );
 
+    public Task<ChecklistWorkspace> ReassignActivityAsync(
+        string personSlug,
+        ReassignChecklistActivity request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
+    ) =>
+        ChangeAsync(
+            personSlug,
+            async (item, token) =>
+            {
+                await RequireCoordinatorAsync(personSlug, token);
+                if (
+                    await directory.FindAccessAsync(request.AssigneeId, token)
+                    is not { IsActive: true }
+                )
+                    throw new PersonnelValidationException(
+                        "personnel.checklist.assignee-unavailable"
+                    );
+
+                var before = SnapshotActivities(item);
+                var activity = item.Reassign(request, clock.GetUtcNow());
+                audit.Stage(
+                    ChecklistAudit.CaseSubject(purpose),
+                    item.Id,
+                    $"{purpose.AuditPrefix()}.activity-reassigned",
+                    new ChecklistAudit.Details(
+                        Activity: activity.Title,
+                        ActivitiesBefore: before,
+                        ActivitiesAfter: SnapshotActivities(item)
+                    )
+                );
+            },
+            periodId,
+            cancellationToken
+        );
+
     public Task<ChecklistWorkspace> StartAsync(
         string personSlug,
         ChangeChecklistState request,

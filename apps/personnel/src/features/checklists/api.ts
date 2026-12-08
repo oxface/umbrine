@@ -32,6 +32,8 @@ export function checklistApi(address: ChecklistAddress) {
         client.POST(`${offboarding}/deadlines/apply`, { params, body }),
       adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
         client.POST(`${offboarding}/deadlines/adjust`, { params, body }),
+      reassignActivity: (body: Schema['ReassignChecklistActivity']) =>
+        client.POST(`${offboarding}/activities/reassign`, { params, body }),
       readAssistant: () => client.GET(`${offboarding}/draft-assistant`, { params }),
       sendInstruction: (body: Schema['DraftChecklistActivities']) =>
         client.POST(`${offboarding}/draft-assistant`, { params, body }),
@@ -55,6 +57,8 @@ export function checklistApi(address: ChecklistAddress) {
       client.POST(`${onboarding}/deadlines/apply`, { params, body }),
     adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
       client.POST(`${onboarding}/deadlines/adjust`, { params, body }),
+    reassignActivity: (body: Schema['ReassignChecklistActivity']) =>
+      client.POST(`${onboarding}/activities/reassign`, { params, body }),
     readAssistant: () => client.GET(`${onboarding}/draft-assistant`, { params }),
     sendInstruction: (body: Schema['DraftChecklistActivities']) =>
       client.POST(`${onboarding}/draft-assistant`, { params, body }),

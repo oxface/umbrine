@@ -102,6 +102,18 @@ internal static class OnboardingEndpoints
             .WithName("AdjustDeadlineOnboarding");
         cases
             .MapPost(
+                "/activities/reassign",
+                (
+                    string personSlug,
+                    Guid? periodId,
+                    ReassignChecklistActivity request,
+                    IOnboarding service,
+                    CancellationToken cancellationToken
+                ) => service.ReassignActivityAsync(personSlug, request, cancellationToken, periodId)
+            )
+            .WithName("ReassignActivityOnboarding");
+        cases
+            .MapPost(
                 "/start",
                 (
                     string organizationSlug,

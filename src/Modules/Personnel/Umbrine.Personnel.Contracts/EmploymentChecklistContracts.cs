@@ -82,6 +82,12 @@ public sealed record ChecklistDeadlineChange(
     DateOnly After
 );
 
+public sealed record ReassignChecklistActivity(
+    Guid ActivityId,
+    Guid AssigneeId,
+    long ExpectedVersion
+);
+
 public sealed record ChangeChecklistState(long ExpectedVersion);
 
 public sealed record CancelChecklist(long ExpectedVersion, string Reason);
@@ -212,6 +218,14 @@ public interface IEmploymentChecklists
     Task<ChecklistWorkspace> AdjustDeadlineAsync(
         string personSlug,
         AdjustChecklistDeadline request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
+    );
+
+    /// <summary>Reassigns an unfinished activity in an active checklist to an active member.</summary>
+    Task<ChecklistWorkspace> ReassignActivityAsync(
+        string personSlug,
+        ReassignChecklistActivity request,
         CancellationToken cancellationToken,
         Guid? periodId = null
     );

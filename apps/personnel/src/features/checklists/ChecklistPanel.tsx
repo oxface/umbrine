@@ -19,12 +19,14 @@ import { ChecklistActivities } from './ChecklistActivities';
 import { ChecklistActivityHistory } from './ChecklistActivityHistory';
 import { ChecklistDateControls } from './ChecklistDateControls';
 import { ChecklistDraftEditor } from './ChecklistDraftEditor';
+import { ChecklistReassignment } from './ChecklistReassignment';
 import { OffboardingAccess } from './OffboardingAccess';
 import { OffboardingHandover } from './OffboardingHandover';
 
 const historyLabels = {
   'draft-created': 'onboarding.history.created',
   'draft-revised': 'onboarding.history.revised',
+  'activity-reassigned': 'checklistAssignment.changed',
   started: 'history.started',
   closed: 'history.closed',
   cancelled: 'history.cancelled',
@@ -251,6 +253,16 @@ export function ChecklistPanel({
                   />
                 )}
                 {item && <ChecklistActivities item={item} members={members} process={process} />}
+                {item && active && (
+                  <ChecklistReassignment
+                    address={address}
+                    item={item}
+                    members={members}
+                    busy={action.isPending}
+                    onSaved={accept}
+                    onConflict={() => client.invalidateQueries({ queryKey })}
+                  />
+                )}
                 {item && (editable || active) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {editable && (
