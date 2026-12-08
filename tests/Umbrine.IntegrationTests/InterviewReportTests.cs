@@ -9,6 +9,7 @@ using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference.Allowance;
 
 namespace Umbrine.IntegrationTests;
 
@@ -233,9 +234,11 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         await sessions.SaveNotesAsync(slug, new(0, "Initial selected observation", []), Token);
         var initial = await reports.GetAsync(slug, Token);
         var report = await reports.SaveAsync(slug, Save(initial, "Human draft"), Token);
+        const string originalInstruction = "Write a first draft for my review.";
+        const string resetInstruction = "Use corrected current observations only.";
         var proposal = await conversations.GenerateProposalAsync(
             slug,
-            new(report.Version, ""),
+            new(report.Version, originalInstruction),
             Token
         );
         var conduct = scope.GetRequiredService<IInterviewSessionConduct>();
@@ -280,7 +283,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         proposal = await conversations.RefineProposalAsync(
             slug,
             proposal.Id,
-            new(report.Version, proposal.Version, "Use corrected current observations only."),
+            new(report.Version, proposal.Version, resetInstruction),
             Token
         );
         Assert.False(proposal.IsStale);
@@ -312,7 +315,40 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
                 Token
             )
         );
-        report = await conversations.ApplyProposalAsync(
+        await using var restored = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var resumed = restored.GetRequiredService<IInterviewReportConversations>();
+        var savedHead = (await resumed.GetLatestConversationAsync(slug, Token))!;
+        Assert.Equal(proposal.Version, savedHead.Version);
+        Assert.Contains(savedHead.Messages, message => message.Text == originalInstruction);
+        var beforeResume = fixture.InferenceClients.Calls;
+        proposal = await resumed.RefineProposalAsync(
+            slug,
+            savedHead.Id,
+            new(report.Version, savedHead.Version, "Polish the current draft."),
+            Token
+        );
+        var resumedRequest = Assert.Single(fixture.InferenceClients.Requests.Skip(beforeResume));
+        var resumedMessages = JsonSerializer.Serialize(resumedRequest);
+        Assert.DoesNotContain(
+            "Initial selected observation",
+            resumedMessages,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(originalInstruction, resumedMessages, StringComparison.Ordinal);
+        Assert.Contains(resetInstruction, resumedMessages, StringComparison.Ordinal);
+        Assert.Contains(
+            "Corrected observation after discussion",
+            resumedMessages,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "Initial selected observation",
+            JsonSerializer.Serialize(proposal.Proposal),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(proposal.Messages, message => message.Text == originalInstruction);
+
+        report = await resumed.ApplyProposalAsync(
             slug,
             proposal.Id,
             new(report.Version, proposal.Version),
@@ -332,6 +368,94 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
                 )
             ).Status
         );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Unit_InterviewReportResetFailure_PreservesPriorProposalAndCheckpoint(
+        bool hitQuota
+    )
+    {
+        var (data, slug) = await PrepareAsync();
+        var organization = data.Data.Organization;
+        await using var scope = fixture.Services(data.Data.Owner, organization);
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var report = await reports.GetAsync(slug, Token);
+        var conversations = scope.GetRequiredService<IInterviewReportConversations>();
+        var accepted = await conversations.GenerateProposalAsync(
+            slug,
+            new(report.Version, "Draft assessment"),
+            Token
+        );
+        var revised = await reports.SaveAsync(
+            slug,
+            Save(report, "Reviewed working draft") with
+            {
+                Sources = report.Sources with { TranscriptText = "Current synthetic evidence." },
+            },
+            Token
+        );
+
+        const string failedInstruction = "Refine with selected evidence.";
+        var before = fixture.InferenceClients.Calls;
+        if (hitQuota)
+        {
+            await fixture.SetInferenceLimit(organization.ToString("D"), 1, 100000000);
+            var quota = await Assert.ThrowsAsync<InferenceAllowanceException>(RefineAsync);
+            Assert.Equal("inference.organization-call-limit", quota.Code);
+            Assert.Equal(before, fixture.InferenceClients.Calls);
+            await fixture.SetInferenceLimit(organization.ToString("D"), 1000, 100000000);
+        }
+        else
+        {
+            fixture.InferenceClients.BeforeResponse = _ =>
+                throw new HttpRequestException("Synthetic provider failure");
+            try
+            {
+                var failure = await Assert.ThrowsAsync<AuthoringUnavailableException>(RefineAsync);
+                Assert.Equal("inference.failed", failure.Code);
+                Assert.Equal(before + 1, fixture.InferenceClients.Calls);
+            }
+            finally
+            {
+                fixture.InferenceClients.BeforeResponse = null;
+            }
+        }
+
+        await using var fresh = fixture.Services(data.Data.Owner, organization);
+        var reopened = fresh.GetRequiredService<IInterviewReportConversations>();
+        var retained = (await reopened.GetLatestConversationAsync(slug, Token))!;
+        Assert.Equal(accepted.Id, retained.Id);
+        Assert.Equal("review", retained.Status);
+        Assert.Equal(accepted.InputVersion, retained.InputVersion);
+        Assert.True(retained.IsStale);
+        Assert.Equal(
+            JsonSerializer.Serialize(accepted.Proposal),
+            JsonSerializer.Serialize(retained.Proposal)
+        );
+        Assert.Single(retained.Messages, message => message.Proposal is not null);
+        Assert.Single(retained.Messages, message => message.Text == failedInstruction);
+        var current = await fresh.GetRequiredService<IInterviewReports>().GetAsync(slug, Token);
+        Assert.Equal(revised.Version, current.Version);
+        Assert.Equal("Reviewed working draft", current.Content.Summary);
+
+        var retried = await reopened.RefineProposalAsync(
+            slug,
+            retained.Id,
+            new(revised.Version, retained.Version, "Retry with the current evidence."),
+            Token
+        );
+        Assert.False(retried.IsStale);
+        Assert.Equal(2, retried.Messages.Count(message => message.Proposal is not null));
+
+        Task RefineAsync() =>
+            conversations.RefineProposalAsync(
+                slug,
+                accepted.Id,
+                new(revised.Version, accepted.Version, failedInstruction),
+                Token
+            );
     }
 
     [Fact]
