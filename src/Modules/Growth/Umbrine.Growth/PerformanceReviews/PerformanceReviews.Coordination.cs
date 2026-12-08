@@ -96,6 +96,9 @@ internal sealed partial class PerformanceReviews
             throw new GrowthValidationException("growth.review.participant-not-ready");
         var member = await members.FindAsync(request.UserId, cancellationToken)
             ?? throw new GrowthValidationException("growth.review.member-unavailable");
+        if (stage.IsClosed && request.Required)
+            RequireCompletedStageReturn(row, access, stage.Position);
+
         var participant = new ReviewParticipantRow
         {
             OrganizationId = row.OrganizationId,
@@ -109,7 +112,12 @@ internal sealed partial class PerformanceReviews
         };
         row.Participants.Add(participant);
         if (stage.IsClosed && request.Required)
-            Reopen(row, [participant], row.Skills.Select(x => x.SkillSlug).ToArray());
+            Reopen(
+                row,
+                [participant],
+                stage.Position,
+                row.Skills.Select(x => x.SkillSlug).ToArray()
+            );
         row.Version++;
         var detail = await PersistAsync(
             row,
@@ -208,6 +216,13 @@ internal sealed partial class PerformanceReviews
                 && (addedSkills || x.Findings.Any(f => revisionSkills.Contains(f.SkillSlug)))
             )
             .ToArray();
+        int? first =
+            row.State != PerformanceReviewState.Draft && affected.Length > 0
+                ? FirstStage(row, affected)
+                : null;
+        if (first.HasValue)
+            RequireCompletedStageReturn(row, access, first.Value);
+
         await PinScopeAsync(row, request.Skills, cancellationToken);
         audit.Stage(
             "performance-review-scope",
@@ -251,8 +266,8 @@ internal sealed partial class PerformanceReviews
             participant.Version++;
         }
 
-        if (row.State != PerformanceReviewState.Draft && affected.Length > 0)
-            Reopen(row, affected, revisionSkills);
+        if (first is { } position)
+            Reopen(row, affected, position, revisionSkills);
         else if (row.State == PerformanceReviewState.AwaitingApproval)
             row.MoveTo(PerformanceReviewState.Consolidating);
         foreach (var finding in row.Findings.Where(x => changed.Contains(x.SkillSlug)).ToArray())

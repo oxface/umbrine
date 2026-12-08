@@ -154,6 +154,101 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task Unit_ReviewCoordination_RequiresStageReturnAuthorityOnlyWhenReopeningCompletedStages()
+    {
+        var s = await SetupAsync();
+        var review = await StartAsync(s);
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var grants = hr.GetRequiredService<IBusinessPermissions>();
+        var withoutReturn = await grants.ChangeAsync(
+            s.Hr,
+            new(PerformanceReviewPermissions.ReturnStage, false, 1),
+            Token
+        );
+        await grants.ChangeAsync(
+            s.Hr,
+            new(PerformanceReviewPermissions.Contribute, true, 0),
+            Token
+        );
+        var service = hr.GetRequiredService<IPerformanceReviews>();
+        var original = Assert.Single(review.Participants, item => item.Person.UserId == s.First);
+        review = await service.ReplaceParticipantAsync(
+            review.Id,
+            new(review.Version, original.Id, s.Hr, "Cover the current assignment"),
+            Token
+        );
+        var substitute = Assert.Single(review.Participants, item =>
+            item.IsActive && item.Person.UserId == s.Hr
+        );
+        review = await service.ReplaceParticipantAsync(
+            review.Id,
+            new(review.Version, substitute.Id, s.First, "Restore the original assignment"),
+            Token
+        );
+        foreach (var assessor in new[] { s.First, s.Second })
+        {
+            var participant = Assert.Single(review.Participants, item =>
+                item.IsActive && item.Person.UserId == assessor
+            );
+            var saved = await SaveAsync(
+                s,
+                assessor,
+                review.Id,
+                participant.Id,
+                Content(s, "Submitted assessment")
+            );
+            await SubmitAsync(s, assessor, saved, participant.Id);
+        }
+
+        await using var coordinator = fixture.Services(s.Hr, s.Organization);
+        var coordination = coordinator.GetRequiredService<IPerformanceReviews>();
+        review = await coordination.GetAsync(review.Id, Token);
+        original = Assert.Single(review.Participants, item =>
+            item.IsActive && item.Person.UserId == s.First
+        );
+        var replace = new ReplaceReviewParticipant(
+            review.Version,
+            original.Id,
+            s.Hr,
+            "Assign the revision"
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            coordination.ReplaceParticipantAsync(review.Id, replace, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            coordination.AddAssessorAsync(
+                review.Id,
+                new(review.Version, "assessors", s.Hr, true, "Ask for an additional assessment"),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            coordination.ChangeScopeAsync(
+                review.Id,
+                new(
+                    review.Version,
+                    [new(s.Skill, 1, "basic", ["practice"])],
+                    "Refocus the assessment"
+                ),
+                Token
+            )
+        );
+        Assert.Equal(review.Version, (await coordination.GetAsync(review.Id, Token)).Version);
+
+        await grants.ChangeAsync(
+            s.Hr,
+            new(PerformanceReviewPermissions.ReturnStage, true, withoutReturn.Version),
+            Token
+        );
+        var returned = await coordination.ReplaceParticipantAsync(review.Id, replace, Token);
+        Assert.Equal(PerformanceReviewState.Assessing, returned.State);
+        Assert.False(Assert.Single(returned.Participants, item => item.Id == original.Id).IsActive);
+        Assert.Contains(returned.Contributions, item =>
+            item.ParticipantId == original.Id && item.SubmittedAt != null
+        );
+    }
+
+    [Fact]
     public async Task PerformanceReview_AddAndRetireAssessor_PreservesOriginalAssignmentsAndChecksLiveAuthority()
     {
         var s = await SetupAsync();
