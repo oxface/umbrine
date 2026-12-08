@@ -78,6 +78,82 @@ public sealed class CustomerAuthenticationTests(FoundationFixture fixture)
         internal void Advance(TimeSpan elapsed) => now += elapsed;
     }
 
+    [Fact]
+    public async Task CustomerLogout_ExpiredTicket_ClearsCookieWithoutStartingSignIn()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        await using var application = ClockedApplication(clock);
+        using var client = application.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+            }
+        );
+        using var signIn = await client.PostAsync(
+            "/testing/customer-sign-in",
+            null,
+            cancellationToken
+        );
+        Assert.Equal(HttpStatusCode.NoContent, signIn.StatusCode);
+
+        clock.Advance(TimeSpan.FromHours(12));
+        using var logout = await client.PostAsync("/auth/logout", null, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.DoesNotContain("/auth/login", logout.Headers.Location?.ToString());
+        Assert.Contains(
+            logout.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            cookie =>
+                cookie.StartsWith("__Host-umbrine=;", StringComparison.Ordinal)
+                && cookie.Contains("expires=Thu, 01 Jan 1970", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public async Task CustomerLogout_LiveTicketWithoutCsrfToken_KeepsSession()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        await using var application = ClockedApplication(clock);
+        using var client = application.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+            }
+        );
+        using var signIn = await client.PostAsync(
+            "/testing/customer-sign-in",
+            null,
+            cancellationToken
+        );
+        Assert.Equal(HttpStatusCode.NoContent, signIn.StatusCode);
+
+        using var logout = await client.PostAsync("/auth/logout", null, cancellationToken);
+        using var session = await client.GetAsync("/api/session", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, logout.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, session.StatusCode);
+    }
+
+    private WebApplicationFactory<Program> ClockedApplication(SessionClock clock) =>
+        fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+            {
+                services.Configure<AuthenticationOptions>(options =>
+                    options.DefaultAuthenticateScheme =
+                        CookieAuthenticationDefaults.AuthenticationScheme
+                );
+                services.Configure<CookieAuthenticationOptions>(
+                    CookieAuthenticationDefaults.AuthenticationScheme,
+                    options => options.TimeProvider = clock
+                );
+                services.AddTransient<IStartupFilter>(_ => new CustomerCookieSignIn(clock, false));
+            })
+        );
+
     [Theory]
     [InlineData("00:00:00")]
     [InlineData("-01:00:00")]

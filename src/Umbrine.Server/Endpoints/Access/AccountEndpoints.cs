@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Umbrine.Access.Contracts;
-using Umbrine.Server.Http;
 
 namespace Umbrine.Server.Endpoints.Access;
 
@@ -27,15 +26,25 @@ internal static class AccountEndpoints
             .AllowTenantless()
             .ExcludeFromDescription();
 
-        app.MapPost("/auth/logout", () =>
-                Results.SignOut(
+        // An expired or missing ticket must not challenge: that would start a new sign-in at the
+        // provider. Signing out is then only clearing the stale cookie. A live ticket keeps CSRF.
+        app.MapPost("/auth/logout", async (HttpContext context, IAntiforgery antiforgery) =>
+            {
+                if (context.User.Identity?.IsAuthenticated != true)
+                    return Results.SignOut(
+                        new AuthenticationProperties { RedirectUri = "/" },
+                        [CookieAuthenticationDefaults.AuthenticationScheme]
+                    );
+
+                await antiforgery.ValidateRequestAsync(context);
+
+                return Results.SignOut(
                     new AuthenticationProperties { RedirectUri = "/" },
                     [CookieAuthenticationDefaults.AuthenticationScheme, Authentication.Oidc]
-                )
-            )
-            .RequireAuthorization()
+                );
+            })
+            .AllowAnonymous()
             .AllowTenantless()
-            .AddEndpointFilter<ValidateAntiforgery>()
             .ExcludeFromDescription();
 
         api.MapGet(
