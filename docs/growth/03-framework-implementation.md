@@ -113,9 +113,8 @@ the tag labels applied at that time.
 
 ## Representative matrix and assessment shapes
 
-The supplied technical/soft-skill matrices and historical assessment illustrate supported
-workflows, rather than an import format or a replacement for Umbrine's rules. Keep employee names,
-customer/project details and assessment text private; authorized historical transcriptions belong in
+These cases describe supported product behavior, not a spreadsheet import format. Keep employee
+names, project details and assessment text private. Authorized historical transcriptions belong in
 [personal source records](03-historical-assessment-implementation.md), never repository fixtures.
 
 | Source shape | Umbrine treatment and delivery boundary |
@@ -123,8 +122,8 @@ customer/project details and assessment text private; authorized historical tran
 | Shared skills referenced from several discipline sheets | One organization-owned skill can appear in several target profiles. Tags aid discovery; neither a worksheet nor a department requires a separate skill copy. |
 | Technical and soft-skill requirements for the same seniority | One target profile explicitly selects both sets of skill/level revisions. Its requirements are independent of tag classification. Blank source requirements do not become failed or unassessed results. |
 | Four-step proficiency, English labels, binary abilities and non-applicable upper levels | Published skills own their ordered level labels. Maintainers can replace the four defaults or use one demonstrated-ability level. Omit non-applicable levels and preserve qualifications in the source text; do not invent missing language or binary rubrics. |
-| Repeated criterion text, cross-sheet formulas and changed names | Manual setup retains original wording and requires explicit source-to-skill mapping. The current matrices differ from the older assessment: renamed, merged or split skills cannot be mapped automatically by label. No spreadsheet import is introduced. |
-| XP totals with narrower conditions, such as experience in an alternative technology | Rubric points retain their wording and optional numeric threshold. A scalar threshold alone does not represent every qualification. The [experience workflow](03-practical-experience-implementation.md) records active-use estimates and applies a versioned conversion policy; the supplied scoring note and its project-addition example do not establish an unambiguous weighting policy. |
+| Repeated criterion text, formula-derived values or changed names between revisions | Manual setup retains original wording and requires explicit source-to-skill mapping. Renamed, merged or split skills cannot be mapped automatically by label. No spreadsheet import is introduced. |
+| XP totals with narrower conditions, such as experience in an alternative technology | Rubric points retain their wording and optional numeric threshold. A scalar threshold alone does not represent every qualification. The [experience workflow](03-practical-experience-implementation.md) records active-use estimates and applies a versioned conversion policy. |
 | Required level, assessed level, long comments, prior comments and new experience | Historical source records retain original ratings/narrative, attributed contributions and scoped XP claims; personal roadmaps retain explicit provisional mappings. Native point findings and independent confirmation are not fabricated. |
 | Several contributors' conclusions, improvements, changes and movement recommendations | Historical source records retain attributable conclusion sections and unassigned source text. Native consolidation and approval use the separate PPR workflow; Personnel owns resulting job changes. |
 | Below-target findings, unassessed items and a positive overall recommendation | Review comparisons retain separate meanings and the target/profile context. A recommendation does not erase a remaining skill gap; counts and summaries do not substitute for the underlying findings. |
