@@ -127,6 +127,12 @@ internal sealed partial class PerformanceReviews
             throw new GrowthConflictException();
         var content = request.Content;
         ValidatePreparation(content);
+        var subject = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Id == row.PersonId
+        );
+        if (content.CoordinatorUserIds.Any(x => x == subject?.UserId))
+            throw new GrowthValidationException("growth.review.independent-reviewers-required");
+
         row.Title = content.Title;
         row.Reason = content.Reason;
         row.IsPartial = content.IsPartial;
@@ -356,6 +362,7 @@ internal sealed partial class PerformanceReviews
         if (
             row.ConsolidatorUserId == subject.UserId
             || row.ApproverUserId == subject.UserId
+            || row.CoordinatorUserIds.Any(x => x == subject.UserId)
             || !await readiness.IsReadyAsync(
                 row.ConsolidatorUserId.Value,
                 PerformanceReviewPermissions.Consolidate,

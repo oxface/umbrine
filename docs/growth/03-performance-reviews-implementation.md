@@ -17,7 +17,11 @@ assignment in this review. Roadmap assessor and mentor relationships grant no fo
 Consolidation, approval, stage return, source inclusion and cancellation have separate permissions.
 Consolidator and final approver can be the same independent person with both assignments and grants.
 Assigned HR, designated coordinators and the consolidator can perform scoped stage returns when
-separately permitted; cancellation additionally requires current responsible-HR assignment.
+separately permitted; cancellation additionally requires current responsible-HR assignment. The
+subject, identified by the current account link, never receives return authority on their own review.
+Saving preparation rejects the subject as coordinator; initiation and responsibility changes also
+reject them as consolidator or approver (`growth.review.independent-reviewers-required`). A subject
+left as coordinator by a later relink is ignored for returns.
 Membership, account links, assignments and grants are checked on every operation.
 
 Each read assembles a filtered contract. Private drafts are returned only to their author. A stage
