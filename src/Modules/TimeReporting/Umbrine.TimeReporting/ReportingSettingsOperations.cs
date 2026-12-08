@@ -93,9 +93,15 @@ internal sealed class ReportingSettingsOperations(
         await ValidateDirectoryReferencesAsync(policy, cancellationToken);
         var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
         var before = settings.ToSettings();
-        settings.Replace(policy, request.Deadlines, request.ExpectedVersion, TodayIn(calendar));
-        var after = settings.ToSettings();
         var now = clock.GetUtcNow();
+        settings.Replace(
+            policy,
+            request.Deadlines,
+            request.ExpectedVersion,
+            TodayIn(calendar),
+            now
+        );
+        var after = settings.ToSettings();
         new EfAudit<TimeReportingDbContext>(db).Stage(
             new AuditEntry(
                 Guid.CreateVersion7(now),

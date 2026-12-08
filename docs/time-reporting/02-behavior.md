@@ -209,7 +209,10 @@ Treat deadlines as visibility checkpoints. Show reporting coordinators which peo
 
 Reporting reminders use the same configured deadlines and reach employees who still have
 unreported hours. Specify how many hours before the cutoff to send the reminder. The default
-is 24 hours, and zero sends at the cutoff. Complete coverage clears the notice. Closing the
+is 24 hours, and zero sends at the cutoff. A reminder is dated by the later of its reminder time,
+when the deadline rules governing that period were saved and when the person's account was linked;
+the [email start rule](../platform/02-personal-work.md#notifications-and-reminders) uses that date.
+Complete coverage clears the notice. Closing the
 month also sends the employee a separate confirmation linked to the closed reporting month.
 
 ### Weeks spanning months

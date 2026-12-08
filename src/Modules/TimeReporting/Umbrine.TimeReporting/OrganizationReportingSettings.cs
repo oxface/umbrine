@@ -34,13 +34,16 @@ internal sealed class OrganizationReportingSettings
     internal ReportingDeadlines DeadlinesFor(
         ReportingCoveragePeriod period,
         ReportingDateRange range
+    ) => DeadlineRevisionFor(period, range)?.Rules ?? LegacyDeadlines;
+
+    /// <summary>Returns the revision governing the period, or null when column rules apply.</summary>
+    internal ReportingDeadlineRevision? DeadlineRevisionFor(
+        ReportingCoveragePeriod period,
+        ReportingDateRange range
     ) =>
-        DeadlineRevisions
-            ?.LastOrDefault(revision =>
-                ReportingDateRange.For(period, revision.EffectiveOn).StartsOn <= range.StartsOn
-            )
-            ?.Rules
-        ?? LegacyDeadlines;
+        DeadlineRevisions?.LastOrDefault(revision =>
+            ReportingDateRange.For(period, revision.EffectiveOn).StartsOn <= range.StartsOn
+        );
 
     internal ReportingDeadlines PreviewDeadlinesFor(
         ReportingCoveragePeriod period,
@@ -61,7 +64,8 @@ internal sealed class OrganizationReportingSettings
         ReportingPolicy policy,
         ReportingDeadlines? deadlines,
         long expectedVersion,
-        DateOnly today
+        DateOnly today,
+        DateTimeOffset recordedAt
     )
     {
         if (expectedVersion != Version)
@@ -70,11 +74,15 @@ internal sealed class OrganizationReportingSettings
         ReportingDeadlineSchedule.Validate(deadlines);
 
         Policy = policy;
-        ReplaceDeadlines(deadlines ?? new(null, null), today);
+        ReplaceDeadlines(deadlines ?? new(null, null), today, recordedAt);
         Version++;
     }
 
-    private void ReplaceDeadlines(ReportingDeadlines next, DateOnly today)
+    private void ReplaceDeadlines(
+        ReportingDeadlines next,
+        DateOnly today,
+        DateTimeOffset recordedAt
+    )
     {
         var previous = Deadlines;
         if (
@@ -87,15 +95,17 @@ internal sealed class OrganizationReportingSettings
 
         if (!HasDeadlineHistory)
         {
-            DeadlineRevisions = [new(DateOnly.MinValue, next)];
+            DeadlineRevisions = [new(DateOnly.MinValue, next, recordedAt)];
             return;
         }
 
-        var history = DeadlineRevisions ?? [new(DateOnly.MinValue, previous)];
+        // Column rules predate recorded revisions, so they carry no save time.
+        var history = DeadlineRevisions
+            ?? [new(DateOnly.MinValue, previous, DateTimeOffset.MinValue)];
         DeadlineRevisions =
             history[^1].EffectiveOn == today
-                ? [.. history[..^1], new(today, next)]
-                : [.. history, new(today, next)];
+                ? [.. history[..^1], new(today, next, recordedAt)]
+                : [.. history, new(today, next, recordedAt)];
     }
 
     internal TimeReportingSettings ToSettings() =>

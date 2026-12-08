@@ -83,6 +83,13 @@ address, or turning workflow email back on stays in the in-app feed only. A noti
 activity time also stays in-app. Changing to another verified address keeps the existing start;
 reactivating a suspended organization does not move it.
 
+A reminder about currently due work, such as review preparation, probation follow-up or a reporting
+deadline, is dated by when it became actionable for the recipient: the later of its due time and
+when its target or the recipient's assignment was recorded. For example, HR who sets a first review
+target today with a past preparation date, or who becomes an employee's assigned HR today, receives
+the reminder by email. Notices about publications, decisions and submissions keep the time of that
+event.
+
 ### V1 rollout
 
 | Wave | Notification coverage |

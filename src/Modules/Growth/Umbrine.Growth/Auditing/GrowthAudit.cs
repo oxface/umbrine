@@ -35,6 +35,27 @@ internal sealed class GrowthAudit(
         );
     }
 
+    /// <summary>Returns the latest committed time of one change action for each listed subject.</summary>
+    internal async Task<Dictionary<Guid, DateTimeOffset>> LatestChangesAsync(
+        string subjectType,
+        string action,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken
+    )
+    {
+        var keys = ids.Select(id => id.ToString("D")).ToArray();
+        var changes = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(x => x.SubjectType == subjectType && x.Action == action)
+            .Where(x => keys.Contains(x.SubjectKey))
+            .Select(x => new { x.SubjectKey, x.OccurredAt })
+            .ToArrayAsync(cancellationToken);
+
+        return changes
+            .GroupBy(x => Guid.Parse(x.SubjectKey!))
+            .ToDictionary(group => group.Key, group => group.Max(x => x.OccurredAt));
+    }
+
     internal async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string subjectType,
         Guid id,

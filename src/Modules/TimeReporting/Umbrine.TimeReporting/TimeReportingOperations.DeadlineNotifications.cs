@@ -21,6 +21,7 @@ internal sealed partial class TimeReportingOperations
         var calendar = await organizations.GetWorkingCalendarConfigurationAsync(cancellationToken);
         var today = TodayIn(calendar, now);
         var settings = await ReadReportingSettingsAsync(cancellationToken);
+        DateTimeOffset? linkedAt = null;
         var cycles = Enumerable
             .Range(0, 4)
             .Select(index => (ReportingCoveragePeriod.Week, today.AddDays(-7 * index)))
@@ -66,6 +67,21 @@ internal sealed partial class TimeReportingOperations
             if (measured.Closing is not null || measured.Coverage.UnreportedHours <= 0)
                 continue;
 
+            // The reminder becomes the person's work at its reminder time, or later when the rules
+            // governing the period were saved or their account was linked after it.
+            linkedAt ??= await personnel.FindAccountLinkedAtAsync(
+                person.Id,
+                UserId,
+                cancellationToken
+            );
+            var rulesSavedAt = settings.DeadlineRevisionFor(cycle.Kind, cycle.Range)?.RecordedAt;
+            var actionableAt = new[]
+            {
+                reminderAt,
+                rulesSavedAt ?? DateTimeOffset.MinValue,
+                linkedAt ?? DateTimeOffset.MinValue,
+            }.Max();
+
             var month = ReportingMonth
                 .Containing(cycle.Range.EndsOn)
                 .FirstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -78,7 +94,7 @@ internal sealed partial class TimeReportingOperations
                         ReportingEntryIdentity.For(person.Id, cycle.Range.StartsOn.DayNumber),
                         deadline.DueAt.UtcTicks
                     ),
-                    reminderAt,
+                    actionableAt,
                     WorkflowNoticePortal.Employee,
                     $"/time-reporting?month={month}",
                     null,

@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -41,5 +42,37 @@ internal sealed class PersonnelResponsibilities(
                     && x.ResponsibleHrUserIds.Contains(userId),
                 cancellationToken
             );
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> ListResponsibilityAssignedAtAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> personIds,
+        CancellationToken cancellationToken
+    )
+    {
+        if (personIds.Count == 0)
+            return new Dictionary<Guid, DateTimeOffset>();
+
+        var keys = personIds.Select(id => id.ToString("D")).ToArray();
+        var user = userId.ToString("D");
+        var assignments = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(entry =>
+                entry.SubjectType == "person"
+                && entry.Action == "person.responsible-hr-changed"
+                && keys.Contains(entry.SubjectKey)
+                && entry
+                    .Details.GetProperty(nameof(PersonResponsibleHrChangedV1.UserId))
+                    .GetString() == user
+                && entry
+                    .Details.GetProperty(nameof(PersonResponsibleHrChangedV1.IsAssigned))
+                    .GetBoolean()
+            )
+            .Select(entry => new { entry.SubjectKey, entry.OccurredAt })
+            .ToArrayAsync(cancellationToken);
+
+        return assignments
+            .GroupBy(entry => Guid.Parse(entry.SubjectKey!))
+            .ToDictionary(group => group.Key, group => group.Max(entry => entry.OccurredAt));
     }
 }

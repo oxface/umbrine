@@ -96,7 +96,11 @@ date and whether the review is upcoming, due for preparation, overdue, in prepar
 When preparation is due or overdue, the current eligible HR assignees see a reminder in Employee
 Inbox and a notification in Employee Notifications. Marking the notification read leaves the Inbox
 task actionable. The first eligible email scan sends a single reminder per recipient and target to
-the account's verified sign-in email when managed delivery is enabled. The Inbox, notification and
+the account's verified sign-in email when managed delivery is enabled. The reminder is dated by the
+later of the preparation date, when its target was recorded (the first target or the approved
+closure it follows) and when the recipient became the employee's assigned HR. The
+[email start rule](../platform/02-personal-work.md#notifications-and-reminders) uses that date, so
+a target set today with a past preparation date is still emailed. The Inbox, notification and
 email links open that employee's schedule in Growth. **Prepare review** creates an ordinary
 draft and reuses an existing review when one is already open. The reminder clears when a draft or
 active review exists, the employee is no longer available, the HR assignment or permission ends, or

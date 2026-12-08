@@ -122,22 +122,20 @@ internal sealed class GrowthNotifications(
             .ThenBy(item => item.Id)
             .ToArrayAsync(cancellationToken);
 
-        var reminders = preparation.Select(item =>
+        var reminders = preparation.Select(reminder =>
         {
-            var due = item.Preparation!;
+            var due = reminder.Item.Preparation!;
             return new GrowthNotification(
                 new(
                     GrowthNotificationKind.PreparationDue,
-                    item.Id,
+                    reminder.Item.Id,
                     due.TargetOn.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
                 ),
-                item.Title,
+                reminder.Item.Title,
                 due.TargetOn,
                 due,
                 null,
-                ActivityAt: due.PrepareOn is { } date
-                    ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
-                    : null
+                ActivityAt: reminder.ActionableAt
             );
         });
         var contributions = assignments.Select(item => new GrowthNotification(

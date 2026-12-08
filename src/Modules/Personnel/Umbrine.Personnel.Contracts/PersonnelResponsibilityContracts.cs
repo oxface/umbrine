@@ -16,4 +16,12 @@ public interface IPersonnelResponsibilities
         Guid userId,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Returns when the account was last assigned HR responsibility for each listed person, from Personnel history.</summary>
+    /// <remarks>Reads history only: callers first establish current responsibility through the operations above. People without a recorded assignment for the account are omitted.</remarks>
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> ListResponsibilityAssignedAtAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> personIds,
+        CancellationToken cancellationToken
+    );
 }
