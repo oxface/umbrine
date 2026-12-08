@@ -7,6 +7,7 @@ using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
+using Umbrine.Inference.Allowance;
 
 namespace Umbrine.IntegrationTests;
 
@@ -553,6 +554,64 @@ public sealed partial class GrowthRoadmapTests
             Assert.Equal("preparing", abandoned.Status);
             Assert.Null(abandoned.Proposal);
         }
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_DeniedGeneration_KeepsLastUsableDraftAndRecordsTheFailure()
+    {
+        var s = await PlanningSetupAsync();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var usable = await assistant.GenerateAsync(
+            new(target, s.Roadmap.Version, "Previous assessment: Basic yesterday.", []),
+            Token
+        );
+
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            assistant.GenerateAsync(
+                new(target, s.Roadmap.Version, "Previous assessment: Basic last week.", []),
+                Token
+            )
+        );
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var latest = (
+            await fresh.GetRequiredService<IGrowthPlanningAssistance>().LatestAsync(target, Token)
+        )!;
+        Assert.Equal(usable.Id, latest.Id);
+        Assert.Equal("review", latest.Status);
+        Assert.NotNull(latest.Proposal);
+
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var query = new NpgsqlCommand(
+            """
+            SELECT count(*) FROM growth.planning_draft_conversations
+            WHERE "OrganizationId" = @organization AND "Status" = 'failed' AND "Proposal" IS NULL
+            """,
+            connection
+        );
+        query.Parameters.AddWithValue("organization", s.Organization);
+        Assert.Equal(1L, await query.ExecuteScalarAsync(Token));
+
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var retry = await fresh
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .GenerateAsync(
+                new(target, s.Roadmap.Version, "Previous assessment: Basic last week.", []),
+                Token
+            );
+        Assert.Equal("review", retry.Status);
+        Assert.Equal(
+            retry.Id,
+            (
+                await fresh
+                    .GetRequiredService<IGrowthPlanningAssistance>()
+                    .LatestAsync(target, Token)
+            )!.Id
+        );
     }
 
     // Revokes own-roadmap access while the provider turn is held, then restores it for inspection.

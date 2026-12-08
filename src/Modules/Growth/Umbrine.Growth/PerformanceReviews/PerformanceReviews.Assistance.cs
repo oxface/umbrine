@@ -155,7 +155,8 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
                 && x.Kind == kind
                 && x.ParticipantId == participantId
             )
-            .OrderByDescending(x => x.UpdatedAt)
+            .OrderBy(x => x.Status == "failed")
+            .ThenByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
             .FirstOrDefaultAsync(cancellationToken);
         return row == null ? null : await DraftDetailAsync(row, input, cancellationToken);
@@ -211,7 +212,51 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         row = await LockDraftAsync(reviewId, row.Id, row.Version, "preparing", cancellationToken);
-        await draftRunner.RunAsync(row, input, null, cancellationToken);
+        try
+        {
+            await draftRunner.RunAsync(row, input, null, cancellationToken);
+        }
+        catch (Exception error)
+            when (error
+                    is PerformanceReviewAssistanceUnavailableException
+                        or InferenceAllowanceException
+            )
+        {
+            // Roll back provisional checkpoints, then record the failed turn so the unfinished
+            // preparation never stays the latest conversation.
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            db.ChangeTracker.Clear();
+            await CaptureDraftInputAsync(
+                reviewId,
+                request.Kind,
+                request.ParticipantId,
+                "",
+                cancellationToken
+            );
+            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            row = await LockDraftAsync(
+                reviewId,
+                row.Id,
+                row.Version,
+                "preparing",
+                cancellationToken
+            );
+            row.Status = "failed";
+            row.UpdatedAt = clock.GetUtcNow();
+            row.Version++;
+            await new ReviewDraftTranscript(db, row).AppendAsync(
+                "activity",
+                "failed",
+                null,
+                row.UpdatedAt,
+                cancellationToken
+            );
+            await db.SaveChangesAsync(cancellationToken);
+            await failure.CommitAsync(cancellationToken);
+            throw;
+        }
+
         var current = await CaptureDraftInputAsync(
             reviewId,
             row.Kind,
