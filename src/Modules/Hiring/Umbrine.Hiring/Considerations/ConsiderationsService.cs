@@ -43,24 +43,11 @@ internal sealed class ConsiderationsService(
         var actor = authorization.CurrentUserId;
         var viewAll = await authorization.CanViewAllConsiderationsAsync(cancellationToken);
         var workflows = db.Set<HiringPipelineCase>().AsNoTracking().IgnoreAutoIncludes();
+        var listedIds = HiringPipelineAccess.ListedConsiderationIds(workflows, actor);
         var visible = db
             .Considerations.AsNoTracking()
             .IgnoreAutoIncludes()
-            .Where(item =>
-                viewAll
-                || item.OwnerId == actor
-                || workflows.Any(flow =>
-                    flow.ConsiderationId == item.Id
-                    && (
-                        flow.CoordinatorId == actor
-                        || flow.ApproverIds.Contains(actor)
-                        || flow.Assessments.Any(assignment =>
-                            assignment.StagePosition == flow.StagePosition
-                            && assignment.AssessorIds.Contains(actor)
-                        )
-                    )
-                )
-            );
+            .Where(item => viewAll || item.OwnerId == actor || listedIds.Contains(item.Id));
         visible = state switch
         {
             null or "" or "active" => visible.Where(x => !x.IsArchived),

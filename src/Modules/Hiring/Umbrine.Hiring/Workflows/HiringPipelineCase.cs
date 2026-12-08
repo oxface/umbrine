@@ -50,6 +50,28 @@ internal sealed class HiringPipelineCase
             throw new HiringConflictException();
     }
 
+    /// <summary>
+    /// Reports whether the actor coordinates the case, is a current-stage approver or is a
+    /// current-stage assessor. These participants can list and read the consideration.
+    /// </summary>
+    /// <remarks>Requires loaded assessments. <see cref="HiringPipelineAccess.ListedConsiderationIds"/> is the query form.</remarks>
+    internal bool IsListedParticipant(Guid actor) =>
+        CoordinatorId == actor
+        || ApproverIds.Contains(actor)
+        || Assessments.Any(assessment =>
+            assessment.StagePosition == StagePosition && assessment.AssessorIds.Contains(actor)
+        );
+
+    /// <summary>
+    /// Reports whether the actor has a recorded approval at any stage. Such a past approver keeps
+    /// pipeline-only access after advance or reassignment but is not listed.
+    /// </summary>
+    /// <remarks>Requires loaded decisions. Assignment without an approval does not count.</remarks>
+    internal bool IsPastApprover(Guid actor) =>
+        Decisions.Any(decision =>
+            decision.Action == HiringPipelineAction.Approve && decision.ActorId == actor
+        );
+
     internal void Assign(
         AssignHiringStage request,
         IReadOnlyList<HiringPipelineAssessment> assessments
