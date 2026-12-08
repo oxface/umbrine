@@ -3,7 +3,7 @@ using Umbrine.Hiring.Contracts.Criteria;
 
 namespace Umbrine.InferenceEvals.Hiring;
 
-// Synthetic lower levels plus the founder's detailed Expert example from manual acceptance.
+// Synthetic rubric with an intentionally detailed Expert level for preservation checks.
 internal static class RubricSourceExamples
 {
     internal static CriterionDraft Architecture { get; } =
@@ -34,7 +34,7 @@ internal static class RubricSourceExamples
                 new(
                     "expert",
                     "Expert",
-                    "Architect level in designing software systems. Can design entire solution architecture from requirements to implementation guidance. Experience with multiple architectural styles and knows when to apply each. Conducts architecture reviews across organization. Creates architectural blueprints and roadmaps. Influences technical direction at company level. Recognized design expert — consulted on critical decisions. Has designed successful large-scale systems. Speaks/writes about software architecture."
+                    "Leads the design of a large system from discovery to operational handover. Compares modular, event-driven and data-oriented designs using explicit reliability and delivery constraints. Runs reviews across teams and records the trade-offs in decision notes, interface contracts and migration plans. Defines rollout measures, fallback conditions and ownership for shared dependencies. Revisits decisions after production incidents, coaches other designers and explains the resulting lessons to engineering and product teams."
                 ),
             ]
         );

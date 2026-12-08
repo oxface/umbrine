@@ -140,7 +140,8 @@ pnpm exec nx run repository:evals-regression:opening-types
 pnpm exec nx run repository:evals-calibrate:opening-types
 ```
 
-The nine regression cases cover .NET checklist overlap, Fullstack/AI notes with a missing criterion,
+The nine regression cases cover overlap between backend rubric topics, notes for AI-assisted
+engineering with a missing criterion,
 published reconciliation, unchanged pending-draft reuse, identity preservation after Apply and
 preservation of detailed supplied rubric descriptions.
 They also cover extension of shortened source descriptions when published or pending, and
