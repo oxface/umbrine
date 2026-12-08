@@ -49,6 +49,9 @@ public sealed partial class WorkingCalendarAndAbsenceTests
         );
         var approval = await NoticeAsync(approverNotices, LeaveNotificationKind.ApprovalRequested);
         var coverage = await NoticeAsync(covererNotices, LeaveNotificationKind.CoverageRequested);
+        var currentCoverage = Assert.Single(await covererNotices.ListCurrentAsync(Token));
+        var activityAt = Assert.IsType<DateTimeOffset>(currentCoverage.ActivityAt);
+        var target = new NotificationEmailTarget("leave-fixture@example.test", activityAt);
         Assert.Empty((await requesterNotices.ListAsync(new(), Token)).Items);
         Assert.Empty((await unrelatedNotices.ListAsync(new(), Token)).Items);
         await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>
@@ -64,6 +67,9 @@ public sealed partial class WorkingCalendarAndAbsenceTests
             CancellationToken cancellationToken
         )
         {
+            if (!target.Covers(notice.ActivityAt))
+                return Task.FromResult(false);
+
             sent.Add(messageId, notice.Key);
             return Task.FromResult(true);
         }

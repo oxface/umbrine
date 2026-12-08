@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Contracts;
 
@@ -120,6 +121,7 @@ internal sealed partial class PersonnelAbsences
             );
         }
 
+        await DateNotificationsAsync(notices, cancellationToken);
         return (
             userId,
             notices
@@ -127,5 +129,57 @@ internal sealed partial class PersonnelAbsences
                 .ThenByDescending(item => item.Key.AbsenceId)
                 .ToArray()
         );
+    }
+
+    private async Task DateNotificationsAsync(
+        List<LeaveNotification> notices,
+        CancellationToken cancellationToken
+    )
+    {
+        if (notices.Count == 0)
+            return;
+
+        var keys = notices.Select(row => row.Key.AbsenceId.ToString("D")).Distinct().ToArray();
+        var events = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(entry => entry.SubjectType == "absence" && keys.Contains(entry.SubjectKey))
+            .Select(entry => new
+            {
+                entry.SubjectKey,
+                entry.Action,
+                Version = entry.Details.GetProperty(nameof(AbsenceDetail.Version)).GetInt64(),
+                entry.OccurredAt,
+            })
+            .ToArrayAsync(cancellationToken);
+        var recordedAt = events
+            .GroupBy(entry => (entry.SubjectKey, entry.Version))
+            .ToDictionary(
+                group => group.Key,
+                group => (DateTimeOffset?)group.Max(entry => entry.OccurredAt)
+            );
+        var coverageAssignedAt = events
+            .Where(entry => entry.Action == "absence.coverer-changed")
+            .GroupBy(entry => entry.SubjectKey)
+            .SelectMany(group =>
+                group
+                    .OrderBy(entry => entry.Version)
+                    .Select(
+                        (entry, index) =>
+                            (Key: (entry.SubjectKey, Occurrence: 2L + index), entry.OccurredAt)
+                    )
+            )
+            .ToDictionary(entry => entry.Key, entry => (DateTimeOffset?)entry.OccurredAt);
+
+        for (var index = 0; index < notices.Count; index++)
+        {
+            var notice = notices[index];
+            var key = (notice.Key.AbsenceId.ToString("D"), notice.Key.Occurrence);
+            var activityAt =
+                notice.Key.Kind == LeaveNotificationKind.CoverageRequested
+                && notice.Key.Occurrence > 1
+                    ? coverageAssignedAt.GetValueOrDefault(key)
+                    : recordedAt.GetValueOrDefault(key);
+            notices[index] = notice with { ActivityAt = activityAt };
+        }
     }
 }

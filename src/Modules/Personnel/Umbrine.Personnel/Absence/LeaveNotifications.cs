@@ -1,15 +1,11 @@
-using Gloaming.Auditing.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Notifications;
-using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel.Absence;
 
 internal sealed class LeaveNotifications(
     PersonnelAbsences absences,
-    PersonnelDbContext db,
     WorkflowNotificationReceipts receipts
 ) : IMyLeaveNotifications, ILeaveNotificationEmailDelivery
 {
@@ -33,52 +29,7 @@ internal sealed class LeaveNotifications(
     )
     {
         var (userId, items) = await absences.CurrentNotificationsAsync(cancellationToken);
-        if (items.Count == 0)
-            return [];
-
-        var rows = await WithReadStateAsync(userId, items, cancellationToken);
-        var keys = rows.Select(row => row.Key.AbsenceId.ToString("D")).Distinct().ToArray();
-        var events = await db.Set<AuditRecord>()
-            .AsNoTracking()
-            .Where(entry => entry.SubjectType == "absence" && keys.Contains(entry.SubjectKey))
-            .Select(entry => new
-            {
-                entry.SubjectKey,
-                entry.Action,
-                Version = entry.Details.GetProperty(nameof(AbsenceDetail.Version)).GetInt64(),
-                entry.OccurredAt,
-            })
-            .ToArrayAsync(cancellationToken);
-        var recordedAt = events
-            .GroupBy(entry => (entry.SubjectKey, entry.Version))
-            .ToDictionary(
-                group => group.Key,
-                group => (DateTimeOffset?)group.Max(entry => entry.OccurredAt)
-            );
-        var coverageAssignedAt = events
-            .Where(entry => entry.Action == "absence.coverer-changed")
-            .GroupBy(entry => entry.SubjectKey)
-            .SelectMany(group =>
-                group
-                    .OrderBy(entry => entry.Version)
-                    .Select(
-                        (entry, index) =>
-                            (Key: (entry.SubjectKey, Occurrence: 2L + index), entry.OccurredAt)
-                    )
-            )
-            .ToDictionary(entry => entry.Key, entry => (DateTimeOffset?)entry.OccurredAt);
-
-        return rows.Select(row =>
-            {
-                var key = (row.Key.AbsenceId.ToString("D"), row.Key.Occurrence);
-                var timestamp =
-                    row.Key.Kind == LeaveNotificationKind.CoverageRequested
-                    && row.Key.Occurrence > 1
-                        ? coverageAssignedAt.GetValueOrDefault(key)
-                        : recordedAt.GetValueOrDefault(key);
-                return row with { ActivityAt = timestamp };
-            })
-            .ToArray();
+        return await WithReadStateAsync(userId, items, cancellationToken);
     }
 
     private async Task<LeaveNotification[]> WithReadStateAsync(
