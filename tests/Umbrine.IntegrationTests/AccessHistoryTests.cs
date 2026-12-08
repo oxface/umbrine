@@ -12,7 +12,7 @@ namespace Umbrine.IntegrationTests;
 public sealed class AccessHistoryTests(FoundationFixture fixture)
 {
     [Fact]
-    public async Task HistoryReadsLegacyPayloadsAndSafelyRepresentsUnknownVersionsWithoutRewritingThem()
+    public async Task Unit_UnknownSchemaVersion_IsRepresentedWithoutRenderingOrRewritingPayload()
     {
         var token = TestContext.Current.CancellationToken;
         var subject = Guid.NewGuid().ToString();
@@ -28,31 +28,7 @@ public sealed class AccessHistoryTests(FoundationFixture fixture)
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var audit = new EfAudit<AccessDbContext>(db);
         var actor = new ActorContext(Actor.Human(new ActorId(user.Id.ToString("D"))));
-        var legacyId = Guid.CreateVersion7();
         var unknownId = Guid.CreateVersion7();
-        audit.Stage(
-            new AuditEntry(
-                legacyId,
-                DateTimeOffset.UtcNow,
-                actor,
-                "access",
-                "organization.created",
-                "organization",
-                organization.Id.ToString("D"),
-                "accepted",
-                1,
-                JsonSerializer.SerializeToElement(
-                    new
-                    {
-                        Version = 1,
-                        Name = "Before slugs",
-                        MemberUserId = (Guid?)null,
-                        IsActive = (bool?)null,
-                    }
-                ),
-                tenantKey: organization.Id.ToString("D")
-            )
-        );
         audit.Stage(
             new AuditEntry(
                 unknownId,
@@ -76,11 +52,6 @@ public sealed class AccessHistoryTests(FoundationFixture fixture)
         var history = await services
             .GetRequiredService<IOrganizationAccess>()
             .GetHistoryAsync(token);
-        var legacy = Assert.IsType<OrganizationCreatedV1>(
-            Assert.Single(history, x => x.Id == legacyId).Details
-        );
-        Assert.Equal("Before slugs", legacy.Name);
-        Assert.Null(legacy.Slug);
         var unknown = Assert.Single(history, x => x.Id == unknownId);
         Assert.Equal(99, unknown.SchemaVersion);
         Assert.IsType<UnknownHistoryDetails>(unknown.Details);
@@ -106,8 +77,8 @@ public sealed class AccessHistoryTests(FoundationFixture fixture)
             wire,
             JsonSerializerOptions.Web
         )!;
-        Assert.IsType<OrganizationCreatedV1>(
-            Assert.Single(roundTrip, x => x.Id == legacyId).Details
+        Assert.IsType<UnknownHistoryDetails>(
+            Assert.Single(roundTrip, x => x.Id == unknownId).Details
         );
     }
 }

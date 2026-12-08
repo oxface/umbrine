@@ -70,12 +70,12 @@ correlation. This is an in-process helper, not background hosting or a workflow 
 
 Hiring rebuilds its graph with the EF provider before restoration. Recovery is admitted by a stable
 checkpoint contract, independently of implementation/prompt provenance; compatible code changes
-keep existing runs resumable. The [compatibility policy and retained-checkpoint tests](03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
-own when contracts change and how new transcript entries retain execution revisions.
+keep existing runs resumable. The [compatibility policy](03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
+owns when contracts change and how new transcript entries retain execution revisions.
 The Criterion workflow uses the Gloaming history state key. Checkpoints with incompatible
 identities/state need a fresh conversation; no state rewriting or legacy reader is supplied.
-Module-owned migrations and provisioning preserve retained tables and append-only runtime grants;
-routine adoption must not reset developer data.
+Module-owned migrations and provisioning keep append-only runtime grants; data stored by earlier
+versions carries no compatibility promise before 1.0.
 
 ## Shared specialist graph steps
 

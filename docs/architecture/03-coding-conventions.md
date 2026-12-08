@@ -72,9 +72,9 @@ Add tools to a workflow when it needs retrieval/actions, rather than to make eve
 
 Workflow checkpoint contracts are independent of implementation and prompt revisions. Compatible
 edits keep graph/executor/agent identities, state keys and serialized contracts stable; record
-execution provenance separately and verify retained checkpoints before changing recovery contracts.
-Follow the [checkpoint compatibility policy](implementation/03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
-for version increments, breaking changes and baseline maintenance.
+execution provenance separately. Before 1.0 a changed recovery contract starts fresh runs and
+retains no reader for earlier data. Follow the [checkpoint compatibility policy](implementation/03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
+for version increments and breaking changes.
 
 ## Migration lifecycle
 
