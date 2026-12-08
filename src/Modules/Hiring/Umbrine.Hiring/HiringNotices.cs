@@ -23,6 +23,7 @@ internal sealed class HiringNotices(
     InterviewSessionAccess interviews,
     IOpeningPreparationService preparation,
     IHiringPipeline pipeline,
+    WorkflowCorrections corrections,
     IPersonnelDirectory people,
     IBusinessPermissions permissions,
     TimeProvider clock
@@ -248,6 +249,7 @@ internal sealed class HiringNotices(
         var cases = await (
             from flow in HiringPipelineAccess.NoticeCandidates(
                 db.Set<HiringPipelineCase>().AsNoTracking(),
+                corrections.RevisedPublicationIds(),
                 userId
             )
             join item in db.Considerations.AsNoTracking()
@@ -257,11 +259,30 @@ internal sealed class HiringNotices(
                     item.Id,
                 }
             where !item.IsArchived
-            select new { item.Id, item.Slug }
+            select new
+            {
+                item.Id,
+                item.Slug,
+                flow.State,
+            }
         ).ToArrayAsync(cancellationToken);
+        var hiredWithPendingCorrection = await corrections.FindNoticeCasesAsync(
+            cases
+                .Where(item => item.State == HiringPipelineState.Hired)
+                .Select(item => item.Id)
+                .ToArray(),
+            userId,
+            cancellationToken
+        );
 
         foreach (var item in cases)
         {
+            if (
+                item.State == HiringPipelineState.Hired
+                && !hiredWithPendingCorrection.Contains(item.Id)
+            )
+                continue;
+
             HiringPipelineDetail? details;
             try
             {
