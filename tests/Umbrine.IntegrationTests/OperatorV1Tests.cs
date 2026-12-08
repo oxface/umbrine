@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Handbook.Contracts;
@@ -13,6 +14,57 @@ namespace Umbrine.IntegrationTests;
 public sealed class OperatorV1Tests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Support_MigrationWithoutRuntimeCredentials_InstallsPrivatePageProjection()
+    {
+        var databaseName = $"umbrine_support_test_{Guid.NewGuid():N}";
+        await using var administration = new NpgsqlConnection(fixture.SetupConnectionString);
+        await administration.OpenAsync(Token);
+        await using var create = new NpgsqlCommand(
+            $"CREATE DATABASE {databaseName}",
+            administration
+        );
+        await create.ExecuteNonQueryAsync(Token);
+
+        try
+        {
+            var setup = new NpgsqlConnectionStringBuilder(fixture.SetupConnectionString)
+            {
+                Database = databaseName,
+                Pooling = false,
+            }.ConnectionString;
+            await FoundationFixture.RunMigratorAsync(setup);
+
+            await using var connection = new NpgsqlConnection(setup);
+            await connection.OpenAsync(Token);
+            await using var read = new NpgsqlCommand(
+                """
+                SELECT to_regprocedure('handbook.read_support_page(uuid,uuid,text,text)')
+                       IS NOT NULL
+                """,
+                connection
+            );
+            Assert.Equal(true, await read.ExecuteScalarAsync(Token));
+
+            read.CommandText = """
+                SELECT has_function_privilege(
+                    'umbrine_customer', 'handbook.read_support_page(uuid,uuid,text,text)', 'EXECUTE'
+                ) OR has_function_privilege(
+                    'umbrine_operator', 'handbook.read_support_page(uuid,uuid,text,text)', 'EXECUTE'
+                ) OR has_table_privilege('umbrine_operator', 'handbook.pages', 'SELECT')
+                """;
+            Assert.Equal(false, await read.ExecuteScalarAsync(Token));
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand(
+                $"DROP DATABASE {databaseName}",
+                administration
+            );
+            await drop.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
 
     [Fact]
     public async Task Support_RequiresScopedApproval_RevocationAndRepublicationBlockReads()

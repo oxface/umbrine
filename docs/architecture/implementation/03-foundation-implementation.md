@@ -104,7 +104,13 @@ Time Reporting and inference persistence setup. Modules own their migrations and
 grants. The host creates/updates the customer, invitation-worker and Operator logins when
 `Runtime:CustomerPassword`, `Runtime:AccessWorkerPassword` and `Runtime:OperatorPassword` are
 supplied; omitted credentials/grants require external provisioning. Operator provisioning selects
-restricted Access, inference and Handbook operations. Shared Azurite setup remains host infrastructure.
+restricted Access, inference and Handbook operations. The Handbook migration installs the published
+support-page projection after the Access migrations, regardless of login provisioning. When
+provisioning the Operator externally, grant it `USAGE` on `handbook` and `EXECUTE` on
+`handbook.read_support_page(uuid, uuid, text, text)`, not direct access to Handbook tables.
+Rolling back the projection migration drops the function and its grants. Restore it through
+Operator provisioning before serving approved support reads from the previous version.
+Shared Azurite setup remains host infrastructure.
 
 The Server receives one complete `ConnectionStrings:Customer` value for `umbrine_customer`.
 Selected modules retain their own contexts, schema ownership and migrations; there is one native
