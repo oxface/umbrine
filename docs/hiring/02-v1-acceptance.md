@@ -24,10 +24,10 @@ need Umbrine accounts, and calendar/ATS work can remain in external systems.
 
 ## Remaining real-source checks
 
-- Exercise one real interview through assessment, publication and copying into the recruitment
-  system. Earlier accepted generation/Apply examples do not establish this complete result.
-- Introduce the separate .NET checklist alongside fullstack/AI requirements: distinguish equivalent
-  coverage, additive detail and conflicting meanings, retaining original definitions until adoption.
+- Exercise an authorized real-world interview through assessment, publication and manual external
+  handoff. Earlier generation and Apply examples do not establish this complete result.
+- Compare two authorized source definitions: distinguish equivalent coverage, additive detail and
+  conflicting meanings, retaining original definitions until adoption.
 
 The [internal workflow acceptance cases](02-recruiting-workflow-proposal.md#acceptance-for-this-slice)
 cover the implemented per-Opening pipeline, required feedback, approver decisions, correction

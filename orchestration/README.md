@@ -87,7 +87,7 @@ It uses the same finite migrator and application wiring without persistent volum
 pgAdmin. It also declares an explicitly started Playwright executable resource. The development
 stack can remain running while tests execute.
 
-Local application and infrastructure ports are stable, independently of Full Party’s 6100 range.
+Local application and infrastructure ports are stable.
 Manual and native-hosted E2E resources receive dynamic ports and pass native endpoint references
 to proxies, portal links, identity imports, email and browser fixtures. Discover manual E2E URLs
 through its dashboard or `aspire describe`; never assume local addresses. Its manual dashboard
@@ -115,15 +115,8 @@ Only public resource ports are pinned locally. Aspire owns proxy target/process 
 container networking; consumers always use endpoint references. The retained volume names and
 secret stores are unchanged, so applying this port setup does not require a data reset.
 
-## Shared-VM control-port audit
+## AppHost control ports
 
-Checked 29 October 2026 against Umbrine’s AppHosts and Full Party’s checked-in local/E2E
-AppHosts, run profiles and browser graph. Their fixed listeners do not overlap. Full Party
-owns `6100–6199` locally, `6200–6299` for E2E and reserves `6300–6399` for future evaluations;
-optional OTLP HTTP uses `6113`/`6213`. Its public service ports are `6101–6104` and `6201–6204`;
-dashboard/control ports are `6110–6114` and `6210–6214`.
-
-Umbrine’s resource ports are listed above; all AppHost control listeners are included here.
 The HTTP/HTTPS profiles of one AppHost are alternatives, not simultaneous instances.
 
 | AppHost profile | Dashboard HTTPS / HTTP | OTLP gRPC | Resource service |
@@ -139,21 +132,17 @@ outbound ephemeral range (`32768–60999`). This removes an avoidable overlap wi
 outbound sockets; it does not establish the cause of the earlier bind failure. Public portal,
 identity, database and dashboard HTTPS addresses are unchanged.
 
-The owner also approved disjoint automatic process/proxyless ranges across both repositories:
+Keep automatic process and proxyless port ranges disjoint on shared hosts:
 
 | AppHost | Automatic process / proxyless ports |
 | --- | --- |
-| Full Party local | 10000–10999 |
-| Full Party E2E | 11000–11999 |
-| Full Party future evals | 12000–12999 reserved |
 | Umbrine local | 24000–24999 |
 | Umbrine E2E | 25000–25999 |
 | Umbrine evals | 27000–27999 |
 
 `ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE` is a default in each Umbrine C# entrypoint, so native
-hosted tests use it too. Full Party configures the native guest host through its run-profile
-environment. None of these ranges includes either repository’s fixed listeners or this VM’s
-outbound ephemeral range. Public E2E proxy ports remain dynamically allocated. Native Aspire
+hosted tests use it too. These ranges exclude Umbrine’s fixed listeners. Keep them separate
+from the host’s outbound ephemeral range. Public E2E proxy ports remain dynamically allocated. Native Aspire
 [port allocation](https://github.com/microsoft/aspire/blob/v13.6.4/src/Aspire.Hosting/Dcp/DcpOptions.cs#L64-L82)
 keeps container-internal and automatically allocated executable ports separate from public URLs.
 Explicit environment/CLI overrides should retain this disjoint allocation.

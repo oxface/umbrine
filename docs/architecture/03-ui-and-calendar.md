@@ -257,7 +257,7 @@ values are navigation/inputs rather than commands requiring decorative action ic
 
 Record tabs use a consistent height and horizontal padding, with their active underline touching
 the strip's bottom border. The objective editor uses the same line-tab presentation in its Sheet.
-The shared semantic color tokens use Full Party's blue palette in light and dark modes; Umbrine's
+The shared semantic color tokens use a blue palette in light and dark modes; Umbrine's
 existing system/light/dark preference and cross-portal synchronization remain authoritative.
 
 The shared Base UI compositions include grouped view modes, tooltips for titled action buttons,

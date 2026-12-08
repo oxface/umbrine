@@ -72,7 +72,7 @@ save with a reason; unsaved values survive a refused stale edit until an explici
 ## Local setup and manual acceptance
 
 Restart the local AppHost with `pnpm dev:stop` followed by `pnpm dev`, then open **<https://localhost:17447>**. The workforce backend is HTTPS 17448 /
-HTTP 17090; all are distinct from customer and Full Party local ports. Sign in as
+HTTP 17090; all are distinct from the customer AppHost’s ports. Sign in as
 `workforce-admin` using the local AppHost's `workforce-admin-password` parameter. Aspire generates
 and persists that bootstrap secret; do not copy it into source or chat. A newly imported workforce
 realm uses that credential. Changing the parameter later does not rotate an existing Keycloak
