@@ -9,6 +9,7 @@ using Umbrine.Growth.Persistence;
 using Umbrine.Growth.Roadmaps;
 using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
+using Umbrine.Inference.Authoring;
 
 namespace Umbrine.Growth.PlanningAssistance;
 
@@ -129,13 +130,11 @@ internal sealed class PlanningAssistance(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
         await runner.RunAsync(row, input, null, cancellationToken);
+        // Re-admit after the provider turn so access revoked meanwhile retains no proposal.
+        var current = await CaptureAsync(row, "", cancellationToken);
         await RetainProposalAsync(row, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await DetailAsync(
-            row,
-            await CaptureAsync(row, "", cancellationToken),
-            cancellationToken
-        );
+        return await DetailAsync(row, current, cancellationToken);
     }
 
     public async Task<GrowthDraftConversation> RefineAsync(
@@ -154,7 +153,10 @@ internal sealed class PlanningAssistance(
             PlanningDraftAgent.Message
         );
         var transcript = new PlanningDraftTranscript(db, row);
-        if ((await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user") >= 100)
+        if (
+            (await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user")
+            >= AgentHistoryPolicy.MaximumConversationTurns
+        )
             throw new GrowthValidationException("growth.assistance.turn-limit");
         await transcript.AppendAsync(
             "instruction",
@@ -164,14 +166,11 @@ internal sealed class PlanningAssistance(
             cancellationToken
         );
         await runner.RunAsync(row, input, PlanningDraftDecision.Refine, cancellationToken);
+        var current = await CaptureAsync(row, "", cancellationToken);
         row.SourceKey = input.SourceKey();
         await RetainProposalAsync(row, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await DetailAsync(
-            row,
-            await CaptureAsync(row, "", cancellationToken),
-            cancellationToken
-        );
+        return await DetailAsync(row, current, cancellationToken);
     }
 
     public async Task<GrowthDraftApplication> ApplyAsync(

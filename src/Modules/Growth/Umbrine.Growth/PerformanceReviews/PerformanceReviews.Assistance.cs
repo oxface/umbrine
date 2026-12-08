@@ -5,6 +5,7 @@ using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.PerformanceReviews.Assistance;
 using Umbrine.Inference.Allowance;
+using Umbrine.Inference.Authoring;
 
 namespace Umbrine.Growth.PerformanceReviews;
 
@@ -256,7 +257,10 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             cancellationToken
         );
         var transcript = new ReviewDraftTranscript(db, row);
-        if ((await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user") >= 100)
+        if (
+            (await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user")
+            >= AgentHistoryPolicy.MaximumConversationTurns
+        )
             throw new GrowthValidationException("growth.assistance.turn-limit");
         if (string.IsNullOrWhiteSpace(request.Instruction))
             throw new GrowthValidationException("growth.review.assistance-instruction-required");

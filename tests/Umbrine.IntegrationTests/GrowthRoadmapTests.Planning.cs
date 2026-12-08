@@ -503,6 +503,104 @@ public sealed partial class GrowthRoadmapTests
     }
 
     [Fact]
+    public async Task PlanningAssistance_PermissionRevokedDuringProviderTurn_RejectsAndRetainsNoProposal()
+    {
+        var s = await PlanningSetupAsync();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        GrowthDraftConversation refinable;
+        await using (var scope = fixture.Services(s.Owner, s.Organization))
+            refinable = await scope
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .GenerateAsync(
+                    new(target, s.Roadmap.Version, "Previous assessment: Basic yesterday.", []),
+                    Token
+                );
+
+        var grantVersion = await RevokeDuringProviderTurnAsync(s, 1, assistant =>
+            assistant.RefineAsync(
+                refinable.Id,
+                new(refinable.Version, "Previous assessment: keep the source."),
+                Token
+            )
+        );
+        await using (var scope = fixture.Services(s.Owner, s.Organization))
+        {
+            var retained = (
+                await scope
+                    .GetRequiredService<IGrowthPlanningAssistance>()
+                    .LatestAsync(target, Token)
+            )!;
+            Assert.Equal(refinable.Id, retained.Id);
+            Assert.Equal(refinable.Version, retained.Version);
+            Assert.Equal("review", retained.Status);
+            Assert.Equal(refinable.Messages.Count, retained.Messages.Count);
+        }
+
+        await RevokeDuringProviderTurnAsync(s, grantVersion, assistant =>
+            assistant.GenerateAsync(
+                new(target, s.Roadmap.Version, "Previous assessment: Basic last week.", []),
+                Token
+            )
+        );
+        await using (var scope = fixture.Services(s.Owner, s.Organization))
+        {
+            var abandoned = (
+                await scope
+                    .GetRequiredService<IGrowthPlanningAssistance>()
+                    .LatestAsync(target, Token)
+            )!;
+            Assert.NotEqual(refinable.Id, abandoned.Id);
+            Assert.Equal("preparing", abandoned.Status);
+            Assert.Null(abandoned.Proposal);
+        }
+    }
+
+    // Revokes own-roadmap access while the provider turn is held, then restores it for inspection.
+    private async Task<long> RevokeDuringProviderTurnAsync(
+        PlanningSetup s,
+        long grantVersion,
+        Func<IGrowthPlanningAssistance, Task> operation
+    )
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(token);
+        };
+        try
+        {
+            await using var scope = fixture.Services(s.Owner, s.Organization);
+            var pending = operation(scope.GetRequiredService<IGrowthPlanningAssistance>());
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+            await using var administrator = fixture.Services(s.Owner, s.Organization);
+            var grants = administrator.GetRequiredService<IBusinessPermissions>();
+            var revoked = await grants
+                .ChangeAsync(
+                    s.Owner,
+                    new(GrowthPermissions.ManageOwnRoadmap, false, grantVersion),
+                    Token
+                )
+                .WaitAsync(TimeSpan.FromSeconds(10), Token);
+            release.TrySetResult();
+            await Assert.ThrowsAsync<AccessDeniedException>(() => pending);
+
+            var restored = await grants.ChangeAsync(
+                s.Owner,
+                new(GrowthPermissions.ManageOwnRoadmap, true, revoked.Version),
+                Token
+            );
+            return restored.Version;
+        }
+        finally
+        {
+            release.TrySetResult();
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+    }
+
+    [Fact]
     public async Task PlanningAssistance_OversizedInput_RefusesBeforeInferenceOrPrivateRunCreation()
     {
         var s = await PlanningSetupAsync();
