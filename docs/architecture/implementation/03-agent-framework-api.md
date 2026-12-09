@@ -150,7 +150,7 @@ PostgreSQL and a transaction without becoming the same record:
 | --- | --- | --- |
 | Native workflow checkpoint | Graph position, pending requests, executor state and serialized agent sessions | Restore the authorized execution head |
 | Model working history | Messages selected for the next agent invocation, including tool protocol content | May be reduced or summarized |
-| User-visible conversation | Submitted instructions, visible responses and references to exact proposed artifacts | Independent of model-context reduction; retention policy remains to be defined |
+| User-visible conversation | Submitted instructions, visible responses and references to exact proposed artifacts | Independent of model-context reduction; retained indefinitely in v1 ([retention](03-agent-persistence-implementation.md#retention-and-erasure)) |
 
 The current in-memory provider already survives workflow restoration through session state.
 Its native `IChatReducer` hooks can replace the working message list before retrieval or after

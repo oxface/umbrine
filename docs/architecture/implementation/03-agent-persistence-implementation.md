@@ -30,7 +30,17 @@ serialization preserves typed tool calls/results; the base provider filters prev
 history out of new request messages. An optional native `IChatReducer` runs after adding the turn,
 without changing visible transcript entries. The Hiring and Growth assistants supply the shared native sliding-window reducer: retain up to
 24 complete turns / 128K estimated tokens while preserving the newest two turns. Snapshot copies trade storage for simple consistent restoration; incremental message
-storage, retention and pruning remain future design.
+storage and pruning remain future design.
+
+### Retention and erasure
+
+v1 accepts indefinite retention of private AI conversations, working history and native
+checkpoints. Sliding-window reduction only limits what the model receives; it deletes no stored
+snapshot or transcript entry. The customer runtime has no UPDATE/DELETE on these rows, and no
+author, organization or Operator purge exists. An operator purge is future work, to be designed
+together with Hiring candidate erasure, because both must decide what happens to conversations
+that quote candidate material. Do not add per-feature deletion or retention jobs before that
+design.
 
 ## Consumer ownership and transactions
 

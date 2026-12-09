@@ -79,7 +79,9 @@ or its business history exposes no private chat/checkpoint. The latest private c
 be resumed; a fresh conversation uses current saved content. Restoring/refining supplies the
 latest authorized draft, background notes and rating scale rather than treating old chat as authoritative.
 The UI shows the active conversation, its earlier proposals and the current pending proposal.
-Browsing older conversations and retention policies remain later work.
+Browsing older conversations remains later work. Private conversations and checkpoints are retained
+indefinitely in v1; a purge is designed with Hiring candidate erasure
+([retention](../architecture/implementation/03-agent-persistence-implementation.md#retention-and-erasure)).
 
 The [shared agent persistence implementation](../architecture/implementation/03-agent-persistence-implementation.md)
 now retains stable visible entries and exact earlier proposal contents in the active conversation.

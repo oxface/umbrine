@@ -94,7 +94,8 @@ user turns and their tool exchanges together: retain up to 24 turns, reduce soon
 131,072 estimated history tokens (128K), and preserve at least the newest two turns. Reduction makes
 no model calls. Explicitly supplied history providers remain the caller's responsibility.
 The separate conversation lifetime cap is 100 stored user turns; it does not reset when working
-history is compacted. Earlier turns remain in the complete visible transcript.
+history is compacted. Earlier turns remain in the complete visible transcript, which v1 retains
+indefinitely ([retention](03-agent-persistence-implementation.md#retention-and-erasure)).
 The allowance transport separately rejects serialized message payloads over 2 MiB.
 Allowance reservations still conservatively count encoded bytes plus output/instruction overhead.
 

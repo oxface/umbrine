@@ -113,7 +113,7 @@ remain the owning feature's responsibility.
 
 Saved AI drafting conversations are private to their author by default. Permission to read the resulting business record does not itself grant access to its author's drafting dialogue. Submitted or published content follows the owning feature's ordinary readership and assessment-release rules; the saved conversation retains its separate visibility.
 
-Source permissions and assessment-stage boundaries still apply to saved dialogue and its use as context. Explicit conversation sharing and retention require focused design.
+Source permissions and assessment-stage boundaries still apply to saved dialogue and its use as context. Explicit conversation sharing requires focused design. v1 retains saved conversations indefinitely; an operator purge is future work designed together with Hiring candidate erasure ([persistence](../architecture/implementation/03-agent-persistence-implementation.md#retention-and-erasure)).
 
 ## Feature context and decisions
 
@@ -133,6 +133,6 @@ Context minimization and harness-level pseudonymization are proposed privacy mea
 
 ## Open questions
 
-Explicit conversation sharing and retention, recovery of earlier generated drafts and the detailed presentation of replacement scope require focused design. Author-private conversation visibility is agreed.
+Explicit conversation sharing, recovery of earlier generated drafts and the detailed presentation of replacement scope require focused design. Author-private conversation visibility is agreed; conversation retention and purge are settled for v1 [above](#conversation-visibility).
 
 Each feature needs concrete eligible sources, required/optional inputs, provenance and changed-input handling. Organization policy overrides require a demonstrated need. Speed/quality modes, broad assistants, direct multimodal inference and pseudonymization implementation remain undecided or deferred.
