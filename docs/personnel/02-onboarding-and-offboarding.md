@@ -36,7 +36,7 @@ When the planned joining date changes after onboarding has started, propose reca
 
 In the active checklist, assigned HR selects **Change joining date**, saves the new date, and reviews **Proposed deadline changes**. **Apply proposed deadlines** applies the reviewed dates. Existing deadlines remain effective until that application. HR can still deliberately edit an individual unfinished deadline through the ordinary adjustment flow; a date-change proposal does not silently overwrite a manual exception.
 
-This recalculation concerns onboarding activity deadlines. Probation, scheduled access changes and other business records retain their owning workflows and authority. Preserve the joining-date change, proposed/applied deadline changes and their attribution under the [business-audit rules](../platform/02-shared-conventions.md#business-audit).
+This recalculation concerns onboarding activity deadlines. Probation, scheduled access changes and other business records retain their owning workflows and authority. A joining-date change leaves probation dates alone, but while an active probation case still starts on the earlier date, the checklist shows [a warning](02-probation.md#employment-start-changes) to HR who can work probation cases. Preserve the joining-date change, proposed/applied deadline changes and their attribution under the [business-audit rules](../platform/02-shared-conventions.md#business-audit).
 
 ### Result changes before closure
 

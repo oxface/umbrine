@@ -398,7 +398,8 @@ internal sealed partial class ChecklistCases(
             presets,
             members,
             access,
-            handover
+            handover,
+            await ReadProbationWarningAsync(employment, cancellationToken)
         );
     }
 

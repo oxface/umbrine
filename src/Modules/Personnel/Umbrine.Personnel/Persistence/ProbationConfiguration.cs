@@ -222,7 +222,7 @@ internal static class ProbationConfiguration
         cases
             .HasIndex(x => new { x.OrganizationId, x.EmploymentPeriodId })
             .IsUnique()
-            .HasFilter("\"EmploymentPeriodId\" IS NOT NULL");
+            .HasFilter("\"EmploymentPeriodId\" IS NOT NULL AND \"State\" <> 3");
         cases.Property(x => x.Version).IsConcurrencyToken();
         cases.Property(x => x.HrNotes).HasMaxLength(8000);
         cases.ComplexProperty(

@@ -16,7 +16,9 @@ supplies a dated employment period to probation setup. In **Personnel → Probat
 probation**, choosing an employee with open employment supplies that period and its recorded start
 date. Assigned HR applies the preset from there or from the confirmed-hire link. A person with only
 closed employment periods needs a new recorded period before setup. Reapplying from the same
-period opens its existing probation case. The existing
+period opens its existing active or completed probation case. A cancelled case no longer holds the
+period, so reapplying after [cancellation](#cancellation) creates a new case from the period's
+current start date. The existing
 [standalone setup](03-probation-implementation.md#setup-and-authority)
 also supports people whose employment history is outside Umbrine, subject to the same HR assignment,
 permissions and one-active-case rule.
@@ -73,6 +75,12 @@ Assigned HR authorized to cancel probation can end an unfinished case with a rec
 
 Any linked Growth review receives a separate authorized decision under the [Growth lifecycle rules](../growth/02-reviews.md#review-cancellation). Cancelling probation does not cancel that review or change an approved assessment result. The related company relationship, access and onboarding/offboarding records retain their own business rules.
 
+A cancelled case no longer holds its employment period. Assigned HR can cancel and then apply a preset again for the same period, which creates a new case with the dates and check-ins of the period's current start. The cancelled case stays in history with its original dates. This is also how HR shortens or lengthens a case whose preset was wrong: probation dates are not edited in place except by [extension](#extensions).
+
+## Employment start changes
+
+Probation dates do not move when the employment start moves. When assigned HR changes the joining date in an active onboarding checklist while an active probation case for that employment period still starts on the earlier date, the onboarding view shows a non-blocking warning that links to the probation case. The warning is derived from the two records, so it also appears when HR reopens the checklist and disappears once the dates agree again or the case is cancelled or completed. HR with a probation permission sees it; HR without one does not learn of the case. HR then keeps the case, or cancels it with a reason and applies the preset again to get the new start and check-in dates.
+
 ## Notifications
 
 Assigned HR with probation preparation or decision permission receives a notice when the case
@@ -100,6 +108,7 @@ This business acceptance example uses [Alex, Morgan and Casey](../growth/02-firs
 | PRB-04: record the outcome | Casey, with assigned-HR responsibility and probation-decision permission, records successful probation informed by Morgan's assessment. | Alex can read the recorded outcome. Growth approval alone does not grant this authority or decide probation. | [Decision authority](#decision-authority), [Participation](#employee-participation-and-visibility) |
 | PRB-05: extend when needed | In an alternative active-case branch, Casey uses extension permission to record a reason and move the end date to 31 December. | Alex can see the extension; the original 30 November date remains in history. A supporting closed review stays closed; further assessment uses a new ordinary review. | [Extensions](#extensions) |
 | PRB-06: cancel when appropriate | Before case completion, Alex leaves for reasons unrelated to probation performance. Assigned HR Casey uses cancellation permission and records the reason. | Preserve completed work/history and stop obsolete case reminders. Cancellation is distinct from unsuccessful probation. A linked unfinished review continues unless separately cancelled by an authorized person; a closed review remains intact. | [Cancellation](#cancellation) |
+| PRB-07: start date slips | Alex's joining date moves from 1 to 15 September while the probation case is active. Casey sees the warning, cancels the case with a reason and applies the preset again. | The warning appears in onboarding and links to the case. The cancelled case keeps 1 September; the new case starts on 15 September with check-ins counted from that date. | [Employment start changes](#employment-start-changes) |
 
 ## Evidence and open questions
 

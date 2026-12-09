@@ -138,6 +138,9 @@ public sealed record ChecklistMembershipAccess(
     string TimeZoneId
 );
 
+/// <summary>An active probation case that still starts on a date before the employment's joining date changed.</summary>
+public sealed record ChecklistProbationWarning(Guid CaseId, DateOnly CaseStartOn);
+
 public sealed record ChecklistWorkspace(
     PersonEmploymentPeriod? Employment,
     DateOnly? AnchorOn,
@@ -145,7 +148,8 @@ public sealed record ChecklistWorkspace(
     IReadOnlyList<ChecklistPreset> Presets,
     IReadOnlyList<ChecklistMember> Members,
     ChecklistMembershipAccess? MembershipAccess,
-    OffboardingHandover? Handover
+    OffboardingHandover? Handover,
+    ChecklistProbationWarning? ProbationWarning
 );
 
 public sealed record ChecklistInboxItem(

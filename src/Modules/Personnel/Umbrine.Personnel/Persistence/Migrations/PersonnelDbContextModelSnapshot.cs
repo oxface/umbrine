@@ -876,7 +876,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "EmploymentPeriodId")
                         .IsUnique()
-                        .HasFilter("\"EmploymentPeriodId\" IS NOT NULL");
+                        .HasFilter("\"EmploymentPeriodId\" IS NOT NULL AND \"State\" <> 3");
 
                     b.HasIndex("OrganizationId", "PersonId")
                         .IsUnique()

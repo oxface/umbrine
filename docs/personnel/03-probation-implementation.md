@@ -21,7 +21,10 @@ date from the assigned-HR subject list in both entry points. The list distinguis
 a person with only closed periods from a person whose employment is tracked outside Umbrine.
 Applying the preset validates the same person's open period under the responsible-HR permission
 and person lock.
-A unique period reference recovers the original probation case on retry. The
+A unique partial index allows one case per employment period apart from cancelled cases, so a retry
+recovers the original active or completed case and a cancelled case no longer blocks a new one.
+A joining-date change leaves probation dates alone; the checklist workspace reports an active
+case that still starts on the earlier date as a warning for HR who can work probation cases. The
 [Hiring journey](../hiring/02-recruiting-workflow-proposal.md#confirmed-hire-employment-and-probation)
 defines confirmation and handoff visibility.
 

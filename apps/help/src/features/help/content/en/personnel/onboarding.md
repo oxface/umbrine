@@ -20,7 +20,7 @@ Set deadlines in working days relative to joining. For example, `-1` is the prev
 
 On an active checklist, choose **Change joining date** and save the new date. This updates the employment start and proposes new working-day deadlines for unfinished activities that still use their preset offsets. Completed activities and manually adjusted deadlines keep their dates.
 
-Review **Proposed deadline changes**. The existing activity deadlines stay in effect until you choose **Apply proposed deadlines**. Review any affected probation or access decision separately in its own workflow.
+Review **Proposed deadline changes**. The existing activity deadlines stay in effect until you choose **Apply proposed deadlines**. If an active probation case still starts on the earlier date, a warning links to it. Probation dates do not move on their own. To correct them, [cancel the case and apply the preset again](/personnel/probation#start). Review any affected access decision separately in its own workflow.
 
 ## Complete activities and close the case
 
