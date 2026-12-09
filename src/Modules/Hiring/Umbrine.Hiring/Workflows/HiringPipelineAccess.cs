@@ -38,6 +38,16 @@ internal static class HiringPipelineAccess
             )
             .Select(row => row.ConsiderationId);
 
+    /// <summary>Selects the considerations whose Workflow the actor coordinates.</summary>
+    /// <remarks>
+    /// The Workflow's application-review read admits only this subset of the listed participants
+    /// to the screening basis. Change it together with <see cref="ListedConsiderationIds"/>.
+    /// </remarks>
+    internal static IQueryable<Guid> CoordinatedConsiderationIds(
+        IQueryable<HiringPipelineCase> pipelines,
+        Guid actor
+    ) => pipelines.Where(row => row.CoordinatorId == actor).Select(row => row.ConsiderationId);
+
     /// <summary>Selects the open pipelines whose decision notices the actor may receive.</summary>
     /// <remarks>
     /// Current assessors are omitted because their interview and feedback notices come from their

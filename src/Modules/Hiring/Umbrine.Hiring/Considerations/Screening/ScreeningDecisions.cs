@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Hiring.Candidates;
+using Umbrine.Hiring.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -14,10 +15,10 @@ namespace Umbrine.Hiring.Considerations.Screening;
 internal sealed class ScreeningDecisions(
     HiringDbContext db,
     CandidateAuthorization authorization,
-    ICandidateBriefService briefs,
+    CandidateBriefService briefs,
     CandidateAudit audit,
     TimeProvider clock
-) : IScreeningDecisions
+) : IScreeningDecisions, IPipelineScreeningRead
 {
     public async Task<ScreeningReview> GetAsync(
         string considerationSlug,
@@ -27,6 +28,26 @@ internal sealed class ScreeningDecisions(
         await authorization.EnsureCanViewConsiderationsAsync(cancellationToken);
         var row = await GetVisibleAsync(considerationSlug, cancellationToken);
         return ToReview(row, await briefs.GetAsync(considerationSlug, cancellationToken));
+    }
+
+    public async Task<ScreeningReview> GetForCoordinatorAsync(
+        string considerationSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanViewConsiderationsAsync(cancellationToken);
+        var row = await ConsiderationQueries.GetRequiredAsync(
+            db,
+            ConsiderationQueries.VisibleToCoordinator,
+            considerationSlug,
+            authorization.CurrentUserId,
+            await authorization.CanViewAllConsiderationsAsync(cancellationToken),
+            cancellationToken
+        );
+        return ToReview(
+            row,
+            await briefs.GetForCoordinatorAsync(considerationSlug, cancellationToken)
+        );
     }
 
     public async Task<ScreeningReview> RecordAsync(
