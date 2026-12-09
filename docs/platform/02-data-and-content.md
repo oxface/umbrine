@@ -146,7 +146,7 @@ Processes retain the exact definition revisions assigned when the work began. Pu
 
 Prefer hard deletion when the domain permits it, primarily for unused or mistaken items; otherwise archive. Owned revision snapshots may be removed with an unused item. Other dependent business data and retained references prevent deletion. Archived records are excluded from ordinary lists and new selections, while authorized historical references remain resolvable.
 
-The owning module defines removal eligibility and reports whether removal deleted or archived the item. Separate business-audit records have their own retention policy. [Technical storage/removal design](../architecture/03-inference-and-data.md#revision-storage-and-removal) owns the starting persistence pattern and constraint behavior.
+The owning module defines removal eligibility and reports whether removal deleted or archived the item. Separate business-audit records have their own retention policy. Private AI conversations, history and checkpoints are outside this removal model: v1 retains them indefinitely, and a purge is future work designed with Hiring candidate erasure ([retention](../architecture/implementation/03-agent-persistence-implementation.md#retention-and-erasure)). [Technical storage/removal design](../architecture/03-inference-and-data.md#revision-storage-and-removal) owns the starting persistence pattern and constraint behavior.
 
 ## Open questions
 
