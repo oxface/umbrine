@@ -510,19 +510,21 @@ internal sealed class InterviewReportConversations(
         }
     }
 
-    /// <summary>Discards this owner's earlier failed initial conversations for the session so at most one stays failed.</summary>
+    /// <summary>Discards this owner's earlier failed initial conversations so at most one stays failed.</summary>
     /// <remarks>
-    /// Requires the open failure-retention transaction; the caller flushes it. The customer runtime can
-    /// update conversation rows but cannot delete them or their append-only transcript, so a replaced
-    /// failure is closed as discarded rather than removed. Its UpdatedAt is kept so the new failure
-    /// remains the latest conversation.
+    /// Requires the open failure-retention transaction. The customer runtime can update conversation rows
+    /// but cannot delete them or their append-only transcript, so a replaced failure is closed as
+    /// discarded rather than removed. The status change is one conditional statement that leaves the row
+    /// version and transcript alone, so two concurrent denied attempts that discard the same earlier row
+    /// cannot fail each other with a concurrency conflict. UpdatedAt is kept so the new failure remains
+    /// the latest conversation.
     /// </remarks>
     private async Task DiscardEarlierFailedAsync(
         InterviewReportConversationRow failed,
         CancellationToken cancellationToken
     )
     {
-        var earlier = await db
+        await db
             .InterviewReportConversations.Where(x =>
                 x.SessionId == failed.SessionId
                 && x.OwnerId == failed.OwnerId
@@ -530,13 +532,10 @@ internal sealed class InterviewReportConversations(
                 && x.Id != failed.Id
                 && x.Status == "failed"
             )
-            .ToListAsync(cancellationToken);
-        foreach (var item in earlier)
-        {
-            item.Status = "discarded";
-            item.Version++;
-            await AppendTranscriptEntryAsync(item, "activity", "discarded", cancellationToken);
-        }
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(row => row.Status, "discarded"),
+                cancellationToken
+            );
     }
 
     private async Task<InterviewReportTarget> GetCurrentTargetAsync(
