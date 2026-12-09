@@ -12,6 +12,7 @@ internal sealed class ProjectHistory(
 )
 {
     internal const string OvertimeApproverConfigured = "projects.overtime-approver.configured";
+    internal const string TimeReportReviewerConfigured = "projects.time-report-reviewer.configured";
 
     internal async Task SaveAsync<T>(
         string action,

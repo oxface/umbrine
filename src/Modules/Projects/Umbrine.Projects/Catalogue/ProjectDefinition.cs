@@ -15,6 +15,7 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
     public Guid? TimeReportReviewerReadmissionId { get; private set; }
     public Guid? TimeReportSubstituteReviewerReadmissionId { get; private set; }
+    public Guid? TimeReportReviewerDesignationId { get; private set; }
     public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
     public Guid? OvertimeApproverReadmissionId { get; private set; }
@@ -151,7 +152,8 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         ProjectTimeReportReviewer next,
         ProjectTimeReportReviewer expected,
         Guid? reviewerReadmissionId,
-        Guid? substituteReadmissionId
+        Guid? substituteReadmissionId,
+        Guid designationId
     )
     {
         ValidateTimeReportReviewers(next);
@@ -171,6 +173,7 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         TimeReportSubstituteReviewerReadmissionId = substituteReadmissionId;
         TimeReportReviewerPersonId = next.PersonId;
         TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
+        TimeReportReviewerDesignationId = designationId;
         return true;
     }
 

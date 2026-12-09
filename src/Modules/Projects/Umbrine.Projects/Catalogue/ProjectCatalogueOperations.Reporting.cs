@@ -140,12 +140,14 @@ internal sealed partial class ProjectCatalogueOperations
             || request.ConfirmSubstituteReadmissionId.HasValue
                 ? substituteReadmissionId
                 : project.TimeReportSubstituteReviewerReadmissionId;
+        var designationId = Guid.CreateVersion7(clock.GetUtcNow());
         if (
             !project.ConfigureTimeReportReviewers(
                 next,
                 expected,
                 nextPrimaryReadmission,
-                nextSubstituteReadmission
+                nextSubstituteReadmission,
+                designationId
             )
         )
             return ToReviewerSettings(project, eligible);
@@ -153,7 +155,7 @@ internal sealed partial class ProjectCatalogueOperations
         try
         {
             await history.SaveAsync(
-                "projects.time-report-reviewer.configured",
+                ProjectHistory.TimeReportReviewerConfigured,
                 "project",
                 project.Id,
                 new
@@ -165,7 +167,8 @@ internal sealed partial class ProjectCatalogueOperations
                     project.TimeReportReviewerReadmissionId,
                     project.TimeReportSubstituteReviewerReadmissionId,
                 },
-                cancellationToken
+                cancellationToken,
+                occurrenceId: designationId
             );
         }
         catch (DbUpdateConcurrencyException)

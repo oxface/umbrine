@@ -26,6 +26,14 @@ public sealed record OvertimeApproverDesignation(
     DateTimeOffset? DesignatedAt
 );
 
+/// <summary>Times a project's reporting designations were last changed, from its history.</summary>
+/// <param name="ReviewersConfiguredAt">When the primary and substitute reviewers were last configured.</param>
+/// <param name="OvertimeApproverConfiguredAt">When the overtime approver was last configured, including clearing it.</param>
+public sealed record ProjectDesignationTimes(
+    DateTimeOffset? ReviewersConfiguredAt,
+    DateTimeOffset? OvertimeApproverConfiguredAt
+);
+
 /// <summary>Provides attribution and configured reviewers within the admitted organization to Time Reporting.</summary>
 /// <remarks>The consuming application enforces actor linkage, attribution and review authority.
 /// This contract is for trusted module operations and is not exposed directly over HTTP.</remarks>
@@ -111,6 +119,16 @@ public interface IProjectTimeReportingDirectory
     Task<
         IReadOnlyDictionary<Guid, OvertimeApproverDesignation>
     > ListOvertimeApproverDesignationsAsync(Guid[] projectIds, CancellationToken cancellationToken);
+
+    /// <summary>Reads when each project's reviewer and overtime approver designations were last changed.</summary>
+    /// <remarks>A project appears only when a designation was ever configured. The times belong to the
+    /// configuration, not to whether the designated person is still eligible, so a blocked workflow
+    /// can date itself by the configuration it is waiting on. The consuming operation must establish
+    /// the caller's scope for the requested projects.</remarks>
+    Task<IReadOnlyDictionary<Guid, ProjectDesignationTimes>> ListDesignationTimesAsync(
+        Guid[] projectIds,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Lists only projects where the supplied Personnel identity is the current overtime approver.</summary>
     Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(

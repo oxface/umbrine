@@ -280,6 +280,53 @@ internal sealed class ProjectTimeReportingDirectory(
         return result;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, ProjectDesignationTimes>> ListDesignationTimesAsync(
+        Guid[] projectIds,
+        CancellationToken cancellationToken
+    )
+    {
+        if (projectIds.Length == 0)
+            return new Dictionary<Guid, ProjectDesignationTimes>();
+
+        var history = db.Set<AuditRecord>().Where(change => change.SubjectType == "project");
+        // Each designation and its audit entry commit together, so the ids join in one statement.
+        var rows = await db
+            .Projects.AsNoTracking()
+            .Where(project =>
+                projectIds.Contains(project.Id)
+                && (
+                    project.TimeReportReviewerDesignationId != null
+                    || project.OvertimeApproverDesignationId != null
+                )
+            )
+            .Select(project => new
+            {
+                project.Id,
+                ReviewersConfiguredAt = history
+                    .Where(change =>
+                        change.Id == project.TimeReportReviewerDesignationId
+                        && change.Action == ProjectHistory.TimeReportReviewerConfigured
+                    )
+                    .Select(change => (DateTimeOffset?)change.OccurredAt)
+                    .FirstOrDefault(),
+                OvertimeApproverConfiguredAt = history
+                    .Where(change =>
+                        change.Id == project.OvertimeApproverDesignationId
+                        && change.Action == ProjectHistory.OvertimeApproverConfigured
+                    )
+                    .Select(change => (DateTimeOffset?)change.OccurredAt)
+                    .FirstOrDefault(),
+            })
+            .ToArrayAsync(cancellationToken);
+        return rows.ToDictionary(
+            row => row.Id,
+            row => new ProjectDesignationTimes(
+                row.ReviewersConfiguredAt,
+                row.OvertimeApproverConfiguredAt
+            )
+        );
+    }
+
     public async Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(
         Guid personId,
         CancellationToken cancellationToken
