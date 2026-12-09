@@ -5,6 +5,9 @@
     <OpenApiGenerateDocumentsOptions>--document-name v1 --file-name umbrine</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Umbrine.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Modules/Growth/Umbrine.Growth/Umbrine.Growth.csproj" />
     <ProjectReference Include="../Modules/Handbook/Umbrine.Handbook/Umbrine.Handbook.csproj" />
     <ProjectReference Include="../Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />

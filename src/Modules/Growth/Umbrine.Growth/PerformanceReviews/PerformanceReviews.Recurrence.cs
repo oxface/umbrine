@@ -325,14 +325,16 @@ internal sealed partial class PerformanceReviews
             .ToArray();
     }
 
+    // Resolves the route value as the person's slug, or as their opaque ID for links that must not carry a slug.
     private async Task<PersonnelDirectoryEntry> ScheduledPersonAsync(
         string personSlug,
         Guid user,
         CancellationToken cancellationToken
     )
     {
+        var isId = Guid.TryParse(personSlug, out var personId);
         var person = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-            x.Slug == personSlug && x.IsAvailable && x.UserId != user
+            (x.Slug == personSlug || isId && x.Id == personId) && x.IsAvailable && x.UserId != user
         );
         if (
             person is null
