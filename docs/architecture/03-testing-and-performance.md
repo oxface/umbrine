@@ -443,7 +443,7 @@ a production security/configuration benchmark. No provider credentials or paid i
 
 ```bash
 pnpm test:e2e:install
-# Serialize compilation and hosted suites on the shared VM.
+# Serialize compilation and hosted suites on a shared machine.
 dotnet build tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj --configuration Release -m:1
 pnpm test:performance --no-build
 pnpm test:performance:baseline --no-build --environment Performance__Workflows=hiring-criteria
@@ -507,10 +507,10 @@ The explicit xUnit test runs finite preparation, native `k6-warmup` and `k6-meas
 then persisted-state verification. It captures actual native exit states and samples the exact
 owned API PID through .NET process metrics. Finalization and private-file cleanup run even after
 a load failure. Async disposal owns the complete topology lifecycle.
-Startup/overall deadlines are three/twenty minutes. In this shared VM, admit a run with at least
-9 GiB available, bound its native-process scope to 5 GiB/no swap/600 tasks/two CPUs, and stop the
-run if available memory drops below 5 GiB or user tasks exceed 3,200. Container processes may
-have separate cgroups, so monitor VM headroom as well as the native scope. Preserve developer
+Startup/overall deadlines are three/twenty minutes. On a shared machine, admit a run only with
+measured memory headroom, bound its native-process scope (memory, no swap, tasks and CPUs), and
+stop the run when available memory or the user's task count approaches its limit. Container
+processes may have separate cgroups, so monitor machine headroom as well as the native scope. Preserve developer
 and unrelated hosts; defer when headroom is insufficient. These are verification budgets, not
 application sizing recommendations.
 
