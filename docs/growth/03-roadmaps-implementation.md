@@ -186,6 +186,13 @@ Explicit Submit snapshots the description, notes and supplied evidence under the
 agreement. A revised draft leaves the pending submission reviewable; explicit resubmission
 replaces the pending revision while retaining earlier submissions.
 
+The autosaved completion draft is private to the employee until submitted. Review reads
+(`ISharedObjectiveReviews` and the assigned-reviewer workspace) return an empty draft with version
+`0` to everyone but the roadmap's owner, even when an assessor or reader sees the rest of the
+review; the owner's own read and a submitted claim, which is an immutable submission visible to
+assessors and readers, are unchanged. The draft version is hidden too, so assessors cannot infer
+whether the employee is editing.
+
 Any eligible assigned assessor accepts or returns the exact latest submission with an explanation. Findings
 independently identify a rubric point or stated custom requirement, Demonstrated/Gap/Not
 assessed, explanation and evidence within that immutable submission. Whole-level links do
