@@ -103,7 +103,9 @@ later of the preparation date, when its target was recorded (the first target or
 closure it follows) and when the recipient became the employee's assigned HR. The
 [email start rule](../platform/02-personal-work.md#notifications-and-reminders) uses that date, so
 a target set today with a past preparation date is still emailed. The Inbox, notification and
-email links open that employee's schedule in Growth. **Prepare review** creates an ordinary
+email links open that employee's schedule in Growth. The Inbox and notification links identify the
+employee by slug; the email link carries the employee's opaque person ID instead, so a name-derived
+slug never appears in a mailbox. The schedule endpoints accept either form. **Prepare review** creates an ordinary
 draft and reuses an existing review when one is already open. The reminder clears when a draft or
 active review exists, the employee is no longer available, the HR assignment or permission ends, or
 scheduling is disabled. Cancelling a draft or active review makes a still-due reminder eligible

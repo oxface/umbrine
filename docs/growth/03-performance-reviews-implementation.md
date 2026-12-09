@@ -156,7 +156,10 @@ Growth persists versioned organization recurrence settings, career-level rules, 
 the selected cadence assignment. A tenant-scoped Personnel directory batch returns effective job
 assignments for the admitted roster. The schedule projects the latest approved closure in the
 organization time zone, including when recurrence is disabled. It derives reminders from current
-assignment and preparation permission on Inbox reads.
+assignment and preparation permission on Inbox reads. The preparation-due email link names the
+employee by the notice's opaque person ID (its subject identifier), matching the leave and probation
+emails that link by case ID; the schedule read and action endpoints resolve a person ID as well as a
+slug, so Inbox and notification links keep using the slug.
 
 Meeting planning persists calendar dates separately. A batch revalidates working days, versions,
 permissions and coordinator capacity at save. Organization and person locks coordinate capacity
