@@ -252,7 +252,7 @@ test('Objective notices follow agreement, completion, return and resubmission @s
     await expect(card(assessorPage).getByText('Read', { exact: true })).toBeVisible();
 
     const returnReason = 'Explain what you verified during the exercise.';
-    const returned = await body<Review>(
+    await body<Review>(
       await assessor.request.post(assignedReview + '/claim-decision', {
         headers: assessorHeaders,
         data: {
@@ -307,8 +307,10 @@ test('Objective notices follow agreement, completion, return and resubmission @s
       employeePage.getByRole('tab', { name: 'Assessment', exact: true }),
     );
     await expect(employeePage.getByRole('alert').filter({ hasText: returnReason })).toBeVisible();
+    // The assessor's response never carries the employee's draft version; read the employee's own review.
+    const own = await body<Review>(await employee.request.get(ownReview));
     const revised = await body<Review>(
-      await saveDraft(returned.claimDraft.version, 'Included the verification steps.'),
+      await saveDraft(own.claimDraft.version, 'Included the verification steps.'),
     );
     await body(await submitClaim(revised));
 

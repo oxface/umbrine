@@ -73,7 +73,7 @@ public sealed partial class GrowthObjectiveReviewTests
         Assert.Equal(returned.Decisions[^1].Id.ToString("N"), revision.Key.Occurrence);
         var revisionDraft = await own.SaveClaimDraftAsync(
             slug,
-            new("Revised work", [], returned.ClaimDraft.Version),
+            new("Revised work", [], (await own.GetAsync(slug, Token)).ClaimDraft.Version),
             Token
         );
         Assert.Equal(

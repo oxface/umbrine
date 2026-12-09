@@ -140,12 +140,20 @@ internal sealed partial class ObjectiveReviews(
         var review = await db
             .ObjectiveReviews.AsNoTracking()
             .SingleOrDefaultAsync(x => x.ObjectiveId == objective.Id, cancellationToken);
-        var draft = await db
-            .ObjectiveClaimDrafts.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.ObjectiveId == objective.Id, cancellationToken);
         var records = await RecordsAsync(objective.Id, cancellationToken);
         var assignment = await assessors.GetAsync(objective.RoadmapId, cancellationToken);
         var actor = await ActorAsync(cancellationToken);
+        var isOwner = await db.Roadmaps.AnyAsync(
+            x => x.Id == objective.RoadmapId && x.PersonId == actor.PersonId,
+            cancellationToken
+        );
+
+        // An unsent completion draft stays private to the employee until it is submitted.
+        var draft = isOwner
+            ? await db
+                .ObjectiveClaimDrafts.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.ObjectiveId == objective.Id, cancellationToken)
+            : null;
         var canDecide =
             assignment.State == RoadmapState.Active
             && assignment.Assessors.Any(x =>
@@ -155,10 +163,7 @@ internal sealed partial class ObjectiveReviews(
                 GrowthPermissions.ApproveAssignedObjectives,
                 cancellationToken
             )
-            && !await db.Roadmaps.AnyAsync(
-                x => x.Id == objective.RoadmapId && x.PersonId == actor.PersonId,
-                cancellationToken
-            );
+            && !isOwner;
         return new(
             objective.Slug,
             review?.Version ?? 0,
