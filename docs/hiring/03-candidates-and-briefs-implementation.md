@@ -131,6 +131,9 @@ follow-up below advances these to version 3. Version admission also applies befo
 loading an owned conversation for mutation. Earlier private conversations/checkpoints remain stored
 but are not resumed under the new schema; start a fresh generation. Saved source fields, applied
 brief text and business history are preserved without compatibility bridges or backfills.
+Private conversations and checkpoints are retained indefinitely in v1; candidate erasure and an
+operator purge are future work designed together
+([retention](../architecture/implementation/03-agent-persistence-implementation.md#retention-and-erasure)).
 
 ## Candidate source reuse and Opening-first entry
 
