@@ -257,6 +257,7 @@ internal sealed partial class WorkflowNotices(
         [AssignmentRequestNoticeKinds.Approved] = "Project assignment request approved",
         [AssignmentRequestNoticeKinds.Declined] = "Project assignment request declined",
         [TimeReportingNoticeKinds.Review] = "Time entries ready for review",
+        [TimeReportingNoticeKinds.ReviewDesignation] = "Project reviewer must be designated",
         [TimeReportingNoticeKinds.Approved] = "Time entries approved",
         [TimeReportingNoticeKinds.Returned] = "Time entries returned",
         [TimeReportingNoticeKinds.CorrectionReview] = "Time correction ready for review",

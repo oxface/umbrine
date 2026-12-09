@@ -1,3 +1,4 @@
+using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting.Contracts;
 using Umbrine.TimeReporting.Persistence;
 
@@ -47,6 +48,54 @@ internal sealed partial class TimeReportingOperations
         return permitted
             .Where(entry => routes.ContainsKey(entry.Details.Attribution.ProjectId))
             .ToDictionary(entry => entry.Id, entry => routes[entry.Details.Attribution.ProjectId]);
+    }
+
+    /// <summary>Finds submitted entries that only their own reporter could review.</summary>
+    /// <remarks>A reviewer cannot approve their own time, so work reported by a project's only
+    /// available reviewer waits until a catalogue manager designates another one.</remarks>
+    private async Task<HashSet<Guid>> ReadEntriesAwaitingReviewerDesignationAsync(
+        IEnumerable<TimeEntryRecord> entries,
+        CancellationToken cancellationToken
+    )
+    {
+        var submitted = entries.Where(entry => entry.Status == WorkEntryStatus.Submitted).ToArray();
+        var soleReviewers = await ReadSoleReviewersAsync(
+            submitted.Select(entry => entry.Details.Attribution.ProjectId),
+            cancellationToken
+        );
+        return submitted
+            .Where(entry =>
+                soleReviewers.TryGetValue(entry.Details.Attribution.ProjectId, out var reviewer)
+                && reviewer == entry.PersonId
+            )
+            .Select(entry => entry.Id)
+            .ToHashSet();
+    }
+
+    /// <summary>Reads the one available reviewer of each project that has exactly one.</summary>
+    private async Task<Dictionary<Guid, Guid>> ReadSoleReviewersAsync(
+        IEnumerable<Guid> projectIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = projectIds.Distinct().ToArray();
+        if (ids.Length == 0)
+            return [];
+
+        var designations = await projects.ListReviewersAsync(ids, cancellationToken);
+        return designations
+            .Select(project => (project.Key, Reviewer: SoleReviewer(project.Value)))
+            .Where(project => project.Reviewer is not null)
+            .ToDictionary(project => project.Key, project => project.Reviewer!.Value);
+    }
+
+    private static Guid? SoleReviewer(ProjectTimeReportReviewer reviewers)
+    {
+        var available = new[] { reviewers.PersonId, reviewers.SubstitutePersonId }
+            .OfType<Guid>()
+            .Distinct()
+            .ToArray();
+        return available.Length == 1 ? available[0] : null;
     }
 
     private async Task<Dictionary<Guid, TimeEntryReviewRoute>> ReadReviewRoutesAsync(

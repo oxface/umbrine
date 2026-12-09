@@ -44,7 +44,8 @@ public sealed record TimeEntry(
     bool IsInClosedMonth = false,
     TimeEntryAdjustment? Adjustment = null,
     TimeEntryReallocation? Reallocation = null,
-    TimeEntryReviewRoute? ReviewRoute = null
+    TimeEntryReviewRoute? ReviewRoute = null,
+    bool AwaitsReviewerDesignation = false
 );
 
 public sealed record TimeEntryHistory(

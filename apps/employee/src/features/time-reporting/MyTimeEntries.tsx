@@ -372,7 +372,11 @@ export function MyTimeEntries({
             title={t(($) => $[entry.reallocation ? 'linkedReallocation' : 'viewDetails'])}
             onClose={() => setPanel(null)}
           >
-            <TimeEntryReviewRouting route={entry.reviewRoute} status={entry.status} />
+            <TimeEntryReviewRouting
+              route={entry.reviewRoute}
+              status={entry.status}
+              awaitsReviewerDesignation={entry.awaitsReviewerDesignation}
+            />
             <TimeEntryDetails
               entry={entry}
               counterpart={entry.id === source?.id ? destination : source}

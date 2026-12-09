@@ -22,6 +22,12 @@ check individual rows or use **Select submitted entries in view**.
 Check the count and hours, then choose **Approve selected**. Refresh and review the selection
 again if one of its entries has changed. The batch saves together.
 
+You cannot approve your own time. If you are a project's only available reviewer, your submission
+shows **Awaiting reviewer designation** in **My time** and in **Approval oversight**, and
+project catalogue managers are notified. A catalogue manager must
+[designate another reviewer](/projects/setup#help-reporting) before it can be approved, and
+your month cannot close until then.
+
 ## Find projects or people that need follow-up {#coverage}
 
 - **Projects → Reviews → Project overview** groups your designated projects by customer

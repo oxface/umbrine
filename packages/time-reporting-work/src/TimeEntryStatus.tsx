@@ -52,7 +52,8 @@ export function TimeEntryStatus({
   entry: Pick<
     TimeEntry,
     'status' | 'isProvisional' | 'confirmedAt' | 'absenceSource' | 'reallocation'
-  >;
+  > &
+    Partial<Pick<TimeEntry, 'awaitsReviewerDesignation'>>;
 }) {
   const { t } = useTranslation('timeReporting');
   const status = statuses[entry.status];
@@ -66,6 +67,9 @@ export function TimeEntryStatus({
   return (
     <div className="flex flex-wrap gap-1">
       <Badge variant={status?.variant ?? 'outline'}>{t(($) => $[label])}</Badge>
+      {entry.status === entryStatuses.submitted && entry.awaitsReviewerDesignation && (
+        <Badge variant="destructive">{t(($) => $.awaitingReviewerDesignation)}</Badge>
+      )}
       {absence && (
         <Badge variant="outline">
           {t(($) => $[absenceCategoryLabels[absence.category] ?? 'absenceUnknown'])}

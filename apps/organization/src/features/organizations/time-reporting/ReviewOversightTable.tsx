@@ -27,25 +27,35 @@ export function ReviewOversightTable({
       id: 'reviewers',
       header: t(($) => $.availableReviewers),
       cell: ({ row }) => {
-        const { missingReviewer, primaryReviewer, substituteReviewer } = row.original;
+        const { missingReviewer, primaryReviewer, substituteReviewer, awaitsReviewerDesignation } =
+          row.original;
         if (missingReviewer)
           return <Badge variant="destructive">{t(($) => $.missingReviewer)}</Badge>;
 
         return (
-          <dl className="m-0 grid gap-1 wrap-break-word">
-            {primaryReviewer && (
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <dt className="text-xs text-muted-foreground">{t(($) => $.primaryReviewer)}</dt>
-                <dd className="m-0">{primaryReviewer}</dd>
-              </div>
+          <div className="grid gap-1">
+            <dl className="m-0 grid gap-1 wrap-break-word">
+              {primaryReviewer && (
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <dt className="text-xs text-muted-foreground">{t(($) => $.primaryReviewer)}</dt>
+                  <dd className="m-0">{primaryReviewer}</dd>
+                </div>
+              )}
+              {substituteReviewer && (
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <dt className="text-xs text-muted-foreground">
+                    {t(($) => $.substituteReviewer)}
+                  </dt>
+                  <dd className="m-0">{substituteReviewer}</dd>
+                </div>
+              )}
+            </dl>
+            {awaitsReviewerDesignation && (
+              <Badge variant="destructive" className="justify-self-start">
+                {t(($) => $.awaitingReviewerDesignation)}
+              </Badge>
             )}
-            {substituteReviewer && (
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <dt className="text-xs text-muted-foreground">{t(($) => $.substituteReviewer)}</dt>
-                <dd className="m-0">{substituteReviewer}</dd>
-              </div>
-            )}
-          </dl>
+          </div>
         );
       },
     },

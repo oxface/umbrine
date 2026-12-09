@@ -4,9 +4,11 @@ import { entryStatuses, type TimeEntry } from '@umbrine/time-reporting-work';
 export function TimeEntryReviewRouting({
   route,
   status,
+  awaitsReviewerDesignation = false,
 }: {
   route: TimeEntry['reviewRoute'];
   status?: TimeEntry['status'];
+  awaitsReviewerDesignation?: boolean;
 }) {
   const { t } = useTranslation('timeReporting');
   if (!route) return null;
@@ -14,7 +16,9 @@ export function TimeEntryReviewRouting({
   const { primaryReviewerName, substituteReviewerName } = route;
   const nextStep =
     status === entryStatuses.submitted
-      ? 'reviewRoutePending'
+      ? awaitsReviewerDesignation
+        ? 'reviewRouteAwaitingDesignation'
+        : 'reviewRoutePending'
       : status === entryStatuses.returned
         ? 'reviewRouteResubmit'
         : 'reviewRouteSubmit';
