@@ -116,6 +116,57 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task ReviewAssistance_DeniedRefinement_KeepsTheProposalAndRecordsTheFailure()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        var p = review.Participants.Single(x => x.Person.UserId == s.First);
+        await SaveAsync(s, s.First, review.Id, p.Id, Content(s, "Saved human assessment"));
+        await using var scope = fixture.Services(s.First, s.Organization);
+        var assistant = scope.GetRequiredService<IPerformanceReviewAssistance>();
+        var usable = await assistant.GenerateAsync(
+            review.Id,
+            new(ReviewAssistanceKind.Contribution, p.Id, "First private request", review.Version),
+            Token
+        );
+
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            assistant.RefineAsync(
+                review.Id,
+                usable.Id,
+                new("Second private request", usable.Version),
+                Token
+            )
+        );
+
+        await using var fresh = fixture.Services(s.First, s.Organization);
+        var latest = (
+            await fresh
+                .GetRequiredService<IPerformanceReviewAssistance>()
+                .LatestAsync(review.Id, ReviewAssistanceKind.Contribution, p.Id, Token)
+        )!;
+        Assert.Equal(usable.Id, latest.Id);
+        Assert.Equal("review", latest.Status);
+        Assert.Equal(usable.Version + 1, latest.Version);
+        Assert.NotNull(latest.Proposal);
+        Assert.Equal(usable.Messages.Count + 2, latest.Messages.Count);
+        Assert.Equal(
+            ("user", "Second private request"),
+            (latest.Messages[^2].Role, latest.Messages[^2].Text)
+        );
+        Assert.Equal(("activity", "failed"), (latest.Messages[^1].Role, latest.Messages[^1].Text));
+
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var retry = await fresh
+            .GetRequiredService<IPerformanceReviewAssistance>()
+            .RefineAsync(review.Id, latest.Id, new("Third private request", latest.Version), Token);
+        Assert.Equal("review", retry.Status);
+        Assert.Equal(latest.Version + 1, retry.Version);
+    }
+
+    [Fact]
     public async Task ReviewAssistance_RestoreRefineAndAdopt_ChangesOnlyDraftAndRetainsPrivateHistory()
     {
         var s = await SetupAsync();

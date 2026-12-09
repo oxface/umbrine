@@ -188,7 +188,46 @@ internal sealed class PlanningAssistance(
             clock.GetUtcNow(),
             cancellationToken
         );
-        await runner.RunAsync(row, input, PlanningDraftDecision.Refine, cancellationToken);
+        try
+        {
+            await runner.RunAsync(row, input, PlanningDraftDecision.Refine, cancellationToken);
+        }
+        catch (Exception error)
+            when (error
+                    is GrowthPlanningAssistanceUnavailableException
+                        or InferenceAllowanceException
+            )
+        {
+            // Roll back provisional checkpoints and the instruction, then record the failed turn
+            // without advancing the selected proposal.
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            db.ChangeTracker.Clear();
+            await CaptureAsync(row, "", cancellationToken);
+            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            row = await LockAsync(row.Id, row.Version, "review", cancellationToken);
+            row.Version++;
+            row.UpdatedAt = clock.GetUtcNow();
+            transcript = new PlanningDraftTranscript(db, row);
+            await transcript.AppendAsync(
+                "instruction",
+                request.Instruction,
+                null,
+                row.UpdatedAt,
+                cancellationToken
+            );
+            await transcript.AppendAsync(
+                "activity",
+                "failed",
+                null,
+                row.UpdatedAt,
+                cancellationToken
+            );
+            await db.SaveChangesAsync(cancellationToken);
+            await failure.CommitAsync(cancellationToken);
+            throw;
+        }
+
         var current = await CaptureAsync(row, "", cancellationToken);
         row.SourceKey = input.SourceKey();
         await RetainProposalAsync(row, cancellationToken);

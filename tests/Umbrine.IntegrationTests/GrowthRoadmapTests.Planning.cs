@@ -614,6 +614,54 @@ public sealed partial class GrowthRoadmapTests
         );
     }
 
+    [Fact]
+    public async Task PlanningAssistance_DeniedRefinement_KeepsTheProposalAndRecordsTheFailure()
+    {
+        var s = await PlanningSetupAsync();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var usable = await assistant.GenerateAsync(
+            new(target, s.Roadmap.Version, "Previous assessment: Basic yesterday.", []),
+            Token
+        );
+
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            assistant.RefineAsync(
+                usable.Id,
+                new(usable.Version, "Previous assessment: Basic last week."),
+                Token
+            )
+        );
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var latest = (
+            await fresh.GetRequiredService<IGrowthPlanningAssistance>().LatestAsync(target, Token)
+        )!;
+        Assert.Equal(usable.Id, latest.Id);
+        Assert.Equal("review", latest.Status);
+        Assert.Equal(usable.Version + 1, latest.Version);
+        Assert.NotNull(latest.Proposal);
+        Assert.Equal(usable.Messages.Count + 2, latest.Messages.Count);
+        Assert.Equal(
+            ("user", "Previous assessment: Basic last week."),
+            (latest.Messages[^2].Role, latest.Messages[^2].Text)
+        );
+        Assert.Equal(("activity", "failed"), (latest.Messages[^1].Role, latest.Messages[^1].Text));
+
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var retry = await fresh
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .RefineAsync(
+                latest.Id,
+                new(latest.Version, "Previous assessment: Basic last week."),
+                Token
+            );
+        Assert.Equal("review", retry.Status);
+        Assert.Equal(latest.Version + 1, retry.Version);
+    }
+
     // Revokes own-roadmap access while the provider turn is held, then restores it for inspection.
     private async Task<long> RevokeDuringProviderTurnAsync(
         PlanningSetup s,

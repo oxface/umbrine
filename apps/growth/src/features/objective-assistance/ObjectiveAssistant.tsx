@@ -138,6 +138,8 @@ function AssistantSession({
     onSuccess: acceptConversation,
     onError: (error) => {
       if (isRefused(error)) setRevoked(true);
+      // A failed turn is retained with a new version; refetch so the next send uses it.
+      void client.invalidateQueries({ queryKey: [...key, 'latest', objective.version] });
     },
     meta: { errorDisplay: 'inline' },
   });

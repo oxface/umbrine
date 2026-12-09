@@ -102,7 +102,11 @@ export function usePlanningAssistant({
             instruction,
           }),
     onSuccess: acceptConversation,
-    onError: (error: Error) => clearProtected(error),
+    onError: (error: Error) => {
+      clearProtected(error);
+      // A failed turn is retained with a new version; refetch so the next send uses it.
+      void client.invalidateQueries({ queryKey: latestKey });
+    },
     meta: { errorDisplay: 'inline' },
   });
   const selectedItems =
