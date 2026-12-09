@@ -14,6 +14,13 @@ requiring HR to have their own linked person. The employee uses their current tr
 and own-roadmap permission. Other contributors need `growth.review.contribute` and an explicit
 assignment in this review. Roadmap assessor and mentor relationships grant no formal PPR authority.
 
+The subject, identified by the current account link, never holds responsible-HR authority on their
+own review, even when assigned as their own responsible HR: creation (including supporting/probation
+preparation), preparation, initiation, responsibility changes, participant and scope changes,
+cancellation, attendee planning and the HR review list/subject picker all deny them with the
+ordinary access-denied result. Another assigned HR person acts. Request, schedule and baseline
+handling already excluded the subject.
+
 Consolidation, approval, stage return, source inclusion and cancellation have separate permissions.
 Consolidator and final approver can be the same independent person with both assignments and grants.
 Assigned HR, designated coordinators and the consolidator can perform scoped stage returns when

@@ -264,7 +264,7 @@ When final business approval closes the review, the employee can read the finali
 
 ## Review cancellation
 
-A person with review-cancellation permission who is also assigned HR responsibility for the employee can cancel an unfinished review with a recorded reason. Preserve its contributions and process history. Cancellation ends the process without an approved assessment result and without applying proposed skill levels to Personnel.
+A person with review-cancellation permission who is also assigned HR responsibility for the employee can cancel an unfinished review with a recorded reason. Preserve its contributions and process history. Cancellation ends the process without an approved assessment result and without applying proposed skill levels to Personnel. The reviewed employee cannot act as HR on their own review, even when assigned as their own responsible HR: another assigned HR person creates, prepares, initiates, reassigns and cancels it, matching the [onboarding](../personnel/02-onboarding-and-offboarding.md#onboarding) and probation independence rule. The employee keeps their ordinary self-service rights.
 
 Stop the cancelled review's pending actions and reminders under the [shared personal-work rules](../platform/02-personal-work.md#notifications-and-reminders). Existing [employee feedback-release rules](#employee-visibility-and-progress) continue to apply: cancellation is not final business approval and does not release otherwise hidden assessor feedback. A subsequent review follows the ordinary initiation and assessment process.
 
@@ -328,8 +328,7 @@ accounts; employee self-service additionally requires a trusted Personnel link. 
 are current behavior rather than unresolved design.
 
 Employee request handling, broader preparation/availability coordination, sequential-review exceptions,
-broader notification delivery and source-ingestion expansion remain open. Whether an employee who is
-their own responsible HR may create, prepare or cancel their own review awaits an owner decision. [Assessment stages](#assessment-stages)
+broader notification delivery and source-ingestion expansion remain open. [Assessment stages](#assessment-stages)
 own the configured sequence, [input assembly](#review-input-assembly) owns source inclusion/change
 handling and [recurrence](#regular-review-recurrence) owns scheduling policy. Probation preparation
 uses this ordinary review workflow; Personnel's case/preset/outcome integration remains separate.

@@ -73,7 +73,10 @@ internal sealed partial class PerformanceReviews(
         if (employee && row.EmployeePreparationPrivate)
             throw new AccessDeniedException();
 
-        var hr = await responsibilities.IsResponsibleHrAsync(row.PersonId, user, cancellationToken);
+        // The subject never acts as responsible HR on their own review, even when assigned to themselves.
+        var hr =
+            !employee
+            && await responsibilities.IsResponsibleHrAsync(row.PersonId, user, cancellationToken);
         async Task<bool> AllowedAsync(string permission) =>
             await permissions.IsAllowedAsync(permission, cancellationToken);
         var prepare = hr && await AllowedAsync(PerformanceReviewPermissions.Prepare);
@@ -181,9 +184,9 @@ internal sealed partial class PerformanceReviews(
         var cancel = granted.Contains(PerformanceReviewPermissions.Cancel);
         var hrPersonIds =
             prepare || returns || cancel
-                ? (
-                    await responsibilities.ListResponsiblePersonIdsAsync(user, cancellationToken)
-                ).ToArray()
+                ? (await responsibilities.ListResponsiblePersonIdsAsync(user, cancellationToken))
+                    .Where(personId => personId != ownPersonId)
+                    .ToArray()
                 : [];
 
         // Match detail admission before counting/paging; private assessment graphs are never list inputs.
@@ -256,6 +259,7 @@ internal sealed partial class PerformanceReviews(
         foreach (var person in await people.ListAsync(cancellationToken))
             if (
                 person.IsAvailable
+                && person.UserId != actor
                 && await responsibilities.IsResponsibleHrAsync(person.Id, actor, cancellationToken)
             )
                 result.Add(new(person.Id, person.Slug, person.DisplayName));
@@ -360,7 +364,8 @@ internal sealed partial class PerformanceReviews(
             x.Slug == personSlug && x.IsAvailable
         ) ?? throw new GrowthNotFoundException();
         if (
-            !await responsibilities.IsResponsibleHrAsync(person.Id, user, cancellationToken)
+            person.UserId == user
+            || !await responsibilities.IsResponsibleHrAsync(person.Id, user, cancellationToken)
             || !await permissions.IsAllowedAsync(
                 PerformanceReviewPermissions.Prepare,
                 cancellationToken
