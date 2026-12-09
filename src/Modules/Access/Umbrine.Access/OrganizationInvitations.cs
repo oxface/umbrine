@@ -11,6 +11,7 @@ using Npgsql;
 using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Contracts;
 
 namespace Umbrine.Access;
 
@@ -24,19 +25,29 @@ internal sealed class OrganizationInvitations(
     TimeProvider clock
 ) : IOrganizationInvitations
 {
-    public async Task<IReadOnlyList<InvitationSummary>> ListAsync(
+    public async Task<PagedResult<InvitationSummary>> ListAsync(
+        PageRequest page,
         CancellationToken cancellationToken
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
-        var rows = await db
+        var offset = page.Offset;
+        var invitations = db
             .Invitations.AsNoTracking()
-            .Where(x => x.OrganizationId == member.OrganizationId)
+            .Where(x => x.OrganizationId == member.OrganizationId);
+        var rows = await invitations
             .OrderByDescending(x => x.CreatedAt)
             .ThenByDescending(x => x.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
             .ToArrayAsync(cancellationToken);
-        return rows.Select(Summary).ToArray();
+        return new(
+            rows.Select(Summary).ToArray(),
+            page.PageIndex,
+            page.PageSize,
+            await invitations.CountAsync(cancellationToken)
+        );
     }
 
     public async Task<CreatedInvitation> CreateAsync(

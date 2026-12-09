@@ -209,7 +209,7 @@ public sealed class DailyWriteLimitTests(FoundationFixture fixture)
             invitations.CreateAsync($"daily-extra-{suffix}@example.test", Token)
         );
         Assert.Equal("invitation.daily-limit", rejected.Code);
-        Assert.Equal(50, (await invitations.ListAsync(Token)).Count);
+        Assert.Equal(50, (await invitations.ListAsync(new(0, 100), Token)).TotalCount);
         Assert.Equal(
             50,
             (await admin.GetRequiredService<IOrganizationAccess>().GetHistoryAsync(Token)).Count(
