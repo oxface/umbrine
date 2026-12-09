@@ -366,7 +366,12 @@ The finite Playwright resource receives its native endpoint reference.
 
 E2E explicitly selects a deterministic inference transport with real persisted allowance enforcement, restricted to
 Development. It receives no provider credentials and makes no paid calls. Local does not select
-this mode. Real manual assistance uses OpenAI by default, with the `openai-api-key` Aspire
+this mode. Concurrent AI requests are limited per account (1), organization (4) and Server process
+(32) by `Inference:Concurrency:PerUser`, `:PerOrganization` and `:PerServer`; the E2E host keeps
+these defaults because Playwright runs journeys serially with one worker, although all fixtures
+share one account (see the
+[inference guide](../docs/architecture/implementation/03-inference-evals-implementation.md#request-concurrency)).
+Real manual assistance uses OpenAI by default, with the `openai-api-key` Aspire
 secret parameter and an explicit Server organization allowance. `Inference:Enabled=false`
 disables local credential injection; `Inference:Provider=Foundry` selects the retained Azure path,
 as described in

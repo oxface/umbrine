@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,7 +18,7 @@ using Umbrine.Inference.Allowance;
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
+public sealed partial class InferenceConcurrencyTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -117,7 +118,8 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
                     $"{hiring}/{heldCriterion.Slug}/conversations",
                     generation,
                     Token
-                )
+                ),
+                "user"
             );
             await AssertBusyAsync(
                 customer.PostAsJsonAsync(
@@ -129,14 +131,16 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
                         CriterionProposalScope.Description
                     ),
                     Token
-                )
+                ),
+                "user"
             );
             await AssertBusyAsync(
                 customer.PostAsJsonAsync(
                     $"{root}/handbook/authoring/pages/{page.Slug}/draft-assistant",
                     new DraftHandbookMarkdown("Draft guidance", page.Markdown, page.Version, 0),
                     Token
-                )
+                ),
+                "user"
             );
 
             // Rejection precedes tenant admission and the module endpoint; authentication stays native.
@@ -147,7 +151,8 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
                     $"{hiring}/{heldCriterion.Slug}/conversations",
                     generation,
                     Token
-                )
+                ),
+                "server"
             );
             using var read = await customer.GetAsync($"{hiring}/{heldCriterion.Slug}", Token);
             read.EnsureSuccessStatusCode();
@@ -241,21 +246,6 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
         }
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(3)]
-    public async Task InferenceAdmission_InvalidLimit_RejectsStartup(int limit)
-    {
-        await using var application = CreateApplication(new InferenceTestClients(), limit);
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-        {
-            await Task.Yield();
-            using var client = application.CreateClient();
-        });
-        Assert.Contains("Inference:MaxConcurrentRequests", error.Message, StringComparison.Ordinal);
-    }
-
     [Fact]
     public async Task InferenceAdmission_EndpointPolicies_OnlyCoverProviderProducingOperations()
     {
@@ -313,6 +303,12 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
         );
         Assert.All(limited, endpoint =>
         {
+            // The organization partition key is the route value, so every endpoint must carry it.
+            Assert.Contains(
+                "{organizationSlug}",
+                ((RouteEndpoint)endpoint).RoutePattern.RawText,
+                StringComparison.Ordinal
+            );
             Assert.Equal(
                 "inference-concurrency",
                 endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()!.PolicyName
@@ -326,26 +322,31 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
 
     private WebApplicationFactory<Program> CreateApplication(
         InferenceTestClients clients,
-        int limit = 1
+        int perServer = 1,
+        int perUser = 1,
+        int perOrganization = 4,
+        int? poolSize = null
     )
     {
         var connection = new NpgsqlConnectionStringBuilder(fixture.ConnectionString)
         {
-            MaxPoolSize = 4,
+            MaxPoolSize = poolSize ?? 100,
             ApplicationName = $"inference-concurrency-{Guid.NewGuid():N}",
         };
         return fixture.Application.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:Customer", connection.ConnectionString);
-            builder.UseSetting(
-                "Inference:MaxConcurrentRequests",
-                limit.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            );
+            builder.UseSetting("Inference:Concurrency:PerServer", Invariant(perServer));
+            builder.UseSetting("Inference:Concurrency:PerUser", Invariant(perUser));
+            builder.UseSetting("Inference:Concurrency:PerOrganization", Invariant(perOrganization));
             builder.ConfigureServices(services =>
                 services.AddSingleton<IInferenceChatClients>(clients)
             );
         });
     }
+
+    private static string Invariant(int value) =>
+        value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static HttpClient CreateClient(
         WebApplicationFactory<Program> application,
@@ -369,7 +370,7 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session!.CsrfToken);
     }
 
-    private static async Task AssertBusyAsync(Task<HttpResponseMessage> response)
+    private static async Task AssertBusyAsync(Task<HttpResponseMessage> response, string scope)
     {
         using var result = await response.WaitAsync(TimeSpan.FromSeconds(2), Token);
         Assert.Equal(HttpStatusCode.TooManyRequests, result.StatusCode);
@@ -377,6 +378,7 @@ public sealed class InferenceConcurrencyTests(FoundationFixture fixture)
         Assert.Equal("inference.concurrent-request-limit", problem!.Title);
         Assert.Equal("urn:umbrine:problem:inference.concurrent-request-limit", problem.Type);
         Assert.Null(problem.Detail);
+        Assert.Equal(scope, ((JsonElement)problem.Extensions["scope"]!).GetString());
     }
 
     private sealed record CustomerSession(string CsrfToken);
