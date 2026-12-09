@@ -86,7 +86,9 @@ Either can approve or return a submission attributed to that project. A reviewer
 approve their own time, including hours corrections and reallocations. If the primary
 reviewer reported the work, the designated substitute can approve it. One decision applies to the
 submitted revision, and history names the person who made it. A new configuration applies
-immediately, including to submissions already waiting for review. When a person reports work
+immediately, including to submissions already waiting for review. A catalogue manager can change
+the designation that decides their own pending time, because Projects history records each
+designation and the entry history names the person who decided it. When a person reports work
 across several projects, each project handles its own attributed time. The same person can review
 several projects. Automatically accepted absence entries do not require another project review.
 When a dated project assignment permits reporting the work, the reporter can see the project's
@@ -182,6 +184,8 @@ An approver cannot decide their own overtime request. When the requester is the 
 approver, an authorized project catalogue manager reassigns overtime approval to another
 eligible person before the request can be decided. Until then, the requester sees that the
 request awaits reassignment, and project catalogue managers are notified about the project.
+A catalogue manager can designate who decides their own pending overtime; project history
+records the designation and the request records its decision.
 
 The reporter identifies which project's worked hours are overtime; the person's weekly total across all projects determines whether overtime authorization is required. For example, against a 40-hour target, 24 hours on Project A and 20 on Project B give four hours of overtime. If those four extra hours were work for A, A's overtime approver handles them. Identifying the project does not itself authorize the extra hours or change the person-wide threshold.
 
@@ -255,7 +259,7 @@ This mapping places absence within the same project/article reporting structure 
 
 When Personnel permits and records an absence change or cancellation, automatically update the corresponding generated entries in open months. They remain accepted through their Personnel source, with prior states and the source change preserved in history.
 
-For closed months, preserve the closed reports and automatically create proposed adjustments in a later open period, referencing the original absence dates and the Personnel change. A reporting coordinator authorized for the person must explicitly approve the proposed reporting adjustment before it takes effect. This reviews the reporting correction; it does not approve the underlying absence again. Personnel's own change permissions and lifecycle restrictions still govern whether a source change can be made.
+For closed months, preserve the closed reports and automatically create proposed adjustments in a later open period, referencing the original absence dates and the Personnel change. A reporting coordinator authorized for the person must explicitly approve the proposed reporting adjustment before it takes effect. This reviews the reporting correction; it does not approve the underlying absence again. A coordinator can approve the adjustment proposed to their own reporting, and that approval satisfies the other required review for closing their own month. The approval has no discretion: the coordinator applies the proposal as recorded and cannot edit or reject it, and a newer Personnel revision supersedes a pending proposal. Personnel's own change permissions and lifecycle restrictions still govern whether a source change can be made.
 
 Detailed source-change handling, reconciliation timing and mapping administration still require decisions. External synchronization and accounting mappings retain their deferred status.
 
