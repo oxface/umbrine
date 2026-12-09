@@ -302,6 +302,14 @@ internal sealed class ProjectTimeReportingDirectory(
             .Select(project => new
             {
                 project.Id,
+                project.TimeReportReviewerPersonId,
+                project.TimeReportReviewerReadmissionId,
+                project.TimeReportSubstituteReviewerPersonId,
+                project.TimeReportSubstituteReviewerReadmissionId,
+                project.OvertimeApproverPersonId,
+                project.OvertimeApproverReadmissionId,
+                project.TimeReportReviewerDesignationId,
+                project.OvertimeApproverDesignationId,
                 ReviewersConfiguredAt = history
                     .Where(change =>
                         change.Id == project.TimeReportReviewerDesignationId
@@ -318,13 +326,87 @@ internal sealed class ProjectTimeReportingDirectory(
                     .FirstOrDefault(),
             })
             .ToArrayAsync(cancellationToken);
+        if (rows.Length == 0)
+            return new Dictionary<Guid, ProjectDesignationTimes>();
+
+        var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
+        var unavailable = rows.SelectMany(row =>
+                new[]
+                {
+                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerReadmissionId),
+                    (
+                        row.TimeReportSubstituteReviewerPersonId,
+                        row.TimeReportSubstituteReviewerReadmissionId
+                    ),
+                    (row.OvertimeApproverPersonId, row.OvertimeApproverReadmissionId),
+                }
+            )
+            .Where(role => EligiblePerson(role.Item1, role.Item2, eligible) is null)
+            .Select(role => role.Item1)
+            .OfType<Guid>()
+            .ToHashSet();
+        var notBefore = rows.SelectMany(row =>
+                new[] { row.ReviewersConfiguredAt, row.OvertimeApproverConfiguredAt }
+            )
+            .Min();
+        var losses =
+            unavailable.Count != 0 && notBefore is { } earliest
+                ? await personnel.ListAccountAvailabilityLossesAsync(
+                    [.. unavailable],
+                    earliest,
+                    cancellationToken
+                )
+                : null;
         return rows.ToDictionary(
             row => row.Id,
             row => new ProjectDesignationTimes(
-                row.ReviewersConfiguredAt,
-                row.OvertimeApproverConfiguredAt
+                Timing(
+                    row.TimeReportReviewerDesignationId,
+                    row.ReviewersConfiguredAt,
+                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerReadmissionId),
+                    (
+                        row.TimeReportSubstituteReviewerPersonId,
+                        row.TimeReportSubstituteReviewerReadmissionId
+                    )
+                ),
+                Timing(
+                    row.OvertimeApproverDesignationId,
+                    row.OvertimeApproverConfiguredAt,
+                    (row.OvertimeApproverPersonId, row.OvertimeApproverReadmissionId)
+                )
             )
         );
+
+        ProjectDesignationTiming? Timing(
+            Guid? occurrence,
+            DateTimeOffset? configuredAt,
+            params (Guid? PersonId, Guid? ReadmissionId)[] roles
+        )
+        {
+            if (occurrence is not { } id || configuredAt is not { } configured)
+                return null;
+
+            var effectiveAt = configured;
+            foreach (var (personId, readmissionId) in roles)
+            {
+                if (
+                    personId is not { } person
+                    || EligiblePerson(personId, readmissionId, eligible) is not null
+                )
+                    continue;
+
+                // Readmission does not restore a designation. Use the first loss after the
+                // configuration, so repeated suspension of that unconfirmed member cannot redate it.
+                var lostAt = losses
+                    ?[person].Where(at => at >= configured)
+                    .Select(at => (DateTimeOffset?)at)
+                    .Min();
+                if (lostAt is { } loss && loss > effectiveAt)
+                    effectiveAt = loss;
+            }
+
+            return new(id, effectiveAt);
+        }
     }
 
     public async Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(

@@ -26,12 +26,13 @@ public sealed record OvertimeApproverDesignation(
     DateTimeOffset? DesignatedAt
 );
 
-/// <summary>Times a project's reporting designations were last changed, from its history.</summary>
-/// <param name="ReviewersConfiguredAt">When the primary and substitute reviewers were last configured.</param>
-/// <param name="OvertimeApproverConfiguredAt">When the overtime approver was last configured, including clearing it.</param>
+/// <summary>Identifies a committed designation change and the current loss of availability, if later.</summary>
+public sealed record ProjectDesignationTiming(Guid OccurrenceId, DateTimeOffset EffectiveAt);
+
+/// <summary>Effective timing of reviewer and overtime approver changes for a project.</summary>
 public sealed record ProjectDesignationTimes(
-    DateTimeOffset? ReviewersConfiguredAt,
-    DateTimeOffset? OvertimeApproverConfiguredAt
+    ProjectDesignationTiming? Reviewers,
+    ProjectDesignationTiming? OvertimeApprover
 );
 
 /// <summary>Provides attribution and configured reviewers within the admitted organization to Time Reporting.</summary>
@@ -120,11 +121,9 @@ public interface IProjectTimeReportingDirectory
         IReadOnlyDictionary<Guid, OvertimeApproverDesignation>
     > ListOvertimeApproverDesignationsAsync(Guid[] projectIds, CancellationToken cancellationToken);
 
-    /// <summary>Reads when each project's reviewer and overtime approver designations were last changed.</summary>
-    /// <remarks>A project appears only when a designation was ever configured. The times belong to the
-    /// configuration, not to whether the designated person is still eligible, so a blocked workflow
-    /// can date itself by the configuration it is waiting on. The consuming operation must establish
-    /// the caller's scope for the requested projects.</remarks>
+    /// <summary>Reads effective designation timing for the supplied projects, including eligibility losses.</summary>
+    /// <remarks>The consuming operation must establish the caller's scope for the requested projects.
+    /// Timing is not an authority check; consumers use the effective designations to identify blocked work.</remarks>
     Task<IReadOnlyDictionary<Guid, ProjectDesignationTimes>> ListDesignationTimesAsync(
         Guid[] projectIds,
         CancellationToken cancellationToken

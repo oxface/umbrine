@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
@@ -101,5 +102,54 @@ internal sealed class OrganizationMemberDirectory(
                 organization.TimeZoneId
             )
         ).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<ILookup<Guid, DateTimeOffset>> ListSuspensionsAsync(
+        Guid[] userIds,
+        DateTimeOffset notBefore,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var tenant = caller.OrganizationId.ToString("D");
+        var keys = userIds.Select(id => id.ToString("D")).ToArray();
+        var now = clock.GetUtcNow();
+        var history = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(row =>
+                row.TenantKey == tenant
+                && row.SubjectType == "membership"
+                && keys.Contains(row.SubjectKey)
+                && row.OccurredAt >= notBefore
+                && (row.Action == "membership.suspended" || row.Action == "membership.readmitted")
+            )
+            .ToArrayAsync(cancellationToken);
+        var scheduled = await db
+            .Memberships.AsNoTracking()
+            .Where(row =>
+                row.OrganizationId == caller.OrganizationId
+                && userIds.Contains(row.UserId)
+                && row.SuspensionAt >= notBefore
+                && row.SuspensionAt <= now
+            )
+            .Select(row => new { row.UserId, At = row.SuspensionAt!.Value })
+            .ToArrayAsync(cancellationToken);
+        return history
+            .Select(row =>
+                (
+                    UserId: Guid.Parse(row.SubjectKey!),
+                    At: AccessAudit.Read(row) switch
+                    {
+                        MembershipSuspendedV1 => row.OccurredAt,
+                        MembershipReadmittedV1 readmission => readmission.PreviousScheduledCutoff,
+                        _ => null,
+                    }
+                )
+            )
+            .Where(row => row.At >= notBefore && row.At <= now)
+            .Select(row => (row.UserId, At: row.At!.Value))
+            .Concat(scheduled.Select(row => (row.UserId, row.At)))
+            .ToLookup(row => row.UserId, row => row.At);
     }
 }

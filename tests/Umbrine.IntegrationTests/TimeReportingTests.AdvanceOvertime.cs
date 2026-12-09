@@ -4,14 +4,97 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Umbrine.Access.Contracts;
 using Umbrine.Projects.Contracts;
+using Umbrine.Server.Notifications;
 using Umbrine.TimeReporting.Contracts;
 
 namespace Umbrine.IntegrationTests;
 
 public sealed partial class TimeReportingTests
 {
+    private static async Task<JsonElement> ReadDesignationNoticeAsync(
+        HttpClient client,
+        string organization,
+        string kind
+    )
+    {
+        var feed = await client.GetFromJsonAsync<JsonElement>(
+            $"/api/organizations/{organization}/employee/notifications",
+            Token
+        );
+        return Assert.Single(
+            feed.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("workflow")),
+            item =>
+                item.ValueKind == JsonValueKind.Object
+                && item.GetProperty("notice").GetProperty("key").GetProperty("kind").GetString()
+                    == kind
+        );
+    }
+
+    private static async Task MarkDesignationNoticeReadAsync(
+        HttpClient client,
+        string organization,
+        string kind
+    )
+    {
+        var notice = await ReadDesignationNoticeAsync(client, organization, kind);
+        using var response = await client.PutAsJsonAsync(
+            $"/api/organizations/{organization}/employee/notifications/workflow/read",
+            notice.GetProperty("notice").GetProperty("key"),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    private static async Task<int> DeliverDesignationNoticeAsync(
+        HttpClient client,
+        IServiceProvider admin,
+        INotificationAudience audience,
+        NotificationOrganization organization,
+        Guid recipient,
+        string kind
+    )
+    {
+        var receipts = admin.GetRequiredService<IWorkflowNoticeReceipts>();
+        var source = new DesignationNoticeSource(client, organization.Slug, kind);
+        using var logger = LoggerFactory.Create(builder => builder.AddConsole());
+        var delivery = new WorkflowNotices(
+            [source],
+            receipts,
+            logger.CreateLogger<WorkflowNotices>()
+        );
+        var sent = 0;
+        await delivery.DeliverAsync(
+            (_, _, _, _, _) =>
+            {
+                sent++;
+                return Task.FromResult(true);
+            },
+            new() { ProjectsOrigin = "https://projects.example.test" },
+            organization,
+            recipient,
+            audience,
+            Token
+        );
+        return sent;
+    }
+
+    private sealed class DesignationNoticeSource(
+        HttpClient client,
+        string organization,
+        string kind
+    ) : IWorkflowNoticeSource
+    {
+        public async Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(
+            CancellationToken cancellationToken
+        ) =>
+            (await ReportingNoticesAsync(client, organization))
+                .Where(notice => notice.Key.Kind == kind)
+                .ToArray();
+    }
+
     [Fact]
     public async Task Unit_OvertimeReassignmentNotice_UsesTheDesignationThatMadePendingWorkActionable()
     {
@@ -196,7 +279,21 @@ public sealed partial class TimeReportingTests
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
             .CreateAsync("Overtime approver left", Token);
-        var clock = new ReportingTestClock(new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero));
+        var audience = global.GetRequiredService<INotificationAudience>();
+        var ownerEmail = $"{owner.Id:N}@example.test";
+        await audience.RecordVerifiedEmailAsync(owner.Id, ownerEmail, Token);
+        var target = Assert.IsType<NotificationEmailTarget>(
+            await audience.FindEmailTargetAsync(organization.Id, owner.Id, Token)
+        );
+        var cutoff = target.EmailSince.AddTicks(
+            -(target.EmailSince.UtcTicks % TimeSpan.TicksPerSecond)
+        );
+        var clock = new ReportingTestClock(cutoff.AddHours(-3));
+        var notificationOrganization = new NotificationOrganization(
+            organization.Id,
+            organization.Slug,
+            organization.Name
+        );
         await using var admission = fixture.Services(owner.Id, organization.Id);
         await AdmitReviewerAsync(admission, departing.Id);
         var alternateEmail = await AdmitReviewerAsync(admission, alternate.Id);
@@ -222,7 +319,7 @@ public sealed partial class TimeReportingTests
             Token
         );
 
-        var workDate = new DateOnly(2026, 9, 29);
+        var workDate = DateOnly.FromDateTime(cutoff.UtcDateTime.AddDays(1));
         var catalogue = admin.GetRequiredService<IProjectCatalogue>();
         var project = await catalogue.CreateProjectAsync(new("Atlas", null), Token);
         await catalogue.AddArticleAsync(project.Id, new("Support"), Token);
@@ -242,7 +339,7 @@ public sealed partial class TimeReportingTests
         await using var application = fixture.Application.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
         );
-        using var requesterClient = await ClientAsync(application, ownerSubject, null);
+        using var requesterClient = await ClientAsync(application, ownerSubject, ownerEmail);
         using var alternateClient = await ClientAsync(
             application,
             alternateSubject,
@@ -262,10 +359,12 @@ public sealed partial class TimeReportingTests
             notice => notice.Key.Kind == kind
         );
 
+        Assert.False(target.Covers(plan.RequestedAt));
         var organizationAccess = admin.GetRequiredService<IOrganizationAccess>();
         var membership = (await organizationAccess.ListMembersAsync(Token)).Single(member =>
             member.UserId == departing.Id
         );
+        clock.Now = cutoff.AddHours(1);
         await organizationAccess.SuspendMembershipAsync(departing.Id, membership.Version, Token);
 
         Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
@@ -276,7 +375,16 @@ public sealed partial class TimeReportingTests
         Assert.Equal(project.Id, reassignment.Key.SubjectId);
         Assert.Equal(WorkflowNoticePortal.Projects, reassignment.Portal);
         Assert.Equal($"/projects/{project.Id:D}", reassignment.Path);
-        Assert.Equal(plan.RequestedAt, reassignment.ActivityAt);
+        Assert.Equal(clock.Now, reassignment.ActivityAt);
+        Assert.True(target.Covers(reassignment.ActivityAt));
+        Assert.Equal(1, await DeliverAsync());
+        Assert.Equal(0, await DeliverAsync());
+        await MarkDesignationNoticeReadAsync(requesterClient, organization.Slug, kind);
+        Assert.True(
+            (await ReadDesignationNoticeAsync(requesterClient, organization.Slug, kind))
+                .GetProperty("isRead")
+                .GetBoolean()
+        );
         Assert.DoesNotContain(
             await ReportingNoticesAsync(alternateClient, organization.Slug),
             item => item.Key.Kind == kind
@@ -297,13 +405,12 @@ public sealed partial class TimeReportingTests
             item.Key.Kind == "time.advance-overtime-review" && item.Key.SubjectId == plan.Id
         );
 
-        // The block recurs when the designation is removed, and the notice belongs to that episode.
-        clock.Now = clock.Now.AddHours(3);
-        await catalogue.ConfigureOvertimeApproverAsync(
-            project.Id,
-            new(null, alternatePerson.Id),
-            Token
+        // The block recurs when the replacement approver is suspended, without another designation.
+        var replacement = (await organizationAccess.ListMembersAsync(Token)).Single(member =>
+            member.UserId == alternate.Id
         );
+        clock.Now = cutoff.AddHours(3);
+        await organizationAccess.SuspendMembershipAsync(alternate.Id, replacement.Version, Token);
 
         Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
         var recurred = Assert.Single(
@@ -312,6 +419,41 @@ public sealed partial class TimeReportingTests
         );
         Assert.NotEqual(reassignment.Key, recurred.Key);
         Assert.Equal(clock.Now, recurred.ActivityAt);
+        Assert.False(
+            (await ReadDesignationNoticeAsync(requesterClient, organization.Slug, kind))
+                .GetProperty("isRead")
+                .GetBoolean()
+        );
+        Assert.Equal(1, await DeliverAsync());
+        Assert.Equal(0, await DeliverAsync());
+
+        replacement = (await organizationAccess.ListMembersAsync(Token)).Single(member =>
+            member.UserId == alternate.Id
+        );
+        clock.Now = cutoff.AddHours(4);
+        await organizationAccess.ReadmitMembershipAsync(
+            alternate.Id,
+            new(replacement.Version, "Returned"),
+            Token
+        );
+        Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
+        Assert.Equal(
+            recurred,
+            Assert.Single(await ReportingNoticesAsync(requesterClient, organization.Slug), item =>
+                item.Key.Kind == kind
+            )
+        );
+        Assert.Equal(0, await DeliverAsync());
+
+        Task<int> DeliverAsync() =>
+            DeliverDesignationNoticeAsync(
+                requesterClient,
+                admin,
+                audience,
+                notificationOrganization,
+                owner.Id,
+                kind
+            );
 
         async Task<ReportedOvertimeRequest> ReadPlanAsync() =>
             Assert.Single(
