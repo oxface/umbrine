@@ -118,7 +118,8 @@ workforce runtime can insert request fields and read its own requests through th
 endpoints. Handbook supplies a restricted database projection for one approved published page and
 revision. Workforce has execute permission for the projection and no table-level Handbook read
 permission. The projection checks the selected effective and approving memberships, organization
-availability, expiration and revocation. A successful endpoint read and its access audit are
+availability, expiration and revocation. It does not re-check the approver's support-approval
+grant, which is evaluated only when the session is approved. A successful endpoint read and its access audit are
 committed together.
 
 Inference admits a call and its initial metadata in the same reservation transaction. It records
