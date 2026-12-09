@@ -15,6 +15,11 @@ internal sealed class CriterionDraftBatchSteps
 {
     private const string StateScope = "criterion-batch-v1";
 
+    /// <summary>The most specialist drafts one Opening or Opening type request may run.</summary>
+    /// <remarks>Each draft is one provider call, so a request makes at most this many specialist calls
+    /// plus the planner's model calls. A larger plan fails validation before its first specialist call.</remarks>
+    internal const int MaximumDrafts = 20;
+
     private sealed record BatchState(
         IReadOnlyList<CriterionDraftTask> Tasks,
         CriterionDraftResult[] Results
@@ -28,7 +33,7 @@ internal sealed class CriterionDraftBatchSteps
         IChatClient client,
         string model,
         ChatHistoryProvider? history = null,
-        int maximumTasks = 100
+        int maximumTasks = MaximumDrafts
     )
     {
         start = new StartBatch(maximumTasks);
@@ -50,7 +55,7 @@ internal sealed class CriterionDraftBatchSteps
         IChatClient client,
         string model,
         ChatHistoryProvider? history = null,
-        int maximumTasks = 100
+        int maximumTasks = MaximumDrafts
     )
     {
         var steps = new CriterionDraftBatchSteps(client, model, history, maximumTasks);

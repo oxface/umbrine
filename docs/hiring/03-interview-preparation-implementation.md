@@ -114,7 +114,9 @@ choose suitable material without becoming a deterministic qualification or candi
 
 Read-only native tools search eligible published material by section/person (ten items per page,
 with known/unknown duration totals) and read exact revisions including prompts, follow-ups and
-level guidance. New selections must have been read in that turn; retained previous selections
+level guidance. A request makes at most ten native model calls (`MaximumModelCalls`); the
+Opening and Opening type assistants' [per-request ceilings](03-authoring-composition.md#evaluation-and-verification)
+sit beside it. New selections must have been read in that turn; retained previous selections
 still undergo current eligibility checks. Tools expose positive eligibility without private
 exclusion ownership/reasons or private authoring notes. They cannot create, revise or publish
 shared library content. Missing material produces a gap and an explicit suggestion to author it

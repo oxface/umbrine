@@ -99,7 +99,8 @@ original content; only the active proposal receives current usage metadata.
 `OpeningTypeDraftAgent` uses native MAF tools to search authorized paged catalogue results and read
 exact revisions. Read results omit criterion Background notes/private chat. Tool invocations are
 sequential because they share the scoped EF context. The agent has at most 12 native model-call
-iterations per proposal, low reasoning and 32,768 output tokens on Terra by default; installation
+iterations per proposal, then the shared graph runs at most 20 specialist Criterion drafts, so one
+request makes at most 32 provider calls. The agent uses low reasoning and 32,768 output tokens on Terra by default; installation
 and organization allowance apply to each physical provider call. The shared transport factory is
 `IInferenceChatClients` (`CreateMetered` for feature code); the agent owns its own options and typed response contract.
 

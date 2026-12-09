@@ -33,8 +33,10 @@ internal static partial class OpeningTypeAuthoringWorkflow
         }
     }
 
-    private sealed class PrepareCriterionTasks(ObservedCriterionReferences references)
-        : ChatProtocolExecutor("opening-type-criterion-tasks", new() { AutoSendTurnToken = false })
+    private sealed class PrepareCriterionTasks(
+        ObservedCriterionReferences references,
+        int maximumDrafts
+    ) : ChatProtocolExecutor("opening-type-criterion-tasks", new() { AutoSendTurnToken = false })
     {
         protected override ProtocolBuilder ConfigureProtocol(ProtocolBuilder protocolBuilder) =>
             base.ConfigureProtocol(protocolBuilder).SendsMessage<CriterionDraftBatch>();
@@ -63,7 +65,8 @@ internal static partial class OpeningTypeAuthoringWorkflow
                 ),
                 input.Feedback,
                 input.RatingScale,
-                references
+                references,
+                maximumDrafts
             );
             await context.QueueStateUpdateAsync("plan", plan, StateScope, cancellationToken);
             await context.SendMessageAsync(tasks, cancellationToken: cancellationToken);

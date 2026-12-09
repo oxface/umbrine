@@ -100,7 +100,8 @@ reasoning, 32K output capacity and the established 128K input/history admission 
 1 November scope increment adds authorized, paged `SearchOpeningTypes`/`ReadOpeningType` and
 `SearchCriteria`/`ReadCriterion` native tools. Native function invocation is serial with a
 12-iteration ceiling. The planner emits a typed plan with coverage decisions. Subsequent native
-graph steps run the shared Criterion drafting steps and assemble its exact typed results.
+graph steps run the shared Criterion drafting steps (at most 20 specialist drafts per request)
+and assemble its exact typed results.
 The parent chooses scope and expectations; it does not generate rubric text. The
 [composition guide](03-authoring-composition.md) owns the shared graph and task/session semantics.
 

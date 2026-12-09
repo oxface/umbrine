@@ -392,7 +392,8 @@ The Opening type and Opening suites expose their own `repository:evals-*:opening
 cases; the smoke cap is 17 calls and the full cap is 153, including parent catalogue loops,
 up to four specialist Criterion tasks per evaluation case and one Sol judge per case. These
 case-specific specialist caps bound live evaluation cost; production criterion delegation remains
-subject to its organization allowance and the 100-item scope limit. Every transport call, including
+subject to its organization allowance and the 20-draft per-request cap (at most 32 provider calls
+per Opening or Opening type request; the 100-item scope limit is separate). Every transport call, including
 specialist calls, uses Gloaming's shared physical-call counter. The
 [Hiring implementation](../../hiring/03-authoring-composition.md#native-execution-and-recovery)
 owns native execution/recovery constraints; the [shared composition](../../hiring/03-authoring-composition.md#evaluation-and-verification)

@@ -127,6 +127,10 @@ internal static class OpeningDraftAgent
 
     public const int MaximumModelCalls = 12;
 
+    /// <summary>The most provider calls one generation or refinement request can make: planner iterations plus specialist drafts.</summary>
+    public const int MaximumProviderCalls =
+        MaximumModelCalls + CriterionDraftBatchSteps.MaximumDrafts;
+
     public static ChatMessage CreateMessage(OpeningDraftInput input)
     {
         ArgumentNullException.ThrowIfNull(input);

@@ -46,17 +46,19 @@ internal static class CriterionTaskPreparation
     internal static string Source(string description, string backgroundNotes) =>
         JsonSerializer.Serialize(new { description, backgroundNotes }, CriterionDraftAgent.Json);
 
-    /// <remarks>
-    /// <paramref name="feedback"/> is the human instruction, passed verbatim. The planner's
-    /// instruction only travels as <see cref="CriterionDraftInput.PlannerGuidance"/>.
-    /// </remarks>
+    /// <summary>Prepares one specialist task for each selection that asks for new drafting.</summary>
+    /// <remarks><paramref name="feedback"/> is the human instruction, passed verbatim. The planner's
+    /// instruction only travels as <see cref="CriterionDraftInput.PlannerGuidance"/>. More tasks than
+    /// <paramref name="maximumDrafts"/> is invalid planner output. It fails here, before the batch
+    /// starts, so an oversized plan makes no specialist call.</remarks>
     internal static CriterionDraftBatch Prepare(
         IReadOnlyList<CriterionSelection> selections,
         IReadOnlyList<CriterionSuggestion> previous,
         string source,
         string feedback,
         IReadOnlyList<RatingScaleLevel> scale,
-        ObservedCriterionReferences references
+        ObservedCriterionReferences references,
+        int maximumDrafts = CriterionDraftBatchSteps.MaximumDrafts
     )
     {
         CriterionSuggestionRules.ValidateDecisions(
@@ -98,6 +100,9 @@ internal static class CriterionTaskPreparation
                             .Content
                         : null
                 );
+            if (tasks.Count >= maximumDrafts)
+                throw new InferenceException(InferenceFailure.InvalidOutput);
+
             var taskScale = current
                 ?.Levels.Select(x => new RatingScaleLevel(x.Key, x.Label))
                 .ToArray()
