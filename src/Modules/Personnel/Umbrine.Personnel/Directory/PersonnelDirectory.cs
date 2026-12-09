@@ -92,6 +92,70 @@ internal sealed class PersonnelDirectory(
             .MaxAsync(entry => (DateTimeOffset?)entry.OccurredAt, cancellationToken);
     }
 
+    public async Task<ILookup<Guid, DateTimeOffset>> ListAccountAvailabilityLossesAsync(
+        Guid[] personIds,
+        DateTimeOffset notBefore,
+        CancellationToken cancellationToken
+    )
+    {
+        var keys = personIds.Select(id => id.ToString("D")).ToArray();
+        var links = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(row =>
+                row.SubjectType == "person"
+                && keys.Contains(row.SubjectKey)
+                && (
+                    row.Action == "person.account-linked" || row.Action == "person.account-unlinked"
+                )
+            )
+            .Select(row => new
+            {
+                row.SubjectKey,
+                row.Action,
+                row.OccurredAt,
+                Version = row.Details.GetProperty(nameof(PersonAccountLinkedV1.Version)).GetInt64(),
+                UserId = row.Details.GetProperty(nameof(PersonAccountLinkedV1.UserId)).GetString(),
+            })
+            .ToArrayAsync(cancellationToken);
+        var currentLinks = links
+            .GroupBy(row => row.SubjectKey)
+            .Select(person =>
+                (
+                    PersonId: Guid.Parse(person.Key!),
+                    Latest: person.MaxBy(row => row.Version)!,
+                    LinkedAt: person
+                        .Where(row => row.Action == "person.account-linked")
+                        .MaxBy(row => row.Version)
+                        ?.OccurredAt
+                )
+            )
+            .ToArray();
+        var suspensions = await members.ListSuspensionsAsync(
+            currentLinks.Select(row => Guid.Parse(row.Latest.UserId!)).Distinct().ToArray(),
+            notBefore,
+            cancellationToken
+        );
+        return currentLinks
+            .SelectMany(person =>
+                suspensions[Guid.Parse(person.Latest.UserId!)]
+                    .Where(at =>
+                        at >= person.LinkedAt
+                        && (
+                            person.Latest.Action == "person.account-linked"
+                            || at <= person.Latest.OccurredAt
+                        )
+                    )
+                    .Concat(
+                        person.Latest.Action == "person.account-unlinked"
+                        && person.Latest.OccurredAt >= notBefore
+                            ? [person.Latest.OccurredAt]
+                            : []
+                    )
+                    .Select(at => (person.PersonId, At: at))
+            )
+            .ToLookup(row => row.PersonId, row => row.At);
+    }
+
     public async Task<IReadOnlyList<ImportedPersonnelProfile>> ResolveAsync(
         string[] sourceKeys,
         CancellationToken cancellationToken

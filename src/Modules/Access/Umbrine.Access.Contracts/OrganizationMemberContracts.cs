@@ -40,4 +40,12 @@ public interface IOrganizationMemberDirectory
         Guid userId,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists effective suspension times for the supplied linked accounts in this organization.</summary>
+    /// <remarks>Includes completed scheduled suspensions after readmission, not future or cancelled suspensions.</remarks>
+    Task<ILookup<Guid, DateTimeOffset>> ListSuspensionsAsync(
+        Guid[] userIds,
+        DateTimeOffset notBefore,
+        CancellationToken cancellationToken
+    );
 }

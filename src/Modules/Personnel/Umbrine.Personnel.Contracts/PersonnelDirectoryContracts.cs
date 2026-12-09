@@ -29,4 +29,13 @@ public interface IPersonnelDirectory
         Guid userId,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists account-unlink and effective membership suspension times for the supplied people.</summary>
+    /// <remarks>Only the current or most recent link contributes dates. This is a history read, not an
+    /// authority check; the consumer must establish that the person's designation is unavailable.</remarks>
+    Task<ILookup<Guid, DateTimeOffset>> ListAccountAvailabilityLossesAsync(
+        Guid[] personIds,
+        DateTimeOffset notBefore,
+        CancellationToken cancellationToken
+    );
 }
