@@ -52,7 +52,9 @@ the match without an hours change.
 
 With **View reporting coverage**, open **Organization → Reporting coverage → Absence adjustments**
 to see the original dates and the Personnel revision. **Approve absence reporting adjustments**
-allows you to apply the differences. Add any required reporting article mapping first.
+allows you to apply the differences. You can apply an adjustment for your own reporting, which
+counts as the other required review when you close your own month. You cannot edit or reject
+a proposal. Add any required reporting article mapping first.
 Pending adjustments block closure of the later month. Employees can see these rows in
 their later report. They correct the earlier month and leave the later month's capacity totals
 unchanged.
