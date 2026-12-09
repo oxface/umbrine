@@ -813,7 +813,8 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Personnel.Contracts": "[0.5.0, )",
-          "Umbrine.Projects.Contracts": "[0.5.0, )"
+          "Umbrine.Projects.Contracts": "[0.5.0, )",
+          "Umbrine.TimeReporting.Contracts": "[0.5.0, )"
         }
       },
       "umbrine.projects.contracts": {

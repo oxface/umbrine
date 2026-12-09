@@ -10,5 +10,6 @@
     <ProjectReference Include="../Umbrine.Projects.Contracts/Umbrine.Projects.Contracts.csproj" />
     <ProjectReference Include="../../Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <ProjectReference Include="../../Personnel/Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
+    <ProjectReference Include="../../TimeReporting/Umbrine.TimeReporting.Contracts/Umbrine.TimeReporting.Contracts.csproj" />
   </ItemGroup>
 </Project>

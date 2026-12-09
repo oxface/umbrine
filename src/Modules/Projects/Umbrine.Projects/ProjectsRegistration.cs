@@ -47,6 +47,13 @@ public static class ProjectsRegistration
         );
         services.AddScoped<ILeaveProjectManagerDirectory, ProjectLeaveManagerDirectory>();
         services.AddScoped<ProjectAssignmentOperations>();
+        services
+            .AddOptions<AssignmentRequestLimits>()
+            .Validate(
+                limits => limits.MaxDaysAhead > 0 && limits.MaxPendingPerPerson > 0,
+                "Assignment request limits must be positive."
+            )
+            .ValidateOnStart();
         services.AddScoped<IProjectAssignmentRequests, ProjectAssignmentRequestOperations>();
         services.AddScoped<IProjectAssignments>(provider =>
             provider.GetRequiredService<ProjectAssignmentOperations>()
