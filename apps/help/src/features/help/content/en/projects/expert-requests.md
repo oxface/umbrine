@@ -41,7 +41,8 @@ You can also search by name to invite a colleague directly.
 ## Respond and record the assignment {#respond}
 
 Each invitee can accept or decline from their **Employee Inbox**. The coordinator sees each decision
-on the request. To record reportable work, choose **Create project assignment** for an accepted
+on the request. An invitation nobody answered disappears from the Inbox and from your request after
+the request's last date has passed; answered invitations stay. To record reportable work, choose **Create project assignment** for an accepted
 expert and select the project. The assignment uses the request title and dates and requires project
 assignment management permission.
 

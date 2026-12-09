@@ -62,7 +62,7 @@ internal sealed partial class ExpertRequestOperations
             },
             cancellationToken
         );
-        return Detail(item);
+        return Detail(item, today);
     }
 
     public async Task<IReadOnlyList<EmployeeExpertOpportunity>> BrowseAsync(
@@ -165,7 +165,7 @@ internal sealed partial class ExpertRequestOperations
             new { ResponseId = response.Id },
             cancellationToken
         );
-        return Detail(item);
+        return Detail(item, await OpportunityTodayAsync(cancellationToken));
     }
 
     public async Task<ExpertRequestDetail> CloseAsync(Guid id, CancellationToken cancellationToken)
@@ -178,7 +178,7 @@ internal sealed partial class ExpertRequestOperations
             new { },
             cancellationToken
         );
-        return Detail(item);
+        return Detail(item, await OpportunityTodayAsync(cancellationToken));
     }
 
     private IQueryable<ExpertRequest> EmployeeOpportunities(Guid personId, Guid user) =>
