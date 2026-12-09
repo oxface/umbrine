@@ -288,7 +288,9 @@ Under **Organization → Reporting coverage → Absence adjustments**, a coordin
 original dates and the Personnel revision. **View reporting coverage** grants visibility.
 **Approve absence reporting adjustments** grants the decision. Approval applies the signed
 changes in the later month and retains the coordinator and decision time. Pending proposals
-block closure of that later month. If a newly used category needs a reporting article, configure
+block closure of that later month. A coordinator can approve a proposal for their own reporting,
+which satisfies the other required review for closing their own month. The approval cannot edit
+or reject the proposal. If a newly used category needs a reporting article, configure
 one in **Time reporting** before applying the proposal.
 
 The employee can see pending and applied rows in the later month. The rows are read-only and

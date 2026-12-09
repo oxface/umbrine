@@ -59,7 +59,9 @@ article when needed. Existing entries keep their recorded history.
 Under **Time-report reviewers**, choose the primary reviewer and, optionally, a different
 substitute. Reviewers need applied Personnel profiles linked to active members. Either can
 decide a submitted entry, and the current designations govern the queue. Configure the
-**Overtime approver** separately. See [review hours and track coverage](/time-reporting/review)
+**Overtime approver** separately. You can change these designations even while your own time or
+overtime is waiting for a decision. Project history records the designation and the decision
+names who made it. See [review hours and track coverage](/time-reporting/review)
 for the reviewer and coordinator workflows.
 
 If someone cannot submit time, check their Personnel link, assignment dates, reporting
