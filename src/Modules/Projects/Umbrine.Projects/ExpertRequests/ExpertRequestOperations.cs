@@ -90,7 +90,11 @@ internal sealed partial class ExpertRequestOperations(
     public async Task<ExpertRequestDetail> GetRequestAsync(
         Guid id,
         CancellationToken cancellationToken
-    ) => Detail(await LoadOwnedAsync(id, cancellationToken));
+    )
+    {
+        var item = await LoadOwnedAsync(id, cancellationToken);
+        return Detail(item, await OpportunityTodayAsync(cancellationToken));
+    }
 
     public async Task<ExpertRequestDetail> SendAsync(
         SendExpertRequest request,
@@ -135,7 +139,7 @@ internal sealed partial class ExpertRequestOperations(
             cancellationToken
         );
 
-        return Detail(item);
+        return Detail(item, await OpportunityTodayAsync(cancellationToken));
     }
 
     public async Task<ExpertRequestDetail> CancelAsync(Guid id, CancellationToken cancellationToken)
@@ -149,7 +153,7 @@ internal sealed partial class ExpertRequestOperations(
                 cancellationToken
             );
 
-        return Detail(item);
+        return Detail(item, await OpportunityTodayAsync(cancellationToken));
     }
 
     public async Task<ProjectAssignment> AssignAsync(
@@ -263,7 +267,8 @@ internal sealed partial class ExpertRequestOperations(
         }
     }
 
-    private static ExpertRequestDetail Detail(ExpertRequest item) =>
+    /// <summary>Lists a request's invitations without unanswered ones whose request window has ended.</summary>
+    private static ExpertRequestDetail Detail(ExpertRequest item, DateOnly today) =>
         new(
             item.Id,
             item.Title,
@@ -271,10 +276,8 @@ internal sealed partial class ExpertRequestOperations(
             item.Window.StartsOn,
             item.Window.EndsOn!.Value,
             item.IsCancelled,
-            item.Invitations.OrderBy(
-                    invitation => invitation.DisplayName,
-                    StringComparer.OrdinalIgnoreCase
-                )
+            item.Invitations.Where(invitation => !item.IsExpired(invitation, today))
+                .OrderBy(invitation => invitation.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(invitation => invitation.Id)
                 .Select(invitation => new ExpertInvitationSummary(
                     invitation.Id,

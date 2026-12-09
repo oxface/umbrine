@@ -55,6 +55,7 @@ Starting onboarding or offboarding notifies the assignee of each pending checkli
 
 Expert invitations notify the selected employee. Accepting or declining notifies the coordinator.
 The employee opens the invitation in **Inbox** and the coordinator opens their request in **Projects**.
+An unanswered invitation clears from the notice feed and Inbox once its request window has ended.
 [Expert engagement rules](../projects/02-behavior.md#subject-matter-expert-engagement)
 
 Project assignment managers receive pending occasional-work requests. The requester receives the

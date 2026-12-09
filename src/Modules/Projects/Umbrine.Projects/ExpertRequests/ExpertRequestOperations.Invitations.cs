@@ -14,6 +14,7 @@ internal sealed partial class ExpertRequestOperations
         if (person is null)
             return [];
 
+        var today = await OpportunityTodayAsync(cancellationToken);
         return await (
             from invite in db.ExpertInvitations.AsNoTracking()
             join item in db.ExpertRequests.AsNoTracking()
@@ -27,6 +28,7 @@ internal sealed partial class ExpertRequestOperations
                 && invite.PersonId == person.Id
                 && !item.IsCancelled
                 && invite.Status == ExpertInvitationStatus.Pending
+                && item.Window.EndsOn >= today
             orderby item.Window.StartsOn, invite.Id
             select new ExpertInboxItem(
                 invite.Id,
@@ -89,7 +91,12 @@ internal sealed partial class ExpertRequestOperations
             )
             ?? throw new ProjectNotFoundException();
 
-        return (item, item.GetInvitation(id));
+        // A pending invitation whose window ended is hidden from its recipient; the row stays.
+        var invite = item.GetInvitation(id);
+        if (item.IsExpired(invite, await OpportunityTodayAsync(cancellationToken)))
+            throw new ProjectNotFoundException();
+
+        return (item, invite);
     }
 
     private static ExpertInvitationDetail InvitationDetail(

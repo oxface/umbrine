@@ -177,6 +177,12 @@ internal sealed class ExpertRequest
         return true;
     }
 
+    /// <summary>An unanswered invitation whose request window ended before <paramref name="today"/>.</summary>
+    internal bool IsExpired(ExpertInvitation invitation, DateOnly today) =>
+        invitation.Status == ExpertInvitationStatus.Pending
+        && Window.EndsOn is { } endsOn
+        && endsOn < today;
+
     internal ExpertInvitation GetInvitation(Guid id) =>
         invitations.SingleOrDefault(invitation => invitation.Id == id)
         ?? throw new ProjectNotFoundException();
