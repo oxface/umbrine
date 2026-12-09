@@ -13,6 +13,7 @@ using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
+using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Contracts.Workflows;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
@@ -827,6 +828,121 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         Assert.Empty(await ListConsiderationSlugsAsync(replaced, state: "all"));
         Assert.Empty(
             await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(replaced, "hiring.", Token)
+        );
+    }
+
+    [Fact]
+    public async Task HiringPipelineAccess_CoordinatorLosingViewAll_KeepsApplicationReviewAndNotice()
+    {
+        var workspace = await new InterviewSessionTests(fixture).PrepareAsync();
+        var data = workspace.Data;
+        await using var owner = fixture.Services(data.Owner, data.Organization);
+        var permissions = owner.GetRequiredService<IBusinessPermissions>();
+        await permissions.ChangeAsync(
+            data.Owner,
+            new(ConsiderationPermissions.Decide, true, 0),
+            Token
+        );
+        foreach (
+            var permission in new[]
+            {
+                CandidatePermissions.View,
+                OpeningPermissions.View,
+                ConsiderationPermissions.View,
+                ConsiderationPermissions.Maintain,
+                ConsiderationPermissions.Decide,
+                HiringPermissions.View,
+                OpeningTypePermissions.View,
+            }
+        )
+            await permissions.ChangeAsync(workspace.Interviewer, new(permission, true, 0), Token);
+
+        var viewAll = await permissions.ChangeAsync(
+            workspace.Interviewer,
+            new(ConsiderationPermissions.ViewAll, true, 0),
+            Token
+        );
+        var plans = owner.GetRequiredService<IHiringWorkflowPlans>();
+        var source = await owner
+            .GetRequiredService<IOpeningBlueprintService>()
+            .GetAsync(data.OpeningSlug, Token);
+        var template = await plans.PublishAsync(
+            new(
+                null,
+                0,
+                "Coordinator access",
+                [
+                    new("Applications", HiringStageKind.ApplicationReview, [], []),
+                    new(
+                        "Interview",
+                        HiringStageKind.Assessment,
+                        [],
+                        [new("Panel", source.Content)]
+                    ),
+                    new("Offer", HiringStageKind.Offer, [], []),
+                ]
+            ),
+            Token
+        );
+        var adopted = await plans.AdoptAsync(data.OpeningSlug, new(template.Id, 1, 0), Token);
+
+        // The coordinator starts the workflow on another person's consideration through view-all.
+        await using (var coordinator = fixture.Services(workspace.Interviewer, data.Organization))
+            await coordinator
+                .GetRequiredService<IHiringPipeline>()
+                .BeginAsync(data.CaseSlug, 1, adopted.Version, Token);
+
+        var screening = owner.GetRequiredService<IScreeningDecisions>();
+        var initial = await screening.GetAsync(data.CaseSlug, Token);
+        await screening.RecordAsync(
+            data.CaseSlug,
+            new(ScreeningOutcome.ProceedToInterview, "", initial.Version, initial.BasisVersion),
+            Token
+        );
+
+        await using (var before = fixture.Services(workspace.Interviewer, data.Organization))
+        {
+            var ready = (
+                await before.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+            )!;
+            Assert.Contains(HiringPipelineAction.Advance, ready.AvailableActions);
+            Assert.Single(
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                    before,
+                    "hiring.decision-ready",
+                    Token
+                )
+            );
+        }
+
+        await permissions.ChangeAsync(
+            workspace.Interviewer,
+            new(ConsiderationPermissions.ViewAll, false, viewAll.Version),
+            Token
+        );
+
+        await using var after = fixture.Services(workspace.Interviewer, data.Organization);
+        Assert.Equal([data.CaseSlug], await ListConsiderationSlugsAsync(after));
+        var detail = (
+            await after.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+        )!;
+        Assert.Equal(workspace.Interviewer, detail.CoordinatorId);
+        Assert.Contains(HiringPipelineAction.Advance, detail.AvailableActions);
+        var notice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                after,
+                "hiring.decision-ready",
+                Token
+            )
+        );
+        Assert.Equal($"/considerations/{data.CaseSlug}?tab=pipeline", notice.Path);
+
+        // Only the pipeline's internal screening basis is admitted; the direct reads stay owner-scoped.
+        await Assert.ThrowsAsync<ConsiderationNotFoundException>(() =>
+            after.GetRequiredService<IScreeningDecisions>().GetAsync(data.CaseSlug, Token)
+        );
+        await Assert.ThrowsAsync<ConsiderationNotFoundException>(() =>
+            after.GetRequiredService<IConsiderationsService>().GetAsync(data.CaseSlug, Token)
         );
     }
 

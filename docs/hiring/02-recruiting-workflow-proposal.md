@@ -155,7 +155,12 @@ approver, meaning a person with a recorded approval decision at any stage of the
 pipeline-only access after the stage advances or the assignment changes. They can open and read
 the Workflow and receive a correction-review notice for evidence they approved, but the
 consideration is not listed or searchable for them. An approver who was replaced before approving
-keeps no access through that assignment. Active and held cases can produce decision notices.
+keeps no access through that assignment. A coordinator who later loses the view-all grant keeps
+the case in their list, the Workflow read and its decision notices: application review reads the
+screening basis for the coordinator of the case, even when they neither own the consideration nor
+hold view-all. That admission is only the Workflow's internal read; the consideration, brief and
+screening reads remain limited to the owner and view-all holders.
+Active and held cases can produce decision notices.
 Hired cases can produce only a pending correction-review notice for an eligible reviewer.
 Declined and withdrawn cases offer no further decision and produce no inbox notices.
 Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).

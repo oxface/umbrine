@@ -34,7 +34,9 @@ Considerations list and search show a consideration to its creator, to callers w
 `hiring.considerations.view-all` permission and to its current workflow participants: the
 coordinator, current-stage approvers and current-stage assessors. Past approvers keep
 [pipeline-only access](02-recruiting-workflow-proposal.md#recruiter-queue-and-progression-rules)
-and are not listed. Maintenance does not imply view-all. Candidate and
+and are not listed. The Workflow's application-review stage reads the screening basis through an
+internal read that admits the case's coordinator; the public screening and brief reads stay
+owner-or-view-all. Maintenance does not imply view-all. Candidate and
 Opening viewing remain prerequisites; brief sources and history also retain criterion/type viewing
 requirements. Owning or viewing one consideration never reveals another one's context implicitly.
 
