@@ -30,7 +30,7 @@ internal static partial class OpeningTypeAuthoringWorkflow
         IList<AITool>? tools = null,
         ObservedCriterionReferences? references = null,
         ChatHistoryProvider? criterionHistory = null,
-        int maximumCriterionDrafts = 100
+        int maximumCriterionDrafts = CriterionDraftBatchSteps.MaximumDrafts
     )
     {
         references ??= new([]);
@@ -44,7 +44,7 @@ internal static partial class OpeningTypeAuthoringWorkflow
                 EmitAgentResponseEvents = true,
             }
         );
-        var plan = new PrepareCriterionTasks(references);
+        var plan = new PrepareCriterionTasks(references, maximumCriterionDrafts);
         var criteria = new CriterionDraftBatchSteps(
             client,
             model,

@@ -129,8 +129,23 @@ Microsoft evaluators, semantic judges and native HTML/JSON reports remain in use
 Gloaming execution ledger and physical provider-call cap still cover all planner/specialist calls.
 
 Fixture cases supply distinct planner and specialist outputs; they do not replace the graph.
-Generation targets cap specialist tasks at four per case; production batches admit at most 100,
-matching the domain scope limit. Calibration still evaluates retained outputs without generation.
+Generation targets cap specialist tasks at four per case. Production requests admit at most 20
+specialist drafts (`CriterionDraftBatchSteps.MaximumDrafts`); the planner's plan fails validation
+as invalid output, before any specialist call, when it asks for more. Selections that reuse
+existing criteria or retain a previous draft need no specialist call and do not count. The
+domain scope still holds at most 100 criteria.
+
+Per-request provider-call ceilings are therefore:
+
+| Assistant | Planner/tool model calls | Specialist drafts | Provider calls |
+| --- | --- | --- | --- |
+| Opening | 12 (`OpeningDraftAgent.MaximumModelCalls`) | 20 | 32 (`MaximumProviderCalls`) |
+| Opening type | 12 (`OpeningTypeDraftAgent.MaximumModelCalls`) | 20 | 32 (`MaximumProviderCalls`) |
+| Interview preparation | 10 (`InterviewPreparationDraftAgent.MaximumModelCalls`) | none | 10 |
+
+Each call reserves allowance separately, so a request's reservation is bounded by this ceiling
+rather than by the 100-criterion scope. Calibration still evaluates retained outputs without
+generation.
 Offline success proves composition and deterministic contracts, not semantic model quality.
 
 The focused graph tests check independent task history, exact typed rubric output, retained

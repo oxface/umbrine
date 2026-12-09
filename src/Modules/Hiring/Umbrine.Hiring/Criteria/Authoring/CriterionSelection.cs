@@ -38,12 +38,16 @@ internal sealed record CriterionSelection(
 /// graphs. Authorized observations supply existing content; only the specialist authors rubrics.</remarks>
 internal static class CriterionTaskPreparation
 {
+    /// <summary>Prepares one specialist task for each selection that asks for new drafting.</summary>
+    /// <remarks>More tasks than <paramref name="maximumDrafts"/> is invalid planner output. It fails here,
+    /// before the batch starts, so an oversized plan makes no specialist call.</remarks>
     internal static CriterionDraftBatch Prepare(
         IReadOnlyList<CriterionSelection> selections,
         IReadOnlyList<CriterionSuggestion> previous,
         string source,
         IReadOnlyList<RatingScaleLevel> scale,
-        ObservedCriterionReferences references
+        ObservedCriterionReferences references,
+        int maximumDrafts = CriterionDraftBatchSteps.MaximumDrafts
     )
     {
         CriterionSuggestionRules.ValidateDecisions(
@@ -85,6 +89,9 @@ internal static class CriterionTaskPreparation
                             .Content
                         : null
                 );
+            if (tasks.Count >= maximumDrafts)
+                throw new InferenceException(InferenceFailure.InvalidOutput);
+
             var taskScale = current
                 ?.Levels.Select(x => new RatingScaleLevel(x.Key, x.Label))
                 .ToArray()
