@@ -1,3 +1,5 @@
+using Umbrine.Contracts;
+
 namespace Umbrine.Access.Contracts;
 
 public sealed record InvitationSummary(
@@ -27,7 +29,19 @@ public interface IInvitationRecipient
 
 public interface IOrganizationInvitations
 {
-    Task<IReadOnlyList<InvitationSummary>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Lists every invitation state of the admitted organization, newest first with the identity as
+    /// tie-breaker, so older expired, accepted and revoked invitations stay reachable by page.
+    /// </summary>
+    /// <remarks>
+    /// Requires technical administration. An out-of-range page fails with
+    /// <see cref="InvalidPageException"/>.
+    /// </remarks>
+    Task<PagedResult<InvitationSummary>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
     Task<CreatedInvitation> CreateAsync(string email, CancellationToken cancellationToken);
     Task RevokeAsync(Guid invitationId, long expectedVersion, CancellationToken cancellationToken);
     Task<InvitationPreview> PreviewAsync(string token, CancellationToken cancellationToken);

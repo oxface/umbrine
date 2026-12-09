@@ -190,3 +190,45 @@ test('personal invitation, wrong account, suspension and separate readmission', 
     ]);
   }
 });
+
+test('invitation history is paged and older invitations stay reachable', async ({ browser }) => {
+  const stamp = Date.now();
+  const context = await newAppContext(browser);
+  try {
+    const admin = await context.newPage();
+    await admin.goto(`${organizationOrigin}/`);
+    await register(admin, `history-admin-${stamp}`);
+    await admin.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
+    const slug = await createOrganization(admin, `Invitation history ${stamp}`);
+    const session = (await (
+      await admin.request.get(`${organizationOrigin}/api/session`)
+    ).json()) as {
+      csrfToken: string;
+    };
+    const email = (index: number) => `history-${index}-${stamp}@example.test`;
+    for (let index = 0; index < 11; index++) {
+      const response = await admin.request.post(
+        `${organizationOrigin}/api/organizations/${slug}/invitations`,
+        { headers: { 'X-CSRF-TOKEN': session.csrfToken }, data: { email: email(index) } },
+      );
+      expect(response.ok(), `Create invitation ${index}`).toBe(true);
+    }
+
+    await admin.reload();
+    await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
+    const region = admin.getByRole('region', { name: 'Invitations', exact: true });
+    await expect(region.getByText('1–10 of 11', { exact: true })).toBeVisible();
+    await expect(region.getByText(email(10), { exact: true })).toBeVisible();
+    await expect(region.getByText(email(0), { exact: true })).toHaveCount(0);
+
+    await region.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(region.getByText('11–11 of 11', { exact: true })).toBeVisible();
+    await expect(region.getByText(email(0), { exact: true })).toBeVisible();
+    await expect(region.getByText(email(10), { exact: true })).toHaveCount(0);
+
+    await region.getByRole('button', { name: 'Previous', exact: true }).click();
+    await expect(region.getByText(email(10), { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

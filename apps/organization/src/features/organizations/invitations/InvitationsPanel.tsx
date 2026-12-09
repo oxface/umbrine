@@ -5,6 +5,7 @@ import { Card, CardHeader, CardDescription, CardContent } from '@umbrine/ui/comp
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Badge } from '@umbrine/ui/components/badge';
+import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { useInvitations } from './useInvitations';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 
@@ -12,7 +13,7 @@ export function InvitationsPanel({ organizationSlug }: { organizationSlug: strin
   const { t } = useTranslation('organization');
   const locale = useLocale();
 
-  const { invitations, create, revoke } = useInvitations(organizationSlug);
+  const { invitations, create, revoke, page, setPage } = useInvitations(organizationSlug);
   const link = create.data
     ? new URL(`/invitations/${create.data.token}`, window.location.origin).href
     : null;
@@ -74,7 +75,7 @@ export function InvitationsPanel({ organizationSlug }: { organizationSlug: strin
         <ErrorMessage error={invitations.error} />
         <ErrorMessage error={revoke.error} />
         <ul className="invitation-list">
-          {invitations.data?.map((invitation) => (
+          {invitations.data?.items.map((invitation) => (
             <li key={invitation.id}>
               <div>
                 <strong>{invitation.email}</strong>{' '}
@@ -102,6 +103,16 @@ export function InvitationsPanel({ organizationSlug }: { organizationSlug: strin
             </li>
           ))}
         </ul>
+        {invitations.data && Number(invitations.data.totalCount) > 0 && (
+          <CollectionPagination
+            compact
+            total={Number(invitations.data.totalCount)}
+            pageIndex={Number(invitations.data.pageIndex)}
+            pageSize={page.size}
+            onPageChange={(index) => setPage((current) => ({ ...current, index }))}
+            onPageSizeChange={(size) => setPage({ index: 0, size })}
+          />
+        )}
       </CardContent>
     </Card>
   );

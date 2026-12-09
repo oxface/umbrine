@@ -14,6 +14,7 @@ using OpenTelemetry;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 
 namespace Umbrine.IntegrationTests;
 
@@ -107,7 +108,9 @@ public sealed class InvitationTests(FoundationFixture fixture)
         Assert.False(admitted.CanAdminister);
         Assert.False(admitted.CanManageBusinessGrants);
         var summary = Assert.Single(
-            await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(Token)
+            (
+                await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(new(), Token)
+            ).Items
         );
         Assert.Equal(riley.Id, summary.AcceptedBy);
         Assert.Equal(2, summary.Version);
@@ -146,7 +149,13 @@ public sealed class InvitationTests(FoundationFixture fixture)
 
         Assert.Null(
             Assert
-                .Single(await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(Token))
+                .Single(
+                    (
+                        await admin
+                            .GetRequiredService<IOrganizationInvitations>()
+                            .ListAsync(new(), Token)
+                    ).Items
+                )
                 .AcceptedBy
         );
         await using var correct = fixture.Services(user, null, "riley@example.test");
@@ -249,7 +258,7 @@ public sealed class InvitationTests(FoundationFixture fixture)
 
         await Task.WhenAll(Accept(), Revoke());
 
-        var state = Assert.Single(await invitations.ListAsync(Token));
+        var state = Assert.Single((await invitations.ListAsync(new(), Token)).Items);
         var memberships = await recipient
             .GetRequiredService<IOrganizationAccess>()
             .ListAsync(Token);
@@ -306,7 +315,7 @@ public sealed class InvitationTests(FoundationFixture fixture)
         );
         var replacement = await invitations.CreateAsync("riley@example.test", Token);
         Assert.NotEqual(created.Token, replacement.Token);
-        Assert.Equal(2, (await invitations.ListAsync(Token)).Count);
+        Assert.Equal(2, (await invitations.ListAsync(new(), Token)).TotalCount);
         Assert.Single(
             await admin.GetRequiredService<IOrganizationAccess>().GetHistoryAsync(Token),
             x => x.Action == "invitation.revoked"
@@ -337,6 +346,52 @@ public sealed class InvitationTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Unit_InvitationHistory_ListsOneBoundedPageAndKeepsOlderStatesReachable()
+    {
+        var (owner, organization) = await Organization();
+        var (otherOwner, otherOrganization) = await Organization();
+        await using var admin = fixture.Services(owner, organization.Id);
+        await using var other = fixture.Services(otherOwner, otherOrganization.Id);
+        await other
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync("foreign@example.test", Token);
+        var invitations = admin.GetRequiredService<IOrganizationInvitations>();
+        var suffix = Guid.NewGuid().ToString("N");
+        var created = new List<InvitationSummary>();
+        for (var index = 0; index < 27; index++)
+            created.Add(
+                (
+                    await invitations.CreateAsync($"history-{index}-{suffix}@example.test", Token)
+                ).Invitation
+            );
+
+        await invitations.RevokeAsync(created[0].Id, created[0].Version, Token);
+
+        var first = await invitations.ListAsync(new(0, 25), Token);
+        var second = await invitations.ListAsync(new(1, 25), Token);
+        Assert.Equal((27, 0, 25), (first.TotalCount, first.PageIndex, first.PageSize));
+        Assert.Equal(25, first.Items.Count);
+        Assert.Equal((27, 1, 2), (second.TotalCount, second.PageIndex, second.Items.Count));
+
+        var all = first.Items.Concat(second.Items).ToArray();
+        Assert.Equal(created.Select(x => x.Id).Order(), all.Select(x => x.Id).Order());
+        Assert.DoesNotContain(all, x => x.Email == "foreign@example.test");
+        Assert.Equal(
+            all.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Select(x => x.Id),
+            all.Select(x => x.Id)
+        );
+        Assert.Equal("Revoked", all.Single(x => x.Id == created[0].Id).Status);
+        Assert.Equal(
+            first.Items.Select(x => x.Id),
+            (await invitations.ListAsync(new(0, 25), Token)).Items.Select(x => x.Id)
+        );
+        Assert.Empty((await invitations.ListAsync(new(5, 25), Token)).Items);
+        await Assert.ThrowsAsync<InvalidPageException>(() =>
+            invitations.ListAsync(new(0, 101), Token)
+        );
+    }
+
+    [Fact]
     public async Task OnlyActiveAdministratorsCanManageTheirOwnOrganizationInvitations()
     {
         var (owner, organization) = await Organization();
@@ -348,7 +403,7 @@ public sealed class InvitationTests(FoundationFixture fixture)
         await using var recipient = fixture.Services(user, organization.Id, "member@example.test");
         var invitations = recipient.GetRequiredService<IOrganizationInvitations>();
         await invitations.AcceptAsync(created.Token, Token);
-        await Assert.ThrowsAsync<AccessDeniedException>(() => invitations.ListAsync(Token));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => invitations.ListAsync(new(), Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             invitations.CreateAsync("extra@example.test", Token)
         );
@@ -515,7 +570,9 @@ public sealed class InvitationTests(FoundationFixture fixture)
         Assert.Equal(created.Invitation.ExpiresAt, sent.ExpiresAt);
         await using var admin = fixture.Services(session.User.Id, organization.Id);
         var committed = Assert.Single(
-            await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(Token)
+            (
+                await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(new(), Token)
+            ).Items
         );
         Assert.Equal(created.Invitation.Id, committed.Id);
         Assert.Equal(address, committed.Email);
@@ -598,7 +655,11 @@ public sealed class InvitationTests(FoundationFixture fixture)
                 "Pending",
                 Assert
                     .Single(
-                        await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(Token)
+                        (
+                            await admin
+                                .GetRequiredService<IOrganizationInvitations>()
+                                .ListAsync(new(), Token)
+                        ).Items
                     )
                     .Status
             );
