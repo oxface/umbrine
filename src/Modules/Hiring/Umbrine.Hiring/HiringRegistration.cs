@@ -95,7 +95,11 @@ public static class HiringRegistration
         services.AddScoped<CandidateAudit>();
         services.AddScoped<ICandidatesService, CandidatesService>();
         services.AddScoped<IConsiderationsService, ConsiderationsService>();
-        services.AddScoped<IScreeningDecisions, ScreeningDecisions>();
+        services.AddScoped<ScreeningDecisions>();
+        services.AddScoped<IScreeningDecisions>(sp => sp.GetRequiredService<ScreeningDecisions>());
+        services.AddScoped<IPipelineScreeningRead>(sp =>
+            sp.GetRequiredService<ScreeningDecisions>()
+        );
         services.AddScoped<InterviewPreparationService>();
         services.AddScoped<IInterviewPreparationService>(sp =>
             sp.GetRequiredService<InterviewPreparationService>()

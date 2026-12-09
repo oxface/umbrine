@@ -6,6 +6,7 @@ using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Considerations;
+using Umbrine.Hiring.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -20,7 +21,7 @@ namespace Umbrine.Hiring.Workflows;
 internal sealed class HiringPipeline(
     HiringDbContext db,
     CandidateAuthorization authorization,
-    IScreeningDecisions screening,
+    IPipelineScreeningRead screening,
     IOrganizationMemberDirectory members,
     IBusinessResponsibilityReadiness readiness,
     IConfirmedHireEmployment employment,
@@ -436,7 +437,7 @@ internal sealed class HiringPipeline(
             && consideration.ScreeningDecision?.Outcome == ScreeningOutcome.ProceedToInterview
             && actor == row.CoordinatorId;
         var screeningReview = applicationReady
-            ? await screening.GetAsync(consideration.Slug, cancellationToken)
+            ? await screening.GetForCoordinatorAsync(consideration.Slug, cancellationToken)
             : null;
         var evidence = Convert.ToHexStringLower(
             SHA256.HashData(

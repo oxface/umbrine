@@ -25,6 +25,20 @@ internal sealed class CandidateBriefService(
         CancellationToken cancellationToken
     ) => ToDetail(await ReadTargetAsync(considerationSlug, cancellationToken));
 
+    /// <summary>Reads the brief for the Workflow's application-review stage, additionally admitting the case's coordinator.</summary>
+    /// <remarks>Requires consideration viewing authority. Used only by <see cref="Umbrine.Hiring.Considerations.Screening.IPipelineScreeningRead"/>; the public read keeps its owner-or-view-all scope.</remarks>
+    internal async Task<CandidateBriefDetail> GetForCoordinatorAsync(
+        string considerationSlug,
+        CancellationToken cancellationToken
+    ) =>
+        ToDetail(
+            await ReadTargetAsync(
+                considerationSlug,
+                ConsiderationQueries.VisibleToCoordinator,
+                cancellationToken
+            )
+        );
+
     public async Task<CandidateBriefTarget> GetTargetAsync(
         string considerationSlug,
         CancellationToken cancellationToken
@@ -125,14 +139,19 @@ internal sealed class CandidateBriefService(
         return result;
     }
 
+    private Task<CandidateBriefTarget> ReadTargetAsync(
+        string slug,
+        CancellationToken cancellationToken
+    ) => ReadTargetAsync(slug, ConsiderationQueries.Visible, cancellationToken);
+
     private async Task<CandidateBriefTarget> ReadTargetAsync(
         string slug,
+        Func<HiringDbContext, Guid, bool, IQueryable<Consideration>> visible,
         CancellationToken cancellationToken
     )
     {
         await authorization.EnsureCanViewConsiderationsAsync(cancellationToken);
-        var row = await ConsiderationQueries
-            .Visible(
+        var row = await visible(
                 db,
                 authorization.CurrentUserId,
                 await authorization.CanViewAllConsiderationsAsync(cancellationToken)
