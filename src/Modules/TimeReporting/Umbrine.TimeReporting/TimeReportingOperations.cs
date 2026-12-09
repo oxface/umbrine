@@ -9,6 +9,7 @@ using Umbrine.TimeReporting.Persistence;
 
 namespace Umbrine.TimeReporting;
 
+[WorkflowNoticeKinds(typeof(TimeReportingNoticeKinds))]
 internal sealed partial class TimeReportingOperations(
     TimeReportingDbContext db,
     IPersonnelDirectory personnel,

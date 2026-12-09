@@ -1,8 +1,13 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Umbrine.Access.Contracts;
-using Umbrine.Hosting.Email;
+using Umbrine.Handbook.Pages;
+using Umbrine.Hiring;
+using Umbrine.Projects.AssignmentRequests;
+using Umbrine.Projects.ExpertRequests;
+using Umbrine.TimeReporting;
 
 namespace Umbrine.Server.Notifications;
 
@@ -52,6 +57,15 @@ internal sealed record EmployeeWorkflowNotice(WorkflowNoticeResponse Notice, boo
         );
 }
 
+/// <summary>Sends one workflow email and reports whether the relay accepted it.</summary>
+internal delegate Task<bool> WorkflowEmailSend(
+    string deliveryId,
+    string recipient,
+    string subject,
+    string text,
+    CancellationToken cancellationToken
+);
+
 internal sealed partial class WorkflowNotices(
     IEnumerable<IWorkflowNoticeSource> sources,
     IWorkflowNoticeReceipts receipts,
@@ -87,7 +101,7 @@ internal sealed partial class WorkflowNotices(
     }
 
     internal async Task DeliverAsync(
-        ManagedEmailSender sender,
+        WorkflowEmailSend send,
         ReviewReminderEmailOptions options,
         NotificationOrganization organization,
         Guid recipientId,
@@ -101,7 +115,7 @@ internal sealed partial class WorkflowNotices(
             {
                 await DeliverSourceAsync(
                     source,
-                    sender,
+                    send,
                     options,
                     organization,
                     recipientId,
@@ -123,7 +137,7 @@ internal sealed partial class WorkflowNotices(
 
     private async Task DeliverSourceAsync(
         IWorkflowNoticeSource source,
-        ManagedEmailSender sender,
+        WorkflowEmailSend send,
         ReviewReminderEmailOptions options,
         NotificationOrganization organization,
         Guid recipientId,
@@ -138,6 +152,14 @@ internal sealed partial class WorkflowNotices(
         {
             if (stored.TryGetValue(item.Key, out var receipt) && receipt.WasEmailed)
                 continue;
+
+            // Resolve the subject before claiming a lease; a kind without one must not hold a
+            // receipt or stop the notices that follow it.
+            if (SubjectFor(item.Key.Kind) is not { } subject)
+            {
+                UnmappedKind(logger, item.Key.Kind, source.GetType().Name);
+                continue;
+            }
 
             target ??= await audience.FindEmailTargetAsync(
                 organization.Id,
@@ -173,12 +195,13 @@ internal sealed partial class WorkflowNotices(
                 continue;
 
             var sent = await SendAsync(
-                sender,
+                send,
                 options,
                 organization,
                 recipientId,
                 target.Address,
                 current,
+                subject,
                 cancellationToken
             );
             if (sent)
@@ -209,13 +232,60 @@ internal sealed partial class WorkflowNotices(
         return stored.ToDictionary(item => item.Key);
     }
 
+    /// <summary>
+    /// Gets the email subject for each notice kind, keyed by the kind constants each module's
+    /// catalogue declares. Architecture tests require one entry per catalogued kind.
+    /// </summary>
+    internal static readonly FrozenDictionary<string, string> Subjects = new Dictionary<
+        string,
+        string
+    >
+    {
+        [HiringNoticeKinds.OpeningReview] = "Opening preparation ready for review",
+        [HiringNoticeKinds.OpeningPrepare] = "Opening preparation assigned",
+        [HiringNoticeKinds.OpeningReviewed] = "Opening preparation reviewed",
+        [HiringNoticeKinds.InterviewAssigned] = "Interview activity assigned",
+        [HiringNoticeKinds.FeedbackRequested] = "Interview feedback requested",
+        [HiringNoticeKinds.DecisionRequested] = "Hiring decision requested",
+        [HiringNoticeKinds.DecisionReady] = "Hiring stage ready for a decision",
+        [HiringNoticeKinds.CorrectionReview] = "Hiring decision needs re-review",
+        [HandbookNoticeKinds.Published] = "Handbook page published",
+        [ExpertNoticeKinds.Invited] = "Expert invitation received",
+        [ExpertNoticeKinds.Accepted] = "Expert invitation accepted",
+        [ExpertNoticeKinds.Declined] = "Expert invitation declined",
+        [AssignmentRequestNoticeKinds.Requested] = "Project assignment requested",
+        [AssignmentRequestNoticeKinds.Approved] = "Project assignment request approved",
+        [AssignmentRequestNoticeKinds.Declined] = "Project assignment request declined",
+        [TimeReportingNoticeKinds.Review] = "Time entries ready for review",
+        [TimeReportingNoticeKinds.Approved] = "Time entries approved",
+        [TimeReportingNoticeKinds.Returned] = "Time entries returned",
+        [TimeReportingNoticeKinds.CorrectionReview] = "Time correction ready for review",
+        [TimeReportingNoticeKinds.CorrectionApproved] = "Time correction approved",
+        [TimeReportingNoticeKinds.CorrectionReturned] = "Time correction returned",
+        [TimeReportingNoticeKinds.AdvanceOvertimeReview] = "Advance overtime requested",
+        [TimeReportingNoticeKinds.OvertimeReview] = "Reported overtime requested",
+        [TimeReportingNoticeKinds.OvertimeApproved] = "Overtime approved",
+        [TimeReportingNoticeKinds.OvertimeRefused] = "Overtime request declined",
+        [TimeReportingNoticeKinds.OvertimeApproverReassignment] =
+            "Overtime approver needs reassignment",
+        [TimeReportingNoticeKinds.AbsenceAdjustmentReview] = "Absence adjustment ready for review",
+        [TimeReportingNoticeKinds.AbsenceAdjustmentApplied] = "Absence adjustment applied",
+        [TimeReportingNoticeKinds.WeeklyDeadline] = "Weekly time reporting deadline",
+        [TimeReportingNoticeKinds.MonthlyDeadline] = "Monthly time reporting deadline",
+        [TimeReportingNoticeKinds.MonthClosed] = "Reporting month closed",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>Returns the email subject for a notice kind, or null when it has none.</summary>
+    internal static string? SubjectFor(string kind) => Subjects.GetValueOrDefault(kind);
+
     private static Task<bool> SendAsync(
-        ManagedEmailSender sender,
+        WorkflowEmailSend send,
         ReviewReminderEmailOptions options,
         NotificationOrganization organization,
         Guid recipientId,
         string address,
         WorkflowNotice notice,
+        string subject,
         CancellationToken cancellationToken
     )
     {
@@ -227,41 +297,6 @@ internal sealed partial class WorkflowNotices(
             WorkflowNoticePortal.Organization => options.OrganizationOrigin,
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
-        var subject = notice.Key.Kind switch
-        {
-            "hiring.opening-review" => "Opening preparation ready for review",
-            "hiring.opening-prepare" => "Opening preparation assigned",
-            "hiring.opening-reviewed" => "Opening preparation reviewed",
-            "hiring.interview-assigned" => "Interview activity assigned",
-            "hiring.feedback-requested" => "Interview feedback requested",
-            "hiring.decision-requested" => "Hiring decision requested",
-            "hiring.decision-ready" => "Hiring stage ready for a decision",
-            "hiring.correction-review" => "Hiring decision needs re-review",
-            "handbook.published" => "Handbook page published",
-            "expert.invited" => "Expert invitation received",
-            "expert.accepted" => "Expert invitation accepted",
-            "expert.declined" => "Expert invitation declined",
-            "assignment.requested" => "Project assignment requested",
-            "assignment.approved" => "Project assignment request approved",
-            "assignment.declined" => "Project assignment request declined",
-            "time.review" => "Time entries ready for review",
-            "time.approved" => "Time entries approved",
-            "time.returned" => "Time entries returned",
-            "time.correction-review" => "Time correction ready for review",
-            "time.correction-approved" => "Time correction approved",
-            "time.correction-returned" => "Time correction returned",
-            "time.advance-overtime-review" => "Advance overtime requested",
-            "time.overtime-review" => "Reported overtime requested",
-            "time.overtime-approved" => "Overtime approved",
-            "time.overtime-refused" => "Overtime request declined",
-            "time.overtime-approver-reassignment" => "Overtime approver needs reassignment",
-            "time.absence-adjustment-review" => "Absence adjustment ready for review",
-            "time.absence-adjustment-applied" => "Absence adjustment applied",
-            "time.weekly-deadline" => "Weekly time reporting deadline",
-            "time.monthly-deadline" => "Monthly time reporting deadline",
-            "time.month-closed" => "Reporting month closed",
-            _ => throw new ArgumentOutOfRangeException(nameof(notice)),
-        };
         var link = new Uri(
             new Uri(origin),
             $"/organizations/{Uri.EscapeDataString(organization.Slug)}{notice.Path}"
@@ -270,7 +305,7 @@ internal sealed partial class WorkflowNotices(
             $"workflow.{organization.Id:N}.{recipientId:N}.{notice.Key.Kind}.{notice.Key.SubjectId:N}.{notice.Key.Occurrence}"
         );
         var messageId = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
-        return sender.SendAsync(
+        return send(
             messageId,
             address,
             subject,
@@ -283,6 +318,12 @@ internal sealed partial class WorkflowNotices(
             cancellationToken
         );
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Workflow notice kind {NoticeKind} from source {Source} has no email subject and was skipped."
+    )]
+    private static partial void UnmappedKind(ILogger logger, string noticeKind, string source);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

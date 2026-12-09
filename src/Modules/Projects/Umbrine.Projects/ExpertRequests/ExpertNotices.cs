@@ -6,6 +6,7 @@ using Umbrine.Projects.Persistence;
 
 namespace Umbrine.Projects.ExpertRequests;
 
+[WorkflowNoticeKinds(typeof(ExpertNoticeKinds))]
 internal sealed class ExpertNotices(
     ProjectsDbContext db,
     IExpertInvitations invitations,
@@ -26,7 +27,7 @@ internal sealed class ExpertNotices(
         var pending = await invitations.ListPendingAsync(cancellationToken);
         var notices = pending
             .Select(item => new WorkflowNotice(
-                new("expert.invited", item.Id),
+                new(ExpertNoticeKinds.Invited, item.Id),
                 DateTimeOffset.FromUnixTimeMilliseconds(
                     long.Parse(
                         item.Id.ToString("N").AsSpan(0, 12),
@@ -71,8 +72,8 @@ internal sealed class ExpertNotices(
             responses.Select(response => new WorkflowNotice(
                 new(
                     response.Status == ExpertInvitationStatus.Accepted
-                        ? "expert.accepted"
-                        : "expert.declined",
+                        ? ExpertNoticeKinds.Accepted
+                        : ExpertNoticeKinds.Declined,
                     response.InvitationId
                 ),
                 response.RespondedAt!.Value,

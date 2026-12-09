@@ -97,16 +97,16 @@ internal sealed partial class TimeReportingOperations
             var kind = action.Action switch
             {
                 WorkEntryAction.Submitted when row.Status == WorkEntryStatus.Submitted => correction
-                    ? "time.correction-review"
-                    : "time.review",
+                    ? TimeReportingNoticeKinds.CorrectionReview
+                    : TimeReportingNoticeKinds.Review,
                 WorkEntryAction.Approved
                     when row.PersonId == person.Id && action.ActedAt >= decisionWindow => correction
-                    ? "time.correction-approved"
-                    : "time.approved",
+                    ? TimeReportingNoticeKinds.CorrectionApproved
+                    : TimeReportingNoticeKinds.Approved,
                 WorkEntryAction.Returned
                     when row.PersonId == person.Id && action.ActedAt >= decisionWindow => correction
-                    ? "time.correction-returned"
-                    : "time.returned",
+                    ? TimeReportingNoticeKinds.CorrectionReturned
+                    : TimeReportingNoticeKinds.Returned,
                 _ => null,
             };
             if (kind is null)
@@ -162,10 +162,10 @@ internal sealed partial class TimeReportingOperations
             var kind = row.Status switch
             {
                 OvertimeStatus.Pending => row.EntryId is null
-                    ? "time.advance-overtime-review"
-                    : "time.overtime-review",
-                OvertimeStatus.Approved => "time.overtime-approved",
-                OvertimeStatus.Refused => "time.overtime-refused",
+                    ? TimeReportingNoticeKinds.AdvanceOvertimeReview
+                    : TimeReportingNoticeKinds.OvertimeReview,
+                OvertimeStatus.Approved => TimeReportingNoticeKinds.OvertimeApproved,
+                OvertimeStatus.Refused => TimeReportingNoticeKinds.OvertimeRefused,
                 _ => throw new InvalidOperationException("Unexpected overtime request status."),
             };
             var month = row.AdjustmentMonth
@@ -224,7 +224,11 @@ internal sealed partial class TimeReportingOperations
                 : latest.RequestedAt.UtcTicks;
             notices.Add(
                 new WorkflowNotice(
-                    new("time.overtime-approver-reassignment", project.Key, occurrence),
+                    new(
+                        TimeReportingNoticeKinds.OvertimeApproverReassignment,
+                        project.Key,
+                        occurrence
+                    ),
                     actionableAt,
                     WorkflowNoticePortal.Projects,
                     $"/projects/{project.Key:D}",
@@ -284,8 +288,8 @@ internal sealed partial class TimeReportingOperations
                 new WorkflowNotice(
                     new(
                         pending
-                            ? "time.absence-adjustment-review"
-                            : "time.absence-adjustment-applied",
+                            ? TimeReportingNoticeKinds.AbsenceAdjustmentReview
+                            : TimeReportingNoticeKinds.AbsenceAdjustmentApplied,
                         row.Id
                     ),
                     row.ApprovedAt ?? row.RecordedAt,

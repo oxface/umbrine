@@ -59,6 +59,14 @@ for each occurrence. The sender checks verified email, organization membership a
 organization-specific email preference before each send. Each source controls when an assignment
 or reminder clears. A source error does not pause delivery for other sources.
 
+Each source declares the notice kinds it can emit as constants in a module-owned catalogue
+(`WorkflowNoticeKinds`), and the server maps every kind to an email subject. Delivery resolves the
+subject before it claims the email lease. A notice whose kind has no subject is skipped with a
+warning that names only the kind and source: it takes no lease, stays in-app, and the source's later
+notices are still sent. Architecture tests fail when a catalogued kind has no subject, when a
+subject has no catalogued kind, or when a source declares no catalogue. A kind built outside its
+catalogue is not detected before runtime; look for the warning if its email never arrives.
+
 Every workflow path, including Growth and Personnel, also compares the notice's activity time with
 the recipient's email start from Access: the latest of membership admission, readmission, the first
 verified address and re-enabling workflow email. Earlier notices remain in-app only and are not
