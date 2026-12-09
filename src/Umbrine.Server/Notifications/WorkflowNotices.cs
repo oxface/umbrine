@@ -245,6 +245,7 @@ internal sealed partial class WorkflowNotices(
             "assignment.approved" => "Project assignment request approved",
             "assignment.declined" => "Project assignment request declined",
             "time.review" => "Time entries ready for review",
+            "time.review-designation" => "Project reviewer must be designated",
             "time.approved" => "Time entries approved",
             "time.returned" => "Time entries returned",
             "time.correction-review" => "Time correction ready for review",

@@ -14243,10 +14243,17 @@ export interface components {
       pendingEntries: number | string;
       /** Format: date-time */
       oldestSubmittedAt: null | string;
+      /**
+       * Format: int32
+       * @default 0
+       */
+      entriesAwaitingReviewerDesignation: number | string;
       missingReviewer?: boolean;
+      awaitsReviewerDesignation?: boolean;
     };
     /** @enum {unknown} */
-    ProjectReviewIssue: 'All' | 'Pending' | 'MissingReviewer' | null;
+    ProjectReviewIssue:
+      'All' | 'Pending' | 'MissingReviewer' | 'AwaitingReviewerDesignation' | null;
     ProjectReviewOversight: {
       /** Format: date-time */
       asOf: string;
@@ -14257,6 +14264,11 @@ export interface components {
       /** Format: int32 */
       projectsWithoutReviewer: number | string;
       projects: components['schemas']['PagedResultOfProjectReviewExceptionRow'];
+      /**
+       * Format: int32
+       * @default 0
+       */
+      projectsAwaitingReviewerDesignation: number | string;
     };
     ProjectReviewOverview: {
       /** Format: date */
@@ -16017,6 +16029,8 @@ export interface components {
       adjustment?: null | components['schemas']['TimeEntryAdjustment'];
       reallocation?: null | components['schemas']['TimeEntryReallocation'];
       reviewRoute?: null | components['schemas']['TimeEntryReviewRoute'];
+      /** @default false */
+      awaitsReviewerDesignation: boolean;
     };
     TimeEntryAbsenceSource: {
       /** Format: uuid */

@@ -35,6 +35,7 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         await AddOvertimeApproverReassignmentNoticesAsync(notices, cancellationToken);
+        await AddReviewerDesignationNoticesAsync(notices, cancellationToken);
         return notices.DistinctBy(item => item.Key).ToArray();
     }
 
@@ -229,6 +230,60 @@ internal sealed partial class TimeReportingOperations
                     WorkflowNoticePortal.Projects,
                     $"/projects/{project.Key:D}",
                     latest.Work.ProjectName
+                )
+            );
+        }
+    }
+
+    /// <summary>Tells catalogue managers about submissions that only the project's sole reviewer could review.</summary>
+    /// <remarks>The notice stays until another reviewer is designated or the entries are decided.</remarks>
+    private async Task AddReviewerDesignationNoticesAsync(
+        List<WorkflowNotice> notices,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            !await permissions.IsAllowedAsync(ProjectPermissions.ManageCatalogue, cancellationToken)
+        )
+            return;
+
+        var submitted = await db
+            .Entries.AsNoTracking()
+            .Where(row => row.Status == WorkEntryStatus.Submitted)
+            .Select(row => new
+            {
+                row.PersonId,
+                row.Details.Attribution.ProjectId,
+                row.Details.Attribution.ProjectName,
+                SubmittedAt = row
+                    .History.Where(action => action.Action == WorkEntryAction.Submitted)
+                    .OrderByDescending(action => action.Position)
+                    .Select(action => (DateTimeOffset?)action.ActedAt)
+                    .FirstOrDefault(),
+            })
+            .ToArrayAsync(cancellationToken);
+        var soleReviewers = await ReadSoleReviewersAsync(
+            submitted.Select(row => row.ProjectId),
+            cancellationToken
+        );
+        foreach (
+            var project in submitted
+                .Where(row =>
+                    row.SubmittedAt is not null
+                    && soleReviewers.TryGetValue(row.ProjectId, out var reviewer)
+                    && reviewer == row.PersonId
+                )
+                .GroupBy(row => row.ProjectId)
+        )
+        {
+            var latest = project.Max(row => row.SubmittedAt!.Value);
+            notices.Add(
+                new WorkflowNotice(
+                    new("time.review-designation", project.Key, latest.UtcTicks),
+                    latest,
+                    WorkflowNoticePortal.Projects,
+                    $"/projects/{project.Key:D}",
+                    project.First().ProjectName
                 )
             );
         }

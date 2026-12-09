@@ -29,9 +29,19 @@ export function ReviewOversightPanel({ organizationSlug }: { organizationSlug: s
               { value: 'All', label: t(($) => $.allReviewIssues) },
               { value: 'Pending', label: t(($) => $.awaitingApproval) },
               { value: 'MissingReviewer', label: t(($) => $.missingReviewer) },
+              {
+                value: 'AwaitingReviewerDesignation',
+                label: t(($) => $.awaitingReviewerDesignation),
+              },
             ]}
             onChange={(value) => {
-              if (value !== 'All' && value !== 'Pending' && value !== 'MissingReviewer') return;
+              if (
+                value !== 'All' &&
+                value !== 'Pending' &&
+                value !== 'MissingReviewer' &&
+                value !== 'AwaitingReviewerDesignation'
+              )
+                return;
               setIssue(value);
               setPage((current) => ({ ...current, index: 0 }));
             }}
@@ -52,19 +62,21 @@ export function ReviewOversightPanel({ organizationSlug }: { organizationSlug: s
             pendingEntries,
             projectsWithPendingEntries,
             projectsWithoutReviewer,
+            projectsAwaitingReviewerDesignation,
             projects,
           }) => {
             const totals = [
               ['pendingApprovals', pendingEntries],
               ['projectsWithPendingEntries', projectsWithPendingEntries],
               ['projectsWithoutReviewer', projectsWithoutReviewer],
+              ['projectsAwaitingReviewerDesignation', projectsAwaitingReviewerDesignation],
             ] as const;
 
             return (
               <>
                 <dl
                   aria-label={t(($) => $.oversightTotals)}
-                  className="m-0 grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-3"
+                  className="m-0 grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
                 >
                   {totals.map(([label, value]) => (
                     <div key={label}>
