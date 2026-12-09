@@ -333,11 +333,13 @@ internal sealed partial class TimeReportingOperations
         );
     }
 
-    /// <summary>Finds pending requests whose requester is the project's current overtime approver.</summary>
-    /// <remarks>An approver cannot decide their own request, so a project catalogue manager must
-    /// designate another approver first.</remarks>
+    /// <summary>Finds pending requests that no other eligible overtime approver can decide.</summary>
+    /// <remarks>An approver cannot decide their own request, and a project whose designated
+    /// approver has left or been suspended has nobody eligible. Either way a project catalogue
+    /// manager must designate another approver first. The value is the current eligible
+    /// designation, or null when the project has none.</remarks>
     private async Task<
-        Dictionary<Guid, OvertimeApproverDesignation>
+        Dictionary<Guid, OvertimeApproverDesignation?>
     > ReadAwaitingApproverReassignmentAsync(
         IEnumerable<OvertimeRequest> requests,
         CancellationToken cancellationToken
@@ -348,13 +350,13 @@ internal sealed partial class TimeReportingOperations
             pending.Select(request => request.Work.ProjectId).Distinct().ToArray(),
             cancellationToken
         );
-        var conflicts = new Dictionary<Guid, OvertimeApproverDesignation>();
+        var conflicts = new Dictionary<Guid, OvertimeApproverDesignation?>();
         foreach (var request in pending)
-            if (
-                designations.TryGetValue(request.Work.ProjectId, out var designation)
-                && request.PersonId == designation.PersonId
-            )
+        {
+            designations.TryGetValue(request.Work.ProjectId, out var designation);
+            if (designation is null || request.PersonId == designation.PersonId)
                 conflicts.Add(request.Id, designation);
+        }
 
         return conflicts;
     }
