@@ -73,6 +73,7 @@ export default {
   assignmentDeclinedNotice: 'Project assignment request declined',
   openAssignmentRequest: 'Open assignment request',
   timeReviewNotice: 'Time entries ready for review',
+  timeReviewDesignationNotice: 'Project reviewer must be designated',
   timeApprovedNotice: 'Time entries approved',
   timeReturnedNotice: 'Time entries returned',
   timeCorrectionReviewNotice: 'Time correction ready for review',

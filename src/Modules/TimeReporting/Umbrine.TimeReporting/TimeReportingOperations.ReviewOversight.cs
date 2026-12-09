@@ -37,11 +37,23 @@ internal sealed partial class TimeReportingOperations
                 ),
             })
             .ToDictionaryAsync(row => row.ProjectId, cancellationToken);
+        var submitters = await db
+            .Entries.AsNoTracking()
+            .Where(entry => entry.Status == WorkEntryStatus.Submitted)
+            .GroupBy(entry => new { entry.Details.Attribution.ProjectId, entry.PersonId })
+            .Select(group => new
+            {
+                group.Key.ProjectId,
+                group.Key.PersonId,
+                Count = group.Count(),
+            })
+            .ToArrayAsync(cancellationToken);
 
         var exceptions = designations
             .Select(project =>
             {
                 var backlog = pending.GetValueOrDefault(project.Id);
+                var soleReviewer = SoleReviewer(project.Reviewers);
                 return new ProjectReviewExceptionRow(
                     project.Id,
                     project.Name,
@@ -52,7 +64,10 @@ internal sealed partial class TimeReportingOperations
                         ? availableReviewers.GetValueOrDefault(substitute)
                         : null,
                     backlog?.Count ?? 0,
-                    backlog?.OldestSubmission
+                    backlog?.OldestSubmission,
+                    submitters
+                        .Where(row => row.ProjectId == project.Id && row.PersonId == soleReviewer)
+                        .Sum(row => row.Count)
                 );
             })
             .Where(project => project.MissingReviewer || project.PendingEntries > 0)
@@ -63,10 +78,15 @@ internal sealed partial class TimeReportingOperations
                 {
                     ProjectReviewIssue.Pending => project.PendingEntries > 0,
                     ProjectReviewIssue.MissingReviewer => project.MissingReviewer,
+                    ProjectReviewIssue.AwaitingReviewerDesignation =>
+                        project.AwaitsReviewerDesignation,
                     _ => true,
                 }
             )
-            .OrderByDescending(project => project.MissingReviewer && project.PendingEntries > 0)
+            .OrderByDescending(project =>
+                (project.MissingReviewer || project.AwaitsReviewerDesignation)
+                && project.PendingEntries > 0
+            )
             .ThenBy(project => project.OldestSubmittedAt ?? DateTimeOffset.MaxValue)
             .ThenBy(project => project.ProjectName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(project => project.ProjectId)
@@ -86,7 +106,8 @@ internal sealed partial class TimeReportingOperations
                 offset / page.PageSize,
                 page.PageSize,
                 visible.Length
-            )
+            ),
+            exceptions.Count(project => project.AwaitsReviewerDesignation)
         );
     }
 }

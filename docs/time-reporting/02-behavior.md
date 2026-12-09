@@ -12,7 +12,7 @@ People report their work time; both the person reporting and responsible manager
 
 Reporting coordinators [monitor incomplete reporting and follow up with people](#reporting-deadlines) within their authorized scope. Additional coordination responsibilities and detailed visibility remain open. Viewing reported time is separate from responsibility for reviewing a submission.
 
-Organization reporting coordinators can monitor project review exceptions across reporting periods. Surface projects with pending submissions or without an active, account-linked primary or substitute reviewer. Show the number of entries awaiting approval and how long the oldest current submission has been waiting. Returned entries leave the backlog until the reporter resubmits. Oversight supports follow-up, and designated project reviewers continue to handle approval decisions.
+Organization reporting coordinators can monitor project review exceptions across reporting periods. Surface projects with pending submissions or without an active, account-linked primary or substitute reviewer. Also flag projects whose only available reviewer reported pending work, as awaiting reviewer designation. Show the number of entries awaiting approval and how long the oldest current submission has been waiting. Returned entries leave the backlog until the reporter resubmits. Oversight supports follow-up, and designated project reviewers continue to handle approval decisions.
 
 For a selected week or month, show project review status grouped by customer account, with a
 group for internal projects. Reviewers see all their designated projects together and can open
@@ -94,7 +94,11 @@ several projects. Automatically accepted absence entries do not require another 
 When a dated project assignment permits reporting the work, the reporter can see the project's
 available primary and substitute reviewers by name in My time. A substitute can review even if
 the primary is unavailable. The entry shows whether the reporter should submit, await review or
-make a correction and resubmit.
+make a correction and resubmit. If the reporter is the project's only available reviewer,
+no one else can approve the submission. It is still accepted and flagged as awaiting reviewer
+designation in My time and in approval oversight, and project catalogue managers are notified
+until another reviewer is designated. The reporter's month cannot close until the entry is
+approved.
 
 The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter can change the entry's values, save a clarification with the original values intact, or do both. The reporter explicitly submits the entry for review again. The submission shares the latest clarification saved for the returned entry's selected project with that project's designated reviewers. Entry history retains the employee's clarification and prior review decisions. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
 

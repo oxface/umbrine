@@ -229,7 +229,11 @@ export function TimeEntryEditor({
             )}
           </form.Field>
         )}
-        <TimeEntryReviewRouting route={project?.reviewRoute} status={entry?.status} />
+        <TimeEntryReviewRouting
+          route={project?.reviewRoute}
+          status={entry?.status}
+          awaitsReviewerDesignation={entry?.awaitsReviewerDesignation}
+        />
         <ErrorMessage error={save.error} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!submitAllowed}>

@@ -26,6 +26,7 @@ const labelKeys = {
   'assignment.approved': 'assignmentApprovedNotice',
   'assignment.declined': 'assignmentDeclinedNotice',
   'time.review': 'timeReviewNotice',
+  'time.review-designation': 'timeReviewDesignationNotice',
   'time.approved': 'timeApprovedNotice',
   'time.returned': 'timeReturnedNotice',
   'time.correction-review': 'timeCorrectionReviewNotice',

@@ -95,6 +95,10 @@ internal sealed partial class TimeReportingOperations(
         var reviewRoutes = closing is null
             ? await ReadOwnEntryReviewRoutesAsync(person.Id, entries, cancellationToken)
             : new Dictionary<Guid, TimeEntryReviewRoute>();
+        var awaitingDesignation = await ReadEntriesAwaitingReviewerDesignationAsync(
+            entries,
+            cancellationToken
+        );
         ProjectedAbsenceEntries absence;
         if (closing is null)
         {
@@ -143,6 +147,7 @@ internal sealed partial class TimeReportingOperations(
                 {
                     IsInClosedMonth = closing is not null,
                     ReviewRoute = reviewRoutes.GetValueOrDefault(entry.Id),
+                    AwaitsReviewerDesignation = awaitingDesignation.Contains(entry.Id),
                 }
             )
             .Concat(absence.Entries)

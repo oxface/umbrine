@@ -12,6 +12,7 @@ namespace Umbrine.TimeReporting;
 public static class TimeReportingNoticeKinds
 {
     public const string Review = "time.review";
+    public const string ReviewDesignation = "time.review-designation";
     public const string Approved = "time.approved";
     public const string Returned = "time.returned";
     public const string CorrectionReview = "time.correction-review";

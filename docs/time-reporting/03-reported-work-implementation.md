@@ -38,7 +38,9 @@ reporting month to their month for editing, submission, and provisional confirma
   determines today's business date. Future submissions require explicit provisional status.
 - My time reads active, account-linked reviewer names from current Projects designations for the
   reporter's dated project assignments. It shows them for unfinished ordinary work and in eligible
-  project options. The projection grants no project-management or review access.
+  project options. The projection grants no project-management or review access. Submitted
+  entries reported by the project's only available reviewer carry an awaiting-reviewer-designation
+  flag, because a reviewer cannot approve their own time.
 - The module owns the `time_reporting` schema. It stores current entry state and ordered,
   attributable history in relational tables. Project and article identities and displayed names are
   captured on each written revision. Tenant filters and a tenant-scoped history foreign key apply
@@ -106,7 +108,10 @@ a read-only exception list across the organization. It joins current project rev
 to active linked Personnel profiles, and counts entries currently submitted across all months. Each
 entry's latest submission supplies its waiting time. Projects with pending work and no available
 reviewer appear first, followed by the oldest pending work. Issue filters and pagination leave the
-organization totals visible.
+organization totals visible. A project whose only available reviewer reported pending entries
+shows an awaiting-reviewer-designation flag and has its own filter and total. Project catalogue
+managers receive a `time.review-designation` notice for it, dated from the latest such
+submission, until another reviewer is designated or the entries are decided.
 
 ## AI-assisted drafting
 

@@ -180,8 +180,12 @@ export default {
   pendingApprovals: 'Pending approvals',
   projectsWithPendingEntries: 'Projects awaiting approval',
   projectsWithoutReviewer: 'Projects without an available reviewer',
+  projectsAwaitingReviewerDesignation: 'Projects awaiting reviewer designation',
   projectsNeedingAttention: 'Projects needing attention',
   missingReviewer: 'No available reviewer',
+  awaitingReviewerDesignation: 'Awaiting reviewer designation',
+  reviewRouteAwaitingDesignation:
+    'You are this project’s only reviewer, so you cannot approve this entry. A project catalogue manager must designate another reviewer before it can be approved.',
   availableReviewers: 'Available reviewers',
   primaryReviewer: 'Primary',
   substituteReviewer: 'Substitute',
