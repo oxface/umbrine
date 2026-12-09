@@ -89,6 +89,7 @@ public sealed partial class GrowthPerformanceReviewTests
         await assessor
             .GetRequiredService<IGrowthNotificationEmailDelivery>()
             .DeliverAsync(
+                _ => true,
                 (message, _) =>
                 {
                     sent.Add(message);

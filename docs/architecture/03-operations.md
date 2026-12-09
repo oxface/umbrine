@@ -62,7 +62,9 @@ or reminder clears. A source error does not pause delivery for other sources.
 Every workflow path, including Growth and Personnel, also compares the notice's activity time with
 the recipient's email start from Access: the latest of membership admission, readmission, the first
 verified address and re-enabling workflow email. Earlier notices remain in-app only and are not
-claimed for email. Undated notices fail closed; review, leave, probation or checklist notices
+claimed for email: the host fetches the recipient's email target once and passes it to the Growth
+and Personnel delivery loops, which skip uncovered notices before reading receipts or claiming a
+lease. Undated notices fail closed; review, leave, probation or checklist notices
 without recorded activity can be undated.
 Access stores these boundaries on the membership, account and preference rows. The forward migration
 that introduced them records existing memberships as admitted at upgrade time, so earlier activity
