@@ -225,16 +225,9 @@ internal sealed partial class TimeReportingOperations
         {
             var latest = project.MaxBy(row => (row.RequestedAt, row.Id))!;
             var designation = awaiting[latest.Id];
-            // The notice belongs to the blocking episode: it starts with the later of the latest
-            // request and the designation change the request is waiting on.
-            var episodeStart = Later(
-                latest.RequestedAt,
-                configured.GetValueOrDefault(project.Key)?.OvertimeApproverConfiguredAt
-            );
-            var actionableAt =
-                designation?.DesignatedAt is { } at && at > latest.RequestedAt
-                    ? at
-                    : latest.RequestedAt;
+            var timing = configured.GetValueOrDefault(project.Key)?.OvertimeApprover;
+            var episodeStart = Later(latest.RequestedAt, timing?.EffectiveAt);
+            var actionableAt = Later(latest.RequestedAt, designation?.DesignatedAt);
             var conflict = designation?.OccurrenceId;
             notices.Add(
                 new WorkflowNotice(
@@ -243,7 +236,7 @@ internal sealed partial class TimeReportingOperations
                         project.Key,
                         conflict is { } eventId
                             ? ConflictOccurrence(eventId, latest.Id)
-                            : episodeStart.UtcTicks
+                            : DesignationOccurrence(timing, episodeStart)
                     ),
                     conflict is null ? episodeStart : actionableAt,
                     WorkflowNoticePortal.Projects,
@@ -298,23 +291,20 @@ internal sealed partial class TimeReportingOperations
         );
         foreach (var project in blocked.GroupBy(row => row.ProjectId))
         {
-            // The notice belongs to the blocking episode: it starts with the later of the latest
-            // submission and the reviewer configuration change that left one reviewer.
-            var episodeStart = Later(
-                project.Max(row => row.SubmittedAt!.Value),
-                configured.GetValueOrDefault(project.Key)?.ReviewersConfiguredAt
-            );
+            var latest = project.MaxBy(row => row.SubmittedAt)!;
+            var timing = configured.GetValueOrDefault(project.Key)?.Reviewers;
+            var episodeStart = Later(latest.SubmittedAt!.Value, timing?.EffectiveAt);
             notices.Add(
                 new WorkflowNotice(
                     new(
                         TimeReportingNoticeKinds.ReviewDesignation,
                         project.Key,
-                        episodeStart.UtcTicks
+                        DesignationOccurrence(timing, episodeStart)
                     ),
                     episodeStart,
                     WorkflowNoticePortal.Projects,
                     $"/projects/{project.Key:D}",
-                    project.First().ProjectName
+                    latest.ProjectName
                 )
             );
         }
@@ -322,6 +312,21 @@ internal sealed partial class TimeReportingOperations
 
     private static DateTimeOffset Later(DateTimeOffset first, DateTimeOffset? second) =>
         second is { } value && value > first ? value : first;
+
+    private static long DesignationOccurrence(
+        ProjectDesignationTiming? timing,
+        DateTimeOffset activityAt
+    )
+    {
+        if (timing is null)
+            return activityAt.UtcTicks;
+
+        // Separate configuration changes can share a timestamp, including a clear and recurrence.
+        Span<byte> identity = stackalloc byte[24];
+        timing.OccurrenceId.TryWriteBytes(identity[..16]);
+        BinaryPrimitives.WriteInt64BigEndian(identity[16..], activityAt.UtcTicks);
+        return BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(identity));
+    }
 
     private static long ConflictOccurrence(Guid designationId, Guid requestId)
     {

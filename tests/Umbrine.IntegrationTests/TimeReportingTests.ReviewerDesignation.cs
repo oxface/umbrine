@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Projects.Contracts;
@@ -23,7 +24,17 @@ public sealed partial class TimeReportingTests
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
             .CreateAsync("Sole reviewer", Token);
-        await using var admin = fixture.Services(owner.Id, organization.Id);
+        var audience = global.GetRequiredService<INotificationAudience>();
+        var ownerEmail = $"{owner.Id:N}@example.test";
+        await audience.RecordVerifiedEmailAsync(owner.Id, ownerEmail, Token);
+        var target = Assert.IsType<NotificationEmailTarget>(
+            await audience.FindEmailTargetAsync(organization.Id, owner.Id, Token)
+        );
+        var cutoff = target.EmailSince.AddTicks(
+            -(target.EmailSince.UtcTicks % TimeSpan.TicksPerSecond)
+        );
+        var clock = new ReportingTestClock(cutoff.AddHours(-3));
+        await using var admin = fixture.Services(owner.Id, organization.Id, clock: clock);
         var reviewerEmail = await AdmitReviewerAsync(admin, reviewer.Id);
         var substituteEmail = await AdmitReviewerAsync(admin, substitute.Id);
         var colleague = await LinkPersonAsync(admin, owner.Id, owner.Id, "Riley Colleague");
@@ -44,7 +55,7 @@ public sealed partial class TimeReportingTests
         )
             await grants.ChangeAsync(owner.Id, new(permission, true, 0), Token);
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(clock.Now.UtcDateTime);
         var month = new DateOnly(today.Year, today.Month, 1).AddMonths(-1);
         var workDate = month.AddDays(7);
         var catalogue = admin.GetRequiredService<IProjectCatalogue>();
@@ -63,12 +74,16 @@ public sealed partial class TimeReportingTests
                 Token
             );
 
-        using var ownerClient = fixture.Client(ownerSubject);
-        using var reviewerClient = fixture.Client(reviewerSubject, reviewerEmail);
-        using var substituteClient = fixture.Client(substituteSubject, substituteEmail);
-        await SetCsrfAsync(ownerClient);
-        await SetCsrfAsync(reviewerClient);
-        await SetCsrfAsync(substituteClient);
+        await using var application = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
+        );
+        using var ownerClient = await ClientAsync(application, ownerSubject, ownerEmail);
+        using var reviewerClient = await ClientAsync(application, reviewerSubject, reviewerEmail);
+        using var substituteClient = await ClientAsync(
+            application,
+            substituteSubject,
+            substituteEmail
+        );
         await ReadAsync<BusinessPermissionGrant>(
             await ownerClient.PutAsJsonAsync(
                 $"/api/organizations/{organization.Slug}/business-grants/{owner.Id}",
@@ -140,6 +155,14 @@ public sealed partial class TimeReportingTests
             stored.History.Single(item => item.Action == WorkEntryAction.Submitted).ActedAt,
             notice.ActivityAt
         );
+        Assert.False(target.Covers(notice.ActivityAt));
+        Assert.Equal(0, await DeliverAsync());
+        await MarkDesignationNoticeReadAsync(ownerClient, organization.Slug, kind);
+        Assert.True(
+            (await ReadDesignationNoticeAsync(ownerClient, organization.Slug, kind))
+                .GetProperty("isRead")
+                .GetBoolean()
+        );
         Assert.DoesNotContain(
             await ReportingNoticesAsync(reviewerClient, organization.Slug),
             item => item.Key.Kind == kind
@@ -165,22 +188,75 @@ public sealed partial class TimeReportingTests
             item.Key.Kind == kind
         );
 
-        // The block ends when a substitute is designated and recurs when that designation is removed.
-        await catalogue.ConfigureTimeReportReviewerAsync(
-            atlas.Id,
-            new(reviewerPerson.Id, reviewerPerson.Id, null, substitutePerson.Id),
-            Token
+        var organizationAccess = admin.GetRequiredService<IOrganizationAccess>();
+        var member = (await organizationAccess.ListMembersAsync(Token)).Single(item =>
+            item.UserId == substitute.Id
         );
+        var calendar = await organizationAccess.GetWorkingCalendarAsync(Token);
+        var localCutoff = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+            cutoff.AddHours(1),
+            calendar.TimeZoneId
+        );
+        // Use the selected local minute, not the time the suspension was scheduled.
+        var scheduled = new ScheduleMembershipSuspension(
+            member.Version,
+            DateOnly.FromDateTime(localCutoff.DateTime),
+            new(localCutoff.Hour, localCutoff.Minute),
+            calendar.TimeZoneId
+        );
+        await organizationAccess.ScheduleMembershipSuspensionAsync(substitute.Id, scheduled, Token);
+        Assert.DoesNotContain(await ReportingNoticesAsync(ownerClient, organization.Slug), item =>
+            item.Key.Kind == kind
+        );
+        clock.Now = localCutoff.ToUniversalTime().AddSeconds(-localCutoff.Second);
 
         var recurred = Assert.Single(
             await ReportingNoticesAsync(ownerClient, organization.Slug),
             item => item.Key.Kind == kind
         );
         Assert.NotEqual(notice.Key, recurred.Key);
-        Assert.True(recurred.ActivityAt > notice.ActivityAt);
+        Assert.Equal(clock.Now, recurred.ActivityAt);
+        Assert.True(target.Covers(recurred.ActivityAt));
+        Assert.False(
+            (await ReadDesignationNoticeAsync(ownerClient, organization.Slug, kind))
+                .GetProperty("isRead")
+                .GetBoolean()
+        );
+        Assert.Equal(1, await DeliverAsync());
+        Assert.Equal(0, await DeliverAsync());
+
+        member = (await organizationAccess.ListMembersAsync(Token)).Single(item =>
+            item.UserId == substitute.Id
+        );
+        clock.Now = cutoff.AddHours(2);
+        await organizationAccess.ReadmitMembershipAsync(
+            substitute.Id,
+            new(member.Version, "Returned"),
+            Token
+        );
+        var unchanged = await ReadDesignationNoticeAsync(ownerClient, organization.Slug, kind);
+        Assert.False(unchanged.GetProperty("isRead").GetBoolean());
+        Assert.Equal(
+            recurred,
+            Assert.Single(await ReportingNoticesAsync(ownerClient, organization.Slug), item =>
+                item.Key.Kind == kind
+            )
+        );
+        var readmitted = Assert.IsType<OrganizationMember>(
+            await admin
+                .GetRequiredService<IOrganizationMemberDirectory>()
+                .FindAsync(substitute.Id, Token)
+        );
+        Assert.NotNull(readmitted.ReadmissionId);
         await catalogue.ConfigureTimeReportReviewerAsync(
             atlas.Id,
-            new(reviewerPerson.Id, reviewerPerson.Id, substitutePerson.Id),
+            new(
+                reviewerPerson.Id,
+                reviewerPerson.Id,
+                substitutePerson.Id,
+                substitutePerson.Id,
+                ConfirmSubstituteReadmissionId: readmitted.ReadmissionId
+            ),
             Token
         );
 
@@ -192,6 +268,16 @@ public sealed partial class TimeReportingTests
             )
         );
         Assert.Equal(WorkEntryStatus.Approved, approved.Status);
+
+        Task<int> DeliverAsync() =>
+            DeliverDesignationNoticeAsync(
+                ownerClient,
+                admin,
+                audience,
+                new(organization.Id, organization.Slug, organization.Name),
+                owner.Id,
+                kind
+            );
 
         async Task<TimeEntry> SubmitAsync(HttpClient client, CreateTimeEntry input)
         {
