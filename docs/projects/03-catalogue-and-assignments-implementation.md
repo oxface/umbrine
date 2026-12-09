@@ -85,6 +85,34 @@ error. Withdrawn, declined and assigned requests leave the index, so the date ca
 again. Before v1 the migration adds no data fix: a development database that already holds
 duplicate pending requests for one person and date must be reset.
 
+### Pending request limits
+
+`RequestAsync` also bounds what one person can queue, because every pending request creates a
+notice and an email for each assignment manager. It runs under the organization participation lock
+so the limits hold under concurrent requests. After the description and date checks it refuses:
+
+- a work date before the requester's **earliest open reporting month** or after today plus
+  `MaxDaysAhead`, with `422 projects.assignment-request.date-out-of-range`. Today is the date in
+  the organization's working-calendar time zone. The earliest open month comes from Time Reporting's
+  `IOpenReportingMonths` contract (Projects references only `Umbrine.TimeReporting.Contracts`): the
+  first month with no closure for that person, counting from the month the person's account was
+  linked (Personnel history; the current month when no link was recorded). Months close
+  independently, so a closed month after an open one does not move the start;
+- an 11th pending request (`MaxPendingPerPerson`) with `422 projects.assignment-request.too-many-pending`.
+  Withdrawn, declined and assigned requests no longer count.
+
+`AssignmentRequestLimits` holds the approved defaults. A host binds other positive values from the
+`Projects:AssignmentRequestLimits` section next to the module registration and startup validation
+rejects zero or negative values. There is no per-organization override and no E2E override (the
+E2E journeys create one request).
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `Projects:AssignmentRequestLimits:MaxDaysAhead` | 90 | Latest requestable work date, in days after today |
+| `Projects:AssignmentRequestLimits:MaxPendingPerPerson` | 10 | Pending requests one person can hold |
+
+The pending queue read stays unpaged; the cap bounds it to ten rows per requester.
+
 `GET …/projects/assignment-requests` returns pending requests only, which keeps the
 notification deep link (`?request=`) working. `GET …/projects/assignment-requests/history`
 accepts `pageIndex`/`pageSize` and returns a `PagedResult` of decided requests ordered by request

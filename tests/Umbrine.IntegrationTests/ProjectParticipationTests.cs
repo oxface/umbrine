@@ -5,11 +5,12 @@ using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Contracts;
+using Umbrine.TimeReporting;
 
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class ProjectParticipationTests(FoundationFixture fixture)
+public sealed partial class ProjectParticipationTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -139,7 +140,7 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
             .CreateAsync("Assignment requests", Token);
-        await using var scope = fixture.Services(account.Id, organization.Id);
+        await using var scope = RequestServices(account.Id, organization.Id, At(2035, 1));
         var grants = scope.GetRequiredService<IBusinessPermissions>();
         foreach (
             var permission in new[]
@@ -230,7 +231,7 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
     public async Task AssignmentRequest_SecondPendingForSameWorkDate_RejectedUntilDecided()
     {
         var setup = await SetupRequesterAsync("Pending assignment requests");
-        await using var scope = fixture.Services(setup.Account, setup.Organization);
+        await using var scope = RequestServices(setup.Account, setup.Organization, At(2035, 2));
         var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
         var date = new DateOnly(2035, 2, 4);
 
@@ -251,7 +252,11 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         Assert.Equal(AssignmentRequestStatus.Pending, afterDecline.Status);
 
         var colleague = await AddLinkedMemberAsync(scope, "Morgan Vale");
-        await using var colleagueScope = fixture.Services(colleague, setup.Organization);
+        await using var colleagueScope = RequestServices(
+            colleague,
+            setup.Organization,
+            At(2035, 2)
+        );
         var colleagueRequest = await colleagueScope
             .GetRequiredService<IProjectAssignmentRequests>()
             .RequestAsync(new(date, "Joined the interview panel"), Token);
@@ -273,8 +278,12 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         for (var round = 0; round < 4; round++)
         {
             var date = firstDate.AddDays(round);
-            await using var first = fixture.Services(setup.Account, setup.Organization);
-            await using var second = fixture.Services(setup.Account, setup.Organization);
+            await using var first = RequestServices(setup.Account, setup.Organization, At(2035, 4));
+            await using var second = RequestServices(
+                setup.Account,
+                setup.Organization,
+                At(2035, 4)
+            );
             var outcomes = await Task.WhenAll(
                 Task.Run(() => TryRequestAsync(first, date)),
                 Task.Run(() => TryRequestAsync(second, date))
@@ -286,7 +295,7 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
             );
         }
 
-        await using var scope = fixture.Services(setup.Account, setup.Organization);
+        await using var scope = RequestServices(setup.Account, setup.Organization, At(2035, 4));
         var pending = await scope
             .GetRequiredService<IProjectAssignmentRequests>()
             .ListPendingAsync(Token);
@@ -317,7 +326,7 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
     {
         var setup = await SetupRequesterAsync("Assignment request history");
         var clock = new MutableClock(new(2035, 3, 1, 9, 0, 0, TimeSpan.Zero));
-        await using var scope = fixture.Services(setup.Account, setup.Organization, clock: clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
         var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
         var project = await scope
             .GetRequiredService<IProjectCatalogue>()
@@ -390,14 +399,17 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         Assert.Equal(0, page.TotalCount);
     }
 
-    private async Task<RequesterSetup> SetupRequesterAsync(string organizationName)
+    private async Task<RequesterSetup> SetupRequesterAsync(
+        string organizationName,
+        TimeProvider? clock = null
+    )
     {
         var account = await fixture.Account(Guid.NewGuid().ToString());
         await using var global = fixture.Services(account.Id, null);
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
             .CreateAsync(organizationName, Token);
-        await using var scope = fixture.Services(account.Id, organization.Id);
+        await using var scope = fixture.Services(account.Id, organization.Id, clock: clock);
         var grants = scope.GetRequiredService<IBusinessPermissions>();
         foreach (
             var permission in new[]
@@ -413,6 +425,18 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         await LinkPersonAsync(scope, account.Id, "Riley Chen");
         return new(account.Id, organization.Id);
     }
+
+    private ServiceProvider RequestServices(
+        Guid user,
+        Guid organization,
+        TimeProvider? clock = null
+    ) =>
+        fixture.Services(user, organization, clock: clock, configureServices: services =>
+            services.AddTimeReportingModule(fixture.ConnectionString)
+        );
+
+    private static MutableClock At(int year, int month) =>
+        new(new(year, month, 1, 9, 0, 0, TimeSpan.Zero));
 
     private async Task<Guid> AddLinkedMemberAsync(IServiceProvider owner, string displayName)
     {

@@ -44,6 +44,11 @@ public interface IProjectAssignmentRequests
     /// with <see cref="ProjectValidationException"/> code
     /// <c>projects.assignment-request.already-pending</c>, including when a concurrent duplicate
     /// is rejected by the database. Withdrawn, declined or assigned requests do not block the date.
+    /// The work date must fall from the requester's earliest open reporting month through the
+    /// configured days after today, otherwise the call fails with code
+    /// <c>projects.assignment-request.date-out-of-range</c>. A person can hold a configured maximum
+    /// of pending requests; another fails with <c>projects.assignment-request.too-many-pending</c>
+    /// until one is withdrawn, declined or assigned.
     /// </summary>
     Task<ProjectAssignmentRequestItem> RequestAsync(
         RequestProjectAssignment request,

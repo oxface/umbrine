@@ -93,6 +93,9 @@ Check this list for the outcome or withdraw a pending request. An assignment man
 **Projects → Assignment requests** and reviews the request. Choose the appropriate active project
 and responsibility to grant a one-day assignment, or decline with a reason. On approval, the
 employee can choose the project for that work date and submit time through the ordinary review.
+A request's work date must be in a reporting month that is still open and, by default, no more than
+90 days ahead. Each person can have at most 10 pending requests by default; withdrawing a request or
+a manager's decision frees a slot.
 
 ## End a project or close a customer account {#project-endings}
 

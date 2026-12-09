@@ -1,0 +1,269 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using Umbrine.Personnel.Contracts;
+using Umbrine.Projects;
+using Umbrine.Projects.Contracts;
+using Umbrine.TimeReporting;
+
+namespace Umbrine.IntegrationTests;
+
+public sealed partial class ProjectParticipationTests
+{
+    private const string OutOfRange = "projects.assignment-request.date-out-of-range";
+    private const string TooManyPending = "projects.assignment-request.too-many-pending";
+
+    private static MutableClock MidJune2035() => new(new(2035, 6, 15, 9, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public async Task AssignmentRequest_DateBeforeEarliestOpenMonth_IsRefused()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request lower bound", clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+
+        var refused = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 5, 31), "Interviewed a candidate"), Token)
+        );
+        var ancient = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(1, 1, 2), "Interviewed a candidate"), Token)
+        );
+        var boundary = await requests.RequestAsync(
+            new(new(2035, 6, 1), "Interviewed a candidate"),
+            Token
+        );
+
+        Assert.Equal(OutOfRange, refused.Code);
+        Assert.Equal(OutOfRange, ancient.Code);
+        Assert.Equal(new DateOnly(2035, 6, 1), boundary.WorkDate);
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_ClosedMonths_MoveTheEarliestOpenMonth()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request closed months", clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var person = await scope
+            .GetRequiredService<IPersonnelDirectory>()
+            .FindByUserAsync(setup.Account, Token);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+
+        // June and July are closed; September is closed too but August stays open between them.
+        foreach (var month in new[] { new DateOnly(2035, 6, 1), new(2035, 7, 1), new(2035, 9, 1) })
+            await CloseMonthAsync(setup.Organization, person!.Id, setup.Account, month);
+
+        var refused = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 7, 31), "Mentored a new hire"), Token)
+        );
+        var boundary = await requests.RequestAsync(
+            new(new(2035, 8, 1), "Mentored a new hire"),
+            Token
+        );
+
+        Assert.Equal(OutOfRange, refused.Code);
+        Assert.Equal(new DateOnly(2035, 8, 1), boundary.WorkDate);
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_DateBeyondNinetyDaysAhead_IsRefused()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request upper bound", clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+
+        var refused = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 9, 14), "Facilitated a workshop"), Token)
+        );
+        var farFuture = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(DateOnly.MaxValue, "Facilitated a workshop"), Token)
+        );
+        var boundary = await requests.RequestAsync(
+            new(new(2035, 9, 13), "Facilitated a workshop"),
+            Token
+        );
+
+        Assert.Equal(OutOfRange, refused.Code);
+        Assert.Equal(OutOfRange, farFuture.Code);
+        Assert.Equal(new DateOnly(2035, 9, 13), boundary.WorkDate);
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_EleventhPendingForOnePerson_IsRefusedForThatPersonOnly()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request pending cap", clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+        var first = new DateOnly(2035, 6, 16);
+
+        for (var day = 0; day < 10; day++)
+            await requests.RequestAsync(new(first.AddDays(day), "Ran a training session"), Token);
+
+        var refused = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(first.AddDays(10), "Ran a training session"), Token)
+        );
+        var colleague = await AddLinkedMemberAsync(scope, "Morgan Vale");
+        await using var colleagueScope = RequestServices(colleague, setup.Organization, clock);
+        var colleagueRequest = await colleagueScope
+            .GetRequiredService<IProjectAssignmentRequests>()
+            .RequestAsync(new(first.AddDays(10), "Joined the interview panel"), Token);
+
+        Assert.Equal(TooManyPending, refused.Code);
+        Assert.Equal(AssignmentRequestStatus.Pending, colleagueRequest.Status);
+        Assert.Equal(10, (await requests.ListMineAsync(Token)).Count);
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_ResolvedRequests_FreePendingSlots()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request freed slots", clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+        var project = await scope
+            .GetRequiredService<IProjectCatalogue>()
+            .CreateProjectAsync(new("Internal Hiring", null), Token);
+        var first = new DateOnly(2035, 6, 16);
+        var pending = new List<ProjectAssignmentRequestItem>();
+        for (var day = 0; day < 10; day++)
+            pending.Add(
+                await requests.RequestAsync(
+                    new(first.AddDays(day), "Ran a training session"),
+                    Token
+                )
+            );
+
+        async Task AssertFullAsync(int day) =>
+            Assert.Equal(
+                TooManyPending,
+                (
+                    await Assert.ThrowsAsync<ProjectValidationException>(() =>
+                        requests.RequestAsync(new(first.AddDays(day), "Another session"), Token)
+                    )
+                ).Code
+            );
+
+        await AssertFullAsync(10);
+        await requests.WithdrawAsync(pending[0].Id, Token);
+        await requests.RequestAsync(new(first.AddDays(10), "After withdrawal"), Token);
+        await AssertFullAsync(11);
+        await requests.DeclineAsync(pending[1].Id, new("Covered by Hiring"), Token);
+        await requests.RequestAsync(new(first.AddDays(11), "After decline"), Token);
+        await AssertFullAsync(12);
+        await requests.ApproveAsync(pending[2].Id, new(project.Id, "Interview"), Token);
+        await requests.RequestAsync(new(first.AddDays(12), "After approval"), Token);
+        await AssertFullAsync(13);
+    }
+
+    [Fact]
+    public async Task AssignmentRequest_ConfiguredLimits_AreEnforced()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request configured limits", clock);
+        await using var scope = fixture.Services(
+            setup.Account,
+            setup.Organization,
+            clock: clock,
+            configureServices: services =>
+            {
+                services.AddTimeReportingModule(fixture.ConnectionString);
+                services.Configure<AssignmentRequestLimits>(limits =>
+                {
+                    limits.MaxDaysAhead = 5;
+                    limits.MaxPendingPerPerson = 2;
+                });
+            }
+        );
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+
+        var tooFar = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 6, 21), "Mentored a new hire"), Token)
+        );
+        await requests.RequestAsync(new(new(2035, 6, 20), "Mentored a new hire"), Token);
+        await requests.RequestAsync(new(new(2035, 6, 19), "Mentored a new hire"), Token);
+        var third = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 6, 18), "Mentored a new hire"), Token)
+        );
+
+        Assert.Equal(OutOfRange, tooFar.Code);
+        Assert.Equal(TooManyPending, third.Code);
+    }
+
+    [Theory]
+    [InlineData(null, null, 90, 10)]
+    [InlineData("30", "3", 30, 3)]
+    public void AssignmentRequestLimits_HostConfiguration_BindsDocumentedSection(
+        string? days,
+        string? pending,
+        int expectedDays,
+        int expectedPending
+    )
+    {
+        using var application = fixture.Application.WithWebHostBuilder(builder =>
+        {
+            if (days is not null)
+                builder.UseSetting("Projects:AssignmentRequestLimits:MaxDaysAhead", days);
+
+            if (pending is not null)
+                builder.UseSetting("Projects:AssignmentRequestLimits:MaxPendingPerPerson", pending);
+        });
+
+        var limits = application
+            .Services.GetRequiredService<IOptions<AssignmentRequestLimits>>()
+            .Value;
+
+        Assert.Equal(expectedDays, limits.MaxDaysAhead);
+        Assert.Equal(expectedPending, limits.MaxPendingPerPerson);
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(-1, 10)]
+    [InlineData(90, 0)]
+    [InlineData(90, -5)]
+    public void AssignmentRequestLimits_NonPositiveValue_FailsValidation(int days, int pending)
+    {
+        using var services = new ServiceCollection()
+            .AddProjectsModule(fixture.ConnectionString)
+            .Configure<AssignmentRequestLimits>(limits =>
+            {
+                limits.MaxDaysAhead = days;
+                limits.MaxPendingPerPerson = pending;
+            })
+            .BuildServiceProvider();
+
+        Assert.Throws<OptionsValidationException>(() =>
+            services.GetRequiredService<IOptions<AssignmentRequestLimits>>().Value
+        );
+    }
+
+    private async Task CloseMonthAsync(
+        Guid organization,
+        Guid person,
+        Guid closedBy,
+        DateOnly month
+    )
+    {
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO time_reporting.month_closures (
+                "OrganizationId", "PersonId", "MonthStart", "ClosedByUserId", "ClosedAt",
+                "ExpectedHours", "ApprovedWorkHours", "AcceptedAbsenceHours",
+                "ProvisionalLeaveHours", "AbsenceBasis", "Absences")
+            VALUES (@organization, @person, @month, @closedBy, now(), 0, 0, 0, 0, NULL, '[]'::jsonb)
+            """,
+            connection
+        );
+        command.Parameters.AddWithValue("organization", organization);
+        command.Parameters.AddWithValue("person", person);
+        command.Parameters.AddWithValue("month", month);
+        command.Parameters.AddWithValue("closedBy", closedBy);
+        await command.ExecuteNonQueryAsync(Token);
+    }
+}
