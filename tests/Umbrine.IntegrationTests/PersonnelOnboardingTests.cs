@@ -172,8 +172,8 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             return Task.FromResult(true);
         }
 
-        await delivery.DeliverAsync(Send, token);
-        await delivery.DeliverAsync(Send, token);
+        await delivery.DeliverAsync(_ => true, Send, token);
+        await delivery.DeliverAsync(_ => true, Send, token);
         Assert.Equal(2, delivered.Count);
 
         await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
@@ -230,7 +230,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         Assert.Equal(managerTask.ActivityId, reopenedNotice.Key.ActivityId);
         Assert.NotEqual(initialManager.Key, reopenedNotice.Key);
         Assert.False(reopenedNotice.IsRead);
-        await delivery.DeliverAsync(Send, token);
+        await delivery.DeliverAsync(_ => true, Send, token);
         Assert.Contains(reopenedNotice.Key, delivered.Values);
         Assert.Equal(3, delivered.Count);
 

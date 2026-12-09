@@ -62,8 +62,8 @@ public sealed partial class GrowthObjectiveReviewTests
         }
 
         var delivery = assessor.GetRequiredService<IGrowthNotificationEmailDelivery>();
-        await delivery.DeliverAsync(Accept, Token);
-        await delivery.DeliverAsync(Accept, Token);
+        await delivery.DeliverAsync(_ => true, Accept, Token);
+        await delivery.DeliverAsync(_ => true, Accept, Token);
         Assert.Equal(claim.Key, Assert.Single(deliveries).Notice.Key);
 
         var returned = await DecideAsync(setup, setup.Reviewer, pendingClaim, false, [], []);
@@ -90,7 +90,7 @@ public sealed partial class GrowthObjectiveReviewTests
         var resubmission = Assert.Single((await assessorNotices.ListAsync(new(), Token)).Items);
         Assert.False(resubmission.IsRead);
         Assert.NotEqual(claim.Key, resubmission.Key);
-        await delivery.DeliverAsync(Accept, Token);
+        await delivery.DeliverAsync(_ => true, Accept, Token);
         Assert.Equal(2, deliveries.Count);
         Assert.NotEqual(deliveries[0].MessageId, deliveries[1].MessageId);
     }

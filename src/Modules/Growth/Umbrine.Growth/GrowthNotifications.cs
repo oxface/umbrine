@@ -75,12 +75,14 @@ internal sealed class GrowthNotifications(
     }
 
     public async Task DeliverAsync(
+        Func<DateTimeOffset?, bool> coversActivity,
         Func<GrowthNotificationEmail, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     )
     {
-        var (userId, items) = await CurrentAsync(cancellationToken);
-        if (items.Count == 0)
+        var (userId, pending) = await CurrentAsync(cancellationToken);
+        var items = pending.Where(item => coversActivity(item.ActivityAt)).ToArray();
+        if (items.Length == 0)
             return;
 
         var receipts = await ReceiptsForAsync(userId, items, cancellationToken);

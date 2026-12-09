@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -75,8 +77,8 @@ public sealed partial class WorkingCalendarAndAbsenceTests
         }
 
         await covererNotices.MarkReadAsync(coverage.Key, Token);
-        await delivery.DeliverAsync(Send, Token);
-        await delivery.DeliverAsync(Send, Token);
+        await delivery.DeliverAsync(_ => true, Send, Token);
+        await delivery.DeliverAsync(_ => true, Send, Token);
         Assert.Equal(coverage.Key, Assert.Single(sent).Value);
 
         leave = await ChangeAsync(coverer, absences =>
@@ -123,7 +125,7 @@ public sealed partial class WorkingCalendarAndAbsenceTests
         );
         Assert.NotEqual(coverage.Key, newCoverage.Key);
         Assert.False(newCoverage.IsRead);
-        await delivery.DeliverAsync(Send, Token);
+        await delivery.DeliverAsync(_ => true, Send, Token);
         Assert.Equal(2, sent.Count);
 
         leave = await ChangeAsync(owner, absences =>
@@ -177,6 +179,77 @@ public sealed partial class WorkingCalendarAndAbsenceTests
 
         await grants.ChangeAsync(owner, new(AbsencePermissions.Approve, false, 1), Token);
         Assert.Empty((await approverNotices.ListAsync(new(), Token)).Items);
+    }
+
+    [Fact]
+    public async Task Unit_LeaveEmailDelivery_UncoveredNoticeClaimsNoReceiptLease()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        var requester = await AdmitMemberAsync(owner, organization);
+        var coverer = await AdmitMemberAsync(owner, organization);
+        var person = await LinkPersonAsync(owner, organization, requester);
+        var claims = new ReceiptLeaseClaims();
+        await using var approverScope = fixture.Services(owner, organization);
+        await using var requesterScope = fixture.Services(requester, organization);
+        await using var covererScope = fixture.Services(
+            coverer,
+            organization,
+            configureServices: services =>
+                services.AddDbContext<PersonnelDbContext>(options =>
+                    options.AddInterceptors(claims)
+                )
+        );
+        await approverScope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(owner, new(AbsencePermissions.Approve, true, 0), Token);
+        await requesterScope
+            .GetRequiredService<IPersonnelAbsences>()
+            .RequestLeaveAsync(
+                person.Slug,
+                new(new(new(2035, 2, 1), new(2035, 2, 2), null), true, [owner], coverer),
+                Token
+            );
+
+        var notice = Assert.Single(
+            await covererScope.GetRequiredService<IMyLeaveNotifications>().ListCurrentAsync(Token)
+        );
+        var activityAt = Assert.IsType<DateTimeOffset>(notice.ActivityAt);
+        var before = new NotificationEmailTarget(
+            "leave-fixture@example.test",
+            activityAt.AddMinutes(1)
+        );
+        var covering = new NotificationEmailTarget("leave-fixture@example.test", activityAt);
+        var sent = new List<LeaveNotificationKey>();
+        Task<bool> Send(
+            NotificationEmailTarget target,
+            LeaveNotification current,
+            CancellationToken cancellationToken
+        )
+        {
+            if (!target.Covers(current.ActivityAt))
+                return Task.FromResult(false);
+
+            sent.Add(current.Key);
+            return Task.FromResult(true);
+        }
+
+        var delivery = covererScope.GetRequiredService<ILeaveNotificationEmailDelivery>();
+        var setupLocks = claims.Locks;
+        await delivery.DeliverAsync(
+            before.Covers,
+            (_, current, token) => Send(before, current, token),
+            Token
+        );
+        Assert.Empty(sent);
+        Assert.Equal(setupLocks, claims.Locks);
+
+        await delivery.DeliverAsync(
+            covering.Covers,
+            (_, current, token) => Send(covering, current, token),
+            Token
+        );
+        Assert.Equal(notice.Key, Assert.Single(sent));
+        Assert.True(claims.Locks > setupLocks);
     }
 
     private static async Task<LeaveNotification> NoticeAsync(

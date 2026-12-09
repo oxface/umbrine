@@ -35,10 +35,12 @@ internal sealed class WorkflowNotificationReceipts(PersonnelDbContext db, TimePr
     }
 
     /// <summary>Rechecks each notice immediately before SMTP, one attempt at a time per recipient and occurrence.</summary>
+    /// <remarks>Only notices the host's email target covers are read, claimed or sent; the rest stay in-app.</remarks>
     internal async Task DeliverAsync<T>(
         string source,
         Guid userId,
         IReadOnlyList<T> notices,
+        Func<T, bool> isCovered,
         Func<T, WorkflowNotificationKey> selectKey,
         Func<T, CancellationToken, Task<T?>> findCurrent,
         Func<string, T, CancellationToken, Task<bool>> send,
@@ -46,6 +48,7 @@ internal sealed class WorkflowNotificationReceipts(PersonnelDbContext db, TimePr
     )
         where T : class
     {
+        notices = notices.Where(isCovered).ToArray();
         var receipts = await FindReceiptsAsync(
             userId,
             notices.Select(selectKey),

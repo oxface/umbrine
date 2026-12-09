@@ -41,6 +41,7 @@ internal sealed class ChecklistNotifications(
     }
 
     public async Task DeliverAsync(
+        Func<DateTimeOffset?, bool> coversActivity,
         Func<string, ChecklistNotification, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     )
@@ -51,6 +52,7 @@ internal sealed class ChecklistNotifications(
             Source,
             userId,
             items,
+            notice => coversActivity(notice.ActivityAt),
             ReceiptKey,
             async (notice, token) =>
             {
