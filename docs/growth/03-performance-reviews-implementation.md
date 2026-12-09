@@ -145,8 +145,10 @@ not establish the usefulness of every assistant workflow. Real-company acceptanc
 
 Employee requests are stored as Growth aggregates. Their admission checks the caller's active
 linked Personnel profile. The HR queue and its actions use current Personnel HR responsibility and
-the existing review preparation permission. Preparing a request writes the link and the ordinary
-draft in the same transaction. The request tracks the linked review's state, while the note and
+the existing review preparation permission. Preparing a request links the person's open draft, or
+writes the ordinary draft in the same transaction when none exists, so a scheduled or manual draft
+is never duplicated. It refuses with `growth.review.already-active` while a review for the person
+is in progress, leaving the request awaiting HR (who can decline it). The request tracks the linked review's state, while the note and
 decline reason remain available only to the requesting employee and assigned HR with preparation
 permission.
 
