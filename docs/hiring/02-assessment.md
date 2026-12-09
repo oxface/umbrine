@@ -182,7 +182,10 @@ not evidence that a question was asked or answered.
 The working recommendation is an advisory warning, consistent with the optional preparation aids;
 there is no selected hard gate. Estimated time is a planning aid, not proof of assessment coverage:
 conversation depth, follow-ups and overlap affect actual duration. Expose why content is unavailable
-without leaking private reasons from another interviewer's exclusions. The [manual preparation increment](03-interview-preparation-implementation.md#selection-and-feasibility) implements advisory distinct-item time, unknown-estimate and qualification/material coverage checks. Native assistance proposes selections with explicit human adoption; globally optimal packing is not claimed.
+without leaking private reasons from another interviewer's exclusions. Unavailability stays visible
+per person, so a reader who knows the other conditions can infer that a particular item was
+excluded by that person; the reason and the exclusion record stay private
+([inference note](03-interview-preparation-implementation.md#selection-and-feasibility)). The [manual preparation increment](03-interview-preparation-implementation.md#selection-and-feasibility) implements advisory distinct-item time, unknown-estimate and qualification/material coverage checks. Native assistance proposes selections with explicit human adoption; globally optimal packing is not claimed.
 
 ### Interview method and personal style
 

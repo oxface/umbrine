@@ -43,8 +43,14 @@ revision, while an existing selection retains its explicitly chosen immutable re
 
 A registered person’s linked application account supplies their personal exact-item exclusions.
 An exclusion removes the option for that person, not for every participant. Private exclusion
-reasons and ownership data are never returned. An unlinked Personnel identity has no application
-account’s exclusion set. The assistant avoids equivalent prompts within its proposed guide.
+reasons, ownership data and the exclusion records themselves are never returned. The eligible-material
+list is nevertheless person-specific: it accepts one pool participant and filters their exact
+exclusions in `InterviewPreparationService.ListMaterialsAsync`. A reader of the private case who
+knows the other eligibility conditions (active pool membership, published material, linked criterion
+revisions and the person's confirmed qualification) can therefore infer that the selected person
+excluded an item when it is absent from their list but would otherwise qualify. v1 accepts this
+inference; the exclusion records and reasons stay private. An unlinked Personnel identity has no
+application account’s exclusion set. The assistant avoids equivalent prompts within its proposed guide.
 It receives only positive eligibility, so it cannot compare new paraphrases against another
 participant’s hidden exclusions. Exact saved exclusions are enforced; semantic private-preference
 matching is not guaranteed.
