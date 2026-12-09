@@ -1,9 +1,13 @@
 using System.Text.Json;
+using Gloaming.Conversations.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Persistence;
+using Umbrine.Inference.Allowance;
 
 namespace Umbrine.IntegrationTests;
 
@@ -251,6 +255,71 @@ public sealed class InterviewPreparationConversationTests(FoundationFixture fixt
             new(0, conversation.Version),
             Token
         );
+    }
+
+    [Fact]
+    public async Task PreparationConversation_RepeatedDeniedInitialAttempts_KeepsOneFailedConversationPerOwnerAndCase()
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        var limitScope = data.Organization.ToString("D");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var db = scope.GetRequiredService<HiringDbContext>();
+        var service = scope.GetRequiredService<IInterviewPreparationConversations>();
+
+        await fixture.SetInferenceLimit(limitScope, 1000, 100000000);
+        var successful = await service.GenerateProposalAsync(
+            data.CaseSlug,
+            new(0, "Kept preparation", [data.PersonId]),
+            Token
+        );
+        Assert.Equal("review", successful.Status);
+
+        await fixture.SetInferenceLimit(limitScope, 0, 0);
+        try
+        {
+            await DenyAsync("First denied attempt");
+            await DenyAsync("Second denied attempt");
+        }
+        finally
+        {
+            await fixture.SetInferenceLimit(limitScope, 1000, 100000000);
+        }
+
+        var rows = (
+            await db
+                .Database.SqlQuery<string>(
+                    $"""SELECT "Id"::text || '|' || "Status" AS "Value" FROM hiring.interview_preparation_conversations WHERE "OrganizationId" = {data.Organization} AND "OwnerId" = {data.Owner}"""
+                )
+                .ToListAsync(Token)
+        )
+            .Select(row => row.Split('|'))
+            .Select(x => (Id: Guid.Parse(x[0]), Status: x[1]))
+            .ToList();
+        var failed = Assert.Single(rows, x => x.Status == "failed");
+        Assert.Single(rows, x => x.Status == "discarded");
+        Assert.Equal("review", Assert.Single(rows, x => x.Id == successful.Id).Status);
+        Assert.Equal(3, rows.Count);
+
+        var transcript = await new EfConversationTranscript<HiringDbContext>(
+            db,
+            data.Organization.ToString("D"),
+            failed.Id.ToString("D")
+        ).ReadAsync(cancellationToken: Token);
+        Assert.Contains(transcript, x =>
+            x.Payload.Contains("Second denied attempt", StringComparison.Ordinal)
+        );
+        Assert.DoesNotContain(transcript, x =>
+            x.Payload.Contains("First denied attempt", StringComparison.Ordinal)
+        );
+
+        async Task DenyAsync(string instruction) =>
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                service.GenerateProposalAsync(
+                    data.CaseSlug,
+                    new(0, instruction, [data.PersonId]),
+                    Token
+                )
+            );
     }
 
     [Fact]
