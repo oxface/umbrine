@@ -102,9 +102,11 @@ practical duration that can be added to the current UTC time. This limit does no
 revoke sessions when an identity-provider account is disabled, or invalidate copies of a ticket
 at logout. A new OIDC sign-in can still reuse a valid provider session. After upgrading from
 sliding sessions, previously issued tickets are capped from their last recorded renewal;
-new tickets are capped from sign-in. Signing out with an expired or missing ticket only
-clears the stale cookie; it never challenges, so a stale account menu cannot start a new
-sign-in. A live ticket still requires the CSRF token and ends the provider session too.
+new tickets are capped from sign-in. Signing out with an expired ticket clears the stale
+cookie the request carried; it never challenges, so a stale account menu cannot start a new
+sign-in. A request carrying no auth cookie changes nothing, because the Lax cookie is absent
+from cross-site POSTs and a clearing response would still end the user's live session. A live
+ticket still requires the CSRF token and ends the provider session too.
 
 The isolated SSO journey removes Umbrine cookies while retaining Keycloak's session, then
 performs a fresh authorization-code/PKCE challenge and callback through each portal. The same

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
 using Umbrine.Access.Contracts;
 
 namespace Umbrine.Server.Endpoints.Access;
@@ -26,23 +27,40 @@ internal static class AccountEndpoints
             .AllowTenantless()
             .ExcludeFromDescription();
 
-        // An expired or missing ticket must not challenge: that would start a new sign-in at the
-        // provider. Signing out is then only clearing the stale cookie. A live ticket keeps CSRF.
-        app.MapPost("/auth/logout", async (HttpContext context, IAntiforgery antiforgery) =>
-            {
-                if (context.User.Identity?.IsAuthenticated != true)
+        // An expired ticket must not challenge: that would start a new sign-in at the provider.
+        // Signing out is then only clearing the stale cookie the request carried. A request with
+        // no auth cookie changes nothing: the Lax cookie is absent from cross-site POSTs, and a
+        // clearing response would end the user's live session without the CSRF token.
+        app.MapPost(
+                "/auth/logout",
+                async (
+                    HttpContext context,
+                    IAntiforgery antiforgery,
+                    IOptionsMonitor<CookieAuthenticationOptions> cookieOptions
+                ) =>
+                {
+                    if (context.User.Identity?.IsAuthenticated != true)
+                    {
+                        var cookieName = cookieOptions
+                            .Get(CookieAuthenticationDefaults.AuthenticationScheme)
+                            .Cookie.Name!;
+
+                        return context.Request.Cookies.ContainsKey(cookieName)
+                            ? Results.SignOut(
+                                new AuthenticationProperties { RedirectUri = "/" },
+                                [CookieAuthenticationDefaults.AuthenticationScheme]
+                            )
+                            : Results.LocalRedirect("/");
+                    }
+
+                    await antiforgery.ValidateRequestAsync(context);
+
                     return Results.SignOut(
                         new AuthenticationProperties { RedirectUri = "/" },
-                        [CookieAuthenticationDefaults.AuthenticationScheme]
+                        [CookieAuthenticationDefaults.AuthenticationScheme, Authentication.Oidc]
                     );
-
-                await antiforgery.ValidateRequestAsync(context);
-
-                return Results.SignOut(
-                    new AuthenticationProperties { RedirectUri = "/" },
-                    [CookieAuthenticationDefaults.AuthenticationScheme, Authentication.Oidc]
-                );
-            })
+                }
+            )
             .AllowAnonymous()
             .AllowTenantless()
             .ExcludeFromDescription();
