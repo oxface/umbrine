@@ -4,6 +4,7 @@ import type { components, operations } from '@umbrine/api-client/schema';
 type Schema = components['schemas'];
 export type ChecklistCase = Schema['ChecklistCase'];
 export type ChecklistWorkspace = Schema['ChecklistWorkspace'];
+export type ChecklistProbationWarning = Schema['ChecklistProbationWarning'];
 export type ChecklistActivityInput = Schema['ChecklistActivityInput'];
 export type ChecklistPreset = Schema['ChecklistPreset'];
 export type SaveChecklistPreset = Schema['SaveChecklistPreset'];
