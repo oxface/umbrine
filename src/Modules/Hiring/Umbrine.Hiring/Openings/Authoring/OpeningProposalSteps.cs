@@ -34,7 +34,7 @@ internal static partial class OpeningAuthoringWorkflow
         }
     }
 
-    private sealed class PrepareCriterionTasks(OpeningScopeReferences references)
+    private sealed class PrepareCriterionTasks(OpeningScopeReferences references, int maximumDrafts)
         : ChatProtocolExecutor("opening-criterion-tasks", new() { AutoSendTurnToken = false })
     {
         protected override ProtocolBuilder ConfigureProtocol(ProtocolBuilder protocolBuilder) =>
@@ -75,7 +75,8 @@ internal static partial class OpeningAuthoringWorkflow
                 ),
                 input.Feedback,
                 input.RatingScale ?? CriterionRatingScales.Proficiency,
-                references.Criteria
+                references.Criteria,
+                maximumDrafts
             );
             await context.QueueStateUpdateAsync("plan", plan, StateScope, cancellationToken);
             await context.SendMessageAsync(tasks, cancellationToken: cancellationToken);
