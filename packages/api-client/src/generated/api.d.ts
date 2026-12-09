@@ -9958,6 +9958,12 @@ export interface components {
       workingDayOffset: number | string;
       kind: components['schemas']['ChecklistActivityKind'];
     };
+    ChecklistProbationWarning: {
+      /** Format: uuid */
+      caseId: string;
+      /** Format: date */
+      caseStartOn: string;
+    };
     /** @enum {unknown} */
     ChecklistPurpose: 'Onboarding' | 'Offboarding';
     /** @enum {unknown} */
@@ -9971,6 +9977,7 @@ export interface components {
       members: components['schemas']['ChecklistMember'][];
       membershipAccess: null | components['schemas']['ChecklistMembershipAccess'];
       handover: null | components['schemas']['OffboardingHandover'];
+      probationWarning: null | components['schemas']['ChecklistProbationWarning'];
     };
     ChooseReviewCadenceAssignment: {
       /** Format: uuid */

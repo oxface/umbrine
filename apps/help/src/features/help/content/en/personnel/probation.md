@@ -27,7 +27,10 @@ with the employee and employment period selected. If that period is no longer av
 
 Choose the preset and the mentor if the plan calls for one, then select **Apply preset**. Applying
 the preset again for the same open period resumes the existing case. Use **Edit case setup** to
-review shared expectations, check-ins and the proposed assessment responsibilities.
+review shared expectations, check-ins and the proposed assessment responsibilities. If the preset
+or start date was wrong, cancel the case with a reason and apply the preset again: a cancelled case
+no longer holds the employment period, so the new case uses the period's current start date and
+the cancelled one stays in its history.
 
 ## Prepare the Growth review {#growth-review}
 

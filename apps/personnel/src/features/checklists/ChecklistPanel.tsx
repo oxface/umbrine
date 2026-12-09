@@ -19,6 +19,7 @@ import { ChecklistActivities } from './ChecklistActivities';
 import { ChecklistActivityHistory } from './ChecklistActivityHistory';
 import { ChecklistDateControls } from './ChecklistDateControls';
 import { ChecklistDraftEditor } from './ChecklistDraftEditor';
+import { ChecklistProbationWarning } from './ChecklistProbationWarning';
 import { ChecklistReassignment } from './ChecklistReassignment';
 import { OffboardingAccess } from './OffboardingAccess';
 import { OffboardingHandover } from './OffboardingHandover';
@@ -137,7 +138,16 @@ export function ChecklistPanel({
 
   return (
     <QueryContent state={query} loading={t(($) => $[`${process}.loading`])}>
-      {({ employment, anchorOn, case: item, presets, members, membershipAccess, handover }) => {
+      {({
+        employment,
+        anchorOn,
+        case: item,
+        presets,
+        members,
+        membershipAccess,
+        handover,
+        probationWarning,
+      }) => {
         const preset = presets.find((option) => option.id === presetId);
         const departureReason = employment?.departureReason;
         const suggested = departureReason
@@ -169,6 +179,12 @@ export function ChecklistPanel({
                   </p>
                 ) : (
                   <p className="m-0 text-sm">{t(($) => $[`${process}.noEmployment`])}</p>
+                )}
+                {probationWarning && (
+                  <ChecklistProbationWarning
+                    organizationSlug={organizationSlug}
+                    warning={probationWarning}
+                  />
                 )}
                 {process === 'offboarding' && employment && (
                   <OffboardingAccess

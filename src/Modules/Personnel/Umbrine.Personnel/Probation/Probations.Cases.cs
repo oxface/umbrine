@@ -39,7 +39,7 @@ internal sealed partial class Probations
                 throw new PersonnelValidationException("personnel.probation.employment-invalid");
 
             var existing = await db.ProbationCases.SingleOrDefaultAsync(
-                x => x.EmploymentPeriodId == periodId,
+                x => x.EmploymentPeriodId == periodId && x.State != ProbationState.Cancelled,
                 cancellationToken
             );
             if (existing is not null)

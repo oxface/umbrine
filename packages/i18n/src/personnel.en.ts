@@ -493,6 +493,10 @@ export default {
   'checklistDates.applied': 'Proposed deadlines applied',
   'checklistDates.moved': '{{before}} → {{after}}',
   'checklistDates.cutoffFlagged': 'Access cutoff flagged for review · {{cutoff}}',
+  'checklistDates.probationWarning': 'Probation dates were not moved',
+  'checklistDates.probationWarningBody':
+    'An active probation case still starts on {{date}}. Its check-ins and end date stay as they are. To use the new start date, cancel the case and apply the preset again.',
+  'checklistDates.probationOpen': 'Open probation case',
   'offboarding.access.dateChangedFollowUp':
     'The employment end date changed. Ask an organization administrator to review the scheduled cutoff.',
   'offboarding.joiningDate': 'Last day of employment · {{date}}',
