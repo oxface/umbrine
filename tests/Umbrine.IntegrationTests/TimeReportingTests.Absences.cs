@@ -639,7 +639,7 @@ public sealed partial class TimeReportingTests
 
     private async Task AssertStoredLeaveAsync(Guid organizationId, AbsenceDetail absence)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var command = new NpgsqlCommand(
             """
