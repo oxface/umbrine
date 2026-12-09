@@ -317,7 +317,7 @@ internal sealed partial class ReviewReminderEmail(
         );
     }
 
-    private static (string Subject, string Description, string Action, string Path) ReviewMessage(
+    internal static (string Subject, string Description, string Action, string Path) ReviewMessage(
         GrowthNotification notice,
         string root,
         string resultPath
@@ -328,7 +328,7 @@ internal sealed partial class ReviewReminderEmail(
                 "Performance review preparation due",
                 "A performance review is ready for you to prepare",
                 "Open the review schedule in Umbrine",
-                $"{root}?section=schedule&person={Uri.EscapeDataString(notice.Preparation!.PersonSlug)}"
+                $"{root}?section=schedule&person={notice.Key.SubjectId:D}"
             ),
             GrowthNotificationKind.AssessmentAssigned => (
                 "Performance review assessment assigned",

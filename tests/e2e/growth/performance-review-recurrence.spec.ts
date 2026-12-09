@@ -232,7 +232,11 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
       /^Performance review preparation due$/,
     );
     expect(message.Text).toContain(organizationName);
-    expect(message.Text).toContain(targetUrl);
+    // The email carries the opaque person ID, never the name-derived slug.
+    expect(message.Text).toContain(
+      growthUrl + '?' + new URLSearchParams({ section: 'schedule', person: person.id }),
+    );
+    expect(message.Text).not.toContain(employeeSlug);
     const mailbox = await hr.newPage();
     await mailbox.goto(mailOrigin);
     await mailbox.getByText(subject, { exact: true }).click();
