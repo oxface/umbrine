@@ -55,6 +55,7 @@ internal sealed partial class TimeReportingOperations
             .Where(row =>
                 (
                     row.Status == WorkEntryStatus.Submitted
+                    && row.PersonId != person.Id
                     && reviewProjects.Contains(row.Details.Attribution.ProjectId)
                     && !db.MonthClosures.Any(closure =>
                         closure.PersonId == row.PersonId && closure.MonthStart == row.MonthStart
@@ -208,6 +209,14 @@ internal sealed partial class TimeReportingOperations
             .Where(row => row.Status == OvertimeStatus.Pending)
             .ToArrayAsync(cancellationToken);
         var awaiting = await ReadAwaitingApproverReassignmentAsync(pending, cancellationToken);
+        var configured = await projects.ListDesignationTimesAsync(
+            pending
+                .Where(row => awaiting.ContainsKey(row.Id))
+                .Select(row => row.Work.ProjectId)
+                .Distinct()
+                .ToArray(),
+            cancellationToken
+        );
         foreach (
             var project in pending
                 .Where(row => awaiting.ContainsKey(row.Id))
@@ -216,21 +225,27 @@ internal sealed partial class TimeReportingOperations
         {
             var latest = project.MaxBy(row => (row.RequestedAt, row.Id))!;
             var designation = awaiting[latest.Id];
+            // The notice belongs to the blocking episode: it starts with the later of the latest
+            // request and the designation change the request is waiting on.
+            var episodeStart = Later(
+                latest.RequestedAt,
+                configured.GetValueOrDefault(project.Key)?.OvertimeApproverConfiguredAt
+            );
             var actionableAt =
                 designation?.DesignatedAt is { } at && at > latest.RequestedAt
                     ? at
                     : latest.RequestedAt;
-            var occurrence = designation?.OccurrenceId is { } eventId
-                ? ConflictOccurrence(eventId, latest.Id)
-                : latest.RequestedAt.UtcTicks;
+            var conflict = designation?.OccurrenceId;
             notices.Add(
                 new WorkflowNotice(
                     new(
                         TimeReportingNoticeKinds.OvertimeApproverReassignment,
                         project.Key,
-                        occurrence
+                        conflict is { } eventId
+                            ? ConflictOccurrence(eventId, latest.Id)
+                            : episodeStart.UtcTicks
                     ),
-                    actionableAt,
+                    conflict is null ? episodeStart : actionableAt,
                     WorkflowNoticePortal.Projects,
                     $"/projects/{project.Key:D}",
                     latest.Work.ProjectName
@@ -270,21 +285,33 @@ internal sealed partial class TimeReportingOperations
             submitted.Select(row => row.ProjectId),
             cancellationToken
         );
-        foreach (
-            var project in submitted
-                .Where(row =>
-                    row.SubmittedAt is not null
-                    && soleReviewers.TryGetValue(row.ProjectId, out var reviewer)
-                    && reviewer == row.PersonId
-                )
-                .GroupBy(row => row.ProjectId)
-        )
+        var blocked = submitted
+            .Where(row =>
+                row.SubmittedAt is not null
+                && soleReviewers.TryGetValue(row.ProjectId, out var reviewer)
+                && reviewer == row.PersonId
+            )
+            .ToArray();
+        var configured = await projects.ListDesignationTimesAsync(
+            blocked.Select(row => row.ProjectId).Distinct().ToArray(),
+            cancellationToken
+        );
+        foreach (var project in blocked.GroupBy(row => row.ProjectId))
         {
-            var latest = project.Max(row => row.SubmittedAt!.Value);
+            // The notice belongs to the blocking episode: it starts with the later of the latest
+            // submission and the reviewer configuration change that left one reviewer.
+            var episodeStart = Later(
+                project.Max(row => row.SubmittedAt!.Value),
+                configured.GetValueOrDefault(project.Key)?.ReviewersConfiguredAt
+            );
             notices.Add(
                 new WorkflowNotice(
-                    new(TimeReportingNoticeKinds.ReviewDesignation, project.Key, latest.UtcTicks),
-                    latest,
+                    new(
+                        TimeReportingNoticeKinds.ReviewDesignation,
+                        project.Key,
+                        episodeStart.UtcTicks
+                    ),
+                    episodeStart,
                     WorkflowNoticePortal.Projects,
                     $"/projects/{project.Key:D}",
                     project.First().ProjectName
@@ -292,6 +319,9 @@ internal sealed partial class TimeReportingOperations
             );
         }
     }
+
+    private static DateTimeOffset Later(DateTimeOffset first, DateTimeOffset? second) =>
+        second is { } value && value > first ? value : first;
 
     private static long ConflictOccurrence(Guid designationId, Guid requestId)
     {

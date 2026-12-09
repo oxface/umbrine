@@ -297,6 +297,22 @@ public sealed partial class TimeReportingTests
             item.Key.Kind == "time.advance-overtime-review" && item.Key.SubjectId == plan.Id
         );
 
+        // The block recurs when the designation is removed, and the notice belongs to that episode.
+        clock.Now = clock.Now.AddHours(3);
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(null, alternatePerson.Id),
+            Token
+        );
+
+        Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
+        var recurred = Assert.Single(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.NotEqual(reassignment.Key, recurred.Key);
+        Assert.Equal(clock.Now, recurred.ActivityAt);
+
         async Task<ReportedOvertimeRequest> ReadPlanAsync() =>
             Assert.Single(
                 (

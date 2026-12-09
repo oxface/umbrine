@@ -110,8 +110,13 @@ entry's latest submission supplies its waiting time. Projects with pending work 
 reviewer appear first, followed by the oldest pending work. Issue filters and pagination leave the
 organization totals visible. A project whose only available reviewer reported pending entries
 shows an awaiting-reviewer-designation flag and has its own filter and total. Project catalogue
-managers receive a `time.review-designation` notice for it, dated from the latest such
-submission, until another reviewer is designated or the entries are decided.
+managers receive a `time.review-designation` notice for it, until another reviewer is designated
+or the entries are decided. The notice belongs to the current blocking episode: it is keyed and dated
+by the later of the latest such submission and the project's last reviewer configuration change
+(the Projects history entry of the current designation). Removing a designated substitute, or
+confirming a re-admitted one, therefore raises a new unread notice for the same pending entries,
+and a manager whose email start falls between the submission and that change still receives it.
+A sole reviewer's own submissions never raise a `time.review` notice for that reviewer.
 
 ## AI-assisted drafting
 
@@ -146,7 +151,12 @@ with the same identity and contents returns its stored result.
 The current project approver handles requests under **Projects → Reviews → Overtime approvals**.
 An approver cannot decide their own request. While the requester is the project's current
 approver, the request is marked as awaiting approver reassignment, and a project catalogue
-manager must designate another approver first.
+manager must designate another approver first. The catalogue managers' `time.overtime-approver-reassignment`
+notice also belongs to its blocking episode: while the project has no available approver it is
+keyed and dated by the later of the latest pending request and the last approver designation
+change (including clearing the approver); while the requester is the approver, by that
+designation's history entry. Designating an approver and later removing or losing them therefore
+raises a new unread notice for the same pending requests.
 The queue uses the month of the recorded work date. A decision records the actor, time and
 optional note. Refusal requires a reason. Overtime stores the reported work context at the time
 of request and leaves the original entry and ordinary project approval intact. This implements

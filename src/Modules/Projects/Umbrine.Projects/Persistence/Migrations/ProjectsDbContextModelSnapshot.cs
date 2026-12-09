@@ -331,6 +331,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
+                    b.Property<Guid?>("TimeReportReviewerDesignationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TimeReportReviewerPersonId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
