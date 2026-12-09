@@ -40,6 +40,7 @@ scope. Completed coordination and investigation records are retained in Git rath
 - [0010: Separate release identity from persisted compatibility and concurrency](adr/0010-independent-release-and-persistence-versions.md)
 - [0011: Bound request-driven inference before module transactions](adr/0011-bound-request-driven-inference-before-transactions.md)
 - [0012: Establish a pre-v1 migration baseline](adr/0012-establish-pre-v1-migration-baseline.md)
+- [0013: Enforce tenant isolation with PostgreSQL row-level security before v1](adr/0013-row-level-security-for-module-contexts.md)
 
 Each ADR identifies when the decision was recorded and whether its rationale is retrospective
 or directly agreed. Accepted records describe intended design, with implementation and validation
