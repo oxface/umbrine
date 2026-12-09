@@ -77,7 +77,11 @@ export function useReviewAssistance({
           }),
     onSuccess: accept,
     meta: { errorDisplay: 'inline' },
-    onError: (error) => reviewRefused(client, userId, organizationSlug, review.id, error),
+    onError: (error) => {
+      void reviewRefused(client, userId, organizationSlug, review.id, error);
+      // A failed turn is retained with a new version; refetch so the next send uses it.
+      void client.invalidateQueries({ queryKey: latestKey });
+    },
   });
   const apply = useMutation({
     mutationFn: () => {

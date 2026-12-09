@@ -177,7 +177,43 @@ internal sealed partial class ObjectiveAssistanceConversations(
                 clock.GetUtcNow(),
                 cancellationToken
             );
-        await runner.RunAsync(row, input, ObjectiveAssistanceDecision.Refine, cancellationToken);
+        try
+        {
+            await runner.RunAsync(
+                row,
+                input,
+                ObjectiveAssistanceDecision.Refine,
+                cancellationToken
+            );
+        }
+        catch (Exception error)
+            when (error is ObjectiveAssistanceUnavailableException or InferenceAllowanceException)
+        {
+            // Roll back provisional checkpoints and the instruction, then record the failed turn
+            // without advancing the selected proposal.
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            db.ChangeTracker.Clear();
+            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
+            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            row = await LockAsync(objective.Id, row.Id, row.Version, cancellationToken);
+            row.Version++;
+            row.UpdatedAt = clock.GetUtcNow();
+            await Transcript(row)
+                .AppendAsync(
+                    "instruction",
+                    request.Instruction,
+                    null,
+                    row.UpdatedAt,
+                    cancellationToken
+                );
+            await Transcript(row)
+                .AppendAsync("activity", "failed", null, row.UpdatedAt, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await failure.CommitAsync(cancellationToken);
+            throw;
+        }
+
         row.SourceKey = input.SourceKey();
         row.Requirements = input
             .Requirements.Select(ObjectiveCoverageRequirementData.From)

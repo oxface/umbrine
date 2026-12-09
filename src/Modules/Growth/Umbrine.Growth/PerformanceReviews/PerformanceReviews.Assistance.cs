@@ -317,7 +317,58 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             clock.GetUtcNow(),
             cancellationToken
         );
-        await draftRunner.RunAsync(row, input, ReviewDraftDecision.Refine, cancellationToken);
+        try
+        {
+            await draftRunner.RunAsync(row, input, ReviewDraftDecision.Refine, cancellationToken);
+        }
+        catch (Exception error)
+            when (error
+                    is PerformanceReviewAssistanceUnavailableException
+                        or InferenceAllowanceException
+            )
+        {
+            // Roll back provisional checkpoints and the instruction, then record the failed turn
+            // without advancing the selected proposal.
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            db.ChangeTracker.Clear();
+            await CaptureDraftInputAsync(
+                reviewId,
+                row.Kind,
+                row.ParticipantId,
+                "",
+                cancellationToken
+            );
+            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            row = await LockDraftAsync(
+                reviewId,
+                conversationId,
+                request.ExpectedVersion,
+                "review",
+                cancellationToken
+            );
+            row.UpdatedAt = clock.GetUtcNow();
+            row.Version++;
+            transcript = new ReviewDraftTranscript(db, row);
+            await transcript.AppendAsync(
+                "instruction",
+                request.Instruction,
+                null,
+                row.UpdatedAt,
+                cancellationToken
+            );
+            await transcript.AppendAsync(
+                "activity",
+                "failed",
+                null,
+                row.UpdatedAt,
+                cancellationToken
+            );
+            await db.SaveChangesAsync(cancellationToken);
+            await failure.CommitAsync(cancellationToken);
+            throw;
+        }
+
         row.SourceKey = input.SourceKey();
         row.CoverageSource = input.Coverage is null
             ? null
