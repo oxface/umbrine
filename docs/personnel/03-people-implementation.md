@@ -70,8 +70,8 @@ It has no global account search, contact-email claims or technical grants. Perso
 or changing a link. The module reads no Access tables. Linking grants no self-service or other
 permissions; future person-scoped authorization must apply its own current access rules.
 
-Personnel stores a nullable `LinkedUserId` on its versioned person aggregate. The `AccountLinks`
-migration adds this column without inferring links for existing records, plus a database unique
+Personnel stores a nullable `LinkedUserId` on its versioned person aggregate. The `Init`
+migration creates this column without inferring links, plus a database unique
 index on `(OrganizationId, LinkedUserId)`. PostgreSQL permits several nulls while preventing two
 records from claiming one account in the same organization, including concurrent claims. No
 cross-module foreign key or shared write transaction is introduced. Membership is checked at
@@ -110,7 +110,7 @@ or candidate directory. Assignment alone grants no business permission.
 Personnel owns the assigned account IDs on the versioned person aggregate as a PostgreSQL
 `uuid[]`; Access owns the live member names and activity. This small relationship set needs no
 cross-module foreign key, shared write transaction or copy of Access membership state. The
-`ResponsibleHr` migration initializes existing records with no assignments. Profile, account-link
+`Init` migration creates the column with an empty default of no assignments. Profile, account-link
 and HR changes share one optimistic aggregate version; accepted assignment/removal changes and
 their typed V1 history snapshots commit together. Current-version no-ops create no history event.
 
@@ -142,7 +142,9 @@ revocation is enforced on the next protected operation, without token renewal.
 Growth uses the narrow `IPersonnelResponsibilities` contract to check assigned-HR authority for
 [native PPR](../growth/03-performance-reviews-implementation.md#authority-and-visibility). Personnel
 retains responsibility ownership; review preparation/initiation needs its separate Growth permissions.
-Onboarding and PIP initiation remain future owning-process work.
+Onboarding and offboarding coordination use the same assignment with their own process
+permissions ([specification](02-onboarding-and-offboarding.md)). PIP initiation remains
+[deferred](02-performance-improvement.md) owning-process work.
 
 ## Hosts and frontend
 
