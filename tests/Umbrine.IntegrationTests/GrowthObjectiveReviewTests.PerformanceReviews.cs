@@ -114,12 +114,18 @@ public sealed partial class GrowthObjectiveReviewTests
             await grants.ChangeAsync(s.Reviewer, new(permission, true, 0), Token);
         var people = owner.GetRequiredService<IPeople>();
         var person = await people.GetAsync(s.Person.Slug, Token);
+        var hrUser = await MemberAsync(s.Owner, s.Organization.Id, "Review HR");
+        await grants.ChangeAsync(hrUser, new(PerformanceReviewPermissions.Prepare, true, 0), Token);
         await people.ChangeResponsibleHrAsync(
             person.Slug,
-            new(s.Owner, true, person.Version),
+            new(hrUser, true, person.Version),
             Token
         );
-        var prepare = owner.GetRequiredService<IPerformanceReviews>();
+
+        // The reviewed employee cannot prepare their own review, so another HR person does.
+        await using var hr = fixture.Services(hrUser, s.Organization.Id);
+        var prepare = hr.GetRequiredService<IPerformanceReviews>();
+        var own = owner.GetRequiredService<IPerformanceReviews>();
         var review = await prepare.CreateAsync(new(person.Slug), Token);
         review = await prepare.SavePreparationAsync(
             review.Id,
@@ -140,6 +146,9 @@ public sealed partial class GrowthObjectiveReviewTests
             Token
         );
         review = await prepare.InitiateAsync(review.Id, review.Version, Token);
+
+        // The initiating HR is not a roadmap reader, so the employee includes their own accepted work.
+        review = await own.IncludeSourcesAsync(review.Id, review.Version, Token);
         Assert.Equal(2, review.Sources.Count(x => x.Kind == "roadmap-finding"));
         var theory = Assert.Single(review.Sources, source => source.PointKey == "theory");
         var originalDecision = Assert.Single(returned.Decisions);
@@ -159,7 +168,7 @@ public sealed partial class GrowthObjectiveReviewTests
         Assert.Equal("original evidence", Assert.Single(practicalEvidence.Evidence).SuppliedText);
 
         var self = review.Participants.Single(item => item.Person.UserId == s.Owner);
-        review = await prepare.PrepareSelfAssessmentAsync(
+        review = await own.PrepareSelfAssessmentAsync(
             review.Id,
             self.Id,
             new(review.Version, self.Version),
@@ -171,7 +180,7 @@ public sealed partial class GrowthObjectiveReviewTests
         var narrative = Assert.Single(selfDraft.Content.Skills).Narrative;
         Assert.Contains("Explained rollback", narrative);
         Assert.Contains("Demonstrated rollback", narrative);
-        review = await prepare.SaveContributionAsync(
+        review = await own.SaveContributionAsync(
             review.Id,
             self.Id,
             new(
@@ -183,7 +192,7 @@ public sealed partial class GrowthObjectiveReviewTests
             ),
             Token
         );
-        review = await prepare.SubmitContributionAsync(
+        review = await own.SubmitContributionAsync(
             review.Id,
             self.Id,
             new(review.Version, review.Participants.Single(item => item.Id == self.Id).Version),
