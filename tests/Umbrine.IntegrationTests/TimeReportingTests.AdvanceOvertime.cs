@@ -183,6 +183,135 @@ public sealed partial class TimeReportingTests
     }
 
     [Fact]
+    public async Task Unit_PendingOvertimeWhoseApproverLeft_AwaitsReassignmentAndNotifiesCatalogueManagers()
+    {
+        const string kind = "time.overtime-approver-reassignment";
+        var ownerSubject = Guid.NewGuid().ToString();
+        var departingSubject = Guid.NewGuid().ToString();
+        var alternateSubject = Guid.NewGuid().ToString();
+        var owner = await fixture.Account(ownerSubject);
+        var departing = await fixture.Account(departingSubject);
+        var alternate = await fixture.Account(alternateSubject);
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Overtime approver left", Token);
+        var clock = new ReportingTestClock(new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero));
+        await using var admission = fixture.Services(owner.Id, organization.Id);
+        await AdmitReviewerAsync(admission, departing.Id);
+        var alternateEmail = await AdmitReviewerAsync(admission, alternate.Id);
+        await using var admin = fixture.Services(owner.Id, organization.Id, clock: clock);
+        var requester = await LinkPersonAsync(admin, owner.Id, owner.Id, "Riley Requester");
+        var departingPerson = await LinkPersonAsync(
+            admin,
+            owner.Id,
+            departing.Id,
+            "Dana Departing"
+        );
+        var alternatePerson = await LinkPersonAsync(
+            admin,
+            owner.Id,
+            alternate.Id,
+            "Alex Alternate"
+        );
+        var grants = admin.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner.Id, new(ProjectPermissions.ManageCatalogue, true, 0), Token);
+        await grants.ChangeAsync(
+            owner.Id,
+            new(ProjectPermissions.ManageAssignments, true, 0),
+            Token
+        );
+
+        var workDate = new DateOnly(2026, 9, 29);
+        var catalogue = admin.GetRequiredService<IProjectCatalogue>();
+        var project = await catalogue.CreateProjectAsync(new("Atlas", null), Token);
+        await catalogue.AddArticleAsync(project.Id, new("Support"), Token);
+        await admin
+            .GetRequiredService<IProjectAssignments>()
+            .CreateAssignmentAsync(
+                project.Id,
+                new(requester.Id, "Developer", workDate, null),
+                Token
+            );
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(departingPerson.Id, null),
+            Token
+        );
+
+        await using var application = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
+        );
+        using var requesterClient = await ClientAsync(application, ownerSubject, null);
+        using var alternateClient = await ClientAsync(
+            application,
+            alternateSubject,
+            alternateEmail
+        );
+        var overtime = $"/api/organizations/{organization.Slug}/time-reporting/overtime";
+        var plan = await ReadAsync<ReportedOvertimeRequest>(
+            await requesterClient.PutAsJsonAsync(
+                $"{overtime}/advance-requests/{Guid.NewGuid()}",
+                new RequestAdvanceOvertime(project.Id, workDate, 4, "Deployment window."),
+                Token
+            )
+        );
+        Assert.False((await ReadPlanAsync()).AwaitsApproverReassignment);
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            notice => notice.Key.Kind == kind
+        );
+
+        var organizationAccess = admin.GetRequiredService<IOrganizationAccess>();
+        var membership = (await organizationAccess.ListMembersAsync(Token)).Single(member =>
+            member.UserId == departing.Id
+        );
+        await organizationAccess.SuspendMembershipAsync(departing.Id, membership.Version, Token);
+
+        Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
+        var reassignment = Assert.Single(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.Equal(project.Id, reassignment.Key.SubjectId);
+        Assert.Equal(WorkflowNoticePortal.Projects, reassignment.Portal);
+        Assert.Equal($"/projects/{project.Id:D}", reassignment.Path);
+        Assert.Equal(plan.RequestedAt, reassignment.ActivityAt);
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(alternateClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(alternatePerson.Id, departingPerson.Id),
+            Token
+        );
+
+        Assert.False((await ReadPlanAsync()).AwaitsApproverReassignment);
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.Contains(await ReportingNoticesAsync(alternateClient, organization.Slug), item =>
+            item.Key.Kind == "time.advance-overtime-review" && item.Key.SubjectId == plan.Id
+        );
+
+        async Task<ReportedOvertimeRequest> ReadPlanAsync() =>
+            Assert.Single(
+                (
+                    await ReadAsync<OvertimeWeek>(
+                        await requesterClient.GetAsync(
+                            $"{overtime}/weeks/{workDate:yyyy-MM-dd}",
+                            Token
+                        )
+                    )
+                ).Requests,
+                item => item.Id == plan.Id
+            );
+    }
+
+    [Fact]
     public async Task AdvanceOvertime_ApprovedPlan_CoversOnlyMatchingReportedExcessUpToItsHours()
     {
         var employeeSubject = Guid.NewGuid().ToString();

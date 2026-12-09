@@ -181,9 +181,11 @@ Categorized absence, including sickness and paid/unpaid leave, counts toward the
 
 Each project designates its overtime approver separately from its time-report reviewer. The same person can hold both responsibilities. The overtime approver authorizes extra work attributed to that project; ordinary time-report review does not itself grant that authority.
 An approver cannot decide their own overtime request. When the requester is the project's
-approver, an authorized project catalogue manager reassigns overtime approval to another
-eligible person before the request can be decided. Until then, the requester sees that the
+approver, or the project has no available approver because the designated one has left or been
+suspended, an authorized project catalogue manager designates another eligible person before the
+request can be decided. Until then, the requester sees that the
 request awaits reassignment, and project catalogue managers are notified about the project.
+The requester's month cannot close while the request is undecided.
 A catalogue manager can designate who decides their own pending overtime; project history
 records the designation and the request records its decision.
 

@@ -216,10 +216,10 @@ internal sealed partial class TimeReportingOperations
             var latest = project.MaxBy(row => (row.RequestedAt, row.Id))!;
             var designation = awaiting[latest.Id];
             var actionableAt =
-                designation.DesignatedAt is { } at && at > latest.RequestedAt
+                designation?.DesignatedAt is { } at && at > latest.RequestedAt
                     ? at
                     : latest.RequestedAt;
-            var occurrence = designation.OccurrenceId is { } eventId
+            var occurrence = designation?.OccurrenceId is { } eventId
                 ? ConflictOccurrence(eventId, latest.Id)
                 : latest.RequestedAt.UtcTicks;
             notices.Add(
