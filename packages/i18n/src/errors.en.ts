@@ -621,6 +621,10 @@ export default {
   'projects.assignment-request.reason-invalid': 'Enter a reason of up to 500 characters.',
   'projects.assignment-request.already-pending':
     'You already have a pending assignment request for this work date.',
+  'projects.assignment-request.date-out-of-range':
+    'Choose a work date in an open reporting month that is not too far ahead.',
+  'projects.assignment-request.too-many-pending':
+    'You have too many pending assignment requests. Wait for decisions or withdraw one first.',
   'projects.assignment-request.conflict':
     'This request was already decided. Refresh the list to see its current state.',
   'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',

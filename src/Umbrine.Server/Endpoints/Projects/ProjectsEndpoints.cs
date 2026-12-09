@@ -13,6 +13,9 @@ internal static partial class ProjectsEndpoints
     )
     {
         services.AddExceptionHandler<ProjectExceptionHandler>();
+        services
+            .AddOptions<AssignmentRequestLimits>()
+            .BindConfiguration("Projects:AssignmentRequestLimits");
         return services.AddProjectsModule(connectionString);
     }
 

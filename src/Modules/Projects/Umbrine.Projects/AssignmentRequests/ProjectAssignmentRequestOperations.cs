@@ -1,5 +1,6 @@
 using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
@@ -7,6 +8,7 @@ using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Contracts;
 using Umbrine.Projects.Persistence;
+using Umbrine.TimeReporting.Contracts;
 
 namespace Umbrine.Projects.AssignmentRequests;
 
@@ -14,6 +16,9 @@ internal sealed class ProjectAssignmentRequestOperations(
     ProjectsDbContext db,
     IBusinessPermissions permissions,
     IPersonnelDirectory personnel,
+    IOrganizationAccess organizations,
+    IOpenReportingMonths openMonths,
+    IOptions<AssignmentRequestLimits> limits,
     IActorContextAccessor actors,
     TimeProvider clock,
     ProjectAssignmentOperations assignments,
@@ -21,6 +26,8 @@ internal sealed class ProjectAssignmentRequestOperations(
 ) : IProjectAssignmentRequests
 {
     private const string AlreadyPending = "projects.assignment-request.already-pending";
+    private const string DateOutOfRange = "projects.assignment-request.date-out-of-range";
+    private const string TooManyPending = "projects.assignment-request.too-many-pending";
 
     public async Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListMineAsync(
         CancellationToken cancellationToken
@@ -43,25 +50,37 @@ internal sealed class ProjectAssignmentRequestOperations(
     {
         var person = await FindRequesterAsync(cancellationToken)
             ?? throw new AccessDeniedException();
-        var item = ProjectAssignmentRequest.Create(
-            db.OrganizationId,
-            person.Id,
-            request,
-            clock.GetUtcNow()
+        var now = clock.GetUtcNow();
+        var item = ProjectAssignmentRequest.Create(db.OrganizationId, person.Id, request, now);
+
+        // The participation lock serializes the person's checks with concurrent requests.
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
+        await EnsureWorkDateInWindowAsync(person, item.WorkDate, now, cancellationToken);
+        var pending = db.AssignmentRequests.Where(existing =>
+            existing.PersonId == item.PersonId && existing.Status == AssignmentRequestStatus.Pending
         );
         if (
-            await db.AssignmentRequests.AnyAsync(
-                existing =>
-                    existing.PersonId == item.PersonId
-                    && existing.WorkDate == item.WorkDate
-                    && existing.Status == AssignmentRequestStatus.Pending,
+            await pending.AnyAsync(
+                existing => existing.WorkDate == item.WorkDate,
                 cancellationToken
             )
         )
             throw new ProjectValidationException(AlreadyPending);
 
+        if (await pending.CountAsync(cancellationToken) >= limits.Value.MaxPendingPerPerson)
+            throw new ProjectValidationException(TooManyPending);
+
         db.AssignmentRequests.Add(item);
-        return await SaveAsync(item, "projects.assignment-request.created", cancellationToken);
+        var result = await SaveAsync(
+            item,
+            "projects.assignment-request.created",
+            cancellationToken
+        );
+        await transaction.CommitAsync(cancellationToken);
+        return result;
     }
 
     public async Task<ProjectAssignmentRequestItem> WithdrawAsync(
@@ -151,6 +170,41 @@ internal sealed class ProjectAssignmentRequestOperations(
         var item = await LoadAsync(db.AssignmentRequests, id, cancellationToken);
         item.Decline(request.Reason, clock.GetUtcNow());
         return await SaveAsync(item, "projects.assignment-request.declined", cancellationToken);
+    }
+
+    /// <summary>
+    /// Accepts work dates from the requester's earliest open reporting month through today plus
+    /// the configured days ahead. Counting starts at the month the account was last linked to the
+    /// person, the first month the person could report.
+    /// </summary>
+    private async Task EnsureWorkDateInWindowAsync(
+        PersonnelDirectoryEntry person,
+        DateOnly workDate,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var today = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeBySystemTimeZoneId(now, calendar.TimeZoneId).DateTime
+        );
+        var linkedAt = person.UserId is { } user
+            ? await personnel.FindAccountLinkedAtAsync(person.Id, user, cancellationToken)
+            : null;
+        var earliest = await openMonths.FindEarliestOpenMonthAsync(
+            person.Id,
+            linkedAt is { } linked ? DateOnly.FromDateTime(linked.UtcDateTime) : today,
+            cancellationToken
+        );
+        var latest = DateOnly.FromDayNumber(
+            (int)
+                Math.Min(
+                    (long)today.DayNumber + limits.Value.MaxDaysAhead,
+                    DateOnly.MaxValue.DayNumber
+                )
+        );
+        if (workDate < earliest || workDate > latest)
+            throw new ProjectValidationException(DateOutOfRange);
     }
 
     private async Task EnsureCanManageAsync(CancellationToken cancellationToken)

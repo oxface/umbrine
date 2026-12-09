@@ -45,6 +45,7 @@ public static class TimeReportingRegistration
         services.AddScoped<IReportingMonthClosure>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()
         );
+        services.AddScoped<IOpenReportingMonths, OpenReportingMonths>();
         services.AddScoped<ITimeEntryDrafting, TimeEntryDrafting>();
         services.AddScoped<ITimeReportingSettings, ReportingSettingsOperations>();
         services.AddScoped<AbsenceReporting>();
