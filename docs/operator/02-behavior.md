@@ -89,6 +89,13 @@ renders the approved content read-only, and the customer **Support read history*
 the actual workforce operator, the effective member, the authorizer, and the published revision.
 An authorized customer can revoke pending or approved requests from the same screen.
 
+Approval authority is point-in-time. Approving requires the approver's current **Approve and revoke
+customer support access** grant and active membership, an active effective member, a pending
+unexpired request, and an allowed duration. Reads do not check that grant again: they check
+only the stored session and the two members' admissions (not suspended, not readmitted). Removing the
+grant from the approver therefore does not end a live session; it ends at its own expiry or when a
+member holding the grant revokes it. Revoke the session when the approval should stop early.
+
 The [identity architecture](../architecture/03-identity-and-isolation.md#operator-and-support)
 owns the separate host and workforce identity boundary. Additional content scope requires the
 owning module's resource permissions and a scoped reader.
