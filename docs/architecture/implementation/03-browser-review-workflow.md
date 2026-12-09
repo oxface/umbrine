@@ -79,13 +79,14 @@ and `--headed` select the actor, portal and browser presentation. Retained E2E s
 when the disposable stack is replaced; restart `browser-review` to prepare fresh state.
 
 The opener uses the pinned Playwright Chromium download. Run `pnpm test:certs` to trust the
-ASP.NET Core development certificate before opening a portal. On this VM, running
-local Umbrine, another project, manual E2E and native-hosted E2E simultaneously exhausted pnpm's
-runtime thread capacity (`Os code 11`). Run manual E2E and the complete regression suite
-sequentially when the VM is constrained: close the owned reviewer browser and stop its disposable
-E2E host before starting the suite. Preserve the local host and unrelated projects.
+ASP.NET Core development certificate before opening a portal. On a constrained
+machine, running local Umbrine, another project, manual E2E and native-hosted E2E simultaneously
+can exhaust pnpm's runtime thread capacity (`Os code 11`). Run manual E2E and the complete
+regression suite sequentially when the machine is constrained: close the owned reviewer browser and
+stop its disposable E2E host before starting the suite. Preserve the local host and unrelated
+projects.
 
-When the shared VM approaches its per-user task limit, run the isolated test host with
+When a shared machine approaches its per-user task limit, run the isolated test host with
 `DOTNET_PROCESSOR_COUNT=2 pnpm test:e2e` (plus the usual journey selector). Keep heavy builds,
 formatting and other hosted suites sequential. Keycloak native-thread creation failures and
 Kestrel thread-pool warnings are infrastructure symptoms; inspect them before treating a login
@@ -103,7 +104,7 @@ pnpm exec playwright cli show --port 0
 ```
 
 The second command serves Playwright’s interactive dashboard on an allocated loopback port.
-Open its reported URL in Codex’s browser panel, select the tab under `umbrine-local` and enable
+Open its reported URL in a browser that supports interactive control, select the tab under `umbrine-local` and enable
 **interactive mode** in its toolbar. The founder controls that browser to enter credentials.
 Continue automation in the named
 session after sign-in, verifying `/api/session` and the intended organization. Merely signing in

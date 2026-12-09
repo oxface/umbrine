@@ -127,8 +127,8 @@ The HTTP/HTTPS profiles of one AppHost are alternatives, not simultaneous instan
 | Manual E2E HTTP | — / 16080 | 20021 | 21020 |
 | Manual evals HTTPS | 19208 / 26080 | 32190 | 19018 |
 
-The eval resource-service port moved from `33018` to `19018`: the former was inside this VM’s
-outbound ephemeral range (`32768–60999`). This removes an avoidable overlap with transient
+The eval resource-service port moved from `33018` to `19018`: the former was inside the default
+Linux outbound ephemeral range (`32768–60999`). This removes an avoidable overlap with transient
 outbound sockets; it does not establish the cause of the earlier bind failure. Public portal,
 identity, database and dashboard HTTPS addresses are unchanged.
 
@@ -152,40 +152,41 @@ ports still use availability checks. Per-AppHost allocation is not an OS-wide le
 manual fixed-port instance of each AppHost; parallel native E2E runs obtain free ports. Keep
 fixed listener ranges and automatic/reserved ranges disjoint when changing either application.
 
-If `dotnet watch` reports that the inotify-instance limit was reached on a shared VM, use
+If `dotnet watch` reports that the inotify-instance limit was reached on a shared machine, use
 `DOTNET_USE_POLLING_FILE_WATCHER=1 pnpm dev` for that launch. This changes only its watcher;
 it does not raise machine limits or require stopping unrelated projects. Observed on
 1 November 2026 with the default-watch local AppHost.
 
 ## Shared-VM verification resources
 
-This VM also hosts unrelated development. Serialize solution builds, Roslyn formatting,
+This machine can also host unrelated development. Serialize solution builds, Roslyn formatting,
 integration suites and Aspire-hosted browser/eval runs. Build with `-m:1`, then test the matching
 artifacts with `--no-build`. Select affected browser journeys; starting the full topology already
 adds APIs, Vite servers, a worker, identity/database/storage containers and Chromium.
 
-Before heavy work inspect VM available memory, user-slice tasks and running hosts. Preserve the
-user's developer host, unrelated projects and persistent volumes. Compiler/build-server shutdown
-affects shared caches and needs coordination. Do not infer a safe budget from CPU affinity alone.
+Before heavy work inspect available memory, your user's running task count and running hosts.
+Preserve the user's developer host, unrelated projects and persistent volumes. Compiler/build-server
+shutdown affects shared caches and needs coordination. Do not infer a safe budget from CPU affinity
+alone.
 
 ```bash
 free -h
-systemctl show user-1000.slice -p TasksCurrent -p TasksMax -p MemoryCurrent
-cat /sys/fs/cgroup/user.slice/user-1000.slice/pids.events
-cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.events
 npm --prefix orchestration/local run aspire -- ps --format json
 ```
 
-Use an owned transient scope with bounded memory/tasks, zero swap and two-CPU affinity for hosted
-tests on this VM. A preparation journey has required roughly 5–8 GiB for its entire scope; that
-is not one backend process or a guaranteed bound. Admit current full browser runs only with at
-least 14 GiB VM availability, an 8 GiB scope and 1000-task cap, then monitor continuously. Keep
-at least 5 GiB VM availability and user tasks below 3200; stop only the owned scope on pressure.
-Ordinary disposable-PostgreSQL integration runs have used a 4 GiB/600-task scope with at least
-8 GiB initial VM availability. Reassess these measured operating limits when topology changes.
+Also read your user's task and memory counters (for example the `pids.events` and `memory.events`
+of the resource-control group that runs your commands) with your platform's tools.
 
-An OOM or task-limit refusal makes the run incomplete. Check the completed native result,
-`memory.events`, `pids.events` and scope success; a launcher returning zero is insufficient.
+Run hosted tests in an owned, resource-bounded scope: capped memory and tasks, no swap and a small
+fixed CPU set. A preparation journey has required roughly 5–8 GiB for its entire scope; that is not
+one backend process or a guaranteed bound. Admit a full browser run only with ample measured
+available memory, then monitor continuously and stop only the owned scope on pressure. Keep a
+reserve of available memory and task headroom for the rest of the machine. Measure suitable limits
+for your machine and reassess them when the topology changes.
+
+An OOM or task-limit refusal makes the run incomplete. Check the completed native result, the
+scope's memory and task-limit event counters and scope success; a launcher returning zero is
+insufficient.
 Clean up verified owned resources and establish new headroom before retrying. Do not silently
 mark unrun tests successful or repeatedly raise limits beside the same developer workload.
 Record evidence under ignored artifacts, not append-only documentation. Attribute API RSS/heap,
@@ -193,7 +194,7 @@ frontend/compiler/browser and container memory separately before changing servic
 
 Use `DOTNET_USE_POLLING_FILE_WATCHER=1` for this launch if native watchers exhaust shared inotify
 limits. If a forwarded URL becomes inaccessible, compare Aspire resource readiness and direct
-VM reachability with client forwarding before resetting tunnels. Capture the failing path; a
+host reachability with client forwarding before resetting tunnels. Capture the failing path; a
 forwarding symptom alone establishes neither a database failure nor a memory leak.
 
 ## Applying new migrations to a running local stack

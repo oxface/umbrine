@@ -447,7 +447,7 @@ resources; result artifacts are retained.
 
 CI invokes the same pnpm commands after pinned npm CLI and .NET setup. Provide live credentials
 as environment-backed Aspire parameters (`Parameters__openai-api-key` for OpenAI, or the
-Foundry parameters above when explicitly selected) from CI secrets; a hosted runner does not inherit the VM's
+Foundry parameters above when explicitly selected) from CI secrets; a hosted runner does not inherit the developer machine's
 user-secret store. No key goes to ordinary E2E. Current CI exercises profile tests, direct offline fixtures, and the native-hosted Playwright suite. Paid runs remain explicit;
 no nightly job is configured.
 
