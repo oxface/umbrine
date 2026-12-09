@@ -36,7 +36,9 @@ storage and pruning remain future design.
 
 v1 accepts indefinite retention of private AI conversations, working history and native
 checkpoints. Sliding-window reduction only limits what the model receives; it deletes no stored
-snapshot or transcript entry. The customer runtime has no UPDATE/DELETE on these rows, and no
+snapshot or transcript entry. The customer runtime updates conversation rows (status and version)
+but has no DELETE on them, and it has no UPDATE/DELETE on checkpoints, history or transcript
+entries; no
 author, organization or Operator purge exists. An operator purge is future work, to be designed
 together with Hiring candidate erasure, because both must decide what happens to conversations
 that quote candidate material. Do not add per-feature deletion or retention jobs before that
@@ -129,11 +131,14 @@ Failure retention rechecks current source authorization; a revoked share never a
 private write. Failed initial conversations have no pending proposal. A failed initial Hiring
 interview-report or interview-preparation conversation replaces the same owner's earlier failed
 initial conversation for that interview session (or case activity): the failure transaction closes
-the earlier one as `discarded` with one conditional status update, so at most one initial
-conversation per owner and session stays `failed` and its instruction is the latest one. The update
+the earlier one as `discarded` with one conditional status update, so after sequential denied attempts at
+most one initial conversation per owner and session stays `failed` and its instruction is the latest
+one. Two concurrent attempts each still see the other as `preparing`, so both can stay `failed` until
+the next denial closes the older one. A per-user inference concurrency limit that covers the Hiring
+Generate endpoints removes this overlap; until it ships nothing else serializes it. The update
 leaves the row version and transcript alone, so two concurrent denied attempts cannot fail each other
-with a concurrency conflict. Other owners, other sessions, successful conversations and failed
-refinements are untouched. The customer runtime has no DELETE on conversation rows and the visible
+with a concurrency conflict and each still returns the allowance denial. Other owners, other sessions, successful conversations and failed
+refinements (which keep status `review`) are untouched. The customer runtime has no DELETE on conversation rows and the visible
 transcript is append-only, so the replaced conversation and its instruction text remain stored but
 closed. For v1 this bounds what stays `failed` and visible, not storage, consistent with indefinite
 retention; physical removal needs a Gloaming transcript deletion operation and a reviewed delete

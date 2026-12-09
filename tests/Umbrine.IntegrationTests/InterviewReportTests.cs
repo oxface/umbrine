@@ -819,6 +819,56 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             );
     }
 
+    [Fact]
+    public async Task Unit_FailedRefinement_SurvivesALaterDeniedInitialGenerate()
+    {
+        var (data, slug) = await PrepareAsync();
+        var organization = data.Data.Organization;
+        var limitScope = organization.ToString("D");
+        await using var owner = fixture.Services(data.Data.Owner, organization);
+        var db = owner.GetRequiredService<HiringDbContext>();
+        var conversations = owner.GetRequiredService<IInterviewReportConversations>();
+
+        await fixture.SetInferenceLimit(limitScope, 1000, 100000000);
+        var kept = await conversations.GenerateProposalAsync(slug, new(0, "Kept draft"), Token);
+        await fixture.SetInferenceLimit(limitScope, 0, 0);
+        try
+        {
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                conversations.RefineProposalAsync(
+                    slug,
+                    kept.Id,
+                    new(0, kept.Version, "Refinement denied by allowance"),
+                    Token
+                )
+            );
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                conversations.GenerateProposalAsync(
+                    slug,
+                    new(0, "Initial denied by allowance"),
+                    Token
+                )
+            );
+        }
+        finally
+        {
+            await fixture.SetInferenceLimit(limitScope, 1000, 100000000);
+        }
+
+        var rows = await ListConversationsAsync(db, organization);
+        Assert.Equal("review", Assert.Single(rows, x => x.Id == kept.Id).Status);
+        Assert.Single(rows, x => x.Status == "failed");
+        Assert.DoesNotContain(rows, x => x.Status == "discarded");
+        var transcript = await new EfConversationTranscript<HiringDbContext>(
+            db,
+            organization.ToString("D"),
+            kept.Id.ToString("D")
+        ).ReadAsync(cancellationToken: Token);
+        Assert.Contains(transcript, x =>
+            x.Payload.Contains("Refinement denied by allowance", StringComparison.Ordinal)
+        );
+    }
+
     private static async Task<List<ConversationRecord>> ListConversationsAsync(
         HiringDbContext db,
         Guid organization
