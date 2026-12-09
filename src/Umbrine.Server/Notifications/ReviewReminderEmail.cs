@@ -93,7 +93,7 @@ internal sealed partial class ReviewReminderEmail(
         await DeliverSourceAsync(
             () =>
                 workflow.DeliverAsync(
-                    sender,
+                    sender.SendAsync,
                     options.Value,
                     organization,
                     recipientId,

@@ -5,6 +5,7 @@
     <OpenApiGenerateDocumentsOptions>--document-name v1 --file-name umbrine</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Umbrine.ArchitectureTests" />
     <InternalsVisibleTo Include="Umbrine.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>

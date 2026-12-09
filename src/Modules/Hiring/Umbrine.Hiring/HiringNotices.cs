@@ -17,6 +17,7 @@ using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Hiring;
 
+[WorkflowNoticeKinds(typeof(HiringNoticeKinds))]
 internal sealed class HiringNotices(
     HiringDbContext db,
     CandidateAuthorization candidates,
@@ -120,7 +121,7 @@ internal sealed class HiringNotices(
                     );
                     notices.Add(
                         new(
-                            new("hiring.opening-review", opening.Id, occurrence),
+                            new(HiringNoticeKinds.OpeningReview, opening.Id, occurrence),
                             reviewAt,
                             WorkflowNoticePortal.Hiring,
                             path,
@@ -131,7 +132,7 @@ internal sealed class HiringNotices(
                 else if (canCoordinate && opening.CoordinationAt is { } assignedAt)
                     notices.Add(
                         new(
-                            new("hiring.opening-prepare", opening.Id, assignedAt.UtcTicks),
+                            new(HiringNoticeKinds.OpeningPrepare, opening.Id, assignedAt.UtcTicks),
                             assignedAt,
                             WorkflowNoticePortal.Hiring,
                             path,
@@ -148,7 +149,11 @@ internal sealed class HiringNotices(
             {
                 notices.Add(
                     new(
-                        new("hiring.opening-reviewed", opening.Id, review.ReviewedAt.UtcTicks),
+                        new(
+                            HiringNoticeKinds.OpeningReviewed,
+                            opening.Id,
+                            review.ReviewedAt.UtcTicks
+                        ),
                         review.ReviewedAt,
                         WorkflowNoticePortal.Hiring,
                         path,
@@ -228,7 +233,9 @@ internal sealed class HiringNotices(
             notices.Add(
                 new(
                     new(
-                        feedback ? "hiring.feedback-requested" : "hiring.interview-assigned",
+                        feedback
+                            ? HiringNoticeKinds.FeedbackRequested
+                            : HiringNoticeKinds.InterviewAssigned,
                         session.Id,
                         occurrence
                     ),
@@ -304,21 +311,22 @@ internal sealed class HiringNotices(
             var kind =
                 actions.Contains(HiringPipelineAction.KeepPriorDecision)
                 || actions.Contains(HiringPipelineAction.DeclineAfterCorrection)
-                    ? "hiring.correction-review"
-                : actions.Contains(HiringPipelineAction.Approve) ? "hiring.decision-requested"
+                    ? HiringNoticeKinds.CorrectionReview
+                : actions.Contains(HiringPipelineAction.Approve)
+                    ? HiringNoticeKinds.DecisionRequested
                 : details.CoordinatorId == userId
                 && (
                     actions.Contains(HiringPipelineAction.Advance)
                     || actions.Contains(HiringPipelineAction.SendOffer)
                     || actions.Contains(HiringPipelineAction.ConfirmHire)
                 )
-                    ? "hiring.decision-ready"
+                    ? HiringNoticeKinds.DecisionReady
                 : null;
             if (kind is null)
                 continue;
 
             DateTimeOffset activityAt;
-            if (kind == "hiring.correction-review")
+            if (kind == HiringNoticeKinds.CorrectionReview)
             {
                 var correction =
                     item.State == HiringPipelineState.Hired

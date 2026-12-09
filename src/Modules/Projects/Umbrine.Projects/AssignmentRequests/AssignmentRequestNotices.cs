@@ -7,6 +7,7 @@ using Umbrine.Projects.Persistence;
 
 namespace Umbrine.Projects.AssignmentRequests;
 
+[WorkflowNoticeKinds(typeof(AssignmentRequestNoticeKinds))]
 internal sealed class AssignmentRequestNotices(
     ProjectsDbContext db,
     IActorContextAccessor actors,
@@ -43,8 +44,8 @@ internal sealed class AssignmentRequestNotices(
                 decided.Select(row => new WorkflowNotice(
                     new(
                         row.Status == AssignmentRequestStatus.Assigned
-                            ? "assignment.approved"
-                            : "assignment.declined",
+                            ? AssignmentRequestNoticeKinds.Approved
+                            : AssignmentRequestNoticeKinds.Declined,
                         row.Id
                     ),
                     row.DecidedAt!.Value,
@@ -78,7 +79,7 @@ internal sealed class AssignmentRequestNotices(
             pending
                 .Where(row => row.PersonId != person?.Id)
                 .Select(row => new WorkflowNotice(
-                    new("assignment.requested", row.Id),
+                    new(AssignmentRequestNoticeKinds.Requested, row.Id),
                     row.RequestedAt,
                     WorkflowNoticePortal.Projects,
                     $"/assignment-requests?request={row.Id:D}",
