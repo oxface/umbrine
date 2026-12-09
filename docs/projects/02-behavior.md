@@ -106,7 +106,11 @@ The coordinator sends a title, requested dates and description to the selected e
 include expected hours per invitee, either as a total for the request or for each week. Both the
 coordinator and invitees can see the estimate alongside the dates. The estimate describes the ask.
 A request can start before a project exists. Each expert receives an independent Employee Inbox action and
-can accept or decline. The coordinator sees responses on their own request. Cancelling it closes
+can accept or decline. An invitation nobody answered stays pending only while its request window can
+still happen: once the window's end date has passed in the organization's time zone, the pending
+invitation leaves the invitee's Inbox, notices and detail view, can no longer be answered, and leaves the
+coordinator's request detail. Nothing is deleted or answered on anyone's behalf, and answered invitations
+stay visible. The coordinator sees responses on their own request. Cancelling it closes
 outstanding invitations. With project assignment authority, the coordinator can assign an accepted
 expert to an existing project using the requested dates. One response can produce one dated
 assignment. Existing assignments retain their own lifecycle.
