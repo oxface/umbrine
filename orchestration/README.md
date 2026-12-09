@@ -157,7 +157,7 @@ If `dotnet watch` reports that the inotify-instance limit was reached on a share
 it does not raise machine limits or require stopping unrelated projects. Observed on
 1 November 2026 with the default-watch local AppHost.
 
-## Shared-VM verification resources
+## Shared-machine verification resources
 
 This machine can also host unrelated development. Serialize solution builds, Roslyn formatting,
 integration suites and Aspire-hosted browser/eval runs. Build with `-m:1`, then test the matching
