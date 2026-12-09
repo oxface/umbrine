@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Umbrine.Contracts;
+using Umbrine.Hiring.Authoring.Tools;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria.Authoring;
-using Umbrine.Hiring.Criteria.Authoring.Tools;
 using Umbrine.Hiring.OpeningTypes.Authoring;
 using Umbrine.Inference;
 using Umbrine.InferenceTests.Hiring.Criteria;
