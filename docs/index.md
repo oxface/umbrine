@@ -16,6 +16,8 @@ A documentation folder does not imply a matching backend or deployment boundary.
 ## Agent workflows
 
 Use [work intake and delivery](agents/issue-tracker.md) for GitHub issues, Kanban work and PRs.
+Use [working with the maintainer](agents/owner-collaboration.md) for owner asks, batching and
+review packages.
 See [triage labels](agents/triage-labels.md) and [domain docs](agents/domain.md) for their mappings.
 
 ## Levels and ownership

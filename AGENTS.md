@@ -80,6 +80,9 @@ target the intended AppHost explicitly when more than one exists.
 ### Work intake and delivery
 
 For triage, Kanban cards or PR delivery, read [work intake and delivery](docs/agents/issue-tracker.md).
+Before asking the maintainer anything or handing over a change, read
+[working with the maintainer](docs/agents/owner-collaboration.md): what to ask, how to batch
+requests, and the review package every change carries.
 
 ### Triage labels
 
