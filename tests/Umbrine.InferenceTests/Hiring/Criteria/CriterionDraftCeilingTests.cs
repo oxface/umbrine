@@ -74,6 +74,7 @@ public sealed class CriterionDraftCeilingTests
             selections.ToArray(),
             previous,
             "Source",
+            "",
             Scale,
             new ObservedCriterionReferences([])
         );
@@ -150,6 +151,7 @@ public sealed class CriterionDraftCeilingTests
             Enumerable.Range(0, count).Select(index => Create(index)).ToArray(),
             [],
             "Source",
+            "",
             Scale,
             new ObservedCriterionReferences([])
         );
