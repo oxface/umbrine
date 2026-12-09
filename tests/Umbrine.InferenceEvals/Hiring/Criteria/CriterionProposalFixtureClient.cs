@@ -26,7 +26,8 @@ public sealed class CriterionProposalFixtureClient(
             )!;
             var task = suggestions.Single(x =>
                 x.Content is not null
-                && input.Feedback.StartsWith(
+                && input.PlannerGuidance is not null
+                && input.PlannerGuidance.StartsWith(
                     $"Work only on criterion '{x.CriterionName}'.",
                     StringComparison.Ordinal
                 )
