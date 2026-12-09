@@ -64,7 +64,10 @@ shared route/security groups and delegate endpoint declarations to logical read,
 conversation or relationship groups. Group related endpoints together; a separate file per
 endpoint is not required. Keep authorization and CSRF filters on their shared route groups.
 
-Agent tools belong beside the agent under `Authoring/Tools`. They adapt authorized application
+Agent tools belong beside the agent under `Authoring/Tools`. A tool used by several agents lives in a
+shared `Tools` folder next to those agents, in the nearest common `Authoring` folder, rather than
+inside one of the agents' feature folders. Hiring's criterion catalogue tools, used by the Opening and
+Opening type agents, live in the module's shared `Authoring/Tools`. Tools adapt authorized application
 queries/commands into native tool contracts. Keep source-observation/version admission separate
 when it is also needed by business Apply. Use native MAF tools, history, checkpointing and
 workflow execution as described in the [inference guide](implementation/03-inference-evals-implementation.md).
