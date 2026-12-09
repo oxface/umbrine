@@ -73,7 +73,9 @@ replaces it; the allow-list entry is removed then, and a stale entry fails the t
 - **Audit rows with a null `tenant_key`.** A text policy would hide them. Gloaming's audit entry
   takes a nullable tenant key, but all 20 `AuditEntry` constructions in the six module contexts
   pass `tenantKey:`, and the module `history` query filters already require a tenant, so no module
-  context writes a tenantless row. The readiness test keeps it that way. Only Access and
+  context writes a tenantless row. The readiness test keeps it that way: it fails when a module
+  `AuditEntry` omits `tenantKey:` or passes a literal `null` or `default`. It is a lexical check,
+  so a nullable value passed through a variable still needs review. Only Access and
   Inference can stage an entry without a tenant (registry and installation-wide rows), and
   neither has policies.
 - **Tests.** Fixtures that read stored rows with raw SQL on the customer login use the setup login

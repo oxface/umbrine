@@ -36,17 +36,31 @@ public sealed partial class RowLevelSecurityReadinessTests
     [GeneratedRegex(@"\bUseTransaction(Async)?\s*\(")]
     private static partial Regex TransactionAdoption();
 
+    /// <summary>
+    /// Typed module context construction. The module contexts are public, so a host can hand-build
+    /// one; this scans all of <c>src/</c>.
+    /// </summary>
     [GeneratedRegex(
         @"\bnew\s+(Personnel|Growth|Hiring|Handbook|Projects|TimeReporting)DbContext\s*\("
             + @"|\bDbContextOptionsBuilder<(Personnel|Growth|Hiring|Handbook|Projects|TimeReporting)DbContext>"
-            + @"|\bUseNpgsql\s*\(\s*connection\b"
     )]
-    private static partial Regex HandBuiltModuleContext();
+    private static partial Regex TypedHandBuiltModuleContext();
+
+    /// <summary>
+    /// Untyped options built from a connection. Scoped to the six module folders so the Access and
+    /// Inference contexts, which keep no policies, are not flagged.
+    /// </summary>
+    [GeneratedRegex(@"\bUseNpgsql\s*\(\s*connection\b")]
+    private static partial Regex UntypedConnectionOptions();
+
+    /// <summary>A named <c>tenantKey:</c> argument that is not a literal null or default.</summary>
+    [GeneratedRegex(@"\btenantKey\s*:(?>\s*)(?!(null|default)\b)")]
+    private static partial Regex NonNullTenantKeyArgument();
 
     [GeneratedRegex(@"\bIgnoreQueryFilters\s*\(")]
     private static partial Regex FilterBypass();
 
-    [GeneratedRegex(@"\bnew\s+AuditEntry\s*\(")]
+    [GeneratedRegex(@"\bnew\s+(?:[A-Za-z_]\w*\s*\.\s*)*AuditEntry\s*\(")]
     private static partial Regex AuditEntryConstruction();
 
     [Fact]
@@ -67,11 +81,11 @@ public sealed partial class RowLevelSecurityReadinessTests
     [Fact]
     public void Source_HandBuiltModuleContexts_AreLimitedToDesignTimeFactoriesAndAllowListedWriter()
     {
-        var violations = Find(HandBuiltModuleContext(), path =>
-                InRlsModule(path)
-                && !path.EndsWith("DesignTimeFactory.cs", StringComparison.Ordinal)
+        var violations = HandBuiltModuleContexts()
+            .Where(path =>
+                !path.EndsWith("DesignTimeFactory.cs", StringComparison.Ordinal)
+                && !AllowedAdoptions.ContainsKey(path)
             )
-            .Where(path => !AllowedAdoptions.ContainsKey(path))
             .ToArray();
 
         Assert.True(
@@ -86,7 +100,7 @@ public sealed partial class RowLevelSecurityReadinessTests
     public void Source_AllowListedAdoptions_StillNeedTheirEntry()
     {
         var current = Find(TransactionAdoption(), _ => true)
-            .Concat(Find(HandBuiltModuleContext(), InRlsModule))
+            .Concat(HandBuiltModuleContexts())
             .ToHashSet();
         var stale = AllowedAdoptions.Keys.Where(path => !current.Contains(path)).ToArray();
 
@@ -120,7 +134,7 @@ public sealed partial class RowLevelSecurityReadinessTests
             foreach (var match in AuditEntryConstruction().Matches(text).Cast<Match>())
             {
                 var call = BalancedCall(text, match.Index + match.Length - 1);
-                if (!call.Contains("tenantKey:", StringComparison.Ordinal))
+                if (!NonNullTenantKeyArgument().IsMatch(call))
                     missing.Add($"{path}:{LineOf(text, match.Index)}");
             }
         }
@@ -128,10 +142,16 @@ public sealed partial class RowLevelSecurityReadinessTests
         Assert.True(
             missing.Count == 0,
             "A null audit tenant_key would be invisible under the planned history policy. "
-                + "Pass tenantKey: for every module audit entry. See ADR 0013. "
+                + "Pass a tenantKey: that is not a literal null for every module audit entry. "
+                + "See ADR 0013. "
                 + string.Join(", ", missing)
         );
     }
+
+    private static IEnumerable<string> HandBuiltModuleContexts() =>
+        Find(TypedHandBuiltModuleContext(), _ => true)
+            .Concat(Find(UntypedConnectionOptions(), InRlsModule))
+            .Distinct(StringComparer.Ordinal);
 
     private static bool InRlsModule(string path) =>
         RlsModules.Any(module =>
