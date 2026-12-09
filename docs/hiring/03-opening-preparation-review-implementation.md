@@ -2,7 +2,7 @@
 
 Opening responsibilities complement the [interviewer registry/pool](03-interviewer-pools-implementation.md).
 The [business rules](02-assessment.md#opening-preparation-review) own the advisory lifecycle and
-responsibility boundaries. Founder manual acceptance is pending.
+responsibility boundaries. [Coverage](../coverage.md) owns acceptance status.
 
 ## Authoring and authority
 

@@ -196,8 +196,8 @@ from package imports. `pnpm check:web` runs the discovered frontend checks, and
 `pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
 the local task cache between machines; remote caching remains a separate change.
 
-Manual dispatch defaults to `full`, which selects every browser project and the complete backend
-and frontend suites. `release` only compiles and archives the Release solution.
+Manual dispatch of extended validation offers `smoke`, `affected` and `full`, and defaults to
+`full`, which selects every browser project and the complete backend and frontend suites.
 `affected` runs all journeys in affected projects,
 and `smoke` runs every tagged smoke case.
 An affected project with no smoke cases, such as cross-portal, runs its complete journeys
