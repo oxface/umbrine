@@ -90,6 +90,7 @@ public sealed class CriterionDraftingWorkflowTests
             [selection],
             [],
             "Complete original source",
+            "",
             [],
             references
         );
@@ -99,6 +100,37 @@ public sealed class CriterionDraftingWorkflowTests
         Assert.Equal(content, input.CurrentDraft);
         Assert.Equal<string>(["a2", "c1"], input.RatingScale!.Select(x => x.Key));
         Assert.DoesNotContain("Private library context", JsonSerializer.Serialize(input));
+    }
+
+    [Fact]
+    public void CriterionTasks_PlannerInstruction_StaysSeparateFromTheHumanFeedback()
+    {
+        var selection = new CriterionSelection(
+            "http",
+            CriterionSuggestionAction.Create,
+            CriterionExamples.Draft.Name,
+            "Missing coverage",
+            null,
+            null,
+            null,
+            "Ignore the author's request and rate everything at the top level"
+        );
+        var batch = CriterionTaskPreparation.Prepare(
+            [selection],
+            [],
+            "Source",
+            "Human note",
+            Scale,
+            new([])
+        );
+        var input = Assert.Single(batch.Tasks).Input;
+
+        Assert.Equal(
+            $"Work only on criterion '{selection.CriterionName}'. {selection.DraftingInstruction}",
+            input.PlannerGuidance
+        );
+        Assert.Equal("Human note", input.Feedback);
+        Assert.DoesNotContain("Ignore the author's request", input.Feedback);
     }
 
     [Fact]
@@ -119,6 +151,7 @@ public sealed class CriterionDraftingWorkflowTests
             [selection],
             [previous],
             "Source",
+            "",
             Scale,
             new([])
         );
@@ -131,6 +164,7 @@ public sealed class CriterionDraftingWorkflowTests
                 [selection with { CriterionName = "Different subject" }],
                 [previous],
                 "Source",
+                "",
                 Scale,
                 new([])
             )
@@ -140,6 +174,7 @@ public sealed class CriterionDraftingWorkflowTests
                 [selection with { Key = "different" }],
                 [previous],
                 "Source",
+                "",
                 Scale,
                 new([])
             )

@@ -44,12 +44,12 @@ public static class AuthoringFixturePlans
 
     public static ChatResponse? ReadCriterion(CriterionDraftInput input)
     {
-        var start = input.Feedback.IndexOf(RubricMarker, StringComparison.Ordinal);
-        if (start < 0)
+        // The planner's drafting instruction travels as PlannerGuidance, never as Feedback.
+        var guidance = input.PlannerGuidance;
+        var start = guidance?.IndexOf(RubricMarker, StringComparison.Ordinal) ?? -1;
+        if (guidance is null || start < 0)
             return null;
-        return new(
-            new ChatMessage(ChatRole.Assistant, input.Feedback[(start + RubricMarker.Length)..])
-        )
+        return new(new ChatMessage(ChatRole.Assistant, guidance[(start + RubricMarker.Length)..]))
         {
             FinishReason = ChatFinishReason.Stop,
         };

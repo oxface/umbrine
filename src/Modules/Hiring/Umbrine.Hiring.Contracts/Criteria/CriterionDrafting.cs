@@ -31,7 +31,9 @@ public sealed record CriterionDraftInput(
     string Feedback,
     IReadOnlyList<RatingScaleLevel>? RatingScale = null,
     [property: JsonConverter(typeof(JsonStringEnumConverter<CriterionProposalScope>))]
-        CriterionProposalScope Scope = CriterionProposalScope.WholeCriterion
+        CriterionProposalScope Scope = CriterionProposalScope.WholeCriterion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? PlannerGuidance = null
 );
 
 public sealed record CriterionReviewRequest(CriterionDraft Proposal);

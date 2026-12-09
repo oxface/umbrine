@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Inference;
 
@@ -38,10 +39,22 @@ internal sealed record CriterionSelection(
 /// graphs. Authorized observations supply existing content; only the specialist authors rubrics.</remarks>
 internal static class CriterionTaskPreparation
 {
+    /// <summary>
+    /// Builds the specialist's source notes as structured JSON, so the author's description and
+    /// background notes are distinct properties rather than a labelled string.
+    /// </summary>
+    internal static string Source(string description, string backgroundNotes) =>
+        JsonSerializer.Serialize(new { description, backgroundNotes }, CriterionDraftAgent.Json);
+
+    /// <remarks>
+    /// <paramref name="feedback"/> is the human instruction, passed verbatim. The planner's
+    /// instruction only travels as <see cref="CriterionDraftInput.PlannerGuidance"/>.
+    /// </remarks>
     internal static CriterionDraftBatch Prepare(
         IReadOnlyList<CriterionSelection> selections,
         IReadOnlyList<CriterionSuggestion> previous,
         string source,
+        string feedback,
         IReadOnlyList<RatingScaleLevel> scale,
         ObservedCriterionReferences references
     )
@@ -96,8 +109,9 @@ internal static class CriterionTaskPreparation
                     new(
                         source,
                         current,
-                        $"Work only on criterion '{selection.CriterionName}'. {selection.DraftingInstruction}",
-                        taskScale
+                        feedback,
+                        taskScale,
+                        PlannerGuidance: $"Work only on criterion '{selection.CriterionName}'. {selection.DraftingInstruction}"
                     )
                 )
             );
