@@ -205,7 +205,9 @@ optional rejection reason. “Suggest again” reverses an exclusion. Future gen
 those snapshots to avoid equivalent questions, including close paraphrases. Exact prompt repeats
 are rejected deterministically; semantic suppression is model behavior covered by judge evals,
 not a guarantee that every paraphrase will be detected. Exclusions are private to the author and
-separate from organization publication/archive decisions. Favorites remain later work.
+separate from organization publication/archive decisions. Their effect on one person's eligible
+preparation list can be inferred from the list; see
+[preparation selection](03-interview-preparation-implementation.md#selection-and-feasibility). Favorites remain later work.
 
 Content removal follows the [shared removal rules](../platform/02-data-and-content.md#historical-definitions-and-removal):
 unused drafts can be deleted; published items or items with retained authoring/batch provenance
