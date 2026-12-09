@@ -63,6 +63,8 @@ Select the month of the work date to see planned and actual requests. Choose
 review and overtime authorization each have their own decision.
 
 You cannot decide your own overtime, so your requests do not appear in your approvals. If you
-request overtime on a project where you are the approver, **My overtime** shows that the
-request waits for reassignment. A project catalogue manager is notified and must choose another
-[overtime approver](/projects/setup#help-reporting) before the request can be decided.
+request overtime on a project where you are the approver, or the project's approver has left or
+been suspended, **My overtime** shows that the request waits for reassignment. A project
+catalogue manager is notified and must choose another
+[overtime approver](/projects/setup#help-reporting) before the request can be decided. Your
+month cannot close until then.
