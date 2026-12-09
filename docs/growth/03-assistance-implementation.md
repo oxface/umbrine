@@ -113,7 +113,9 @@ not verify that the work happened.
 
 Each independent assigned assessor has a separate conversation using the exact immutable submitted
 claim/agreement, their published requirements and eligible earlier human findings. Unsent employee
-descriptions and changed current notes are excluded. A suggested comment can fill the ordinary local
+descriptions and changed current notes are excluded, because the unsent completion draft is private
+to the employee until submitted (the ordinary review reads withhold it from assessors and readers
+as well). A suggested comment can fill the ordinary local
 decision draft; acceptance/return and findings still require the explicit human review operation.
 A new submission or responsibility change requires a fresh check.
 

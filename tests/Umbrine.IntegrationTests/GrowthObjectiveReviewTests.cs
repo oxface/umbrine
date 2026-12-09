@@ -230,9 +230,10 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         await using (var owner = fixture.Services(setup.Owner, setup.Organization.Id))
         {
             var drafts = owner.GetRequiredService<IMyObjectiveReviews>();
+            var current = await drafts.GetAsync(setup.Objective.Slug, Token);
             var updated = await drafts.SaveClaimDraftAsync(
                 setup.Objective.Slug,
-                new("Unsubmitted revision", ["note"], handed.ClaimDraft.Version),
+                new("Unsubmitted revision", ["note"], current.ClaimDraft.Version),
                 Token
             );
             Assert.Equal(handed.Version, updated.Version);
@@ -960,9 +961,12 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
     {
         await using var own = fixture.Services(setup.Owner, setup.Organization.Id);
         var service = own.GetRequiredService<IMyObjectiveReviews>();
+
+        // Read the employee's own draft version: assessor and reader reads never carry it.
+        var current = await service.GetAsync(setup.Objective.Slug, Token);
         var saved = await service.SaveClaimDraftAsync(
             setup.Objective.Slug,
-            new(description, keys ?? ["note"], review.ClaimDraft.Version),
+            new(description, keys ?? ["note"], current.ClaimDraft.Version),
             Token
         );
         var objective = await own.GetRequiredService<IMyRoadmap>()
