@@ -732,6 +732,116 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task InterviewReportConversation_RepeatedDeniedInitialAttempts_KeepsOneFailedConversationPerOwnerAndSession()
+    {
+        var (data, slug) = await PrepareAsync();
+        var organization = data.Data.Organization;
+        var limitScope = organization.ToString("D");
+        await using var owner = fixture.Services(data.Data.Owner, organization);
+        var db = owner.GetRequiredService<HiringDbContext>();
+        var conversations = owner.GetRequiredService<IInterviewReportConversations>();
+
+        await using var second = fixture.Services(data.Data.Owner, organization);
+        var secondSession = await second
+            .GetRequiredService<IInterviewSessions>()
+            .StartAsync(data.Data.CaseSlug, InterviewSessionTests.Request(data), Token);
+        await second
+            .GetRequiredService<IInterviewSessions>()
+            .ShareAsync(secondSession.Slug, new(data.PersonId, true, secondSession.Version), Token);
+
+        await fixture.SetInferenceLimit(limitScope, 1000, 100000000);
+        var successful = await conversations.GenerateProposalAsync(
+            slug,
+            new(0, "Kept draft"),
+            Token
+        );
+        Assert.Equal("review", successful.Status);
+
+        await fixture.SetInferenceLimit(limitScope, 0, 0);
+        try
+        {
+            await DenyAsync(owner, slug, "First denied attempt");
+            await DenyAsync(owner, secondSession.Slug, "Other session attempt");
+            await using (var participant = fixture.Services(data.Interviewer, organization))
+                await DenyAsync(participant, slug, "Other owner attempt");
+
+            var afterFirst = await ListConversationsAsync(db, organization);
+            Assert.Single(afterFirst, x =>
+                x.Owner == data.Data.Owner && x.Status == "failed" && x.SessionSlug == slug
+            );
+
+            await DenyAsync(owner, slug, "Second denied attempt");
+        }
+        finally
+        {
+            await fixture.SetInferenceLimit(limitScope, 1000, 100000000);
+        }
+
+        var rows = await ListConversationsAsync(db, organization);
+        var failed = Assert.Single(rows, x =>
+            x.Owner == data.Data.Owner && x.SessionSlug == slug && x.Status == "failed"
+        );
+        var earlier = Assert.Single(rows, x =>
+            x.Owner == data.Data.Owner && x.SessionSlug == slug && x.Status == "discarded"
+        );
+        Assert.NotEqual(failed.Id, earlier.Id);
+        Assert.Equal("review", Assert.Single(rows, x => x.Id == successful.Id).Status);
+        Assert.Single(rows, x =>
+            x.Owner == data.Data.Owner
+            && x.SessionSlug == secondSession.Slug
+            && x.Status == "failed"
+        );
+        Assert.Single(rows, x =>
+            x.Owner == data.Interviewer && x.SessionSlug == slug && x.Status == "failed"
+        );
+
+        var retained = await new EfConversationTranscript<HiringDbContext>(
+            db,
+            organization.ToString("D"),
+            failed.Id.ToString("D")
+        ).ReadAsync(cancellationToken: Token);
+        Assert.Contains(retained, x =>
+            x.Payload.Contains("Second denied attempt", StringComparison.Ordinal)
+        );
+        Assert.DoesNotContain(retained, x =>
+            x.Payload.Contains("First denied attempt", StringComparison.Ordinal)
+        );
+
+        static async Task DenyAsync(
+            IServiceProvider scope,
+            string interviewSlug,
+            string instruction
+        ) =>
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                scope
+                    .GetRequiredService<IInterviewReportConversations>()
+                    .GenerateProposalAsync(interviewSlug, new(0, instruction), Token)
+            );
+    }
+
+    private static async Task<List<ConversationRecord>> ListConversationsAsync(
+        HiringDbContext db,
+        Guid organization
+    )
+    {
+        var rows = await db
+            .Database.SqlQuery<string>(
+                $"""SELECT c."Id"::text || '|' || c."Status" || '|' || c."OwnerId"::text || '|' || s."Slug" AS "Value" FROM hiring.interview_report_conversations c JOIN hiring.interview_sessions s ON s."OrganizationId" = c."OrganizationId" AND s."Id" = c."SessionId" WHERE c."OrganizationId" = {organization}"""
+            )
+            .ToListAsync(Token);
+        return rows.Select(row => row.Split('|'))
+            .Select(x => new ConversationRecord(Guid.Parse(x[0]), x[1], Guid.Parse(x[2]), x[3]))
+            .ToList();
+    }
+
+    private sealed record ConversationRecord(
+        Guid Id,
+        string Status,
+        Guid Owner,
+        string SessionSlug
+    );
+
+    [Fact]
     public async Task InterviewReport_FreshScopesAndConcurrentReads_PreservesEvidenceWhenClearingLevel()
     {
         var (data, slug) = await PrepareAsync();

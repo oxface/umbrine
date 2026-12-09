@@ -545,6 +545,7 @@ internal sealed class InterviewPreparationConversations(
                 retained.Deployment = row.Deployment;
                 retained.Status = "failed";
                 retained.UpdatedAt = clock.GetUtcNow();
+                await DiscardEarlierFailedAsync(retained, cancellationToken);
             }
             else
             {
@@ -570,6 +571,36 @@ internal sealed class InterviewPreparationConversations(
             await db.SaveChangesAsync(cancellationToken);
             await failure.CommitAsync(cancellationToken);
             throw;
+        }
+    }
+
+    /// <summary>Discards this owner's earlier failed initial conversations for the case activity so at most one stays failed.</summary>
+    /// <remarks>
+    /// Requires the open failure-retention transaction; the caller flushes it. The customer runtime can
+    /// update conversation rows but cannot delete them or their append-only transcript, so a replaced
+    /// failure is closed as discarded rather than removed. Its UpdatedAt is kept so the new failure
+    /// remains the latest conversation.
+    /// </remarks>
+    private async Task DiscardEarlierFailedAsync(
+        InterviewPreparationConversationRow failed,
+        CancellationToken cancellationToken
+    )
+    {
+        var earlier = await db
+            .InterviewPreparationConversations.Where(x =>
+                x.ConsiderationId == failed.ConsiderationId
+                && x.ActivityKey == failed.ActivityKey
+                && x.OwnerId == failed.OwnerId
+                && x.WorkflowVersion == failed.WorkflowVersion
+                && x.Id != failed.Id
+                && x.Status == "failed"
+            )
+            .ToListAsync(cancellationToken);
+        foreach (var item in earlier)
+        {
+            item.Status = "discarded";
+            item.Version++;
+            await AppendTranscriptEntryAsync(item, "activity", "discarded", cancellationToken);
         }
     }
 
