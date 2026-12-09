@@ -126,8 +126,8 @@ internal sealed partial class HiringTextFormatting(
         )
             throw new AuthoringUnavailableException("inference.unavailable");
 
-        using var client = new AllowanceChatClient(
-            clients.Create(TextFormattingAgent.DefaultModel),
+        using var client = clients.CreateMetered(
+            TextFormattingAgent.DefaultModel,
             allowance,
             db.RequiredOrganization
         );
