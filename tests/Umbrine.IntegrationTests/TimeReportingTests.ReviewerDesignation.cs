@@ -84,9 +84,19 @@ public sealed partial class TimeReportingTests
             reviewerClient,
             new(workDate, atlas.Id, article.Id, 8, false)
         );
+
+        // The sole reviewer cannot approve their own time, so it raises no review notice for them.
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(reviewerClient, organization.Slug),
+            item => item.Key.Kind == "time.review"
+        );
         var colleagueWork = await SubmitAsync(
             ownerClient,
             new(workDate, atlas.Id, article.Id, 8, false)
+        );
+
+        Assert.Contains(await ReportingNoticesAsync(reviewerClient, organization.Slug), item =>
+            item.Key.Kind == "time.review"
         );
 
         using var selfApproval = await reviewerClient.PostAsJsonAsync(
@@ -154,6 +164,26 @@ public sealed partial class TimeReportingTests
         Assert.DoesNotContain(await ReportingNoticesAsync(ownerClient, organization.Slug), item =>
             item.Key.Kind == kind
         );
+
+        // The block ends when a substitute is designated and recurs when that designation is removed.
+        await catalogue.ConfigureTimeReportReviewerAsync(
+            atlas.Id,
+            new(reviewerPerson.Id, reviewerPerson.Id, null, substitutePerson.Id),
+            Token
+        );
+
+        var recurred = Assert.Single(
+            await ReportingNoticesAsync(ownerClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.NotEqual(notice.Key, recurred.Key);
+        Assert.True(recurred.ActivityAt > notice.ActivityAt);
+        await catalogue.ConfigureTimeReportReviewerAsync(
+            atlas.Id,
+            new(reviewerPerson.Id, reviewerPerson.Id, substitutePerson.Id),
+            Token
+        );
+
         var approved = await ReadAsync<TimeEntry>(
             await substituteClient.PostAsJsonAsync(
                 $"{reporting}/reviews/{ownWork.Id:D}/approve",
