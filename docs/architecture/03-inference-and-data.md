@@ -34,8 +34,9 @@ when usage changes after a read.
 
 Spending controls are separate from active-request admission. Native ASP.NET Core concurrency
 limiting rejects excess provider-generating requests before tenant admission and module
-transactions, using one shared customer-host policy and no request queue. HTTP 429 returns the
-localized busy response without reserving credits. Manual reads/writes and proposal Apply/Discard
+transactions, using chained per-account, per-organization and per-process limits and no request
+queue. HTTP 429 returns the localized busy response, naming the exhausted limit, without
+reserving credits. Manual reads/writes and proposal Apply/Discard
 do not consume an inference permit. Pending human review holds no permit after its request ends.
 The [inference guide](implementation/03-inference-evals-implementation.md#request-concurrency)
 owns configuration and pool headroom.

@@ -62,26 +62,61 @@ calls to accommodate the 104-call two-model comparison and 117-call Opening type
 
 ## Request concurrency
 
-Customer HTTP generation, refinement, batch drafting and text formatting share the native
-`inference-concurrency` policy. `Inference:MaxConcurrentRequests` defaults to **8** per Server
-process and must be positive. With customer connection pooling enabled, it must not exceed half
-the configured maximum pool size. This reserves headroom for allowance accounting and ordinary
-module operations; it does not establish a production capacity guarantee.
+Customer HTTP generation, refinement, batch drafting and text formatting share the
+`inference-concurrency` endpoint policy. It marks the operations; admission itself is the
+`InferenceAdmission` limiter, installed as the ASP.NET Core global limiter. It chains three native
+concurrency limiters with `PartitionedRateLimiter.CreateChained` (the middleware then chains that
+with the endpoint policy). Each limiter applies only to endpoints carrying the policy, and they are
+evaluated narrowest first, so the first exhausted limit is the one reported:
+
+| Order | Scope (`scope` value) | Partition key | Option | Default |
+| --- | --- | --- | --- | --- |
+| 1 | `user` | Authenticated account id | `Inference:Concurrency:PerUser` | **1** |
+| 2 | `organization` | `organizationSlug` route value, trimmed and lower-cased | `Inference:Concurrency:PerOrganization` | **4** |
+| 3 | `server` | One partition per process | `Inference:Concurrency:PerServer` | **32** |
+
+`InferenceConcurrencyLimits` binds the section; every value must be positive and startup fails
+(`ValidateOnStart`) otherwise. With customer connection pooling enabled, `PerServer` must also not
+exceed half the configured maximum pool size. The limits are the approved defaults, not capacity
+guarantees; hosts can override them. The isolated E2E host keeps the defaults: it runs journeys
+serially with one Playwright worker, although every fixture shares one account. The previous
+single `Inference:MaxConcurrentRequests` (8) no longer exists.
+
+**Pool sizing.** The Customer connection string does not set `Maximum Pool Size`, so Npgsql's
+default of **100** applies and the half rule allows up to 50 permits; the default 32 fits and
+leaves 68 connections for allowance accounting and ordinary module operations. A host that sets a
+smaller pool must lower `PerServer` or raise the pool to at least twice `PerServer` (64 for the
+defaults). Total PostgreSQL connections are replicas × pool size.
 
 Admission runs after authentication/authorization and before tenant admission and endpoint
 execution. Native policy evaluation can already establish the actor, including its short account
 lookup, before admission. Excess requests receive HTTP **429** with code
-`inference.concurrent-request-limit`; there is no queue and rejected requests reserve no credits.
+`inference.concurrent-request-limit` and a problem extension `scope` (`user`, `organization` or
+`server`) naming the limit that was hit; the title, type and absent detail are unchanged and the
+front end still shows its busy message. There is no queue and rejected requests reserve no credits.
 The permit covers one HTTP operation, including its native agent/tool turns, and is released on
 completion, failure or cancellation. Saved proposals awaiting a later human decision consume no
 permit. Reads, normal business writes and proposal Apply/Discard remain outside this policy.
 
-The limiter must precede module transactions: conversations retain their database transaction
-through provider execution to commit native history, checkpoints and the selected head together.
-Limiting only the provider client would allow waiting requests to exhaust the customer connection
-pool first. Each replica owns its concurrency policy; installation/organization allowance remains
-the shared database spending authority. Tune replica count, pool size and permits from workload
-measurements. Native [ASP.NET Core concurrency limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0#concurrency-limiter)
+Partitioning notes. Every limited endpoint sits under `/api/organizations/{organizationSlug}`
+(an integration test pins this). The organization key is the route value before tenant admission,
+so an organization address that is an earlier alias of the same organization is a separate
+partition, and a signed-in non-member naming an organization briefly occupies one of its permits
+until the request is refused; the per-account limit keeps either to one request per account.
+
+**Scaling.** Every limit is per Server process, so capacity grows with the number of Server
+instances; installation/organization allowance remains the shared database spending authority.
+
+**Scalability follow-up (not implemented).** The ceiling is not the true bottleneck: each
+in-flight conversation holds a customer database connection and open transaction while the provider
+runs (up to the 900-second SDK timeout, longer with tool loops), because history, checkpoints and
+the selected head commit together. Limiting only the provider client would allow waiting requests
+to exhaust the pool first. Raising capacity beyond what the pool supports requires releasing the
+connection during provider execution, which needs a separate consistency/recovery design (see
+[ADR 0011](../adr/0011-bound-request-driven-inference-before-transactions.md)). Tune replica count,
+pool size and limits from workload measurements. Native
+[ASP.NET Core concurrency limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0#concurrency-limiter),
+[chained limiters](https://learn.microsoft.com/en-us/dotnet/api/system.threading.ratelimiting.partitionedratelimiter.createchained)
 and [Npgsql pool parameters](https://www.npgsql.org/doc/connection-string-parameters.html) own the
 underlying facilities.
 
