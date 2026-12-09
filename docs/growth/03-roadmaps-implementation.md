@@ -190,8 +190,11 @@ The autosaved completion draft is private to the employee until submitted. Revie
 (`ISharedObjectiveReviews` and the assigned-reviewer workspace) return an empty draft with version
 `0` to everyone but the roadmap's owner, even when an assessor or reader sees the rest of the
 review; the owner's own read and a submitted claim, which is an immutable submission visible to
-assessors and readers, are unchanged. The draft version is hidden too, so assessors cannot infer
-whether the employee is editing.
+assessors and readers, are unchanged. The draft version is hidden too, so the review read does not
+reveal whether the employee is editing. One disclosure remains by the employee's own choice:
+`ResultsAsync` recomputes `IsOutdated` against the live draft for every reader, so an
+explicitly attached Completion coverage report shows the draft description it analyzed and turns
+outdated when the employee changes that draft. Reports that are not attached stay author-private.
 
 Any eligible assigned assessor accepts or returns the exact latest submission with an explanation. Findings
 independently identify a rubric point or stated custom requirement, Demonstrated/Gap/Not
