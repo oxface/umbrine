@@ -38,11 +38,12 @@ public sealed partial class RowLevelSecurityReadinessTests
 
     /// <summary>
     /// Typed module context construction. The module contexts are public, so a host can hand-build
-    /// one; this scans all of <c>src/</c>.
+    /// one; this scans all of <c>src/</c>. An optional <c>global::</c> and namespace qualifier may
+    /// precede the type name. Target-typed <c>new(...)</c>, aliases and reflection are not detected.
     /// </summary>
     [GeneratedRegex(
-        @"\bnew\s+(Personnel|Growth|Hiring|Handbook|Projects|TimeReporting)DbContext\s*\("
-            + @"|\bDbContextOptionsBuilder<(Personnel|Growth|Hiring|Handbook|Projects|TimeReporting)DbContext>"
+        @"\bnew\s+(?:global\s*::\s*)?(?:[A-Za-z_]\w*\s*\.\s*)*(Personnel|Growth|Hiring|Handbook|Projects|TimeReporting)DbContext\s*\("
+            + @"|\bDbContextOptionsBuilder\s*<\s*(?:global\s*::\s*)?(?:[A-Za-z_]\w*\s*\.\s*)*(Personnel|Growth|Hiring|Handbook|Projects|TimeReporting)DbContext\s*>"
     )]
     private static partial Regex TypedHandBuiltModuleContext();
 
