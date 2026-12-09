@@ -37,6 +37,7 @@ public sealed partial class GrowthObjectiveReviewTests
             {
                 PersonnelPermissions.AssignHr,
                 PerformanceReviewPermissions.Prepare,
+                PerformanceReviewPermissions.IncludeSources,
             }
         )
             await grants.ChangeAsync(s.Owner, new(permission, true, 0), Token);
@@ -52,12 +53,18 @@ public sealed partial class GrowthObjectiveReviewTests
 
         var people = owner.GetRequiredService<IPeople>();
         var person = await people.GetAsync(s.Person.Slug, Token);
+        var hrUser = await MemberAsync(s.Owner, s.Organization.Id, "Review HR");
+        await grants.ChangeAsync(hrUser, new(PerformanceReviewPermissions.Prepare, true, 0), Token);
         await people.ChangeResponsibleHrAsync(
             person.Slug,
-            new(s.Owner, true, person.Version),
+            new(hrUser, true, person.Version),
             Token
         );
-        var prepare = owner.GetRequiredService<IPerformanceReviews>();
+
+        // The reviewed employee cannot prepare their own review, so another HR person does.
+        await using var hr = fixture.Services(hrUser, s.Organization.Id);
+        var prepare = hr.GetRequiredService<IPerformanceReviews>();
+        var own = owner.GetRequiredService<IPerformanceReviews>();
         await using var reviewer = fixture.Services(s.Reviewer, s.Organization.Id);
         var service = reviewer.GetRequiredService<IPerformanceReviews>();
 
@@ -98,6 +105,9 @@ public sealed partial class GrowthObjectiveReviewTests
                 Token
             );
             review = await prepare.InitiateAsync(review.Id, review.Version, Token);
+
+            // The initiating HR is not a roadmap reader, so the employee includes their own accepted work.
+            review = await own.IncludeSourcesAsync(review.Id, review.Version, Token);
             review = await service.GetAsync(review.Id, Token);
             var source = Assert.Single(review.Sources, x => x.Kind == "roadmap-finding");
             Assert.Equal(ObjectiveFindingOutcome.Gap, source.Outcome);
