@@ -28,4 +28,4 @@ Increasing the file limit would reduce the number of clicks. Separate previews a
 
 ## Representative small-batch run
 
-A synthetic 320-person migration with 640 affiliations, 319 managers and 197 project assignments uses 12 files at the 200-record setting across all seven datasets. The operator can stop after the people and structure phases, verify the ledger and resume with the dated relationships. An unchanged replay matches the original source keys.
+A synthetic 320-person migration with 640 affiliations, 319 managers and 197 project assignments uses at least 14 files at the 200-record setting across all eight datasets. The operator can stop after the people and structure phases, verify the ledger and resume with the dated relationships. An unchanged replay matches the original source keys.
