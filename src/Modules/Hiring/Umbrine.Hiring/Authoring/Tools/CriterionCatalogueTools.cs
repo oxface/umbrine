@@ -3,7 +3,7 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 
-namespace Umbrine.Hiring.Criteria.Authoring.Tools;
+namespace Umbrine.Hiring.Authoring.Tools;
 
 /// <summary>Adapts authorized criterion queries into read-only native tools for definition and Opening drafting.</summary>
 internal sealed class CriterionCatalogueTools(

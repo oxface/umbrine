@@ -106,8 +106,9 @@ The parent chooses scope and expectations; it does not generate rubric text. The
 [composition guide](03-authoring-composition.md) owns the shared graph and task/session semantics.
 
 Both Opening and Opening type assistants now share criterion suggestion contracts, matching and
-matching instructions, the same specialist Criterion agent, catalogue tools, observed-reference admission, pure
-suggestion rules and transactional draft adoption under `Criteria/Authoring`. The Opening type
+matching instructions, the same specialist Criterion agent, observed-reference admission, pure
+suggestion rules and transactional draft adoption under `Criteria/Authoring`. The shared criterion
+catalogue tools live in the module's `Authoring/Tools`. The Opening type
 wrapper retains its revise/extend behavior. Opening scope supports Reuse/Create and leaves
 shared-rubric revisions in the individual criterion editor. The portal shares its criterion decision
 card, rubric preview and editing handoff between the two assistants.
