@@ -65,6 +65,10 @@ Until the adoption lands, new code stays compatible with it. These are enforced 
 - new raw SQL on module tables filters by organization and runs inside its own context's
   transaction.
 
+The hand-built context check is lexical too: it matches `new <Module>DbContext(` and
+`DbContextOptionsBuilder<<Module>DbContext>` across `src/`, with or without a namespace or
+`global::` qualifier. Target-typed `new(...)`, `using` aliases and reflection are not detected.
+
 `AbsenceReportingWriter` is the one allow-listed adoption and hand-built context. Gloaming G4
 replaces it; the allow-list entry is removed then, and a stale entry fails the test.
 
