@@ -102,8 +102,8 @@ internal sealed partial class ReviewReminderEmail(
                 ),
             cancellationToken
         );
-        // The target is fetched once; modules claim receipts only for activity it covers, and the
-        // rest stays in-app.
+        // The target is a prefilter: modules claim receipts only for activity it covers, and the
+        // rest stays in-app. Each send reads the target again just before SMTP.
         var target = await FindTargetAsync(audience, organization, recipientId, cancellationToken);
         if (target is null)
             return;
@@ -117,12 +117,20 @@ internal sealed partial class ReviewReminderEmail(
                 growth.DeliverAsync(
                     target.Covers,
                     (message, token) =>
-                        SendAsync(
-                            sender,
-                            options.Value,
+                        SendToCurrentTargetAsync(
+                            audience,
                             organization,
-                            target.Address,
-                            message,
+                            recipientId,
+                            message.Notice.ActivityAt,
+                            (address, sendToken) =>
+                                SendAsync(
+                                    sender,
+                                    options.Value,
+                                    organization,
+                                    address,
+                                    message,
+                                    sendToken
+                                ),
                             token
                         ),
                     cancellationToken
@@ -134,13 +142,21 @@ internal sealed partial class ReviewReminderEmail(
                 leave.DeliverAsync(
                     target.Covers,
                     (messageId, notice, token) =>
-                        LeaveNotificationEmail.SendAsync(
-                            sender,
-                            options.Value.EmployeeOrigin,
+                        SendToCurrentTargetAsync(
+                            audience,
                             organization,
-                            target.Address,
-                            messageId,
-                            notice,
+                            recipientId,
+                            notice.ActivityAt,
+                            (address, sendToken) =>
+                                LeaveNotificationEmail.SendAsync(
+                                    sender,
+                                    options.Value.EmployeeOrigin,
+                                    organization,
+                                    address,
+                                    messageId,
+                                    notice,
+                                    sendToken
+                                ),
                             token
                         ),
                     cancellationToken
@@ -152,13 +168,21 @@ internal sealed partial class ReviewReminderEmail(
                 probation.DeliverAsync(
                     target.Covers,
                     (messageId, notice, token) =>
-                        ProbationNotificationEmail.SendAsync(
-                            sender,
-                            options.Value.PersonnelOrigin,
+                        SendToCurrentTargetAsync(
+                            audience,
                             organization,
-                            target.Address,
-                            messageId,
-                            notice,
+                            recipientId,
+                            notice.ActivityAt,
+                            (address, sendToken) =>
+                                ProbationNotificationEmail.SendAsync(
+                                    sender,
+                                    options.Value.PersonnelOrigin,
+                                    organization,
+                                    address,
+                                    messageId,
+                                    notice,
+                                    sendToken
+                                ),
                             token
                         ),
                     cancellationToken
@@ -170,13 +194,21 @@ internal sealed partial class ReviewReminderEmail(
                 checklists.DeliverAsync(
                     target.Covers,
                     (messageId, notice, token) =>
-                        ChecklistNotificationEmail.SendAsync(
-                            sender,
-                            options.Value.EmployeeOrigin,
+                        SendToCurrentTargetAsync(
+                            audience,
                             organization,
-                            target.Address,
-                            messageId,
-                            notice,
+                            recipientId,
+                            notice.ActivityAt,
+                            (address, sendToken) =>
+                                ChecklistNotificationEmail.SendAsync(
+                                    sender,
+                                    options.Value.EmployeeOrigin,
+                                    organization,
+                                    address,
+                                    messageId,
+                                    notice,
+                                    sendToken
+                                ),
                             token
                         ),
                     cancellationToken
@@ -203,6 +235,29 @@ internal sealed partial class ReviewReminderEmail(
             cancellationToken
         );
         return target;
+    }
+
+    /// <summary>
+    /// Sends only to the recipient's current target: a target that vanished or no longer covers
+    /// the notice declines the send, and a changed address receives it.
+    /// </summary>
+    private static async Task<bool> SendToCurrentTargetAsync(
+        INotificationAudience audience,
+        NotificationOrganization organization,
+        Guid recipientId,
+        DateTimeOffset? activityAt,
+        Func<string, CancellationToken, Task<bool>> send,
+        CancellationToken cancellationToken
+    )
+    {
+        var current = await audience.FindEmailTargetAsync(
+            organization.Id,
+            recipientId,
+            cancellationToken
+        );
+        return current is not null
+            && current.Covers(activityAt)
+            && await send(current.Address, cancellationToken);
     }
 
     private async Task DeliverSourceAsync(Func<Task> deliver, CancellationToken cancellationToken)
