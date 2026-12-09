@@ -48,7 +48,7 @@ Build the matching projects first, with `-m:1`. Commands forward native filters;
 [engineering tools](../../eng/README.md), [browser verification](implementation/03-browser-review-workflow.md)
 and [inference commands](implementation/03-inference-evals-implementation.md#evaluation-runners-and-commands).
 Serialize builds, Roslyn formatting, database suites and hosted E2E/evals. Follow the
-[shared-VM resource rules](../../orchestration/README.md#shared-vm-verification-resources);
+[shared-machine resource rules](../../orchestration/README.md#shared-machine-verification-resources);
 never stop the developer stack or unrelated projects without authorization.
 
 ## Continuous integration
@@ -202,7 +202,7 @@ Manual dispatch of extended validation offers `smoke`, `affected` and `full`, an
 and `smoke` runs every tagged smoke case.
 An affected project with no smoke cases, such as cross-portal, runs its complete journeys
 on manual dispatch. Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
-AppHost and one Chromium worker. Local verification serializes batches under the shared-VM
+AppHost and one Chromium worker. Local verification serializes batches under the shared-machine
 resource rules. A group can specify `Playwright__Portals` when its journey dependencies are
 known. Aspire still allocates application endpoints and starts the required portals.
 
