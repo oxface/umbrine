@@ -4,6 +4,7 @@ using Umbrine.Handbook.Persistence;
 
 namespace Umbrine.Handbook.Pages;
 
+[WorkflowNoticeKinds(typeof(HandbookNoticeKinds))]
 internal sealed class HandbookNotices(
     HandbookDbContext db,
     IOrganizationAccess organizations,
@@ -31,7 +32,7 @@ internal sealed class HandbookNotices(
 
         return pages
             .Select(page => new WorkflowNotice(
-                new("handbook.published", page.Id, page.PublishedVersion!.Value),
+                new(HandbookNoticeKinds.Published, page.Id, page.PublishedVersion!.Value),
                 page.PublishedAt!.Value,
                 WorkflowNoticePortal.Employee,
                 $"/handbook/pages/{page.Slug}",

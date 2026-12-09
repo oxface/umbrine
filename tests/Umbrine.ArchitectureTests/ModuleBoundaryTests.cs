@@ -12,7 +12,7 @@ namespace Umbrine.ArchitectureTests;
 
 public sealed class ModuleBoundaryTests
 {
-    private static readonly Assembly[] Implementations =
+    internal static readonly Assembly[] Implementations =
     [
         typeof(AccessRegistration).Assembly,
         typeof(PersonnelRegistration).Assembly,

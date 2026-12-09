@@ -89,8 +89,8 @@ internal sealed partial class TimeReportingOperations
                 new WorkflowNotice(
                     new(
                         cycle.Kind == ReportingCoveragePeriod.Week
-                            ? "time.weekly-deadline"
-                            : "time.monthly-deadline",
+                            ? TimeReportingNoticeKinds.WeeklyDeadline
+                            : TimeReportingNoticeKinds.MonthlyDeadline,
                         ReportingEntryIdentity.For(person.Id, cycle.Range.StartsOn.DayNumber),
                         deadline.DueAt.UtcTicks
                     ),
@@ -122,7 +122,7 @@ internal sealed partial class TimeReportingOperations
             notices.Add(
                 new WorkflowNotice(
                     new(
-                        "time.month-closed",
+                        TimeReportingNoticeKinds.MonthClosed,
                         ReportingEntryIdentity.For(person.Id, row.MonthStart.DayNumber)
                     ),
                     row.ClosedAt,

@@ -8,6 +8,21 @@ public interface IWorkflowNoticeSource
     Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Names the static class whose <c>const string</c> fields are every notice kind a source can emit.
+/// </summary>
+/// <remarks>
+/// Declare it on each <see cref="IWorkflowNoticeSource"/> implementation, one constant per kind,
+/// including kinds emitted only under some conditions, and build keys from those constants. The
+/// host sends email only for kinds it has a subject for, and architecture tests compare the
+/// catalogues with its subjects.
+/// </remarks>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class WorkflowNoticeKindsAttribute(Type catalogue) : Attribute
+{
+    public Type Catalogue { get; } = catalogue;
+}
+
 public sealed record WorkflowNoticeKey(string Kind, Guid SubjectId, long Occurrence = 0);
 
 [JsonConverter(typeof(JsonStringEnumConverter<WorkflowNoticePortal>))]
