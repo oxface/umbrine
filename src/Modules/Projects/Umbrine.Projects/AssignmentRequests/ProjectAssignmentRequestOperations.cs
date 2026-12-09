@@ -193,7 +193,11 @@ internal sealed class ProjectAssignmentRequestOperations(
             : null;
         var earliest = await openMonths.FindEarliestOpenMonthAsync(
             person.Id,
-            linkedAt is { } linked ? DateOnly.FromDateTime(linked.UtcDateTime) : today,
+            linkedAt is { } linked
+                ? DateOnly.FromDateTime(
+                    TimeZoneInfo.ConvertTimeBySystemTimeZoneId(linked, calendar.TimeZoneId).DateTime
+                )
+                : today,
             cancellationToken
         );
         var latest = DateOnly.FromDayNumber(
@@ -204,6 +208,15 @@ internal sealed class ProjectAssignmentRequestOperations(
                 )
         );
         if (workDate < earliest || workDate > latest)
+            throw new ProjectValidationException(DateOutOfRange);
+
+        // Months close independently, so a later closed month inside the window is still closed.
+        var month = new DateOnly(workDate.Year, workDate.Month, 1);
+        if (
+            month > earliest
+            && await openMonths.FindEarliestOpenMonthAsync(person.Id, month, cancellationToken)
+                != month
+        )
             throw new ProjectValidationException(DateOutOfRange);
     }
 

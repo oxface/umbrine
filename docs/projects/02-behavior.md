@@ -63,7 +63,9 @@ second request for that date is rejected until the first is withdrawn, declined 
 A request's work date must fall between the requester's earliest open reporting month and
 90 days after today in the organization's calendar, and a person can hold at most 10 pending
 requests; withdrawing, declining or assigning a request frees its slot. A closed reporting month
-cannot receive reported work, so a date in an earlier month is refused. These limits bound the
+cannot receive reported work, so a date in any closed month, earlier or later, is refused. The
+first month a person could report is the month their account was linked, in the organization's
+time zone. These limits bound the
 queue and the notifications and emails sent to every assignment manager for each pending request;
 the [implementation guide](03-catalogue-and-assignments-implementation.md#pending-request-limits)
 lists the host-configurable defaults.

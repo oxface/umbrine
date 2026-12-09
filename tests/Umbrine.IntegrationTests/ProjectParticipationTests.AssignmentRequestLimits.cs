@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects;
 using Umbrine.Projects.Contracts;
@@ -65,6 +66,64 @@ public sealed partial class ProjectParticipationTests
 
         Assert.Equal(OutOfRange, refused.Code);
         Assert.Equal(new DateOnly(2035, 8, 1), boundary.WorkDate);
+    }
+
+    [Fact]
+    public async Task Unit_RequestInALaterClosedMonth_IsRefused()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request later closed month", clock);
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var person = await scope
+            .GetRequiredService<IPersonnelDirectory>()
+            .FindByUserAsync(setup.Account, Token);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+        await CloseMonthAsync(setup.Organization, person!.Id, setup.Account, new(2035, 7, 1));
+
+        var refused = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 7, 20), "Mentored a new hire"), Token)
+        );
+        var before = await requests.RequestAsync(
+            new(new(2035, 6, 20), "Mentored a new hire"),
+            Token
+        );
+        var after = await requests.RequestAsync(new(new(2035, 8, 2), "Mentored a new hire"), Token);
+
+        Assert.Equal(OutOfRange, refused.Code);
+        Assert.Equal(new DateOnly(2035, 6, 20), before.WorkDate);
+        Assert.Equal(new DateOnly(2035, 8, 2), after.WorkDate);
+    }
+
+    [Fact]
+    public async Task Unit_AccountLinkedBeforeUtcMonthEnd_StartsInTheOrganizationMonth()
+    {
+        // 14:00 UTC on 31 May is already 1 June in Auckland, the organization's time zone.
+        var linkClock = new MutableClock(new(2035, 5, 31, 14, 0, 0, TimeSpan.Zero));
+        var setup = await SetupRequesterAsync("Assignment request organization month", linkClock);
+        await using (var administrator = fixture.Services(setup.Account, setup.Organization))
+        {
+            var access = administrator.GetRequiredService<IOrganizationAccess>();
+            var calendar = await access.GetWorkingCalendarAsync(Token);
+            await access.SaveWorkingCalendarAsync(
+                new("Pacific/Auckland", calendar.WorkingDays.ToArray(), [], calendar.Version),
+                Token
+            );
+        }
+
+        var clock = MidJune2035();
+        await using var scope = RequestServices(setup.Account, setup.Organization, clock);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+
+        var refused = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 5, 31), "Interviewed a candidate"), Token)
+        );
+        var boundary = await requests.RequestAsync(
+            new(new(2035, 6, 1), "Interviewed a candidate"),
+            Token
+        );
+
+        Assert.Equal(OutOfRange, refused.Code);
+        Assert.Equal(new DateOnly(2035, 6, 1), boundary.WorkDate);
     }
 
     [Fact]
