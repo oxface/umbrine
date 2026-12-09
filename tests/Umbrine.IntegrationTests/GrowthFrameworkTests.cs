@@ -751,7 +751,7 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         Assert.Contains(await verify.GetRequiredService<ISkillTags>().ListAsync(Token), x =>
             x.Id == tag.Id
         );
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var audit = new NpgsqlCommand(
             "SELECT count(*) FROM growth.history WHERE subject_key = @id AND action = 'skill.deleted'",
