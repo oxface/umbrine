@@ -35,8 +35,8 @@ internal sealed partial class OpeningWorkflowRunner(
         CancellationToken cancellationToken
     )
     {
-        using var client = new AllowanceChatClient(
-            clients.Create(conversation.Model),
+        using var client = clients.CreateMetered(
+            conversation.Model,
             allowance,
             db.RequiredOrganization
         );
@@ -74,8 +74,8 @@ internal sealed partial class OpeningWorkflowRunner(
             || conversation.SessionId is null
         )
             throw new HiringConflictException();
-        using var client = new AllowanceChatClient(
-            clients.Create(conversation.Model),
+        using var client = clients.CreateMetered(
+            conversation.Model,
             allowance,
             db.RequiredOrganization
         );

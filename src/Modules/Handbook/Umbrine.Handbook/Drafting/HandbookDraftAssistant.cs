@@ -76,8 +76,8 @@ internal sealed partial class HandbookDraftAssistant(
         JsonElement session;
         try
         {
-            using var client = new AllowanceChatClient(
-                clients.Create(HandbookDraftAgent.Model),
+            using var client = clients.CreateMetered(
+                HandbookDraftAgent.Model,
                 allowance,
                 db.RequiredOrganization
             );

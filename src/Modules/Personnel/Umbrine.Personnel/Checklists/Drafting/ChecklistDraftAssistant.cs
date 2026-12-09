@@ -78,8 +78,8 @@ internal sealed partial class ChecklistDraftAssistant(
         JsonElement session;
         try
         {
-            using var client = new AllowanceChatClient(
-                clients.Create(ChecklistDraftAgent.Model),
+            using var client = clients.CreateMetered(
+                ChecklistDraftAgent.Model,
                 allowance,
                 db.RequiredOrganization
             );
