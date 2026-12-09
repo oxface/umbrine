@@ -9,7 +9,9 @@ awaits HR. An employee can have one unresolved request at a time.
 Growth's **Performance reviews → Requests** lists requests for employees for whom the reader
 currently has [assigned HR responsibility](../personnel/02-people-and-relationships.md#hr-responsibility)
 and permission to prepare reviews. HR can decline with a reason visible to the employee or open
-a linked preparation draft. The request note stays in the request. The employee sees preparation
+a linked preparation draft. If the employee already has an open draft, such as one prepared from
+the review schedule, HR continues that draft instead of getting a second one. While a review is
+already in progress, opening a draft from a request is refused and HR can decline instead. The request note stays in the request. The employee sees preparation
 progress, and assigned HR uses the usual **Start review** action when the formal review is ready.
 
 Reviews more frequent than the configured regular interval are exceptions for HR to consider. Reasons include the [focused-review scenarios](#review-scope-and-occasions) and unusually positive or negative events. A request or recurrence indication supplies context for HR's decision rather than starting a review automatically.

@@ -121,6 +121,31 @@ internal sealed partial class PerformanceReviews
             x.Id == row.PersonId && x.IsAvailable
         ) ?? throw new GrowthValidationException("growth.review.person-unavailable");
         await LockReviewPersonAsync(person.Id, cancellationToken);
+        var open = await db
+            .PerformanceReviews.IgnoreAutoIncludes()
+            .AsNoTracking()
+            .Where(x =>
+                x.PersonId == person.Id
+                && x.State != PerformanceReviewState.Closed
+                && x.State != PerformanceReviewState.Cancelled
+            )
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Select(x => new { x.Id, x.State })
+            .ToArrayAsync(cancellationToken);
+        if (open.Any(x => x.State != PerformanceReviewState.Draft))
+            throw new GrowthValidationException("growth.review.already-active");
+
+        if (open.FirstOrDefault() is { } draft)
+        {
+            row.AttachPreparation(draft.Id);
+            StageRequestEvent(row, "review-request.preparation-started");
+            PublishRequestNotice(row, GrowthNotificationKind.ReviewRequestInPreparation);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return draft.Id;
+        }
+
         var reviewId = Guid.CreateVersion7(clock.GetUtcNow());
         row.AttachPreparation(reviewId);
         var review = await StagePreparationAsync(reviewId, person, user, name, cancellationToken);
