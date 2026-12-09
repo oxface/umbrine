@@ -26,18 +26,19 @@ and review, not intake.
    check `Repository integrity` on the PR's current head; verify the merge separately in GitHub.
 3. Post the verified resolution on the originating issue and close it when authorized.
 
-### Hermes mapping
+### Task-board mapping
 
-- Use board `umbrine` and project `umbrine`. Use Manual Triage for intake, Ready with an assignee
-  for approved single-card work, and Todo for real dependencies. Decompose an approved brief only
-  when it needs splitting: generated assigned children can become runnable immediately.
-- At creation, set `completion_contract: oxface/umbrine` for each PR-delivery card. For a card already
-  bound to a particular PR, use the exact PR URL. Use `local-only` for intake or intentionally local
-  work, not to bypass validation. Verify the persisted contract and the worker's worktree base
-  before dispatch. Check each child separately; it may not inherit its parent's contract.
-- Hand back the draft URL and head without marking the card Done or polling for promotion. Supply
-  the URL as `metadata.published_pr` at completion. The contract needs repository-required checks
-  on the current PR head; it does not mark a PR ready, authorize publishing or perform the merge.
+- Keep one board and project for this repository. Use a manual-triage column for intake, a ready
+  column with an assignee for approved single-card work, and a to-do column for real dependencies.
+  Decompose an approved brief only when it needs splitting: generated assigned children can become
+  runnable immediately.
+- Bind each PR-delivery card to this repository when it is created; bind a card already tied to a
+  particular PR to that exact PR URL. Mark intake or intentionally local work as local-only, not as
+  a way to bypass validation. Verify the stored binding and the worker's worktree base before
+  dispatch. Check each child separately; it may not inherit its parent's binding.
+- Hand back the draft URL and head without marking the card done or polling for promotion, and
+  record the URL as the card's published PR. The binding needs repository-required checks on the
+  current PR head; it does not mark a PR ready, authorize publishing or perform the merge.
 
 ## GitHub operations
 

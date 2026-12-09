@@ -239,7 +239,7 @@ uncached Release solution build; `pnpm build:web` discovers frontend builds sepa
 Aspire test host. Hosted browser and evaluation entry points retain Aspire lifecycle ownership; see the
 [testing guide](../03-testing-and-performance.md#continuous-integration).
 
-On a shared VM, `dotnet watch` can exhaust the user's inotify watcher limit. The local start
+On a shared machine, `dotnet watch` can exhaust the user's inotify watcher limit. The local start
 script enables `DOTNET_USE_POLLING_FILE_WATCHER=1` for its process without changing system
 limits or developer volumes.
 
