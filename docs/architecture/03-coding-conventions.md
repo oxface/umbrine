@@ -158,8 +158,9 @@ Gloaming releases it waits on ship, keep new code compatible with it:
 - Filter new raw SQL on module tables by organization (`"OrganizationId" = {db.RequiredOrganization}`)
   and run it inside its own context's transaction. Prefer reading inside a transaction the
   context already holds.
-- Pass `tenantKey:` for every module audit entry; a null tenant key would be invisible under a
-  history policy.
+- Pass `tenantKey:` for every module audit entry, never a literal `null`; a null tenant key would
+  be invisible under a history policy. The guard rejects a missing or literal-null argument but
+  cannot see a nullable variable, so review those.
 - Tests that inspect stored rows with raw SQL use the setup login, not the customer login. Keep
   the customer login for privilege-denial checks.
 
