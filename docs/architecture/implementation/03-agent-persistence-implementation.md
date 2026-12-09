@@ -129,12 +129,15 @@ Failure retention rechecks current source authorization; a revoked share never a
 private write. Failed initial conversations have no pending proposal. A failed initial Hiring
 interview-report or interview-preparation conversation replaces the same owner's earlier failed
 initial conversation for that interview session (or case activity): the failure transaction closes
-the earlier one as `discarded`, so at most one initial conversation per owner and session stays
-`failed` and its instruction is the latest one. Other owners, other sessions, successful
-conversations and failed refinements are untouched. The customer runtime has no DELETE on
-conversation rows and the visible transcript is append-only, so the replaced conversation and its
-instruction text remain stored but closed; physical removal needs a Gloaming transcript deletion
-operation and a reviewed delete grant. Failed refinements keep
+the earlier one as `discarded` with one conditional status update, so at most one initial
+conversation per owner and session stays `failed` and its instruction is the latest one. The update
+leaves the row version and transcript alone, so two concurrent denied attempts cannot fail each other
+with a concurrency conflict. Other owners, other sessions, successful conversations and failed
+refinements are untouched. The customer runtime has no DELETE on conversation rows and the visible
+transcript is append-only, so the replaced conversation and its instruction text remain stored but
+closed. For v1 this bounds what stays `failed` and visible, not storage, consistent with indefinite
+retention; physical removal needs a Gloaming transcript deletion operation and a reviewed delete
+grant and is future work with the operator purge. Failed refinements keep
 the previous proposal/head and require an explicit retry; the response cache refreshes to its
 new conversation version. Cancellation or process loss can still leave spent provider tokens
 and a preparing conversation without a retained failed turn. Durable Task hosting,
