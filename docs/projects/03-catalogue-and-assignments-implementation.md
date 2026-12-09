@@ -91,13 +91,16 @@ duplicate pending requests for one person and date must be reset.
 notice and an email for each assignment manager. It runs under the organization participation lock
 so the limits hold under concurrent requests. After the description and date checks it refuses:
 
-- a work date before the requester's **earliest open reporting month** or after today plus
-  `MaxDaysAhead`, with `422 projects.assignment-request.date-out-of-range`. Today is the date in
+- a work date before the requester's **earliest open reporting month**, after today plus
+  `MaxDaysAhead`, or inside any month already closed for that person, with
+  `422 projects.assignment-request.date-out-of-range`. Today is the date in
   the organization's working-calendar time zone. The earliest open month comes from Time Reporting's
   `IOpenReportingMonths` contract (Projects references only `Umbrine.TimeReporting.Contracts`): the
   first month with no closure for that person, counting from the month the person's account was
-  linked (Personnel history; the current month when no link was recorded). Months close
-  independently, so a closed month after an open one does not move the start;
+  linked (Personnel history, read in the same organization time zone; the current month when no
+  link was recorded). Months close independently, so a closed month after an open one does not
+  move the start, but a date inside that later closed month is refused as well, because the
+  contract answers whether the date's own month is the first open month from its start;
 - an 11th pending request (`MaxPendingPerPerson`) with `422 projects.assignment-request.too-many-pending`.
   Withdrawn, declined and assigned requests no longer count.
 
