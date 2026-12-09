@@ -50,7 +50,7 @@ Implemented modules and hosts follow the foundation guide; interfaces for future
 
 ## Extraction and resource pressure
 
-Retain the modular monolith. Attribute shared-VM and whole-E2E resource pressure separately from
+Retain the modular monolith. Attribute shared-machine and whole-E2E resource pressure separately from
 backend application load. Whole-scope memory includes frontend tooling, browsers and containers;
 it does not establish a backend memory leak or independent scaling requirement.
 
