@@ -40,7 +40,11 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
                     .CreateAsync("rollback@example.test", Token)
             );
             Assert.Empty(
-                await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(Token)
+                (
+                    await admin
+                        .GetRequiredService<IOrganizationInvitations>()
+                        .ListAsync(new(), Token)
+                ).Items
             );
             Assert.DoesNotContain(
                 await admin.GetRequiredService<IOrganizationAccess>().GetHistoryAsync(Token),

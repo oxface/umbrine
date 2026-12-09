@@ -45,8 +45,8 @@ public sealed partial class GrowthPerformanceReviewTests
             return Task.FromResult(true);
         }
 
-        await delivery.DeliverAsync(Send, Token);
-        await delivery.DeliverAsync(Send, Token);
+        await delivery.DeliverAsync(_ => true, Send, Token);
+        await delivery.DeliverAsync(_ => true, Send, Token);
         Assert.Equal(reminder.Key, Assert.Single(sent).Value);
         Assert.True(Assert.Single(await notices.ListCurrentAsync(Token)).IsRead);
 
@@ -65,7 +65,7 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(extended.Case.EndOn, replacement.EndOn);
         Assert.NotEqual(reminder.Key, replacement.Key);
         Assert.False(replacement.IsRead);
-        await delivery.DeliverAsync(Send, Token);
+        await delivery.DeliverAsync(_ => true, Send, Token);
         Assert.Equal(2, sent.Count);
 
         await cases.CancelAsync(

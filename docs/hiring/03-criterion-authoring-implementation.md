@@ -141,7 +141,9 @@ advisory lock before each physical provider call. This accounting has its own `i
 and migrations; it is shared infrastructure, independent of Hiring drafts or capability activation.
 UTC month rollover selects a new period.
 
-`AllowanceChatClient` covers native streaming and non-streaming calls. Reservations use serialized
+`AllowanceChatClient` covers native streaming and non-streaming calls. Feature code obtains it only
+through `IInferenceChatClients.CreateMetered`; the raw `Create` is for hosts and evaluations, and an
+architecture test rejects any module call to it. Reservations use serialized
 input bytes plus bounded instruction/schema overhead and maximum output tokens. They are
 conservative capacity reservations, not actual token billing, and are not refunded after uncertain
 failure. Initial/refinement input is checked against the shared 128K estimated-token budget,

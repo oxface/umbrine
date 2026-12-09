@@ -37,9 +37,14 @@ public interface IMyProbationNotifications
 }
 
 /// <summary>Delivers probation notices that are still relevant to the current recipient.</summary>
+/// <remarks>
+/// <c>coversActivity</c> is the host's email target. Notices whose activity it does not cover stay
+/// in-app and are neither claimed nor sent.
+/// </remarks>
 public interface IProbationNotificationEmailDelivery
 {
     Task DeliverAsync(
+        Func<DateTimeOffset?, bool> coversActivity,
         Func<string, ProbationNotification, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     );

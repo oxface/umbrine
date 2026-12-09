@@ -59,7 +59,11 @@ internal static partial class OpeningTypeAuthoringWorkflow
             var tasks = CriterionTaskPreparation.Prepare(
                 plan.Criteria,
                 input.PreviousProposal?.Criteria.ToArray() ?? [],
-                $"Description:\n{input.CurrentDraft.Description}\nBackground notes:\n{input.CurrentDraft.BackgroundNotes}\nHuman instruction:\n{input.Feedback}",
+                CriterionTaskPreparation.Source(
+                    input.CurrentDraft.Description,
+                    input.CurrentDraft.BackgroundNotes
+                ),
+                input.Feedback,
                 input.RatingScale,
                 references,
                 maximumDrafts

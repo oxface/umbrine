@@ -55,6 +55,7 @@ internal sealed class LeaveNotifications(
     }
 
     public async Task DeliverAsync(
+        Func<DateTimeOffset?, bool> coversActivity,
         Func<string, LeaveNotification, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     )
@@ -64,6 +65,7 @@ internal sealed class LeaveNotifications(
             "leave",
             userId,
             items,
+            notice => coversActivity(notice.ActivityAt),
             ReceiptKey,
             FindCurrentAsync,
             send,

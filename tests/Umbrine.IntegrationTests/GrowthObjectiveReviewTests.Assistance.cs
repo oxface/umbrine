@@ -560,15 +560,24 @@ public sealed partial class GrowthObjectiveReviewTests
             ObjectiveAssistanceKind.Objective,
             Token
         );
-        Assert.Equal(initial.Version, retained!.Version);
-        Assert.Single(retained.Messages, x => x.Role == "user");
+        Assert.Equal(initial.Version + 1, retained!.Version);
+        Assert.Equal("review", retained.Status);
+        Assert.NotNull(retained.Proposal);
+        Assert.Equal(
+            ["Initial proposal", "Failed refinement"],
+            retained.Messages.Where(x => x.Role == "user").Select(x => x.Text)
+        );
+        Assert.Equal(
+            ("activity", "failed"),
+            (retained.Messages[^1].Role, retained.Messages[^1].Text)
+        );
         var recovered = await service.RefineAsync(
             setup.Objective.Slug,
             initial.Id,
             new("Refine after recovery", retained.Version, setup.Objective.Version),
             Token
         );
-        Assert.Equal(2, recovered.Messages.Count(x => x.Role == "user"));
+        Assert.Equal(3, recovered.Messages.Count(x => x.Role == "user"));
     }
 
     private async Task<Setup> AssistanceSetupAsync()

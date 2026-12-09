@@ -57,7 +57,8 @@ The Growth module owns relational source rows, tenant-scoped composite keys, mig
 grants. Synchronous/asynchronous save guards freeze recorded roots and children until correction
 is explicitly opened. Every accepted change commits a full attributed snapshot in the same
 transaction. Runtime audit storage remains append-only. Privileged SQL is outside these application
-guards; arbitrary database administrators are not isolated by PostgreSQL RLS.
+guards; arbitrary database administrators are not isolated by PostgreSQL RLS, which is accepted for
+Growth before v1 ([ADR 0013](../architecture/adr/0013-row-level-security-for-module-contexts.md)) but not yet enforced.
 
 `GrowthHistoricalAssessmentTests` exercises admission, current person links, independent source
 counts, exact nested text, corrections/history, stale versions, duplicate hashes, other people and

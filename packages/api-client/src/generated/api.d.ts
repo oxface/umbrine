@@ -13120,6 +13120,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfInvitationSummary: {
+      items: components['schemas']['InvitationSummary'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfJobProfileReference: {
       items: components['schemas']['JobProfileReference'][];
       /** Format: int32 */
@@ -17499,7 +17508,10 @@ export interface operations {
   };
   ListInvitations: {
     parameters: {
-      query?: never;
+      query?: {
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -17514,7 +17526,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['InvitationSummary'][];
+          'application/json': components['schemas']['PagedResultOfInvitationSummary'];
         };
       };
       /** @description Temporary Redirect */
@@ -17535,6 +17547,15 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

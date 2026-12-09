@@ -474,10 +474,8 @@ negative label. The native negative row remains visibly failed in the report.
 These are initial proposed labels for human review, not an established human-calibrated release
 standard. Tune the grading rubric/model/threshold policy on development disagreements, then
 measure validation separately. Do not keep fitting the validation set. A changed judge version
-or case set requires another explicit calibration run. The 29 October scope-aware follow-up
-corrected an ambiguous positive validation paraphrase after its judge disagreement; its targeted
-recheck is not an untouched held-out result. The [criterion implementation record](../../hiring/03-criterion-authoring-implementation.md#assistant-adoption-and-privacy)
-records the disagreement, rationale, updated versions and focused live results.
+or case set requires another explicit calibration run. A targeted recheck after correcting a
+case is not an untouched held-out result.
 
 The adopted runner writes a typed `run.json` ledger, including errors, cancelled/unstarted
 attempts and explicit output availability. Cleanup is awaited before returning; reports are

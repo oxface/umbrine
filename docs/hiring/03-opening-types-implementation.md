@@ -102,7 +102,7 @@ sequential because they share the scoped EF context. The agent has at most 12 na
 iterations per proposal, then the shared graph runs at most 20 specialist Criterion drafts, so one
 request makes at most 32 provider calls. The agent uses low reasoning and 32,768 output tokens on Terra by default; installation
 and organization allowance apply to each physical provider call. The shared transport factory is
-`IInferenceChatClients`; the agent owns its own options and typed response contract.
+`IInferenceChatClients` (`CreateMetered` for feature code); the agent owns its own options and typed response contract.
 
 Generation/refinement create no criterion business records. The native graph buffers input,
 executes the planner and shared Criterion graph steps, assembles its typed proposal and yields a human review request.

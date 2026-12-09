@@ -59,9 +59,14 @@ public interface IMyGrowthNotifications
 }
 
 /// <summary>Delivers current notices in the recipient's admitted organization context.</summary>
+/// <remarks>
+/// <c>coversActivity</c> is the host's email target. Notices whose activity it does not cover stay
+/// in-app and are neither claimed nor sent.
+/// </remarks>
 public interface IGrowthNotificationEmailDelivery
 {
     Task DeliverAsync(
+        Func<DateTimeOffset?, bool> coversActivity,
         Func<GrowthNotificationEmail, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     );

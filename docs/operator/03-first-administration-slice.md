@@ -1,8 +1,8 @@
 # First workforce administration slice
 
-Implemented 29 October 2026. This enabling increment replaces privileged SQL allowance grants
-with a separate workforce portal. Return to Hiring after its review. The broader
-[Operator baseline](02-behavior.md) remains required before production.
+This enabling increment replaces privileged SQL allowance grants
+with a separate workforce portal. The broader [Operator baseline](02-behavior.md) remains
+required before production.
 
 ## Identity and exposure
 

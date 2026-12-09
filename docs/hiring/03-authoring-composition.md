@@ -40,8 +40,11 @@ in separate owning files. There is no duplicate proposal-only graph builder for 
 no rubric content. There is no schema modifier hiding part of the public proposal contract.
 
 `CriterionTaskPreparation` loads existing rubric content from authorized observations and supplies
-the current saved description, Background notes and human instruction directly as source text.
-The planner's short drafting instruction identifies the subject/change, rather than replacing
+the current saved description and Background notes as structured JSON source notes (separate
+properties, not a labelled string). The human instruction travels verbatim in the specialist's
+`Feedback`; the planner's short drafting instruction travels separately as `PlannerGuidance`, which
+the specialist instructions treat as scoping guidance that cannot override the task, the scope or
+the human instruction. The planner's instruction identifies the subject/change, rather than replacing
 source material with its own summary. The specialist receives the current proposed rubric when
 refining, or the exact observed source revision when initially revising. Existing rubrics retain
 their own scale; new criteria use the captured organization scale. Criterion Background notes

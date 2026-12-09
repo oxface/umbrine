@@ -55,9 +55,12 @@ export const api = {
       params: { path: { organizationSlug, userId } },
       body: change,
     }),
-  invitations: (organizationSlug: string) =>
+  invitations: (organizationSlug: string, page: { index: number; size: number }) =>
     client.GET('/api/organizations/{organizationSlug}/invitations', {
-      params: parameters(organizationSlug),
+      params: {
+        ...parameters(organizationSlug),
+        query: { PageIndex: page.index, PageSize: page.size },
+      },
     }),
   createInvitation: (organizationSlug: string, email: string) =>
     client.POST('/api/organizations/{organizationSlug}/invitations', {

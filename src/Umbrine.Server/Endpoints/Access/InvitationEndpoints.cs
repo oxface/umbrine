@@ -1,5 +1,6 @@
 using Gloaming.Tenancy.AspNetCore;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Server.Http;
 
 namespace Umbrine.Server.Endpoints.Access;
@@ -13,11 +14,13 @@ internal static class InvitationEndpoints
                 "/invitations",
                 (
                     string organizationSlug,
+                    [AsParameters] PageRequest page,
                     IOrganizationInvitations invitations,
                     CancellationToken token
-                ) => invitations.ListAsync(token)
+                ) => invitations.ListAsync(page, token)
             )
             .WithName("ListInvitations")
+            .ProducesProblem(422)
             .Produces(StatusCodes.Status307TemporaryRedirect);
         organization
             .MapPost(

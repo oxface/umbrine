@@ -88,8 +88,8 @@ internal sealed partial class TimeEntryDrafting(
         JsonElement session;
         try
         {
-            using var client = new AllowanceChatClient(
-                clients.Create(TimeEntryDraftAgent.Model),
+            using var client = clients.CreateMetered(
+                TimeEntryDraftAgent.Model,
                 allowance,
                 db.OrganizationId
             );

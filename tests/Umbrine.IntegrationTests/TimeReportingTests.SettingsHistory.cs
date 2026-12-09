@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Tenancy;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -9,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Projects.Contracts;
+using Umbrine.TimeReporting;
 using Umbrine.TimeReporting.Contracts;
 using Umbrine.TimeReporting.Persistence;
 
@@ -27,7 +27,7 @@ public sealed partial class TimeReportingTests
         var access = global.GetRequiredService<IOrganizationAccess>();
         var organization = await access.CreateAsync("Reporting policy history", Token);
         var otherOrganization = await access.CreateAsync("Other reporting policy history", Token);
-        await using var admin = fixture.Services(owner.Id, organization.Id);
+        await using var admin = ServicesWithTimeReporting(owner.Id, organization.Id);
         var maintainerEmail = await AdmitReviewerAsync(admin, maintainer.Id);
         var grants = admin.GetRequiredService<IBusinessPermissions>();
         await grants.ChangeAsync(owner.Id, new(ProjectPermissions.ManageCatalogue, true, 0), Token);
@@ -142,7 +142,8 @@ public sealed partial class TimeReportingTests
         Assert.Equal(winner.Version, current.Settings.Version);
         Assert.Equal(28, current.Settings.DefaultWeeklyHours);
 
-        await using var historyDb = SettingsHistoryContext(admin);
+        await using var historyScope = admin.CreateAsyncScope();
+        var historyDb = historyScope.ServiceProvider.GetRequiredService<TimeReportingDbContext>();
         var history = await historyDb
             .Set<AuditRecord>()
             .AsNoTracking()
@@ -195,8 +196,9 @@ public sealed partial class TimeReportingTests
                 .GetInt32()
         );
 
-        await using var other = fixture.Services(owner.Id, otherOrganization.Id);
-        await using var otherDb = SettingsHistoryContext(other);
+        await using var other = ServicesWithTimeReporting(owner.Id, otherOrganization.Id);
+        await using var otherScope = other.CreateAsyncScope();
+        var otherDb = otherScope.ServiceProvider.GetRequiredService<TimeReportingDbContext>();
         Assert.Empty(await otherDb.Set<AuditRecord>().AsNoTracking().ToArrayAsync(Token));
 
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
@@ -212,12 +214,9 @@ public sealed partial class TimeReportingTests
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, denied.SqlState);
     }
 
-    private TimeReportingDbContext SettingsHistoryContext(IServiceProvider services) =>
-        new(
-            new DbContextOptionsBuilder<TimeReportingDbContext>()
-                .UseNpgsql(fixture.ConnectionString)
-                .Options,
-            services.GetRequiredService<ITenantContextAccessor>()
+    private ServiceProvider ServicesWithTimeReporting(Guid user, Guid organization) =>
+        fixture.Services(user, organization, configureServices: services =>
+            services.AddTimeReportingModule(fixture.ConnectionString)
         );
 
     private sealed class PauseSettingsSave : SaveChangesInterceptor

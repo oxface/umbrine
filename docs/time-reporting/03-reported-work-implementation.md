@@ -32,7 +32,9 @@ reporting month to their month for editing, submission, and provisional confirma
   designation. Ordinary organization or catalogue access does not confer review access.
 - Projects supplies eligible projects and articles for the actual work date. Time Reporting checks
   attribution when a draft is saved or revised and again when it is submitted. Submission requires
-  an active linked primary or substitute reviewer. Work dates remain date-only, and the working calendar's time zone
+  an active linked primary or substitute reviewer. A reviewer never approves their own entries:
+  the approval batch refuses them, so the designated substitute decides the primary reviewer's
+  time. Work dates remain date-only, and the working calendar's time zone
   determines today's business date. Future submissions require explicit provisional status.
 - My time reads active, account-linked reviewer names from current Projects designations for the
   reporter's dated project assignments. It shows them for unfinished ordinary work and in eligible
@@ -57,7 +59,8 @@ reporting month to their month for editing, submission, and provisional confirma
   confirmation separately.
 - Projects → Reviews lists all currently designated projects in a single queue, with project,
   article, date and review-status filters. Approval uses the selected entry versions and commits
-  every approval and its history in one transaction. A stale or out-of-scope entry refuses the batch.
+  every approval and its history in one transaction. A stale or out-of-scope entry refuses the batch,
+  as does the reviewer's own entry.
 - This increment stores complete, attributable manual entries. A duration is positive, at most
   24 hours per entry, and can have up to two decimal places. Month addresses use the first calendar
   date of the reporting month.
@@ -141,6 +144,9 @@ identified overtime. Concurrent requests cannot reserve those hours twice. Retry
 with the same identity and contents returns its stored result.
 
 The current project approver handles requests under **Projects → Reviews → Overtime approvals**.
+An approver cannot decide their own request. While the requester is the project's current
+approver, the request is marked as awaiting approver reassignment, and a project catalogue
+manager must designate another approver first.
 The queue uses the month of the recorded work date. A decision records the actor, time and
 optional note. Refusal requires a reason. Overtime stores the reported work context at the time
 of request and leaves the original entry and ordinary project approval intact. This implements
@@ -171,9 +177,10 @@ The employee and coordinator coverage views show the cutoff for their selected p
 Incomplete coverage is **Due** before the deadline and **Overdue** once it arrives. Complete
 coverage is **Completed late** when the currently qualifying hours did not cover expected hours by
 the cutoff. Personnel history supplies the accepted absence dates and hours as of the cutoff.
-These views use the current reporting settings each time coverage is loaded, including for past
-open periods. Submitting after the deadline leaves earlier
-approvals intact. The month stays open until a separate closure action.
+These views show the cutoff from the deadline revision that governed the selected period, so a
+later edit applies to the current and future periods and leaves prior cutoffs unchanged. Submitting after the deadline leaves earlier
+approvals intact. The month stays open until a separate closure action. A deadline reminder
+becomes actionable no earlier than the recorded time of the revision governing its period.
 
 ## Monthly closure
 
@@ -182,7 +189,8 @@ closure. **View reporting coverage** opens the workspace and **Close reporting m
 explicit closure action across the organization. The action recomputes readiness before saving.
 The coordinator resolves drafts and returns, obtains all required work approvals and overtime
 decisions, and accounts for expected capacity. Mapped pending leave can count provisionally when
-the coordinator checks that option.
+the coordinator checks that option, except for the coordinator's own month, which never counts
+pending leave.
 
 Time Reporting stores the coordinator and timestamp, closure totals, and the absence entries as
 they stood at closure, including their Personnel source identity and revision. Employee Time
@@ -194,6 +202,7 @@ months and reporters remain open.
 The closure and ordinary work writes share a person-specific transaction lock. Project review
 batches acquire locks in a stable order. The same lock serializes overtime reservations across
 month boundaries. The database grants the application read and insert access to closure records.
+
 ## Hours adjustments
 
 From the employee's closed month, open an approved work entry and select **Add hours adjustment**.

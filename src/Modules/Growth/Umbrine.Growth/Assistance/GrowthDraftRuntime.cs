@@ -84,11 +84,7 @@ internal sealed class GrowthDraftRuntime(
     {
         using IChatClient client = action is GrowthDraftAction.Adopt or GrowthDraftAction.Discard
             ? new ReviewOnlyClient()
-            : new AllowanceChatClient(
-                clients.Create(row.Model),
-                allowance,
-                db.RequiredOrganization
-            );
+            : clients.CreateMetered(row.Model, allowance, db.RequiredOrganization);
         if (action == null)
             row.Deployment = (
                 client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata

@@ -36,6 +36,7 @@ internal sealed class ProbationNotifications(
     }
 
     public async Task DeliverAsync(
+        Func<DateTimeOffset?, bool> coversActivity,
         Func<string, ProbationNotification, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     )
@@ -45,6 +46,7 @@ internal sealed class ProbationNotifications(
             "probation",
             userId,
             items,
+            notice => coversActivity(notice.ActivityAt),
             ReceiptKey,
             FindCurrentAsync,
             send,

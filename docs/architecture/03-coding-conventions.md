@@ -146,6 +146,30 @@ shared feedback/guards. Separate acknowledging an autosave from replacing editab
 newer unsaved edits survive an earlier save response. Use established query/mutation and error
 metadata patterns rather than creating another feedback mechanism.
 
+## Tenant isolation readiness
+
+[ADR 0013](adr/0013-row-level-security-for-module-contexts.md) accepts PostgreSQL RLS for the
+Personnel, Growth, Hiring, Handbook, Projects and Time Reporting contexts before v1. Until the
+Gloaming releases it waits on ship, keep new code compatible with it:
+
+- Do not add `UseTransaction` or `UseTransactionAsync`. `AbsenceReportingWriter` is the one known
+  adoption and waits for Gloaming G4.
+- Resolve module contexts from dependency injection. Do not build module `DbContextOptions`,
+  `UseNpgsql(connection)` options or contexts by hand outside design-time factories, in `src/` or
+  in tests; register the module on the test service provider instead.
+- Do not use `IgnoreQueryFilters`.
+- Filter new raw SQL on module tables by organization (`"OrganizationId" = {db.RequiredOrganization}`)
+  and run it inside its own context's transaction. Prefer reading inside a transaction the
+  context already holds.
+- Pass `tenantKey:` for every module audit entry, never a literal `null`; a null tenant key would
+  be invisible under a history policy. The guard rejects a missing or literal-null argument but
+  cannot see a nullable variable, so review those.
+- Tests that inspect stored rows with raw SQL use the setup login, not the customer login. Keep
+  the customer login for privilege-denial checks.
+
+`RowLevelSecurityReadinessTests` enforces the source rules and the audit tenant key. Remove its
+allow-list entry when Gloaming G4 replaces `AbsenceReportingWriter`.
+
 ## Enforcement
 
 CSharpier/Prettier own layout; IDE2003 owns C# block spacing. Scoped IDE1006 naming rules enforce

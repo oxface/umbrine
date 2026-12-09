@@ -68,8 +68,8 @@ now persists editable Context and its history; broader authoring operations rema
 
 ### Context edits, feedback and restarts
 
-On 29 October 2026 the founder confirmed that refinement produces an editable proposal without
-changing saved Context; Context changes require an explicit edit. The detailed lifecycle below
+Refinement produces an editable proposal without changing saved Context; Context changes
+require an explicit edit. The detailed lifecycle below
 remains a working proposal. Keep the saved Context, the current editable business draft and the
 instruction for this generation distinguishable. Conversation history
 helps interpret a refinement; it does not supersede the current saved content or permissions.

@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -43,6 +45,7 @@ public sealed partial class GrowthPerformanceReviewTests
         var second = replica.GetRequiredService<IGrowthNotificationEmailDelivery>();
         var attempts = new List<GrowthNotificationEmail>();
         await first.DeliverAsync(
+            _ => true,
             (email, _) =>
             {
                 attempts.Add(email);
@@ -59,7 +62,7 @@ public sealed partial class GrowthPerformanceReviewTests
             return Task.FromResult(true);
         }
 
-        await second.DeliverAsync(Accept, Token);
+        await second.DeliverAsync(_ => true, Accept, Token);
         Assert.Single(attempts);
         await notifications.MarkReadAsync(key, Token);
         Assert.True(Assert.Single((await notifications.ListAsync(new(), Token)).Items).IsRead);
@@ -69,17 +72,73 @@ public sealed partial class GrowthPerformanceReviewTests
         );
 
         clock.Now = clock.Now.AddMinutes(1);
-        await Task.WhenAll(first.DeliverAsync(Accept, Token), second.DeliverAsync(Accept, Token));
+        await Task.WhenAll(
+            first.DeliverAsync(_ => true, Accept, Token),
+            second.DeliverAsync(_ => true, Accept, Token)
+        );
         Assert.Equal(2, attempts.Count);
         Assert.Equal(attempts[0], attempts[1]);
         Assert.Equal(setup.Person.Slug, attempts[1].Notice.Preparation!.PersonSlug);
-        await first.DeliverAsync(Accept, Token);
+        await first.DeliverAsync(_ => true, Accept, Token);
         Assert.Equal(2, attempts.Count);
 
         await schedule.PrepareScheduledReviewAsync(setup.Person.Slug, Token);
         Assert.Empty((await notifications.ListAsync(new(), Token)).Items);
-        await first.DeliverAsync(Accept, Token);
+        await first.DeliverAsync(_ => true, Accept, Token);
         Assert.Equal(2, attempts.Count);
+    }
+
+    [Fact]
+    public async Task Unit_ReviewEmailDelivery_UncoveredNoticeClaimsNoReceiptLease()
+    {
+        var setup = await SetupAsync();
+        var clock = new ReviewScheduleClock(new(2030, 3, 3, 12, 0, 0, TimeSpan.Zero));
+        var claims = new ReceiptLeaseClaims();
+        await using var hr = fixture.Services(
+            setup.Hr,
+            setup.Organization,
+            clock: clock,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(claims))
+        );
+        await hr.GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(
+                setup.Hr,
+                new(PerformanceReviewPermissions.ConfigureRecurrence, true, 0),
+                Token
+            );
+        var schedule = hr.GetRequiredService<IPerformanceReviewRecurrence>();
+        await schedule.SaveSettingsAsync(new(true, 12, 1, 0), Token);
+        await schedule.SaveFirstTargetAsync(setup.Person.Slug, new(new(2030, 3, 1), 0), Token);
+
+        var notice = Assert.Single(
+            (await hr.GetRequiredService<IMyGrowthNotifications>().ListAsync(new(), Token)).Items
+        );
+        var activityAt = Assert.IsType<DateTimeOffset>(notice.ActivityAt);
+        var before = new NotificationEmailTarget(
+            "growth-fixture@example.test",
+            activityAt.AddMinutes(1)
+        );
+        var covering = new NotificationEmailTarget("growth-fixture@example.test", activityAt);
+        var sent = new List<GrowthNotificationKey>();
+        Task<bool> Send(NotificationEmailTarget target, GrowthNotificationEmail email)
+        {
+            if (!target.Covers(email.Notice.ActivityAt))
+                return Task.FromResult(false);
+
+            sent.Add(email.Notice.Key);
+            return Task.FromResult(true);
+        }
+
+        var delivery = hr.GetRequiredService<IGrowthNotificationEmailDelivery>();
+        var setupLocks = claims.Locks;
+        await delivery.DeliverAsync(before.Covers, (email, _) => Send(before, email), Token);
+        Assert.Empty(sent);
+        Assert.Equal(setupLocks, claims.Locks);
+
+        await delivery.DeliverAsync(covering.Covers, (email, _) => Send(covering, email), Token);
+        Assert.Equal(notice.Key, Assert.Single(sent));
+        Assert.True(claims.Locks > setupLocks);
     }
 
     [Fact]

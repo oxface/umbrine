@@ -37,7 +37,7 @@ The editor launch file selects a host; it does not duplicate those runtime profi
 `pnpm test:e2e` for automated journeys, where an explicitly selected xUnit test owns and
 disposes the disposable stack.
 
-All three AppHosts are SDK-style C# projects in `Umbrine.slnx`, under the `orchestration`
+The five AppHosts (Local, Integration, E2E, Evals and Performance) are SDK-style C# projects in `Umbrine.slnx`, under the `orchestration`
 solution folder, with standard `Properties/launchSettings.json` files. Open that solution
 in VS Code/C# Dev Kit for project-aware editing and navigation. Runnable backend projects
 are explicit AppHost project references; the SDK generates their typed `Projects.*` metadata.
@@ -286,9 +286,9 @@ named volumes.
 Select journeys using native .NET test environment options:
 
 ```bash
-# PRs select existing critical journeys; scheduled/manual full runs retain all regression coverage.
+# Ordinary PRs run no browser journeys; release PRs, scheduled and manual extended runs select them.
 pnpm test:e2e --environment Playwright__Grep=@smoke
-pnpm test:e2e --environment Playwright__Test=tests/e2e/sso.spec.ts
+pnpm test:e2e --environment Playwright__Test=tests/e2e/common/sso.spec.ts
 pnpm test:e2e --environment 'Playwright__Grep=organization switcher'
 pnpm test:e2e --configuration Release --no-build --environment Playwright__Test=authenticated-routes.spec.ts --environment Playwright__RepeatEach=3
 pnpm test:e2e --configuration Release --no-build
@@ -310,7 +310,7 @@ Manual debugging still uses the pinned CLI or editor, for example:
 
 ```bash
 npm --prefix orchestration/local run aspire -- start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
-npm --prefix orchestration/local run aspire -- resource playwright start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- resource browser-review start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
 npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
 ```
 
@@ -322,8 +322,7 @@ port constructs a backend callback and Keycloak rejects it with `Invalid paramet
 that is separate from a failed portal sign-in. If only one portal fails, inspect the persisted
 client’s exact redirect and post-logout URLs against that portal’s public endpoint. A JSON realm
 import does not update an existing realm; add the missing exact callbacks without replacing the
-client, changing its secret or deleting accounts/volumes. The 29 October local repair added the
-missing Hiring callbacks while preserving the Organization/Personnel callbacks and all data.
+client, changing its secret or deleting accounts/volumes.
 Browser preparation now clears only application cookies between portals to verify each real OIDC
 round trip; sharing an existing application cookie would hide this configuration error.
 

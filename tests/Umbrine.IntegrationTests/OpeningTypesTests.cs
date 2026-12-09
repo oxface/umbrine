@@ -600,7 +600,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         var type = await scope.GetRequiredService<IOpeningTypesService>().CreateAsync(Token);
         await using var foreign = fixture.Services(otherOwner, otherOrganization);
         var criterion = await foreign.GetRequiredService<ICriteriaService>().CreateAsync(Token);
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var command = new NpgsqlCommand(
             """
