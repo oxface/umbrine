@@ -89,7 +89,8 @@ assignments intact.
 ## Handle occasional-work requests {#assignment-requests}
 
 In **Employee → Time reporting → Assignment requests**, enter the work date and describe the work.
-Check this list for the outcome or withdraw a pending request. An assignment manager opens
+Withdraw a pending request from **Pending requests**; find the outcome of decided requests in
+**Request history**, newest first. An assignment manager opens
 **Projects → Assignment requests** and reviews the request. Choose the appropriate active project
 and responsibility to grant a one-day assignment, or decline with a reason. On approval, the
 employee can choose the project for that work date and submit time through the ordinary review.

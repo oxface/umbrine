@@ -121,6 +121,18 @@ require the assignment management grant. The history tab uses the shared server-
 pattern and does not search or sort in the browser; an `(OrganizationId, Status, RequestedAt)`
 index supports the page query.
 
+The employee reads follow the same split. Withdrawal frees a pending slot, so repeated
+create/withdraw cycles grow a person's decided history without limit; no employee read returns it
+unpaged. `GET …/employee/project-assignment-requests/pending` returns the caller's pending requests
+(bounded by `MaxPendingPerPerson`). `GET …/employee/project-assignment-requests/history` takes the
+same `pageIndex`/`pageSize` parameters and returns a `PagedResult` of the caller's decided requests
+in the same order. It validates the page before resolving the requester, so invalid paging returns
+`422 collection.page.invalid` even for a caller without a linked Personnel record, who otherwise
+receives empty results. The `(OrganizationId, PersonId, RequestedAt)` index supports the
+per-person page. The Employee view lists pending requests with their withdraw action above the
+server-paged history table; both queries share one cache key prefix, so a request or withdrawal
+refreshes both.
+
 Complete or cancel a project from **General**, review the affected assignment endings, then
 confirm. Completion and cancellation retain distinct states, and cancellation records its reason.
 Closing a customer account is separate and requires all its projects to have ended. Request creation

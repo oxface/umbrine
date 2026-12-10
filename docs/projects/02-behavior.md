@@ -58,7 +58,9 @@ Use the same assignment model for occasional and ongoing participation. During s
 Approval of the assignment does not approve reported hours or overtime. The project's designated time-report reviewer still reviews the submitted time under [Time Reporting's rules](../time-reporting/02-behavior.md#submission-and-review). An assignment to an internal Hiring project does not itself grant access to confidential candidate records; access to other business records remains governed by their owning modules.
 
 Employees submit and track requests under **Employee → Time reporting → Assignment requests**.
-They can withdraw a pending request. An employee has at most one pending request per work date; a
+The view lists their pending requests, which they can withdraw, and a paged **Request history** of
+their assigned, declined and withdrawn requests, newest request first.
+An employee has at most one pending request per work date; a
 second request for that date is rejected until the first is withdrawn, declined or assigned.
 A request's work date must be in an open reporting month, no earlier than the month the
 requester's account was linked, and no later than 90 days after today in the organization's

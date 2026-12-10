@@ -33,8 +33,22 @@ public sealed record DeclineProjectAssignmentRequest(string Reason);
 /// <summary>Routes occasional-work requests to authorized assignment managers in the organization.</summary>
 public interface IProjectAssignmentRequests
 {
-    /// <summary>Reads only the caller's linked Personnel record's requests.</summary>
-    Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListMineAsync(
+    /// <summary>
+    /// Reads the pending requests of the caller's linked Personnel record, newest first. The
+    /// configured pending cap per person bounds the result; a caller without a linked record
+    /// receives an empty list.
+    /// </summary>
+    Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListMyPendingAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Reads one page of the caller's decided (assigned, declined or withdrawn) requests, ordered
+    /// by request time and then identity, newest first. A caller without a linked Personnel record
+    /// receives an empty page. An out-of-range page fails with <see cref="InvalidPageException"/>.
+    /// </summary>
+    Task<PagedResult<ProjectAssignmentRequestItem>> ListMyHistoryAsync(
+        PageRequest page,
         CancellationToken cancellationToken
     );
 
