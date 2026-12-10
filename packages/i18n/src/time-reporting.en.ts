@@ -207,6 +207,8 @@ export default {
   openPeopleCoverage: 'Open People coverage',
   selectSubmittedInView: 'Select submitted entries in view',
   approveSelection: 'Approve selected ({{count}})',
+  reviewSelectionChanged:
+    'Changed or unavailable entries were deselected. Select them again before approving.',
   batchApprovalSucceeded_one: '{{count}} time entry approved.',
   batchApprovalSucceeded_other: '{{count}} time entries approved.',
   reviewAccessRequired:
