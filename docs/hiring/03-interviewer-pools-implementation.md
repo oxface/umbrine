@@ -87,7 +87,11 @@ arrays have read-only public views. Opaque agent history/checkpoints are unaffec
 Writes commit business state and typed audit snapshots in the same transaction. Duplicate
 registrations, foreign/unavailable identities, invalid levels, stale versions and competing
 registrations are refused. New qualification assertions must match the current rubric fingerprint.
-Opening history retains its pool snapshots; profile history is separately paged and attributed.
+Opening history retains its pool snapshots: each member's identity, display name and active state,
+plus the resulting criterion coverage. Registry profile content (notes, technology labels and
+qualification context) stays in the separately paged, attributed profile history, which requires
+registry viewing; Opening history readers without it never receive profile content, current or
+earlier.
 
 Registry identities refer to Personnel records, independently of application-account linking.
 The current Hiring model is created directly by the module's initial migration, under the

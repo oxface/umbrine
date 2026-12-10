@@ -105,11 +105,30 @@ internal sealed partial class InterviewersService
 
         pool.ReplaceMembers(request);
         var detail = await GetPoolDetailAsync(opening, pool, cancellationToken);
+
+        // Opening history has a broader audience than the registry: record membership and coverage only,
+        // never profile notes, technology labels or qualification context.
         StageHistory(
             "opening",
             opening.Id,
             "opening.interviewer-pool-saved",
-            new { Pool = detail }
+            new
+            {
+                Pool = new
+                {
+                    detail.Version,
+                    Members = detail
+                        .Members.Select(member => new
+                        {
+                            member.PersonId,
+                            member.PersonSlug,
+                            member.DisplayName,
+                            member.IsActive,
+                        })
+                        .ToArray(),
+                    detail.Coverage,
+                },
+            }
         );
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

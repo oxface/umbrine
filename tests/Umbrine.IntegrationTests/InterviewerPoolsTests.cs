@@ -215,6 +215,81 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task OpeningHistory_SavedPool_RecordsMembershipWithoutInterviewerProfiles()
+    {
+        var data = await PrepareAsync();
+        var person = await RegisterAsync(data, "Pool interviewer");
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IInterviewersService>();
+            var qualification = (await QualifyAsync(service, data.Testing)) with
+            {
+                TechnologyContext = "Private qualification context",
+            };
+            person = await service.SaveExpertiseAsync(
+                person.PersonSlug,
+                new(
+                    person.Version,
+                    true,
+                    [qualification],
+                    ["Private technology label"],
+                    "Private registry note"
+                ),
+                Token
+            );
+            await service.SavePoolAsync(data.Opening.Slug, new(0, [person.PersonId]), Token);
+
+            // A later registry edit must not leave the earlier profile readable through Opening history.
+            await service.SaveExpertiseAsync(
+                person.PersonSlug,
+                new(person.Version, true, [qualification], [], "Edited registry note"),
+                Token
+            );
+            await scope
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(data.Owner, new(InterviewerPermissions.Maintain, false, 1), Token);
+        }
+
+        await using var reader = fixture.Services(data.Owner, data.Organization);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            reader.GetRequiredService<IInterviewersService>().GetPoolAsync(data.Opening.Slug, Token)
+        );
+        var history = await reader
+            .GetRequiredService<IOpeningsService>()
+            .GetHistoryAsync(data.Opening.Slug, new(), Token);
+        var saved = Assert.Single(history.Items, x => x.Action == "opening.interviewer-pool-saved");
+        var raw = saved.Details.GetRawText();
+        foreach (
+            var restricted in new[]
+            {
+                "Private registry note",
+                "Edited registry note",
+                "Private technology label",
+                "Private qualification context",
+                "Expertise",
+                "Notes",
+                "Technologies",
+                "TechnologyContext",
+            }
+        )
+            Assert.DoesNotContain(restricted, raw, StringComparison.Ordinal);
+
+        var pool = saved.Details.GetProperty("Pool");
+        var member = Assert.Single(pool.GetProperty("Members").EnumerateArray());
+        Assert.Equal(person.PersonId, member.GetProperty("PersonId").GetGuid());
+        Assert.Equal(person.PersonSlug, member.GetProperty("PersonSlug").GetString());
+        Assert.Equal("Pool interviewer", member.GetProperty("DisplayName").GetString());
+        Assert.True(member.GetProperty("IsActive").GetBoolean());
+        var covered = Assert.Single(pool.GetProperty("Coverage").EnumerateArray(), x =>
+            x.GetProperty("CriterionSlug").GetString() == data.Testing
+        );
+        Assert.Equal(
+            person.PersonId,
+            Assert.Single(covered.GetProperty("InterviewerIds").EnumerateArray()).GetGuid()
+        );
+    }
+
+    [Fact]
     public async Task InterviewerRegistry_PersonnelWithoutAccount_RegistersAndReusesLevelAwareCoverage()
     {
         var data = await PrepareAsync();
