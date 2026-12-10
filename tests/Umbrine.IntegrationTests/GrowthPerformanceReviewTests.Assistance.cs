@@ -1,8 +1,10 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.IntegrationTests;
@@ -102,25 +104,7 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal("review", latest.Status);
         Assert.NotNull(latest.Proposal);
 
-        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
-        await connection.OpenAsync(Token);
-        await using var query = new NpgsqlCommand(
-            """
-            SELECT c."Status", t."Payload"::jsonb->>'text'
-            FROM growth.review_draft_conversations c
-            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
-                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
-            WHERE c."OrganizationId" = @organization AND c."ReviewId" = @review AND c."Proposal" IS NULL
-            """,
-            connection
-        );
-        query.Parameters.AddWithValue("organization", s.Organization);
-        query.Parameters.AddWithValue("review", review.Id);
-        await using var reader = await query.ExecuteReaderAsync(Token);
-        var failures = new Dictionary<string, string>();
-        while (await reader.ReadAsync(Token))
-            failures.Add(reader.GetString(1), reader.GetString(0));
-
+        var failures = await ReadReviewFailuresAsync(s.Organization, review.Id);
         Assert.Equal(4, failures.Count);
         Assert.Equal("discarded", failures[instructions[0]]);
         Assert.Equal("discarded", failures[instructions[1]]);
@@ -144,6 +128,122 @@ public sealed partial class GrowthPerformanceReviewTests
                     .GenerateAsync(review.Id, attempt, Token)
             );
         }
+    }
+
+    [Fact]
+    public async Task ReviewAssistance_OverlappingDeniedGenerations_KeepsOneFailedAttempt()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var started = await StartAsync(s);
+        var content = Content(s, "Observed practical work");
+        await AssessAsync(s, started.Id, content);
+        await using var scope = fixture.Services(s.Hr, s.Organization);
+        var reviews = scope.GetRequiredService<IPerformanceReviews>();
+        var review = await reviews.GetAsync(started.Id, Token);
+        review = await reviews.SaveConsolidationAsync(
+            review.Id,
+            new(review.Version, review.Consolidation!.Version, content),
+            Token
+        );
+        var request = new GenerateReviewDraft(
+            ReviewAssistanceKind.Consolidation,
+            null,
+            "Summarize the submitted findings.",
+            review.Version
+        );
+        var assistant = scope.GetRequiredService<IPerformanceReviewAssistance>();
+        var usable = await assistant.GenerateAsync(review.Id, request, Token);
+        var calls = fixture.InferenceClients.Calls;
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1, 100000000);
+
+        const string coverageInstruction = "Check coverage of practical work.";
+        await DenyAsync(
+            request with
+            {
+                Kind = ReviewAssistanceKind.ConsolidationCoverage,
+                Instruction = coverageInstruction,
+            },
+            null,
+            Token
+        );
+
+        const string firstInstruction = "Draft the combined findings.";
+        const string secondInstruction = "Draft findings for each skill.";
+        var gate = new FailedDraftCommitGate();
+        await gate.OverlapAsync(
+            fixture.SetupConnectionString,
+            token => DenyAsync(request with { Instruction = firstInstruction }, gate, token),
+            token => DenyAsync(request with { Instruction = secondInstruction }, null, token),
+            Token
+        );
+
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        var failures = await ReadReviewFailuresAsync(s.Organization, review.Id);
+        Assert.Equal(3, failures.Count);
+        Assert.Equal("discarded", failures[firstInstruction]);
+        Assert.Equal("failed", failures[secondInstruction]);
+        Assert.Equal("failed", failures[coverageInstruction]);
+
+        await using var fresh = fixture.Services(s.Hr, s.Organization);
+        var restored = fresh.GetRequiredService<IPerformanceReviewAssistance>();
+        var latest = await restored.LatestAsync(review.Id, request.Kind, null, Token);
+        Assert.NotNull(latest);
+        Assert.Equal(usable.Id, latest.Id);
+        Assert.Equal("review", latest.Status);
+        Assert.NotNull(latest.Proposal);
+
+        async Task DenyAsync(
+            GenerateReviewDraft draft,
+            FailedDraftCommitGate? commitGate,
+            CancellationToken cancellationToken
+        )
+        {
+            await using var attempt = fixture.Services(
+                s.Hr,
+                s.Organization,
+                configureServices: services =>
+                {
+                    if (commitGate is not null)
+                        services.AddDbContext<GrowthDbContext>(options =>
+                            options.AddInterceptors(commitGate)
+                        );
+                }
+            );
+            var refusal = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                attempt
+                    .GetRequiredService<IPerformanceReviewAssistance>()
+                    .GenerateAsync(review.Id, draft, cancellationToken)
+            );
+            Assert.Equal("inference.organization-call-limit", refusal.Code);
+        }
+    }
+
+    private async Task<Dictionary<string, string>> ReadReviewFailuresAsync(
+        Guid organization,
+        Guid reviewId
+    )
+    {
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var query = new NpgsqlCommand(
+            """
+            SELECT c."Status", t."Payload"::jsonb->>'text'
+            FROM growth.review_draft_conversations c
+            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
+                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
+            WHERE c."OrganizationId" = @organization AND c."ReviewId" = @review AND c."Proposal" IS NULL
+            """,
+            connection
+        );
+        query.Parameters.AddWithValue("organization", organization);
+        query.Parameters.AddWithValue("review", reviewId);
+        await using var reader = await query.ExecuteReaderAsync(Token);
+        var failures = new Dictionary<string, string>();
+        while (await reader.ReadAsync(Token))
+            failures.Add(reader.GetString(1), reader.GetString(0));
+
+        return failures;
     }
 
     [Fact]

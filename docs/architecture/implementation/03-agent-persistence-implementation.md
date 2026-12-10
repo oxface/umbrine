@@ -151,11 +151,12 @@ the remaining failure. Explicitly discarded proposals are unaffected.
 
 The customer runtime has no DELETE on conversation rows and the visible transcript is append-only,
 so superseded conversations and their instructions remain stored but closed. This policy bounds
-what stays `failed`, not storage, consistent with indefinite retention. Physical removal needs a
-Gloaming transcript deletion operation and a reviewed delete grant and is future work with the
-operator purge. Failed refinements keep the previous proposal/head and require an explicit retry;
-the response cache refreshes to its new conversation version. Cancellation or process loss can
-still leave spent provider tokens and a preparing conversation without a retained failed turn.
+what stays `failed`, not storage: each new attempt still adds a conversation row and transcript
+bytes. Physical removal needs a Gloaming transcript deletion operation and a reviewed delete grant
+and is future work with the operator purge. Failed refinements keep the previous proposal/head
+and require an explicit retry; the response cache refreshes to its new conversation version.
+Cancellation or process loss can still leave spent provider tokens and a preparing conversation
+without a retained failed turn.
 Durable Task hosting,
 background retry/reconciliation and older-conversation browsing remain outside this increment.
 The active conversation is bounded to 100 stored user turns; the UI exposes its historical proposals.

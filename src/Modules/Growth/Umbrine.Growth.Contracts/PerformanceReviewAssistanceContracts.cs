@@ -58,6 +58,10 @@ public interface IPerformanceReviewAssistance
     Task<GrowthAssistanceStatus> StatusAsync(Guid reviewId, CancellationToken cancellationToken);
 
     /// <summary>Reads only the caller's latest conversation for the permitted editing responsibility.</summary>
+    /// <remarks>
+    /// Omits superseded initial failures. The remaining initial failure is a fallback only when no
+    /// other eligible conversation exists. Explicitly discarded proposals remain eligible.
+    /// </remarks>
     Task<ReviewAssistantConversation?> LatestAsync(
         Guid reviewId,
         ReviewAssistanceKind kind,
