@@ -80,8 +80,8 @@ track, or withdraw their own requests from **Employee → Time reporting → Ass
 `RequestAsync` checks for an existing pending request for the same person and work date and
 returns `422 projects.assignment-request.already-pending`. The partial unique index
 `ux_assignment_requests_pending_person_date` on `(OrganizationId, PersonId, WorkDate)` where
-`Status` is pending enforces the rule under concurrency; its unique violation maps to the same
-error. Withdrawn, declined and assigned requests leave the index, so the date can be requested
+`Status` is pending backs up the serialized application check; its unique violation maps to the
+same error. Withdrawn, declined and assigned requests leave the index, so the date can be requested
 again. Before v1 the migration adds no data fix: a development database that already holds
 duplicate pending requests for one person and date must be reset.
 
@@ -91,16 +91,13 @@ duplicate pending requests for one person and date must be reset.
 notice and an email for each assignment manager. It runs under the organization participation lock
 so the limits hold under concurrent requests. After the description and date checks it refuses:
 
-- a work date before the requester's **earliest open reporting month**, after today plus
-  `MaxDaysAhead`, or inside any month already closed for that person, with
-  `422 projects.assignment-request.date-out-of-range`. Today is the date in
-  the organization's working-calendar time zone. The earliest open month comes from Time Reporting's
-  `IOpenReportingMonths` contract (Projects references only `Umbrine.TimeReporting.Contracts`): the
-  first month with no closure for that person, counting from the month the person's account was
-  linked (Personnel history, read in the same organization time zone; the current month when no
-  link was recorded). Months close independently, so a closed month after an open one does not
-  move the start, but a date inside that later closed month is refused as well, because the
-  contract answers whether the date's own month is the first open month from its start;
+- a work date before the requester's account-link month, after today plus `MaxDaysAhead`, or
+  inside a month already closed for that person, with `422 projects.assignment-request.date-out-of-range`.
+  Both bounds use the organization's working-calendar time zone. The lower bound is the first day
+  of the month of the latest account link from Personnel history (the current month if no link was
+  recorded). After both bounds pass, Projects calls Time Reporting's `IOpenReportingMonths` contract
+  once to check for a closure for that person and that work month. The read uses Time Reporting's
+  own context; the Projects lock does not serialize Time Reporting closures with request creation;
 - an 11th pending request (`MaxPendingPerPerson`) with `422 projects.assignment-request.too-many-pending`.
   Withdrawn, declined and assigned requests no longer count.
 
@@ -126,9 +123,10 @@ index supports the page query.
 
 Complete or cancel a project from **General**, review the affected assignment endings, then
 confirm. Completion and cancellation retain distinct states, and cancellation records its reason.
-Closing a customer account is separate and requires all its projects to have ended. Tenant-scoped
-participation writes serialize with project and account endings. Existing project, assignment, and
-reporting history stays readable. See the [Projects acceptance cases](02-behavior.md#business-acceptance-cases).
+Closing a customer account is separate and requires all its projects to have ended. Request creation
+and approval share the organization participation lock with assignment writes and project/account
+endings. Existing project, assignment, and reporting history stays readable.
+See the [Projects acceptance cases](02-behavior.md#business-acceptance-cases).
 
 ## Baseline CSV imports
 

@@ -172,11 +172,6 @@ internal sealed class ProjectAssignmentRequestOperations(
         return await SaveAsync(item, "projects.assignment-request.declined", cancellationToken);
     }
 
-    /// <summary>
-    /// Accepts work dates from the requester's earliest open reporting month through today plus
-    /// the configured days ahead. Counting starts at the month the account was last linked to the
-    /// person, the first month the person could report.
-    /// </summary>
     private async Task EnsureWorkDateInWindowAsync(
         PersonnelDirectoryEntry person,
         DateOnly workDate,
@@ -191,15 +186,13 @@ internal sealed class ProjectAssignmentRequestOperations(
         var linkedAt = person.UserId is { } user
             ? await personnel.FindAccountLinkedAtAsync(person.Id, user, cancellationToken)
             : null;
-        var earliest = await openMonths.FindEarliestOpenMonthAsync(
-            person.Id,
-            linkedAt is { } linked
-                ? DateOnly.FromDateTime(
-                    TimeZoneInfo.ConvertTimeBySystemTimeZoneId(linked, calendar.TimeZoneId).DateTime
-                )
-                : today,
-            cancellationToken
-        );
+        var linkedDate = linkedAt is { } linked
+            ? DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(linked, calendar.TimeZoneId).DateTime
+            )
+            : today;
+
+        var earliest = new DateOnly(linkedDate.Year, linkedDate.Month, 1);
         var latest = DateOnly.FromDayNumber(
             (int)
                 Math.Min(
@@ -210,13 +203,7 @@ internal sealed class ProjectAssignmentRequestOperations(
         if (workDate < earliest || workDate > latest)
             throw new ProjectValidationException(DateOutOfRange);
 
-        // Months close independently, so a later closed month inside the window is still closed.
-        var month = new DateOnly(workDate.Year, workDate.Month, 1);
-        if (
-            month > earliest
-            && await openMonths.FindEarliestOpenMonthAsync(person.Id, month, cancellationToken)
-                != month
-        )
+        if (!await openMonths.IsMonthOpenAsync(person.Id, workDate, cancellationToken))
             throw new ProjectValidationException(DateOutOfRange);
     }
 

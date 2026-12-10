@@ -273,8 +273,8 @@ public sealed partial class ProjectParticipationTests(FoundationFixture fixture)
         var setup = await SetupRequesterAsync("Concurrent assignment requests");
         var firstDate = new DateOnly(2035, 4, 1);
 
-        // Several rounds make it likely that both writers pass the pending pre-check and one
-        // reaches the database's partial unique index instead.
+        // Separate request scopes exercise the participation lock and duplicate check together.
+        // The partial unique index remains a database backstop; this does not test that path.
         for (var round = 0; round < 4; round++)
         {
             var date = firstDate.AddDays(round);
@@ -304,20 +304,20 @@ public sealed partial class ProjectParticipationTests(FoundationFixture fixture)
             pending.Select(item => item.WorkDate).ToHashSet()
         );
         Assert.Equal(4, pending.Count);
+    }
 
-        static async Task<string?> TryRequestAsync(IServiceProvider services, DateOnly date)
+    private static async Task<string?> TryRequestAsync(IServiceProvider services, DateOnly date)
+    {
+        try
         {
-            try
-            {
-                await services
-                    .GetRequiredService<IProjectAssignmentRequests>()
-                    .RequestAsync(new(date, "Facilitated a workshop"), Token);
-                return null;
-            }
-            catch (ProjectValidationException error)
-            {
-                return error.Code;
-            }
+            await services
+                .GetRequiredService<IProjectAssignmentRequests>()
+                .RequestAsync(new(date, "Facilitated a workshop"), Token);
+            return null;
+        }
+        catch (ProjectValidationException error)
+        {
+            return error.Code;
         }
     }
 

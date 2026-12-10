@@ -1,4 +1,7 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -7,6 +10,7 @@ using Umbrine.Personnel.Contracts;
 using Umbrine.Projects;
 using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting;
+using Umbrine.TimeReporting.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -151,6 +155,77 @@ public sealed partial class ProjectParticipationTests
     }
 
     [Fact]
+    public async Task Unit_RequestWithinDateBounds_ReadsOnlyTheRequestedMonthClosure()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request closure read", clock);
+        var reads = new MonthClosureReads();
+        await using var scope = fixture.Services(
+            setup.Account,
+            setup.Organization,
+            clock: clock,
+            configureServices: services =>
+            {
+                services.AddTimeReportingModule(fixture.ConnectionString);
+                services.AddDbContext<TimeReportingDbContext>(options =>
+                    options.AddInterceptors(reads)
+                );
+            }
+        );
+        var person = await scope
+            .GetRequiredService<IPersonnelDirectory>()
+            .FindByUserAsync(setup.Account, Token);
+        var requests = scope.GetRequiredService<IProjectAssignmentRequests>();
+
+        await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 5, 31), "Mentored a new hire"), Token)
+        );
+        await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            requests.RequestAsync(new(new(2035, 9, 14), "Mentored a new hire"), Token)
+        );
+        await requests.RequestAsync(new(new(2035, 8, 2), "Mentored a new hire"), Token);
+
+        var read = Assert.Single(reads.Commands);
+        Assert.Contains("\"PersonId\" =", read.Sql);
+        Assert.Contains("\"MonthStart\" =", read.Sql);
+        Assert.Contains(person!.Id, read.Parameters);
+        Assert.Contains(new DateOnly(2035, 8, 1), read.Parameters);
+        Assert.Equal(typeof(bool), read.ResultType);
+    }
+
+    private sealed class MonthClosureReads : DbCommandInterceptor
+    {
+        internal List<(string Sql, object?[] Parameters, Type ResultType)> Commands { get; } = [];
+
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (
+                command.CommandText.Contains(
+                    "time_reporting.month_closures",
+                    StringComparison.Ordinal
+                )
+            )
+                Commands.Add(
+                    (
+                        command.CommandText,
+                        command
+                            .Parameters.Cast<DbParameter>()
+                            .Select(parameter => parameter.Value)
+                            .ToArray(),
+                        result.GetFieldType(0)
+                    )
+                );
+
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    [Fact]
     public async Task AssignmentRequest_EleventhPendingForOnePerson_IsRefusedForThatPersonOnly()
     {
         var clock = MidJune2035();
@@ -174,6 +249,41 @@ public sealed partial class ProjectParticipationTests
         Assert.Equal(TooManyPending, refused.Code);
         Assert.Equal(AssignmentRequestStatus.Pending, colleagueRequest.Status);
         Assert.Equal(10, (await requests.ListMineAsync(Token)).Count);
+    }
+
+    [Fact]
+    public async Task Unit_ConcurrentRequestsForDifferentDates_UseOnlyOneRemainingPendingSlot()
+    {
+        var clock = MidJune2035();
+        var setup = await SetupRequesterAsync("Assignment request final slot", clock);
+        var firstDate = new DateOnly(2035, 6, 16);
+        await using (var seed = RequestServices(setup.Account, setup.Organization, clock))
+        {
+            var requests = seed.GetRequiredService<IProjectAssignmentRequests>();
+            for (var day = 0; day < 9; day++)
+                await requests.RequestAsync(
+                    new(firstDate.AddDays(day), "Ran a training session"),
+                    Token
+                );
+        }
+
+        var candidates = new[] { firstDate.AddDays(9), firstDate.AddDays(10) };
+        await using var first = RequestServices(setup.Account, setup.Organization, clock);
+        await using var second = RequestServices(setup.Account, setup.Organization, clock);
+        var outcomes = await Task.WhenAll(
+            Task.Run(() => TryRequestAsync(first, candidates[0])),
+            Task.Run(() => TryRequestAsync(second, candidates[1]))
+        );
+
+        Assert.Single(outcomes, outcome => outcome is null);
+        Assert.Single(outcomes, outcome => outcome == TooManyPending);
+        await using var read = RequestServices(setup.Account, setup.Organization, clock);
+        var pending = await read.GetRequiredService<IProjectAssignmentRequests>()
+            .ListPendingAsync(Token);
+        Assert.Equal(10, pending.Count);
+        var winner = Assert.Single(pending, item => candidates.Contains(item.WorkDate));
+        Assert.Equal(candidates[Array.IndexOf(outcomes, null)], winner.WorkDate);
+        Assert.Equal(AssignmentRequestStatus.Pending, winner.Status);
     }
 
     [Fact]
