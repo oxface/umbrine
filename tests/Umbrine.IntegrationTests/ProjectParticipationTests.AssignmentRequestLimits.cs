@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -270,10 +271,42 @@ public sealed partial class ProjectParticipationTests
         var candidates = new[] { firstDate.AddDays(9), firstDate.AddDays(10) };
         await using var first = RequestServices(setup.Account, setup.Organization, clock);
         await using var second = RequestServices(setup.Account, setup.Organization, clock);
-        var outcomes = await Task.WhenAll(
-            Task.Run(() => TryRequestAsync(first, candidates[0])),
-            Task.Run(() => TryRequestAsync(second, candidates[1]))
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var cancellationToken = deadline.Token;
+
+        await using var holder = new NpgsqlConnection(fixture.SetupConnectionString);
+        await holder.OpenAsync(cancellationToken);
+        await using var transaction = await holder.BeginTransactionAsync(cancellationToken);
+        await using var acquire = new NpgsqlCommand(
+            "SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))",
+            holder,
+            transaction
         );
+        acquire.Parameters.AddWithValue("key", $"projects:participation:{setup.Organization:D}");
+        await acquire.ExecuteNonQueryAsync(cancellationToken);
+
+        var attempts = new[]
+        {
+            TryRequestAsync(first, candidates[0], cancellationToken),
+            TryRequestAsync(second, candidates[1], cancellationToken),
+        };
+        string?[] outcomes;
+        try
+        {
+            await WaitForFinalSlotContendersAsync(holder.ProcessID, attempts, cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+            }
+            finally
+            {
+                outcomes = await Task.WhenAll(attempts);
+            }
+        }
 
         Assert.Single(outcomes, outcome => outcome is null);
         Assert.Single(outcomes, outcome => outcome == TooManyPending);
@@ -284,6 +317,42 @@ public sealed partial class ProjectParticipationTests
         var winner = Assert.Single(pending, item => candidates.Contains(item.WorkDate));
         Assert.Equal(candidates[Array.IndexOf(outcomes, null)], winner.WorkDate);
         Assert.Equal(AssignmentRequestStatus.Pending, winner.Status);
+    }
+
+    private async Task WaitForFinalSlotContendersAsync(
+        int blocker,
+        Task[] attempts,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var monitor = new NpgsqlConnection(fixture.SetupConnectionString);
+        await monitor.OpenAsync(cancellationToken);
+        // Match the held key rather than only its direct blockers: PostgreSQL can queue one waiter behind another.
+        await using var query = new NpgsqlCommand(
+            """
+            SELECT count(*)
+            FROM pg_locks AS held
+            JOIN pg_locks AS waiter USING (locktype, database, classid, objid, objsubid)
+            WHERE held.pid = @blocker AND held.locktype = 'advisory' AND held.granted
+                AND NOT waiter.granted
+            """,
+            monitor
+        );
+        query.Parameters.AddWithValue("blocker", blocker);
+        var wait = Stopwatch.StartNew();
+        while (
+            wait.Elapsed < TimeSpan.FromSeconds(10) && attempts.All(attempt => !attempt.IsCompleted)
+        )
+        {
+            if (await query.ExecuteScalarAsync(cancellationToken) is 2L)
+                return;
+
+            await Task.Delay(TimeSpan.FromMilliseconds(25), cancellationToken);
+        }
+
+        Assert.Fail(
+            "Both pending requests must wait on the Projects participation lock before it is released."
+        );
     }
 
     [Fact]

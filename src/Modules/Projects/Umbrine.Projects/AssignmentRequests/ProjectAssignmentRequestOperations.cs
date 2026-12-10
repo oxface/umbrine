@@ -256,7 +256,7 @@ internal sealed class ProjectAssignmentRequestOperations(
                     }
             )
         {
-            // A concurrent request for the same person and date passed the pending pre-check.
+            // The partial unique index backs up the pending check serialized by the participation lock.
             throw new ProjectValidationException(AlreadyPending);
         }
 

@@ -121,12 +121,15 @@ internal sealed class ProjectAssignmentOperations(
         return assignments;
     }
 
-    /// <summary>Checks assignment authority and stages an ordinary assignment for an active project and an applied person.</summary>
+    /// <summary>Requires <see cref="ProjectPermissions.ManageAssignments"/> and stages an ordinary assignment for an active project and an applied person.</summary>
     /// <remarks>
     /// The caller must hold the organization's participation lock in a transaction on this Projects context.
     /// The assignment stays tracked in this context and the returned DTO does not imply persistence.
     /// The caller stages history, saves the changes, and commits the transaction. This method does not flush or commit.
     /// </remarks>
+    /// <exception cref="AccessDeniedException">The caller lacks assignment management authority.</exception>
+    /// <exception cref="ProjectNotFoundException">The project or applied person was not found in the organization.</exception>
+    /// <exception cref="ProjectValidationException">The project has ended, or the assignment period or responsibility is invalid.</exception>
     internal async Task<ProjectAssignment> StageAssignmentAsync(
         Guid projectId,
         CreateProjectAssignment request,
