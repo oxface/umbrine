@@ -8,13 +8,14 @@ amended: 2026-12-09
 Request-driven authoring retains a module transaction across provider execution so native history,
 checkpoints, the selected head and business effects can commit together. Protect manual work with
 one shared native HTTP concurrency policy for generating/refining operations, rejecting excess
-requests before tenant admission and long module transactions rather than queueing them.
+requests after tenant admission but before long module transactions rather than queueing them.
 
 **Implementation decision during first-release hardening.** A limiter inside the provider client
 would run after callers already hold database connections: queued requests could exhaust the
 shared customer pool before the limiter protects anything. Native authentication/authorization,
-including policy-driven actor resolution, still precedes concurrency admission. The limiter
-grants no business authority and does not replace physical-call spending reservations.
+including actor resolution, and the existing membership-aware organization lookup precede
+concurrency admission. Refused tenant requests never reach the limiters. The limiter grants no
+business authority and does not replace physical-call spending reservations.
 
 Reads, ordinary business writes and proposal Apply/Discard stay outside the policy. A saved
 proposal waiting for a later human decision consumes no permit. Each Server process owns its
@@ -28,8 +29,9 @@ to 900 seconds, so a single employee could start eight generations and every oth
 organization on that replica received HTTP 429 for minutes. The single limit is replaced by three
 native concurrency limits chained with `PartitionedRateLimiter.CreateChained`, checked from the
 narrowest to the widest: **per authenticated account** (default 1), **per organization** (default
-4, keyed by the organization address in the route) and **per Server process** (default 32, still
-bounded by half the Customer connection pool). The rejection names the limit that was hit as
+4, keyed by the admitted organization's stable ID across current and historical addresses)
+and **per Server process** (default 32, still bounded by half the Customer connection pool).
+The rejection names the limit that was hit as
 `user`, `organization` or `server`. All values are host-configurable positive options. Limits
 remain per process, so capacity scales with Server instances. There is still no queue.
 

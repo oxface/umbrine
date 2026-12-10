@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -143,17 +144,13 @@ public sealed partial class InferenceConcurrencyTests(FoundationFixture fixture)
                 "user"
             );
 
-            // Rejection precedes tenant admission and the module endpoint; authentication stays native.
+            // Tenant refusal takes precedence even when the process ceiling has been reached.
             var rejectedSubject = Guid.NewGuid().ToString();
             using var notAdmitted = CreateClient(application, rejectedSubject);
-            await AssertBusyAsync(
-                notAdmitted.PostAsJsonAsync(
-                    $"{hiring}/{heldCriterion.Slug}/conversations",
-                    generation,
-                    Token
-                ),
-                "server"
-            );
+            using var deniedWhileBusy = await notAdmitted
+                .PostAsJsonAsync($"{hiring}/{heldCriterion.Slug}/conversations", generation, Token)
+                .WaitAsync(TimeSpan.FromSeconds(2), Token);
+            Assert.Equal(HttpStatusCode.Forbidden, deniedWhileBusy.StatusCode);
             using var read = await customer.GetAsync($"{hiring}/{heldCriterion.Slug}", Token);
             read.EnsureSuccessStatusCode();
             using var write = await customer.PutAsJsonAsync(
@@ -303,7 +300,10 @@ public sealed partial class InferenceConcurrencyTests(FoundationFixture fixture)
         );
         Assert.All(limited, endpoint =>
         {
-            // The organization partition key is the route value, so every endpoint must carry it.
+            Assert.Equal(
+                TenantRequirement.Required,
+                endpoint.Metadata.GetMetadata<TenantRequirementAttribute>()?.Requirement
+            );
             Assert.Contains(
                 "{organizationSlug}",
                 ((RouteEndpoint)endpoint).RoutePattern.RawText,

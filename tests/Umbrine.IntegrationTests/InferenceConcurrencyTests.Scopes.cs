@@ -1,6 +1,11 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Json;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Umbrine.Access.Contracts;
@@ -11,6 +16,42 @@ namespace Umbrine.IntegrationTests;
 
 public sealed partial class InferenceConcurrencyTests
 {
+    [Fact]
+    public async Task InferenceAdmission_HostDisposal_DisposesChainAndAllOwnedLimiters()
+    {
+        using var user = CreateLimiter();
+        using var organization = CreateLimiter();
+        using var server = CreateLimiter();
+        var request = new DefaultHttpContext();
+        PartitionedRateLimiter<HttpContext> chain;
+        await using (
+            var application = fixture.Application.WithWebHostBuilder(builder =>
+                builder.ConfigureServices(services =>
+                    services.AddSingleton(_ => new InferenceAdmission(user, organization, server))
+                )
+            )
+        )
+        {
+            chain = application
+                .Services.GetRequiredService<IOptions<RateLimiterOptions>>()
+                .Value.GlobalLimiter!;
+            using var lease = chain.AttemptAcquire(request);
+            Assert.True(lease.IsAcquired);
+        }
+
+        foreach (var limiter in new[] { chain, user, organization, server })
+            Assert.Throws<ObjectDisposedException>(() => limiter.AttemptAcquire(request));
+
+        static PartitionedRateLimiter<HttpContext> CreateLimiter() =>
+            PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+                RateLimitPartition.GetConcurrencyLimiter("test", _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1,
+                    QueueLimit = 0,
+                })
+            );
+    }
+
     [Fact]
     public async Task InferenceAdmission_Defaults_AreOnePerUserFourPerOrganizationAndThirtyTwoPerServer()
     {
@@ -202,6 +243,66 @@ public sealed partial class InferenceConcurrencyTests
             );
 
             await ReleaseAsync(release, tasks);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+    }
+
+    [Fact]
+    public async Task InferenceAdmission_OrganizationChangesAddressDuringGeneration_KeepsOneOrganizationCeiling()
+    {
+        var workspace = await CreateWorkspaceAsync(2);
+        var other = await CreateWorkspaceAsync(1);
+        var clients = new InferenceTestClients();
+        var release = Hold(clients);
+        await using var application = CreateApplication(clients, perServer: 3, perOrganization: 1);
+        using var owner = await SignInAsync(application, workspace.Members[0]);
+        using var colleague = await SignInAsync(application, workspace.Members[1]);
+        using var outsider = await SignInAsync(application, other.Members[0]);
+        var tasks = new List<Task<HttpResponseMessage>>();
+        try
+        {
+            var root = $"/api/organizations/{workspace.Slug}";
+            var before = await owner.GetFromJsonAsync<OrganizationSummary>(root, Token);
+            tasks.Add(Generate(owner, workspace, workspace.Members[0]));
+            await WaitForCallsAsync(clients, 1);
+
+            var canonical = $"renamed-{Guid.NewGuid():N}";
+            using var rename = await owner.PutAsJsonAsync(
+                $"{root}/slug",
+                new { Slug = canonical, ExpectedVersion = before!.Version },
+                Token
+            );
+            rename.EnsureSuccessStatusCode();
+
+            var member = workspace.Members[1];
+            await AssertBusyAsync(
+                Generate(colleague, workspace, member, canonical),
+                "organization"
+            );
+            await AssertBusyAsync(Generate(colleague, workspace, member), "organization");
+            using var refused = await Generate(outsider, workspace, member)
+                .WaitAsync(TimeSpan.FromSeconds(2), Token);
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            var refusal = await refused.Content.ReadFromJsonAsync<ProblemDetails>(Token);
+            Assert.Equal("access.denied", refusal!.Title);
+            Assert.DoesNotContain("scope", refusal.Extensions.Keys);
+
+            tasks.Add(Generate(outsider, other, other.Members[0]));
+            await WaitForCallsAsync(clients, 2);
+            await ReleaseAsync(release, tasks);
+
+            using var historical = await Generate(colleague, workspace, member);
+            Assert.Equal(HttpStatusCode.TemporaryRedirect, historical.StatusCode);
+            Assert.Equal(
+                $"/api/organizations/{canonical}/hiring/criteria/{member.Criterion.Slug}/conversations",
+                historical.Headers.Location?.OriginalString
+            );
+            using var recovered = await Generate(colleague, workspace, member, canonical);
+            recovered.EnsureSuccessStatusCode();
+            Assert.Equal(3, clients.Calls);
         }
         finally
         {

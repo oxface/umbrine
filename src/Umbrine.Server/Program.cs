@@ -73,9 +73,9 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
 app.UseHttpActorContext();
 app.UseHttpTenantContext();
+app.UseRateLimiter();
 
 var organizationEndpoints = app.MapAccessEndpoints();
 PersonnelEndpoints.Map(organizationEndpoints);
