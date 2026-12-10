@@ -14,6 +14,9 @@ internal static partial class TimeReportingEndpoints
     )
     {
         services.AddExceptionHandler<TimeReportingExceptionHandler>();
+        services
+            .AddOptions<OvertimeRequestLimits>()
+            .BindConfiguration("TimeReporting:OvertimeRequestLimits");
         return services.AddTimeReportingModule(connectionString);
     }
 

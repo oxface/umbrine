@@ -177,6 +177,20 @@ request on the same project and date. Time Reporting locks the person's reportin
 recording the link and checks the unused authorized hours. Planned requests do not contribute to
 worked hours or consume actual excess. This implements TIM-09.
 
+A person can hold at most `MaxPendingAdvancePerPerson` undecided planned requests across all
+projects; the next one fails with `422 time-reporting.overtime.too-many-pending`. The count and
+the insert run in the same transaction under the person's reporting lock, so concurrent requests
+cannot exceed the limit. Retrying a stored request with the same identity and contents still
+returns it at the limit. Approval or refusal frees a slot. Actual and adjustment requests are not
+counted, because the person's reported excess hours already bound them. `OvertimeRequestLimits`
+holds the documented default; a host binds another positive value from the
+`TimeReporting:OvertimeRequestLimits` section next to the module registration, and startup
+validation rejects zero or negative values. There is no per-organization override.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `TimeReporting:OvertimeRequestLimits:MaxPendingAdvancePerPerson` | 10 | Undecided planned requests one person can hold |
+
 ## Reporting deadlines
 
 Under **Organization → Time reporting**, members with **Manage time reporting settings** can set

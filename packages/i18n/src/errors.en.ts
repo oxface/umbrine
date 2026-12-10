@@ -651,6 +651,8 @@ export default {
     'Enter a valid amount within the available overtime hours.',
   'time-reporting.overtime.approver-required':
     'This project needs an available overtime approver before you can request overtime.',
+  'time-reporting.overtime.too-many-pending':
+    'You have too many planned overtime requests awaiting a decision. Wait for a decision first.',
   'time-reporting.overtime.decision-invalid':
     'Choose an overtime decision and give a reason for refusal.',
   'time-reporting.overtime.note-invalid': 'Use 2,000 characters or fewer.',
