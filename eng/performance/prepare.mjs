@@ -24,10 +24,11 @@ assert.match(runId ?? '', /^[a-f0-9]{32}$/);
 const directory = resolve(process.env.UMBRINE_PERFORMANCE_REPORT_DIR);
 const privateDirectory = resolve(process.env.UMBRINE_PERFORMANCE_PRIVATE_DIR);
 await mkdir(privateDirectory, { recursive: true, mode: 0o700 });
+const initialMetadata = JSON.parse(await readFile(resolve(directory, 'metadata.json'), 'utf8'));
+assert.equal(initialMetadata.runId, runId, 'Startup metadata belongs to a different attempt.');
+assert.equal(initialMetadata.status, 'incomplete', 'Attempt is already finalized.');
 const metadata = {
-  schemaVersion: 1,
-  runId,
-  startedAt: new Date().toISOString(),
+  ...initialMetadata,
   config,
   revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
   workingTreeDirty:

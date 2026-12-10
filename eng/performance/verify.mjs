@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { access, readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { request } from '@playwright/test';
 import { api, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
-import { configuration } from './configuration.mjs';
 import { verifyCriteria } from './workflows/criteria/fixture.mjs';
 import { verifyGrowthReviews } from './workflows/growth/fixture.mjs';
 import { verifyPersonnel } from './workflows/personnel/fixture.mjs';
@@ -13,30 +12,26 @@ const runId = process.env.UMBRINE_PERFORMANCE_RUN_ID;
 assert.match(runId ?? '', /^[a-f0-9]{32}$/);
 const directory = resolve(process.env.UMBRINE_PERFORMANCE_REPORT_DIR);
 const privateDirectory = resolve(process.env.UMBRINE_PERFORMANCE_PRIVATE_DIR);
-const metadata = (await readJson('metadata.json')) ?? {
-  schemaVersion: 1,
-  runId,
-  config: configuration(),
-  status: 'failed',
-  stage: 'missing preparation',
-};
+const metadata = await readJson('metadata.json');
+assert(metadata, 'Missing preparation metadata.');
+assert.equal(metadata.runId, runId, 'Preparation metadata belongs to a different attempt.');
+assert.equal(metadata.status, 'incomplete', 'Attempt is already finalized.');
 const clients = [];
 try {
   metadata.stage = 'native load verification';
   metadata.api = await readJson('api-process-summary.json');
-  metadata.host = await readJson('host-outcome.json');
-  assert.equal(
-    metadata.host?.passed,
-    true,
-    'Native preparation/load/sampling must all complete successfully.',
+  assert(
+    Number.isInteger(metadata.apiPid) && metadata.api?.pid === metadata.apiPid,
+    'Missing sample summary for the prepared API process.',
   );
+  await requireNonEmpty('api-process.jsonl');
   const summaries = {};
   for (const phase of ['warmup', 'measured']) {
     const outcome = await readJson(`${phase}-outcome.json`);
     assert.equal(outcome?.code, 0, `Native k6 ${phase} must exit successfully.`);
     summaries[phase] = await readJson(`${phase}.json`);
     assert(summaries[phase], `Missing ${phase} summary.`);
-    await access(resolve(directory, `${phase}.html`));
+    await requireNonEmpty(`${phase}.html`);
     for (const metric of Object.values(summaries[phase].metrics))
       for (const threshold of Object.values(metric.thresholds ?? {}))
         assert.equal(threshold.ok, true);
@@ -73,11 +68,8 @@ try {
   assert(!organizations.some((item) => item.id === state.foreignOrganizationId));
   metadata.verification.tenantIsolation = true;
   await privateJson(resolve(directory, 'verification.json'), metadata.verification);
-  metadata.status = 'passed';
-  metadata.stage = 'completed';
-  console.log(
-    `Native k6 ${state.config.profile} passed. Report: ${resolve(directory, 'measured.html')}`,
-  );
+  metadata.stage = 'verified';
+  console.log(`Native k6 ${state.config.profile} verified: ${resolve(directory, 'measured.html')}`);
 } catch (error) {
   metadata.status = 'failed';
   throw error;
@@ -99,6 +91,11 @@ async function actor(saved) {
   clients.push(client);
   return { session: saved.session, context: { request: client } };
 }
+async function requireNonEmpty(name) {
+  const file = await stat(resolve(directory, name));
+  assert(file.isFile() && file.size > 0, `Missing or empty ${name}.`);
+}
+
 async function readJson(name) {
   try {
     return JSON.parse(await readFile(resolve(directory, name), 'utf8'));

@@ -532,18 +532,21 @@ phase. Discover its URL in `measured-dashboard.json` under the run's report dire
 before the phase ends so k6 can exit. Both phases export native HTML and use `handleSummary()`
 for JSON.
 
-Artifacts under `.artifacts/test-runs/<run-id>/performance/k6/` include:
+Artifacts under `.artifacts/test-runs/<run-id>/performance/k6/<attempt-id>/` include:
 
 - `warmup.html` / `measured.html`: native interactive k6 time-series reports, separately from their JSON summaries.
 - `metadata.json`: selected workload, exact dataset counts, revision/dirty state, harness SHA256, runtime versions, machine/CPU affinity, actual native cgroup limits, timestamps and outcome.
+- `host-outcome.json`: attempt ID, host stage and overall result, including startup and cleanup.
 - `*-outcome.json`: actual native k6 exit code, or null when no completed process result was available.
 - `measured-dashboard.json`: optional live native dashboard URL while k6 is running.
 - `verification.json`: persisted save counts, participating authors, attributed audit, completion and tenant isolation checks.
 - `api-process.jsonl` / `api-process-summary.json`: exact owned API process RSS, CPU and thread samples during measurement.
 
-Failures retain available native reports and explicitly failed/incomplete metadata; missing
-artifacts or pressure cancellations are never a successful run. The native hosted-test result
-also covers topology lifecycle. Correctness thresholds require zero unexpected HTTP failures,
+Failures retain available native reports and explicitly failed/incomplete outcomes. A reused outer
+run ID groups attempts but never reuses their reports. The host records an incomplete attempt before
+startup and passes it only after both native phases, API sampling, persisted-state verification and
+host cleanup succeed. Missing artifacts or pressure cancellations are never a successful run.
+Correctness thresholds require zero unexpected HTTP failures,
 all checks passing and activity in every selected phase. Post-load version deltas must equal the
 successful autosave counters across warm-up and measurement. No latency SLO or automatic
 cross-run regression gate is asserted yet. Compare reports only with matching workload, dataset,

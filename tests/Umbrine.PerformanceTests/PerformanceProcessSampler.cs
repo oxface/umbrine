@@ -14,6 +14,9 @@ internal static class PerformanceProcessSampler
     )
     {
         using var process = Process.GetProcessById(pid);
+        await using var log = new StreamWriter(
+            new FileStream(Path.Combine(directory, "api-process.jsonl"), FileMode.CreateNew)
+        );
         var samples = new List<Sample>();
         var started = DateTimeOffset.UtcNow;
         try
@@ -66,11 +69,8 @@ internal static class PerformanceProcessSampler
                 process.Threads.Count
             );
             samples.Add(sample);
-            await File.AppendAllTextAsync(
-                Path.Combine(directory, "api-process.jsonl"),
-                JsonSerializer.Serialize(sample, Json) + Environment.NewLine,
-                CancellationToken.None
-            );
+            await log.WriteLineAsync(JsonSerializer.Serialize(sample, Json));
+            await log.FlushAsync(CancellationToken.None);
         }
     }
 

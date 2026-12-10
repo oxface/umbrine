@@ -408,8 +408,11 @@ Fresh E2E browser checks remain separate from that persisted-local composition c
 ## PostgreSQL integration host
 
 `orchestration/integration` starts one disposable PostgreSQL server for the xUnit collection.
-The fixture creates the test database and runs the production migrator. Focused HTTP tests
-use `WebApplicationFactory`. `pnpm test:integration` selects the Nx integration target.
+The fixture creates the test database and runs the production migrator. A two-minute startup
+budget covers PostgreSQL readiness, database creation and migration. On timeout or test
+cancellation, the fixture kills and waits for its migrator process tree before cleanup.
+Focused HTTP tests use `WebApplicationFactory`. `pnpm test:integration` selects the Nx
+integration target.
 An existing disposable PostgreSQL server can be supplied through `UMBRINE_TEST_POSTGRES`.
 
 ## Backend performance host
