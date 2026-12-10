@@ -163,8 +163,12 @@ the activity date for a missing approver, or the occurrence and request identity
 An effective scheduled cutoff starts the episode at the cutoff, not when it was scheduled.
 Readmission and same-account relink keep the existing notice and receipts when the approver still
 needs separate confirmation. A relink that restores availability ends the block; a later loss can
-raise a new notice. The date is still projected from current designations and the latest account's
-link and suspension history, not from a stored timeline of designation availability.
+raise a new notice. Personnel dates the loss as the start of the designation's current continuous
+unavailability. Projects finds the configuration that took the admission from the person's linked
+account; Personnel follows that account's link intervals in the full link history until its first
+suspension after that configuration. A link to another account never restores the designation, so
+linking and unlinking other accounts keeps the loss date and receipts. Relinking the confirmed
+account before any suspension ends the episode. Reviewer designation notices use the same dating.
 The queue uses the month of the recorded work date. A decision records the actor, time and
 optional note. Refusal requires a reason. Overtime stores the reported work context at the time
 of request and leaves the original entry and ordinary project approval intact. This implements

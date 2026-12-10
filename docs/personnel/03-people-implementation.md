@@ -99,6 +99,12 @@ coordination, the probation HR subject list, HR case reads and decisions, HR pro
 and probation mentor, consolidator or approver assignments. Self-service features keep using
 the current link, so a former account loses the employee view without gaining HR authority.
 
+Consumers that bind delegated authority to an account admission ask the Personnel directory when
+that binding became unavailable. The directory reads the full link history: the bound account is
+the one linked when the consumer confirmed the admission, and the binding is available only while
+that account is linked and has no effective suspension since then. It returns the start of the
+current unavailable episode, so links to other accounts never redate it.
+
 ## Dated job-profile storage
 
 Dated job-profile assignments use relational child rows owned by the person's tenant-scoped key.
