@@ -138,13 +138,24 @@ server process if it covers these Generate endpoints; it does not serialize requ
 processes. The conditional update leaves the row version and transcript alone, so concurrent
 denials targeting the same earlier row do not fail each other with a concurrency conflict. Other
 owners, other sessions, successful conversations and failed refinements (status `review`) are
-untouched. The customer runtime has no DELETE on conversation rows and the visible
-transcript is append-only, so the replaced conversation and its instruction text remain stored but
-closed. For v1 this bounds what stays `failed` and visible, not storage, consistent with indefinite
-retention; physical removal needs a Gloaming transcript deletion operation and a reviewed delete
-grant and is future work with the operator purge. Failed refinements keep
-the previous proposal/head and require an explicit retry; the response cache refreshes to its
-new conversation version. Cancellation or process loss can still leave spent provider tokens
-and a preparing conversation without a retained failed turn. Durable Task hosting,
+untouched.
+
+Growth planning and performance-review draft generation apply the same conditional status update.
+A PostgreSQL transaction-scoped lock serializes failure retention for the same organization,
+author and target, without locking the business source or holding the lock during inference.
+Planning targets include draft kind and roadmap, skill or job profile; review targets include
+review, assistance kind and participant when applicable. If failures overlap, the last one to
+be recorded supersedes the others. The latest-conversation read excludes superseded initial
+failures (discarded without a proposal), prefers the last usable draft, and otherwise can return
+the remaining failure. Explicitly discarded proposals are unaffected.
+
+The customer runtime has no DELETE on conversation rows and the visible transcript is append-only,
+so superseded conversations and their instructions remain stored but closed. This policy bounds
+what stays `failed`, not storage, consistent with indefinite retention. Physical removal needs a
+Gloaming transcript deletion operation and a reviewed delete grant and is future work with the
+operator purge. Failed refinements keep the previous proposal/head and require an explicit retry;
+the response cache refreshes to its new conversation version. Cancellation or process loss can
+still leave spent provider tokens and a preparing conversation without a retained failed turn.
+Durable Task hosting,
 background retry/reconciliation and older-conversation browsing remain outside this increment.
 The active conversation is bounded to 100 stored user turns; the UI exposes its historical proposals.

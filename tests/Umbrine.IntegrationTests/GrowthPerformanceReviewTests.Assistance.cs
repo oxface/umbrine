@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Inference.Allowance;
@@ -61,58 +62,88 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
-    public async Task ReviewAssistance_DeniedGeneration_KeepsLastUsableDraftAndRecordsTheFailure()
+    public async Task ReviewAssistance_RepeatedDeniedGeneration_SupersedesOnlyMatchingFailures()
     {
         var s = await SetupAsync();
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
         var review = await StartAsync(s);
         var p = review.Participants.Single(x => x.Person.UserId == s.First);
+        var peer = review.Participants.Single(x => x.Person.UserId == s.Second);
         await SaveAsync(s, s.First, review.Id, p.Id, Content(s, "Saved human assessment"));
         await using var scope = fixture.Services(s.First, s.Organization);
         var assistant = scope.GetRequiredService<IPerformanceReviewAssistance>();
-        var usable = await assistant.GenerateAsync(
-            review.Id,
-            new(ReviewAssistanceKind.Contribution, p.Id, "First private request", review.Version),
-            Token
+        var request = new GenerateReviewDraft(
+            ReviewAssistanceKind.Contribution,
+            p.Id,
+            "Draft my assessment",
+            review.Version
         );
+        var usable = await assistant.GenerateAsync(review.Id, request, Token);
+        var calls = fixture.InferenceClients.Calls;
 
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
-        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
-            assistant.GenerateAsync(
-                review.Id,
-                new(
-                    ReviewAssistanceKind.Contribution,
-                    p.Id,
-                    "Second private request",
-                    review.Version
-                ),
-                Token
-            )
+        await DenyAsync(
+            s.Second,
+            request with
+            {
+                ParticipantId = peer.Id,
+                Instruction = "Peer's private request",
+            }
         );
+        var instructions = new[] { "First retry", "Second retry", "Third retry" };
+        foreach (var instruction in instructions)
+            await DenyAsync(s.First, request with { Instruction = instruction });
 
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
         await using var fresh = fixture.Services(s.First, s.Organization);
-        var latest = await fresh
-            .GetRequiredService<IPerformanceReviewAssistance>()
-            .LatestAsync(review.Id, ReviewAssistanceKind.Contribution, p.Id, Token);
+        var restored = fresh.GetRequiredService<IPerformanceReviewAssistance>();
+        var latest = await restored.LatestAsync(review.Id, request.Kind, p.Id, Token);
         Assert.Equal(usable.Id, latest!.Id);
         Assert.Equal("review", latest.Status);
         Assert.NotNull(latest.Proposal);
 
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var query = new NpgsqlCommand(
+            """
+            SELECT c."Status", t."Payload"::jsonb->>'text'
+            FROM growth.review_draft_conversations c
+            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
+                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
+            WHERE c."OrganizationId" = @organization AND c."ReviewId" = @review AND c."Proposal" IS NULL
+            """,
+            connection
+        );
+        query.Parameters.AddWithValue("organization", s.Organization);
+        query.Parameters.AddWithValue("review", review.Id);
+        await using var reader = await query.ExecuteReaderAsync(Token);
+        var failures = new Dictionary<string, string>();
+        while (await reader.ReadAsync(Token))
+            failures.Add(reader.GetString(1), reader.GetString(0));
+
+        Assert.Equal(4, failures.Count);
+        Assert.Equal("discarded", failures[instructions[0]]);
+        Assert.Equal("discarded", failures[instructions[1]]);
+        Assert.Equal("failed", failures[instructions[2]]);
+        Assert.Equal("failed", failures["Peer's private request"]);
+
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
-        var retry = await fresh
-            .GetRequiredService<IPerformanceReviewAssistance>()
-            .GenerateAsync(
-                review.Id,
-                new(
-                    ReviewAssistanceKind.Contribution,
-                    p.Id,
-                    "Third private request",
-                    review.Version
-                ),
-                Token
-            );
+        var retry = await restored.GenerateAsync(review.Id, request, Token);
         Assert.Equal("review", retry.Status);
-        Assert.NotEqual(usable.Id, retry.Id);
+        Assert.Equal(
+            retry.Id,
+            (await restored.LatestAsync(review.Id, request.Kind, p.Id, Token))!.Id
+        );
+
+        async Task DenyAsync(Guid owner, GenerateReviewDraft attempt)
+        {
+            await using var attemptScope = fixture.Services(owner, s.Organization);
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                attemptScope
+                    .GetRequiredService<IPerformanceReviewAssistance>()
+                    .GenerateAsync(review.Id, attempt, Token)
+            );
+        }
     }
 
     [Fact]
