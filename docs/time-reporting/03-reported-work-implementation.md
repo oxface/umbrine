@@ -53,7 +53,9 @@ reporting month to their month for editing, submission, and provisional confirma
   invalidating an existing provisional confirmation. A separate history event records each saved
   note with the reporter and selected project. Explicit resubmission copies the latest note saved
   for that project since the return to the submitted revision. Reviewer history excludes private
-  draft events and remains filtered to entries attributed to the reviewer's projects.
+  draft events and remains filtered to entries attributed to the reviewer's projects. The review
+  queue applies that filter in the database, so it never loads private draft or clarification
+  saves or other projects' snapshots, however many revisions the reporter saved.
 - Entry versions protect writes, and a selected batch saves its entry changes and history together.
   Confirmation retains the original estimate and current approval, and records the actual
   confirmation separately.

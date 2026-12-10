@@ -20,8 +20,10 @@ internal sealed partial class TimeReportingOperations
     private static TimeEntry ToEntry(
         TimeEntryRecord entry,
         IEnumerable<TimeEntryHistoryRecord> history
-    ) =>
-        new(
+    )
+    {
+        var ordered = history.OrderBy(item => item.Position).ToArray();
+        return new(
             entry.Id,
             entry.PersonId,
             entry.PersonName,
@@ -35,14 +37,21 @@ internal sealed partial class TimeReportingOperations
             entry.ConfirmedAt,
             entry.Status,
             entry.Version,
-            history.OrderBy(item => item.Position).Select(ToHistory).ToArray(),
+            ordered.Select(ToHistory).ToArray(),
             Adjustment: entry.Details.OriginalEntryId is { } original
                 ? new(original, entry.MonthStart, entry.Details.CorrectionReason!)
                 : null,
             Reallocation: entry.ReallocationId is { } reallocation
-                ? new(reallocation, entry.Restore().HasCurrentReallocationPartApproval)
+                ? new(
+                    reallocation,
+                    WorkEntry.HasCurrentReallocationPartApprovalIn(
+                        entry.Status,
+                        ordered.Select(item => item.Action)
+                    )
+                )
                 : null
         );
+    }
 
     private static TimeEntryHistory ToHistory(TimeEntryHistoryRecord history) =>
         new(
