@@ -89,6 +89,16 @@ version, actor/time and unlink reason. They commit atomically with the person ch
 profile/history payloads remain readable. Live account names and membership activity in the
 profile are resolved through Access; they do not rewrite past audit snapshots.
 
+Separation-of-duties checks identify the subject from that history, not only from the mutable
+`LinkedUserId`. `PeopleQueries` treats the current link and every account named by a
+`person.account-linked` entry as the person. The customer database role can only insert and
+select `personnel.history`, so an unlink cannot erase the association. The same predicate refuses
+the subject as a correction proposer or approver, hides correction evidence from them, and
+excludes them from employment-end recording, departure details, onboarding and offboarding
+coordination, the probation HR subject list, HR case reads and decisions, HR probation notices
+and probation mentor, consolidator or approver assignments. Self-service features keep using
+the current link, so a former account loses the employee view without gaining HR authority.
+
 ## Dated job-profile storage
 
 Dated job-profile assignments use relational child rows owned by the person's tenant-scoped key.

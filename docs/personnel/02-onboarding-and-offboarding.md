@@ -81,7 +81,10 @@ propose a new first day or verification source for a verified existing employmen
 a reference to the authoritative Personnel record, such as an agreement or HR-system record
 identifier, and explain the discrepancy. A different active member with **Approve employment
 corrections** and people access reviews the evidence and explicitly confirms the change. The person
-whose employment is being corrected cannot act on their own record.
+whose employment is being corrected cannot act on their own record. Every account that is or has
+ever been linked to the record counts as that person, so unlinking or relinking an account never
+makes them an independent proposer or reviewer. A reviewer who was never linked to the record can
+still review an eligible correction while the record has no linked account.
 
 Personnel retains who recorded the original date and source, who proposed the correction, and who
 applied it. Personnel viewers can see the dates, sources and attribution in History. Evidence and

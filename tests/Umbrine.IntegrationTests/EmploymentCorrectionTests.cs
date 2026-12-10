@@ -370,6 +370,202 @@ public sealed class EmploymentCorrectionTests(FoundationFixture fixture)
         Assert.Equal(cancelled.Case.EndOn, retained.Case.EndOn);
     }
 
+    [Fact]
+    public async Task EmploymentCorrection_SubjectUnlinksOrRelinksOwnRecord_RemainsExcludedFromReview()
+    {
+        var setup = await PrepareAsync();
+        await using var owner = fixture.Services(setup.Owner, setup.Organization);
+        var independent = await AddMemberAsync(owner);
+        var grants = owner.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(
+            setup.Approver,
+            new(PersonnelPermissions.LinkAccounts, true, 0),
+            Token
+        );
+        await grants.ChangeAsync(independent, new(PersonnelPermissions.View, true, 0), Token);
+        await grants.ChangeAsync(
+            independent,
+            new(EmploymentCorrectionPermissions.Approve, true, 0),
+            Token
+        );
+
+        await using var subject = fixture.Services(setup.Approver, setup.Organization);
+        var accounts = subject.GetRequiredService<IPeople>();
+        var person = await accounts.GetAsync(setup.Slug, Token);
+        var linked = await accounts.LinkAccountAsync(
+            setup.Slug,
+            new(setup.Approver, person.Version),
+            Token
+        );
+        await using var hr = fixture.Services(setup.Hr, setup.Organization);
+        var request = Propose(
+            setup.Period,
+            new(2024, 1, 12),
+            ExistingEmploymentSource.EmploymentAgreement
+        );
+        await hr.GetRequiredService<IPersonEmployment>()
+            .ProposeCorrectionAsync(setup.Slug, setup.Period.Id, request, Token);
+        await AssertSubjectExcludedAsync();
+
+        var unlinked = await accounts.UnlinkAccountAsync(
+            setup.Slug,
+            new("Linked to the wrong record", linked.Version),
+            Token
+        );
+        await AssertSubjectExcludedAsync();
+
+        await accounts.LinkAccountAsync(setup.Slug, new(setup.Observer, unlinked.Version), Token);
+        await AssertSubjectExcludedAsync();
+
+        await using var reviewer = fixture.Services(independent, setup.Organization);
+        var review = reviewer.GetRequiredService<IPersonEmployment>();
+        Assert.True(
+            Assert.Single((await review.GetAsync(setup.Slug, Token)).PendingCorrections).CanConfirm
+        );
+        Assert.Equal(
+            request.EvidenceReference,
+            ProposalEvidence(
+                await reviewer.GetRequiredService<IPeople>().HistoryAsync(setup.Slug, Token)
+            )
+        );
+        var confirmed = await review.ConfirmCorrectionAsync(
+            setup.Slug,
+            setup.Period.Id,
+            request.CorrectionId,
+            Token
+        );
+        Assert.Equal(request.Proposed.StartOn, Assert.Single(confirmed.Periods).StartOn);
+
+        async Task AssertSubjectExcludedAsync()
+        {
+            await using var fresh = fixture.Services(setup.Approver, setup.Organization);
+            var employment = fresh.GetRequiredService<IPersonEmployment>();
+            Assert.Empty((await employment.GetAsync(setup.Slug, Token)).PendingCorrections);
+            Assert.Null(
+                ProposalEvidence(
+                    await fresh.GetRequiredService<IPeople>().HistoryAsync(setup.Slug, Token)
+                )
+            );
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                employment.ConfirmCorrectionAsync(
+                    setup.Slug,
+                    setup.Period.Id,
+                    request.CorrectionId,
+                    Token
+                )
+            );
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                employment.WithdrawCorrectionAsync(
+                    setup.Slug,
+                    setup.Period.Id,
+                    request.CorrectionId,
+                    Token
+                )
+            );
+        }
+    }
+
+    [Fact]
+    public async Task EmploymentRecord_FormerlyLinkedResponsibleHr_IsRefusedOwnRecordCoordination()
+    {
+        var setup = await PrepareAsync();
+        await using var hr = fixture.Services(setup.Hr, setup.Organization);
+        var probation = hr.GetRequiredService<IProbations>();
+        var preset = await probation.CreatePresetAsync(
+            new(
+                "Joining check",
+                30,
+                new(
+                    "Shadow live customer work",
+                    [new("First check-in", 10)],
+                    new(
+                        7,
+                        0,
+                        ProbationReviewScope.ManualFull,
+                        null,
+                        null,
+                        [new("Self-assessment", ProbationStageRole.Employee)]
+                    )
+                )
+            ),
+            Token
+        );
+        var started = await probation.ApplyPresetAsync(
+            new(setup.Slug, preset.Id, preset.Version, setup.Period.StartOn, null, setup.Period.Id),
+            Token
+        );
+
+        await using var owner = fixture.Services(setup.Owner, setup.Organization);
+        await owner
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(setup.Owner, new(PersonnelPermissions.LinkAccounts, true, 0), Token);
+        var people = owner.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(setup.Slug, Token);
+        var linked = await people.LinkAccountAsync(
+            setup.Slug,
+            new(setup.Hr, person.Version),
+            Token
+        );
+        await people.UnlinkAccountAsync(
+            setup.Slug,
+            new("Linked to the wrong record", linked.Version),
+            Token
+        );
+
+        await using var former = fixture.Services(setup.Hr, setup.Organization);
+        var employment = former.GetRequiredService<IPersonEmployment>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            employment.ProposeCorrectionAsync(
+                setup.Slug,
+                setup.Period.Id,
+                Propose(
+                    setup.Period,
+                    new(2024, 1, 12),
+                    ExistingEmploymentSource.EmploymentAgreement
+                ),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            employment.RecordEndAsync(
+                setup.Slug,
+                setup.Period.Id,
+                new(new(2025, 1, 15), DepartureReason.Resignation, null),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            former.GetRequiredService<IOffboarding>().GetAsync(setup.Slug, Token)
+        );
+
+        var formerProbation = former.GetRequiredService<IProbations>();
+        Assert.DoesNotContain(await formerProbation.ListSubjectsAsync(Token), subject =>
+            subject.Slug == setup.Slug
+        );
+        Assert.DoesNotContain(await formerProbation.ListAsync(Token), item =>
+            item.Id == started.Case.Id
+        );
+        await Assert.ThrowsAsync<ProbationNotFoundException>(() =>
+            formerProbation.GetAsync(started.Case.Id, Token)
+        );
+        await Assert.ThrowsAsync<ProbationNotFoundException>(() =>
+            formerProbation.CancelAsync(
+                started.Case.Id,
+                new("Closing my own case", started.Version),
+                Token
+            )
+        );
+    }
+
+    private static string? ProposalEvidence(IReadOnlyList<PersonHistoryEntry> history) =>
+        Assert
+            .IsType<EmploymentCorrectionProposedV1>(
+                Assert
+                    .Single(history, entry => entry.Details is EmploymentCorrectionProposedV1)
+                    .Details
+            )
+            .EvidenceReference;
+
     private static ProposeEmploymentCorrection Propose(
         PersonEmploymentPeriod period,
         DateOnly start,
