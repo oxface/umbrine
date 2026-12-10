@@ -5,7 +5,8 @@ import { useTranslation } from '@umbrine/i18n';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
 import { Badge } from '@umbrine/ui/components/badge';
-import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import type { api } from '../api';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { OrganizationStructurePanel } from '../structure/OrganizationStructurePanel';
 import { WorkingCalendarPanel } from '../calendar/WorkingCalendarPanel';
@@ -23,35 +24,51 @@ import { CustomerCapabilityPanel } from '../operations/CustomerCapabilityPanel';
 import { CustomerSupportPanel } from '../operations/CustomerSupportPanel';
 import { InferenceAllowancePanel } from '../operations/InferenceAllowancePanel';
 
-export function OrganizationView({
-  organizationSlug,
-  peopleCoverage,
-  showAbsenceAdjustments,
-}: {
+type OrganizationLocation = {
   organizationSlug: string;
   peopleCoverage?: PeopleCoverageLocation;
   showAbsenceAdjustments?: boolean;
+};
+
+export function OrganizationView(location: OrganizationLocation) {
+  const { t } = useTranslation('organization');
+  const state = useOrganization(location.organizationSlug);
+
+  return (
+    <PageLayout>
+      <Link
+        to="/"
+        search={{ manage: true }}
+        className="inline-flex text-sm text-muted-foreground hover:text-foreground"
+      >
+        {t(($) => $['organizationView.yourOrganizations'])}
+      </Link>
+      <QueryContent
+        state={state.organization}
+        loading={t(($) => $['organizationView.openingOrganization'])}
+      >
+        {(data) => <OrganizationWorkspace {...location} data={data} state={state} />}
+      </QueryContent>
+    </PageLayout>
+  );
+}
+
+function OrganizationWorkspace({
+  organizationSlug,
+  peopleCoverage,
+  showAbsenceAdjustments,
+  data,
+  state,
+}: OrganizationLocation & {
+  data: Awaited<ReturnType<typeof api.organization>>;
+  state: ReturnType<typeof useOrganization>;
 }) {
   const { t } = useTranslation('organization');
   const { t: reporting } = useTranslation('timeReporting');
   const permissions = useOrganizationPermissions(organizationSlug);
   const [selectedTab, setSelectedTab] = useState<string>();
-
   const account = useAccount();
-  const state = useOrganization(organizationSlug);
-  const { organization } = state;
-  if (organization.isPending)
-    return <p role="status">{t(($) => $['organizationView.openingOrganization'])}</p>;
-  if (organization.error)
-    return (
-      <>
-        <Link to="/" search={{ manage: true }} className="back-link">
-          {t(($) => $['organizationView.yourOrganizations'])}
-        </Link>
-        <ErrorMessage error={organization.error} />
-      </>
-    );
-  const data = organization.data!;
+
   const items: ComponentProps<typeof RecordTabs>['items'] = [
     {
       value: 'general',
@@ -164,14 +181,7 @@ export function OrganizationView({
       content: <OrganizationHistory state={state} />,
     });
   return (
-    <PageLayout>
-      <Link
-        to="/"
-        search={{ manage: true }}
-        className="inline-flex text-sm text-muted-foreground hover:text-foreground"
-      >
-        {t(($) => $['organizationView.yourOrganizations'])}
-      </Link>
+    <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
@@ -227,6 +237,6 @@ export function OrganizationView({
         label={t(($) => $['organizationView.organizationSections'])}
         items={items}
       />
-    </PageLayout>
+    </>
   );
 }

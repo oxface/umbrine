@@ -39,6 +39,83 @@ test('global unsaved-change decisions protect organization edits and persist the
   ).toBeVisible();
 });
 
+test('organization settings keep dirty drafts and the navigation guard after a failed refresh', async ({
+  page,
+}, testInfo) => {
+  const { slug } = await organization(page, 'settings-refresh');
+  const name = page.getByLabel('Organization name', { exact: true });
+  const address = page.getByLabel('Organization address', { exact: true });
+  const draftName = 'Unfinished organization edit';
+  const draftAddress = 'unfinished-organization-address';
+  await name.fill(draftName);
+  await address.fill(draftAddress);
+
+  const detail = `**/api/organizations/${slug}`;
+  await page.route(detail, (route) => route.fulfill({ status: 503 }));
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(name).toHaveValue(draftName);
+  await expect(address).toHaveValue(draftAddress);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('organization-drafts-after-503.png'),
+    fullPage: true,
+  });
+  const listing = page.getByRole('link', { name: 'Your organizations', exact: false });
+  await listing.click();
+  const confirmation = page.getByRole('alertdialog');
+  await confirmation.getByRole('button', { name: 'Stay on this page', exact: true }).click();
+
+  await page.unroute(detail);
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(name).toHaveValue(draftName);
+  await expect(address).toHaveValue(draftAddress);
+  await listing.click();
+  await expect(confirmation).toBeVisible();
+});
+
+for (const status of [403, 404]) {
+  test(`organization settings hide the retained snapshot after a ${status} refresh`, async ({
+    page,
+  }) => {
+    const { slug } = await organization(page, `settings-${status}`);
+    const heading = page.getByRole('heading', { level: 1, name: /^settings-/ });
+    const name = page.getByLabel('Organization name', { exact: true });
+    const address = page.getByLabel('Organization address', { exact: true });
+    await expect(heading).toBeVisible();
+    await name.fill('Unfinished organization edit');
+    await address.fill('unfinished-organization-address');
+
+    let responseStatus = status;
+    await page.route(`**/api/organizations/${slug}`, (route) =>
+      route.fulfill({
+        status: responseStatus,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({
+          type: `urn:umbrine:problem:${responseStatus === 503 ? 'operation.failed' : 'access.denied'}`,
+        }),
+      }),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByRole('alert')).toHaveText(
+      'You do not have access to this organization or operation.',
+    );
+    await expect(heading).toHaveCount(0);
+    await expect(name).toHaveCount(0);
+    await expect(address).toHaveCount(0);
+
+    responseStatus = 503;
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText('The operation could not be completed.');
+    await expect(heading).toHaveCount(0);
+    await expect(name).toHaveCount(0);
+    await expect(address).toHaveCount(0);
+  });
+}
+
 test('shared error fallback handles unowned request failures and render failures without raw diagnostics', async ({
   page,
   context,
