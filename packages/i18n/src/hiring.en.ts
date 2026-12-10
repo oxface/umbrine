@@ -460,6 +460,8 @@ export default {
     'Assign people from this Opening’s pool and select published questions or exercises. This guide stays private to this candidate case; selecting a participant does not share the case or send an invitation.',
   'interviewPreparation.save': 'Save preparation',
   'interviewPreparation.saved': 'Interview preparation saved',
+  'history.detailsWithheld':
+    'Details are hidden because your permissions do not include this information.',
   'interviewPreparation.discard': 'Discard unsaved changes',
   'interviewPreparation.discardHelp':
     'Replace your unsaved preparation with the last saved version and current source information.',

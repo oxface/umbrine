@@ -46,7 +46,10 @@ technical administrators or existing users. Named participants and per-considera
 later work, with the existing private boundary retained until that assignment slice.
 
 All business writes stage attributable audit snapshots inside a native EF transaction. Context
-history and brief snapshots are read through the same consideration access boundary. Brief writes
+history and brief snapshots are read through the same consideration access boundary. A case-history
+event whose snapshot belongs to a separately permissioned area, currently
+[interview preparation](03-interview-preparation-implementation.md#delivered-flow), keeps its
+event, actor and time but carries no snapshot for viewers without that area's viewing grants. Brief writes
 retain their source version, used context, candidate name/version, Opening requirements and optional
 proposal origin. Candidate profile history retains its own shared CV/background notes, never private Opening screening.
 

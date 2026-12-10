@@ -58,7 +58,10 @@ public sealed class CandidateReuseTests(FoundationFixture fixture)
         var history = await cases.GetHistoryAsync(data.Case.Slug, new(), Token);
         Assert.Contains(history.Items, x => x.Action == "consideration.cv-refreshed");
         Assert.Contains(history.Items, x =>
-            x.Details.ToString().Contains(data.Case.Context.CvText, StringComparison.Ordinal)
+            (x.Details?.GetRawText() ?? "").Contains(
+                data.Case.Context.CvText,
+                StringComparison.Ordinal
+            )
         );
         Assert.DoesNotContain(
             "Ask for examples of failure testing.",

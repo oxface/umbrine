@@ -9684,7 +9684,7 @@ export interface components {
       action: string;
       /** Format: int32 */
       schemaVersion: number | string;
-      details: components['schemas']['JsonElement'];
+      details: null | components['schemas']['JsonElement'];
     };
     CandidateMatch: {
       candidate: components['schemas']['CandidateSummary'];

@@ -1,7 +1,9 @@
+using System.Collections.Frozen;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Candidates;
+using Umbrine.Hiring.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -21,9 +23,14 @@ internal sealed class ConsiderationsService(
     CandidateAudit audit,
     CriterionAuthorization criteriaAuthorization,
     OpeningTypeAuthorization typeAuthorization,
+    InterviewPreparationAccess preparationAccess,
     TimeProvider clock
 ) : IConsiderationsService
 {
+    private static readonly FrozenSet<string> PreparationHistory = FrozenSet.Create(
+        InterviewPreparationAccess.HistoryAction
+    );
+
     public async Task<PagedResult<ConsiderationSummary>> ListAsync(
         PageRequest page,
         string? search,
@@ -344,7 +351,12 @@ internal sealed class ConsiderationsService(
         var row = await GetVisibleAsync(considerationSlug, cancellationToken);
         await criteriaAuthorization.EnsureCanViewCriteriaAsync(cancellationToken);
         await typeAuthorization.EnsureCanViewOpeningTypesAsync(cancellationToken);
-        return await audit.ReadAsync("consideration", row.Id, page, cancellationToken);
+
+        // Preparation snapshots follow the live preparation audience, not the broader case-history one.
+        var withheld = await preparationAccess.CanViewAsync(cancellationToken)
+            ? FrozenSet<string>.Empty
+            : PreparationHistory;
+        return await audit.ReadAsync("consideration", row.Id, page, withheld, cancellationToken);
     }
 
     private async Task<Consideration> GetVisibleAsync(
