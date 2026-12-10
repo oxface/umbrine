@@ -13,6 +13,7 @@ import ts from 'typescript';
 type Content = { name: string };
 type RecordSnapshot = {
   version: number;
+  sourceVersion: string;
   draft?: Content;
   content?: Content;
   context?: string;
@@ -26,17 +27,34 @@ type Editor = {
   context?: string;
   dirty: boolean;
   record: RecordSnapshot;
-  save: { mutateAsync: (request: unknown) => Promise<unknown> };
+  pending: boolean;
+  save: { mutateAsync: (request: unknown) => Promise<unknown>; error: Error | null };
   reload: { mutateAsync: () => Promise<unknown> };
+  retry: () => void;
   replaceFromSavedRecord: (result: RecordSnapshot, snapshot: unknown) => Promise<void>;
 };
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
+}
+
+function loadHook(source: URL, resolve: (id: string) => unknown) {
+  const require = createRequire(source);
+  const compiled = ts.transpileModule(readFileSync(source, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports: Record<string, (...args: unknown[]) => Editor> = {};
+  compileFunction(compiled, ['require', 'exports'])(
+    (id: string) => resolve(id) ?? require(id),
+    exports,
+  );
+  return exports;
 }
 
 function screen(t: TestContext, kind: 'opening' | 'blueprint') {
@@ -57,30 +75,41 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
   const stored = deferred<RecordSnapshot>();
   const refreshed = deferred<void>();
   const invalidation = t.mock.method(client, 'invalidateQueries', () => refreshed.promise);
+  const blueprintKey = ['opening-blueprint', 'reviewer', 'organization', 'opening'];
+  const saveBlueprint = t.mock.fn(
+    (_organization: string, _opening: string, _request: unknown) => stored.promise,
+  );
+  let guarded = false;
+  const useUnsavedChanges = (value: boolean) =>
+    useLayoutEffect(() => {
+      guarded = value;
+    }, [value]);
+  const sharedModules = (id: string) => {
+    if (id === '@tanstack/react-query') return query;
+    if (id === '@umbrine/ui/components/unsaved-changes') return { useUnsavedChanges };
+  };
   const source = new URL(
     kind === 'opening'
       ? '../../apps/hiring/src/features/openings/editor/useOpeningEditor.ts'
       : '../../apps/hiring/src/features/openings/blueprint/useOpeningBlueprintEditor.ts',
     import.meta.url,
   );
-  // Execute the real hook with transport/auth adapters; Node does not load the portal's JSX graph.
-  const require = createRequire(source);
-  const compiled = ts.transpileModule(readFileSync(source, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports: Record<string, (...args: unknown[]) => Editor> = {};
-  compileFunction(compiled, ['require', 'exports'])((id: string) => {
-    if (id === '@tanstack/react-query') return query;
+  // Run the real editor and shared hook with the same QueryClient context.
+  const exports = loadHook(source, (id) => {
+    if (id === '@umbrine/ui/hooks/use-record-editor')
+      return loadHook(
+        new URL('../../packages/ui/src/hooks/use-record-editor.ts', import.meta.url),
+        sharedModules,
+      );
     if (id === '@umbrine/auth') return { useAccount: () => ({ user: { id: 'reviewer' } }) };
-    if (id === '@umbrine/ui/components/unsaved-changes') return { useUnsavedChanges: () => {} };
     if (id === '../../workflows/api') return { openingWorkflowKey: () => ['workflow'] };
     if (id === '../api' || id === './api')
       return {
         openingsApi: { get: () => response.promise, saveDraft: () => stored.promise },
-        blueprintApi: { get: () => response.promise, save: () => stored.promise },
+        blueprintApi: { get: () => response.promise, save: saveBlueprint },
       };
-    return require(id);
-  }, exports);
+    return sharedModules(id);
+  });
   const content = { name: 'Initial', description: '', sections: [], totalMinutes: null };
   const initial =
     kind === 'opening'
@@ -103,10 +132,16 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
         };
   let current!: Editor;
   function View() {
+    const blueprint = query.useQuery({
+      queryKey: blueprintKey,
+      queryFn: () => response.promise,
+      initialData: initial,
+      enabled: false,
+    });
     const value =
       kind === 'opening'
         ? exports.useOpeningEditor('organization', 'opening', initial, false)
-        : exports.useOpeningBlueprintEditor('organization', initial, false);
+        : exports.useOpeningBlueprintEditor('organization', blueprint.data, false);
     useLayoutEffect(() => {
       current = value;
     }, [value]);
@@ -136,6 +171,11 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
     get editor() {
       return current;
     },
+    get guarded() {
+      return guarded;
+    },
+    blueprintKey,
+    saveBlueprint,
     result,
     client,
     stored,
@@ -209,6 +249,8 @@ for (const kind of ['opening', 'blueprint'] as const) {
     assert.equal(view.editor.record.version, 3);
     assert.equal(view.editor.content.name, 'Even newer unsaved fields');
     assert.equal(view.editor.dirty, true);
+    if (kind === 'blueprint')
+      assert.deepEqual(view.client.getQueryData(view.blueprintKey), current);
   });
 
   void test(`${kind}: reload preserves edits made while its response is pending`, async (t) => {
@@ -263,3 +305,86 @@ for (const kind of ['opening', 'blueprint'] as const) {
     assert.equal(view.editor.dirty, true);
   });
 }
+
+void test('blueprint: save acknowledges the new revision without replacing later edits', async (t) => {
+  const view = screen(t, 'blueprint');
+  await view.render();
+  await view.edit('Submitted draft');
+  let pending!: Promise<unknown>;
+  await view.flush(() => {
+    pending = view.save();
+  });
+  assert.equal(view.editor.pending, true);
+  assert.equal(view.guarded, true);
+  const submitted = view.editor.form.state.values;
+  assert.deepEqual(view.saveBlueprint.mock.calls[0]?.arguments, [
+    'organization',
+    'opening',
+    { ...submitted, expectedVersion: 1, expectedSourceVersion: 'source' },
+  ]);
+
+  await view.edit('Typed during save');
+  const saved = { ...view.result, ...submitted };
+  view.refreshed.resolve();
+  await view.flush(() => {
+    view.stored.resolve(saved);
+    return pending;
+  });
+  assert.deepEqual(view.editor.record, saved);
+  assert.deepEqual(view.client.getQueryData(view.blueprintKey), saved);
+  assert.deepEqual(view.invalidation.mock.calls[0]?.arguments, [
+    {
+      queryKey: ['opening-blueprint-history', 'reviewer', 'organization', 'opening'],
+    },
+  ]);
+  assert.equal(view.editor.pending, false);
+  assert.equal(view.editor.content.name, 'Typed during save');
+  assert.equal(view.editor.dirty, true);
+  assert.equal(view.guarded, true);
+});
+
+void test('blueprint: retry after Reload sends the current Opening source version and the later edit', async (t) => {
+  const view = screen(t, 'blueprint');
+  await view.render();
+  const initial = view.editor.record;
+  await view.edit('Draft against the old source');
+  const conflict = new Error('Source changed');
+  await view.flush(async () => {
+    const saving = view.save();
+    view.stored.reject(conflict);
+    await assert.rejects(saving, conflict);
+  });
+  assert.equal(view.editor.save.error, conflict);
+
+  let pending!: Promise<unknown>;
+  await view.flush(() => {
+    pending = view.editor.reload.mutateAsync();
+  });
+  assert.equal(view.editor.pending, true);
+  await view.edit('Typed during recovery');
+  // The Opening source can change without a new blueprint revision.
+  const reloaded = { ...initial, sourceVersion: 'current-source' };
+  view.refreshed.resolve();
+  await view.flush(() => {
+    view.response.resolve(reloaded);
+    return pending;
+  });
+  assert.deepEqual(view.client.getQueryData(view.blueprintKey), reloaded);
+  assert.equal(view.editor.save.error, null);
+  assert.equal(view.editor.content.name, 'Typed during recovery');
+  assert.equal(view.guarded, true);
+
+  const values = view.editor.form.state.values;
+  view.saveBlueprint.mock.mockImplementationOnce(() =>
+    Promise.resolve({ ...reloaded, ...values, version: 2 }),
+  );
+  await view.flush(() => view.editor.retry());
+  assert.deepEqual(view.saveBlueprint.mock.calls[1]?.arguments, [
+    'organization',
+    'opening',
+    { ...values, expectedVersion: 1, expectedSourceVersion: 'current-source' },
+  ]);
+  assert.equal(view.editor.record.version, 2);
+  assert.equal(view.editor.dirty, false);
+  assert.equal(view.guarded, false);
+});
