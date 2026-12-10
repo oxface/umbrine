@@ -214,6 +214,9 @@ function SkillRecord({
                 organizationSlug={organizationSlug}
                 queryKey={['growth-skill-history', userId, organizationSlug, record.slug]}
                 load={(page, size) => api.skillHistory(organizationSlug, record.slug, page, size)}
+                loadEntry={(entryId) =>
+                  api.skillHistoryEntry(organizationSlug, record.slug, entryId)
+                }
               />
             ),
           },

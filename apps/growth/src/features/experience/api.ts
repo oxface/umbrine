@@ -74,6 +74,15 @@ export const experienceApi = {
       : client.GET(`${root}/{id}/history`, {
           params: { path: { organizationSlug, id }, query: { pageIndex, pageSize } },
         }),
+  historyEntry: (organizationSlug: string, id: string, entryId: string, personSlug?: string) =>
+    personSlug
+      ? client.GET(
+          '/api/organizations/{organizationSlug}/growth/shared-experience/{personSlug}/{id}/history/{entryId}',
+          { params: { path: { organizationSlug, personSlug, id, entryId } } },
+        )
+      : client.GET(`${root}/{id}/history/{entryId}`, {
+          params: { path: { organizationSlug, id, entryId } },
+        }),
   policy: async (organizationSlug: string) =>
     (await client.GET(policyRoot, { params: { path: { organizationSlug } } })).policy,
   applyPolicy: (organizationSlug: string, body: Schema['ApplyExperiencePolicy']) =>

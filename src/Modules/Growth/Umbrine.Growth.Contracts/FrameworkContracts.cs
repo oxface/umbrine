@@ -98,6 +98,16 @@ public sealed record TargetProfileDetail(
 
 public sealed record SaveTargetProfileDraft(TargetProfileDraft Content, long ExpectedVersion);
 
+/// <summary>One attributable accepted change, without its retained snapshot.</summary>
+public sealed record GrowthHistorySummary(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    string ActorId,
+    string Action,
+    int SchemaVersion
+);
+
+/// <summary>One attributable accepted change with its full retained snapshot.</summary>
 public sealed record GrowthHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -180,10 +190,17 @@ public interface ISkills
         CancellationToken cancellationToken
     );
 
-    /// <summary>Returns a stable page of attributable accepted-change snapshots.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Returns a stable page of attributable change summaries; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained skill snapshot after the same framework-view admission as <see cref="HistoryAsync"/>; an entry of another subject is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }
@@ -253,10 +270,17 @@ public interface ITargetProfiles
         CancellationToken cancellationToken
     );
 
-    /// <summary>Returns a stable page of attributable profile changes and their exact requirements.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Returns a stable page of attributable profile change summaries; requirements are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained profile snapshot and its exact requirements after the same framework-view admission as <see cref="HistoryAsync"/>; an entry of another subject is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

@@ -1,8 +1,6 @@
-using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
@@ -16,30 +14,6 @@ namespace Umbrine.IntegrationTests;
 public sealed class GrowthMentoringTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private sealed class AuditPayloadReads : DbCommandInterceptor
-    {
-        internal int FullSnapshots { get; private set; }
-
-        public override ValueTask<DbDataReader> ReaderExecutedAsync(
-            DbCommand command,
-            CommandExecutedEventData eventData,
-            DbDataReader result,
-            CancellationToken cancellationToken = default
-        )
-        {
-            if (
-                Enumerable
-                    .Range(0, result.FieldCount)
-                    .Any(index =>
-                        result.GetName(index).Equals("details", StringComparison.OrdinalIgnoreCase)
-                    )
-            )
-                FullSnapshots++;
-
-            return ValueTask.FromResult(result);
-        }
-    }
 
     [Fact]
     public async Task Assignments_PreparedBeforeRoadmap_KeepIndependentVersionsAndAttributedHistory()
@@ -267,6 +241,281 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
                     new(objective.Content, objective.Version),
                     Token
                 )
+        );
+    }
+
+    [Fact]
+    public async Task RoadmapHistory_EntryReads_ReadOneSnapshotBehindTheSameRoadmapAdmission()
+    {
+        var setup = await SetupAsync();
+        await using var coordinator = fixture.Services(setup.Owner, setup.Organization.Id);
+        var assignments = coordinator.GetRequiredService<IMentoringAssignments>();
+        var set = await assignments.ChangeAsync(
+            setup.Subject.Slug,
+            new(setup.Mentor, RoadmapParticipantKind.Mentor, true, 0),
+            Token
+        );
+        await GrantAsync(setup, setup.Mentor, GrowthPermissions.ViewAssignedRoadmaps);
+        await GrantAsync(setup, setup.Reader, GrowthPermissions.ViewAssignedRoadmaps);
+        var own = coordinator.GetRequiredService<IMyRoadmap>();
+        var notes = new string('n', 16_000);
+        var plan = await own.CreateAsync(Token);
+        plan = await own.SaveAsync(
+            plan.Id,
+            new(plan.Content with { Notes = notes }, plan.Version),
+            Token
+        );
+        var objective = await own.CreateObjectiveAsync(plan.Id, Token);
+        objective = await own.SaveObjectiveAsync(
+            objective.Slug,
+            new(objective.Content with { Title = "Retained objective" }, objective.Version),
+            Token
+        );
+
+        var reads = new AuditPayloadReads();
+        await using var observedMentor = fixture.Services(
+            setup.Mentor,
+            setup.Organization.Id,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        await using var observedOwner = fixture.Services(
+            setup.Owner,
+            setup.Organization.Id,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var shared = observedMentor.GetRequiredService<ISharedRoadmaps>();
+        var roadmapHistory = await shared.HistoryAsync(setup.Subject.Slug, null, new(), Token);
+        var objectiveHistory = await shared.ObjectiveHistoryAsync(
+            setup.Subject.Slug,
+            objective.Slug,
+            new(),
+            Token
+        );
+        var ownHistory = await observedOwner
+            .GetRequiredService<IMyRoadmap>()
+            .HistoryAsync(null, new(), Token);
+        var ownObjectiveHistory = await observedOwner
+            .GetRequiredService<IMyRoadmap>()
+            .ObjectiveHistoryAsync(objective.Slug, new(), Token);
+        var assignmentHistory = await observedOwner
+            .GetRequiredService<IMentoringAssignments>()
+            .HistoryAsync(setup.Subject.Slug, new(), Token);
+        Assert.Equal(2, roadmapHistory.TotalCount);
+        Assert.Equal(2, objectiveHistory.TotalCount);
+        Assert.Equal(roadmapHistory.TotalCount, ownHistory.TotalCount);
+        Assert.Equal(objectiveHistory.TotalCount, ownObjectiveHistory.TotalCount);
+        Assert.Single(assignmentHistory.Items);
+        Assert.Equal(0, reads.FullSnapshots);
+        Assert.Equal(0, reads.SnapshotReferences);
+
+        var saved = Assert.Single(roadmapHistory.Items, x => x.Action == "roadmap.plan-saved");
+        var savedObjective = objectiveHistory.Items[0];
+        var assignment = Assert.Single(assignmentHistory.Items);
+        Assert.Equal(
+            notes,
+            (await shared.HistoryEntryAsync(setup.Subject.Slug, null, saved.Id, Token))
+                .Details.GetProperty("Snapshot")
+                .GetProperty("Content")
+                .GetProperty("Notes")
+                .GetString()
+        );
+        Assert.Equal(
+            "Retained objective",
+            (
+                await shared.ObjectiveHistoryEntryAsync(
+                    setup.Subject.Slug,
+                    objective.Slug,
+                    savedObjective.Id,
+                    Token
+                )
+            )
+                .Details.GetProperty("Snapshot")
+                .GetProperty("Content")
+                .GetProperty("Title")
+                .GetString()
+        );
+        Assert.Equal(saved.Id, (await own.HistoryEntryAsync(plan.Id, saved.Id, Token)).Id);
+        Assert.Equal(
+            savedObjective.Id,
+            (await own.ObjectiveHistoryEntryAsync(objective.Slug, savedObjective.Id, Token)).Id
+        );
+        Assert.Equal(
+            "roadmap-participant.added",
+            (await assignments.HistoryEntryAsync(setup.Subject.Slug, assignment.Id, Token)).Action
+        );
+        Assert.Equal(2, reads.FullSnapshots);
+
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.HistoryEntryAsync(setup.Subject.Slug, null, savedObjective.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.ObjectiveHistoryEntryAsync(setup.Subject.Slug, objective.Slug, saved.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            own.HistoryEntryAsync(null, assignment.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            assignments.HistoryEntryAsync(setup.Subject.Slug, saved.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            assignments.HistoryEntryAsync(setup.MentorPerson.Slug, assignment.Id, Token)
+        );
+
+        await using (var outsider = fixture.Services(setup.Reader, setup.Organization.Id))
+        {
+            var outsiderShared = outsider.GetRequiredService<ISharedRoadmaps>();
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                outsiderShared.HistoryEntryAsync(setup.Subject.Slug, null, saved.Id, Token)
+            );
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                outsiderShared.ObjectiveHistoryEntryAsync(
+                    setup.Subject.Slug,
+                    objective.Slug,
+                    savedObjective.Id,
+                    Token
+                )
+            );
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                outsider
+                    .GetRequiredService<IMentoringAssignments>()
+                    .HistoryEntryAsync(setup.Subject.Slug, assignment.Id, Token)
+            );
+        }
+
+        var other = await SetupAsync();
+        await using (var foreign = fixture.Services(other.Owner, other.Organization.Id))
+        {
+            var foreignOwn = foreign.GetRequiredService<IMyRoadmap>();
+            await foreignOwn.CreateAsync(Token);
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                foreignOwn.HistoryEntryAsync(null, saved.Id, Token)
+            );
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                foreign
+                    .GetRequiredService<IMentoringAssignments>()
+                    .HistoryEntryAsync(other.Subject.Slug, assignment.Id, Token)
+            );
+        }
+
+        await assignments.ChangeAsync(
+            setup.Subject.Slug,
+            new(setup.Mentor, RoadmapParticipantKind.Mentor, false, set.Version),
+            Token
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.HistoryEntryAsync(setup.Subject.Slug, null, saved.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.ObjectiveHistoryEntryAsync(
+                setup.Subject.Slug,
+                objective.Slug,
+                savedObjective.Id,
+                Token
+            )
+        );
+    }
+
+    [Fact]
+    public async Task ExperienceHistory_EntryReads_ReadOneSnapshotBehindTheSameReadAdmission()
+    {
+        var setup = await SetupAsync();
+        await using var coordinator = fixture.Services(setup.Owner, setup.Organization.Id);
+        var assignments = coordinator.GetRequiredService<IMentoringAssignments>();
+        var set = await assignments.ChangeAsync(
+            setup.Subject.Slug,
+            new(setup.Mentor, RoadmapParticipantKind.Mentor, true, 0),
+            Token
+        );
+        await GrantAsync(setup, setup.Mentor, GrowthPermissions.ViewAssignedRoadmaps);
+        await GrantAsync(setup, setup.Reader, GrowthPermissions.ViewAssignedRoadmaps);
+        var own = coordinator.GetRequiredService<IPracticalExperience>();
+        var record = await own.CreateAsync(Token);
+        var evidence = Enumerable
+            .Range(0, 20)
+            .Select(index => new RoadmapEvidence($"Sample {index}", null, new string('e', 16_000)))
+            .ToArray();
+        record = await own.SaveAsync(
+            record.Id,
+            new(
+                record.Version,
+                new(
+                    "Retained experience",
+                    "Context",
+                    new(2025, 1, 1),
+                    new(2025, 6, 30),
+                    "Weekly",
+                    "Operated services",
+                    [],
+                    evidence
+                )
+            ),
+            Token
+        );
+        var unrelated = await own.CreateAsync(Token);
+
+        var reads = new AuditPayloadReads();
+        await using var observed = fixture.Services(
+            setup.Mentor,
+            setup.Organization.Id,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var shared = observed.GetRequiredService<IPracticalExperience>();
+        var history = await shared.HistoryAsync(record.Id, setup.Subject.Slug, new(), Token);
+        Assert.Equal(2, history.TotalCount);
+        Assert.Equal(0, reads.FullSnapshots);
+        Assert.Equal(0, reads.SnapshotReferences);
+
+        var saved = Assert.Single(history.Items, x => x.Action == "experience.saved");
+        var entry = await shared.HistoryEntryAsync(record.Id, setup.Subject.Slug, saved.Id, Token);
+        var content = entry.Details.GetProperty("Snapshot").GetProperty("Content");
+        Assert.Equal("Retained experience", content.GetProperty("Title").GetString());
+        Assert.Equal(20, content.GetProperty("Evidence").GetArrayLength());
+        Assert.Equal(1, reads.FullSnapshots);
+        Assert.Equal(saved.Id, (await own.HistoryEntryAsync(record.Id, null, saved.Id, Token)).Id);
+
+        var unrelatedEntry = Assert.Single(
+            (await own.HistoryAsync(unrelated.Id, null, new(), Token)).Items
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.HistoryEntryAsync(record.Id, setup.Subject.Slug, unrelatedEntry.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.HistoryEntryAsync(unrelated.Id, setup.Subject.Slug, saved.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.HistoryEntryAsync(record.Id, setup.MentorPerson.Slug, saved.Id, Token)
+        );
+
+        await using (var outsider = fixture.Services(setup.Reader, setup.Organization.Id))
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                outsider
+                    .GetRequiredService<IPracticalExperience>()
+                    .HistoryEntryAsync(record.Id, setup.Subject.Slug, saved.Id, Token)
+            );
+
+        var other = await SetupAsync();
+        await using (var foreign = fixture.Services(other.Owner, other.Organization.Id))
+        {
+            var foreignExperience = foreign.GetRequiredService<IPracticalExperience>();
+            var foreignRecord = await foreignExperience.CreateAsync(Token);
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                foreignExperience.HistoryEntryAsync(record.Id, null, saved.Id, Token)
+            );
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                foreignExperience.HistoryEntryAsync(foreignRecord.Id, null, saved.Id, Token)
+            );
+        }
+
+        await assignments.ChangeAsync(
+            setup.Subject.Slug,
+            new(setup.Mentor, RoadmapParticipantKind.Mentor, false, set.Version),
+            Token
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.HistoryEntryAsync(record.Id, setup.Subject.Slug, saved.Id, Token)
         );
     }
 

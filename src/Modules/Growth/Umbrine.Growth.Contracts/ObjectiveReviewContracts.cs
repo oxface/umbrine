@@ -231,9 +231,18 @@ public interface IAssignedObjectiveReviews
         int revision,
         CancellationToken cancellationToken
     );
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+
+    /// <summary>Pages change summaries of the assigned objective; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string objectiveSlug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained snapshot after the same current-reviewer admission as <see cref="HistoryAsync"/>; an entry of another objective is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string objectiveSlug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

@@ -343,10 +343,16 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         .toBe('Corrected later notes.');
       await panel.getByRole('tab', { name: 'Change history', exact: true }).click();
       await panel.locator('summary').filter({ hasText: 'Retained changes' }).click();
+      // Change history rows are summaries; expanding one reads its retained snapshot.
+      const snapshotRead = page.waitForResponse(
+        (response) =>
+          /\/history\/[0-9a-f-]{36}$/.test(new URL(response.url()).pathname) && response.ok(),
+      );
       await page
         .locator('summary')
         .filter({ hasText: 'Self-reported completion recorded' })
         .click();
+      await snapshotRead;
       await expect(
         page.getByText('My rollback notes Followed the runbook.', { exact: true }),
       ).toBeVisible();

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryKey } from '@tanstack/react-query';
 import { formatDateTime, useTranslation } from '@umbrine/i18n';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
-import { roadmapApi, type HistoryEntry } from './api';
+import { HistoryEntryDetails } from '../../shared/history/HistoryEntryDetails';
+import { roadmapApi, type HistoryEntry, type HistorySummary } from './api';
 import { sharedRoadmapsApi } from '../mentoring/api';
 import { reviewApi } from '../objective-reviews/api';
 import { SkillReference } from './SkillMapping';
@@ -49,22 +50,21 @@ export function RoadmapHistory({
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(25);
+  const historyKey = [
+    ...(assignedObjectiveSlug
+      ? ['growth-review', userId, organizationSlug, assignedObjectiveSlug, 'history']
+      : sharedPersonSlug
+        ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'history']
+        : [
+            objectiveSlug ? 'growth-objective-history' : 'growth-roadmap-history',
+            userId,
+            organizationSlug,
+          ]),
+    ...(objectiveSlug ? [objectiveSlug] : []),
+    roadmapId,
+  ];
   const query = useQuery({
-    queryKey: [
-      ...(assignedObjectiveSlug
-        ? ['growth-review', userId, organizationSlug, assignedObjectiveSlug, 'history']
-        : sharedPersonSlug
-          ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'history']
-          : [
-              objectiveSlug ? 'growth-objective-history' : 'growth-roadmap-history',
-              userId,
-              organizationSlug,
-            ]),
-      ...(objectiveSlug ? [objectiveSlug] : []),
-      roadmapId,
-      page,
-      size,
-    ],
+    queryKey: [...historyKey, page, size],
     queryFn: () =>
       assignedObjectiveSlug
         ? reviewApi.history(organizationSlug, assignedObjectiveSlug, page, size)
@@ -84,6 +84,22 @@ export function RoadmapHistory({
     enabled: open,
     meta: { errorDisplay: 'inline' },
   });
+  // Each entry is read through the same subject route as its page, so it repeats that admission.
+  const loadEntry = (entryId: string): Promise<HistoryEntry> =>
+    assignedObjectiveSlug
+      ? reviewApi.historyEntry(organizationSlug, assignedObjectiveSlug, entryId)
+      : sharedPersonSlug
+        ? objectiveSlug
+          ? sharedRoadmapsApi.objectiveHistoryEntry(
+              organizationSlug,
+              sharedPersonSlug,
+              objectiveSlug,
+              entryId,
+            )
+          : sharedRoadmapsApi.historyEntry(organizationSlug, sharedPersonSlug, entryId, roadmapId)
+        : objectiveSlug
+          ? roadmapApi.objectiveHistoryEntry(organizationSlug, objectiveSlug, entryId)
+          : roadmapApi.historyEntry(organizationSlug, entryId, roadmapId);
   return (
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer font-medium">{t(($) => $.history)}</summary>
@@ -96,7 +112,9 @@ export function RoadmapHistory({
           assignedObjectiveSlug={assignedObjectiveSlug}
           key={entry.id}
           organizationSlug={organizationSlug}
-          entry={entry}
+          summary={entry}
+          queryKey={[...historyKey, 'entry', entry.id]}
+          load={() => loadEntry(entry.id)}
         />
       ))}
       {!query.error && query.data && (
@@ -118,6 +136,46 @@ function HistorySnapshot({
   sharedPersonSlug,
   assignedObjectiveSlug,
   organizationSlug,
+  summary,
+  queryKey,
+  load,
+}: {
+  sharedPersonSlug?: string;
+  assignedObjectiveSlug?: string;
+  organizationSlug: string;
+  summary: HistorySummary;
+  queryKey: QueryKey;
+  load: () => Promise<HistoryEntry>;
+}) {
+  const { t } = useTranslation('roadmap');
+  const action = actions.find((item) => item === summary.action);
+  return (
+    <HistoryEntryDetails
+      className="my-3 rounded-lg border border-border p-4"
+      summary={
+        <>
+          {action ? t(($) => $[action]) : t(($) => $.change)} · {formatDateTime(summary.occurredAt)}{' '}
+          · {summary.actorId}
+        </>
+      }
+      queryKey={queryKey}
+      load={load}
+    >
+      {(entry) => (
+        <SnapshotContent
+          sharedPersonSlug={sharedPersonSlug}
+          assignedObjectiveSlug={assignedObjectiveSlug}
+          organizationSlug={organizationSlug}
+          entry={entry}
+        />
+      )}
+    </HistoryEntryDetails>
+  );
+}
+function SnapshotContent({
+  sharedPersonSlug,
+  assignedObjectiveSlug,
+  organizationSlug,
   entry,
 }: {
   sharedPersonSlug?: string;
@@ -126,89 +184,76 @@ function HistorySnapshot({
   entry: HistoryEntry;
 }) {
   const { t } = useTranslation('roadmap');
-  const [open, setOpen] = useState(false);
   const details = object(entry.details);
   const snapshot = object(details.Snapshot);
   const content = object(snapshot.Content);
-  const action = actions.find((item) => item === entry.action);
   const title = text(content.Title) || text(snapshot.Title);
   const requirements = array(content.Requirements);
   const baselines = array(content.Baselines);
   return (
-    <details
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="my-3 rounded-lg border border-border p-4"
-    >
-      <summary className="cursor-pointer text-sm">
-        {action ? t(($) => $[action]) : t(($) => $.change)} · {formatDateTime(entry.occurredAt)}
-      </summary>
-      {open && (
-        <div className="mt-3 space-y-3 whitespace-pre-wrap wrap-break-word text-sm">
-          <p>
-            {t(($) => $.historyVersion, {
-              version:
-                typeof details.Version === 'number' || typeof details.Version === 'string'
-                  ? String(details.Version)
-                  : '',
-              actor: entry.actorId,
-              date: formatDateTime(entry.occurredAt),
+    <div className="space-y-3 whitespace-pre-wrap wrap-break-word text-sm">
+      <p>
+        {t(($) => $.historyVersion, {
+          version:
+            typeof details.Version === 'number' || typeof details.Version === 'string'
+              ? String(details.Version)
+              : '',
+          actor: entry.actorId,
+          date: formatDateTime(entry.occurredAt),
+        })}
+      </p>
+      {title && <h3 className="text-base">{title}</h3>}
+      {text(content.Activities) && <p>{text(content.Activities)}</p>}
+      {text(content.EvidenceExpectations) && <p>{text(content.EvidenceExpectations)}</p>}
+      {text(content.Notes) && <p>{text(content.Notes)}</p>}
+      {text(snapshot.CompletionDescription) && <p>{text(snapshot.CompletionDescription)}</p>}
+      {text(snapshot.CancellationReason) && <p>{text(snapshot.CancellationReason)}</p>}
+      {[...requirements, ...baselines].map((value, index) => {
+        const reference = object(value);
+        return (
+          <div key={index} className="space-y-2">
+            <SkillReference
+              sharedPersonSlug={sharedPersonSlug}
+              assignedObjectiveSlug={assignedObjectiveSlug}
+              organizationSlug={organizationSlug}
+              requirement={{
+                skillSlug: text(reference.SkillSlug),
+                revision: Number(reference.Revision),
+                levelKey: text(reference.LevelKey),
+                pointKey: text(reference.PointKey) || null,
+              }}
+            />
+            {text(reference.Source) && (
+              <>
+                <p>
+                  {t(($) => $.provisional)} · {text(reference.AssessedOn)}
+                </p>
+                <p>{text(reference.Source)}</p>
+                <p>{text(reference.Notes)}</p>
+              </>
+            )}
+          </div>
+        );
+      })}
+      {array(content.Progress).map((value, index) => {
+        const progress = object(value);
+        return (
+          <div key={index} className="space-y-2 border-t border-border pt-3">
+            <p>{text(progress.RecordedOn)}</p>
+            <p>{text(progress.Notes)}</p>
+            {array(progress.Evidence).map((item, position) => {
+              const evidence = object(item);
+              return (
+                <div key={position} className="space-y-1">
+                  <h4 className="text-sm font-medium">{text(evidence.Label)}</h4>
+                  <p>{text(evidence.Url)}</p>
+                  <p>{text(evidence.SuppliedText)}</p>
+                </div>
+              );
             })}
-          </p>
-          {title && <h3 className="text-base">{title}</h3>}
-          {text(content.Activities) && <p>{text(content.Activities)}</p>}
-          {text(content.EvidenceExpectations) && <p>{text(content.EvidenceExpectations)}</p>}
-          {text(content.Notes) && <p>{text(content.Notes)}</p>}
-          {text(snapshot.CompletionDescription) && <p>{text(snapshot.CompletionDescription)}</p>}
-          {text(snapshot.CancellationReason) && <p>{text(snapshot.CancellationReason)}</p>}
-          {[...requirements, ...baselines].map((value, index) => {
-            const reference = object(value);
-            return (
-              <div key={index} className="space-y-2">
-                <SkillReference
-                  sharedPersonSlug={sharedPersonSlug}
-                  assignedObjectiveSlug={assignedObjectiveSlug}
-                  organizationSlug={organizationSlug}
-                  requirement={{
-                    skillSlug: text(reference.SkillSlug),
-                    revision: Number(reference.Revision),
-                    levelKey: text(reference.LevelKey),
-                    pointKey: text(reference.PointKey) || null,
-                  }}
-                />
-                {text(reference.Source) && (
-                  <>
-                    <p>
-                      {t(($) => $.provisional)} · {text(reference.AssessedOn)}
-                    </p>
-                    <p>{text(reference.Source)}</p>
-                    <p>{text(reference.Notes)}</p>
-                  </>
-                )}
-              </div>
-            );
-          })}
-          {array(content.Progress).map((value, index) => {
-            const progress = object(value);
-            return (
-              <div key={index} className="space-y-2 border-t border-border pt-3">
-                <p>{text(progress.RecordedOn)}</p>
-                <p>{text(progress.Notes)}</p>
-                {array(progress.Evidence).map((item, position) => {
-                  const evidence = object(item);
-                  return (
-                    <div key={position} className="space-y-1">
-                      <h4 className="text-sm font-medium">{text(evidence.Label)}</h4>
-                      <p>{text(evidence.Url)}</p>
-                      <p>{text(evidence.SuppliedText)}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </details>
+          </div>
+        );
+      })}
+    </div>
   );
 }

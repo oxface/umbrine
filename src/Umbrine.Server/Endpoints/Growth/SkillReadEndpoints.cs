@@ -74,5 +74,17 @@ internal static class SkillReadEndpoints
                     )
             )
             .WithName("GetGrowthSkillHistory");
+        reads
+            .MapGet(
+                "/{skillSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string skillSlug,
+                    Guid entryId,
+                    ISkills service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(skillSlug, entryId, cancellationToken)
+            )
+            .WithName("GetGrowthSkillHistoryEntry");
     }
 }

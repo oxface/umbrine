@@ -84,7 +84,9 @@ scale should be addressed through paged owning-module contracts rather than priv
 ## Portal composition and verification
 
 **Mentoring** provides a coordinator table and overlay participant editor, with deliberate Add/Remove
-commands and assignment-history snapshots. The form uses TanStack Form and the shared paged Combobox;
+commands and assignment history. History rows show the change, actor and time; the participant or
+assessor snapshot loads only when an entry is expanded, through `.../history/{entryId}` behind the
+same coordinator admission. The form uses TanStack Form and the shared paged Combobox;
 selection drafts and pending writes use the existing unsaved-change guards. Remove requires a concrete
 participant confirmation. Stale changes retain the selection and offer a refresh.
 

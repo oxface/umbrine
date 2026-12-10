@@ -124,9 +124,12 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         Assert.Equal(1, Assert.Single(nextProfile.Draft!.Content.Requirements).Revision);
         var history = await skills.HistoryAsync(skill.Slug, new(0, 100), Token);
         Assert.Equal(7, history.TotalCount);
-        Assert.Contains(history.Items, x =>
-            x.Action == "skill.published"
-            && x.Details.GetProperty("Snapshot")
+        var published = new List<GrowthHistoryEntry>();
+        foreach (var item in history.Items.Where(x => x.Action == "skill.published"))
+            published.Add(await skills.HistoryEntryAsync(skill.Slug, item.Id, Token));
+
+        Assert.Contains(published, x =>
+            x.Details.GetProperty("Snapshot")
                 .GetProperty("Content")
                 .GetProperty("SourceText")
                 .GetString() == Source
@@ -246,6 +249,131 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<AccessDeniedException>(() => tags.ListAsync(Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             profiles.ListAsync(new(), null, Token)
+        );
+    }
+
+    [Fact]
+    public async Task SkillHistory_EntryReads_ReadOneSnapshotBehindTheListAdmission()
+    {
+        var subject = "growth-history-" + Guid.NewGuid();
+        var owner = (await fixture.Account(subject)).Id;
+        OrganizationSummary organization;
+        await using (var global = fixture.Services(owner, null))
+            organization = await global
+                .GetRequiredService<IOrganizationAccess>()
+                .CreateAsync("Growth history", Token);
+
+        await using var scope = fixture.Services(owner, organization.Id);
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        var grant = await permissions.ChangeAsync(
+            owner,
+            new(GrowthPermissions.MaintainFramework, true, 0),
+            Token
+        );
+        var skills = scope.GetRequiredService<ISkills>();
+        var large = Complete() with { SourceText = new string('s', 1_000_000) };
+        var skill = await skills.CreateAsync(Token);
+        skill = await skills.SaveDraftAsync(skill.Slug, new(large, skill.Version), Token);
+        skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        var other = await skills.CreateAsync(Token);
+        var profiles = scope.GetRequiredService<ITargetProfiles>();
+        var profile = await profiles.CreateAsync(Token);
+
+        var reads = new AuditPayloadReads();
+        await using var observed = fixture.Services(
+            owner,
+            organization.Id,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var history = await observed
+            .GetRequiredService<ISkills>()
+            .HistoryAsync(skill.Slug, new(0, 100), Token);
+        var profileHistory = await observed
+            .GetRequiredService<ITargetProfiles>()
+            .HistoryAsync(profile.Slug, new(0, 100), Token);
+        Assert.Equal(3, history.TotalCount);
+        Assert.Single(profileHistory.Items);
+        Assert.Equal(0, reads.FullSnapshots);
+        Assert.Equal(0, reads.SnapshotReferences);
+
+        var published = Assert.Single(history.Items, x => x.Action == "skill.published");
+        var entry = await observed
+            .GetRequiredService<ISkills>()
+            .HistoryEntryAsync(skill.Slug, published.Id, Token);
+        Assert.Equal(published.Id, entry.Id);
+        Assert.Equal(owner.ToString("D"), entry.ActorId);
+        Assert.Equal(
+            large.SourceText,
+            entry
+                .Details.GetProperty("Snapshot")
+                .GetProperty("Content")
+                .GetProperty("SourceText")
+                .GetString()
+        );
+        Assert.Equal(1, reads.FullSnapshots);
+        var otherEntry = Assert.Single((await skills.HistoryAsync(other.Slug, new(), Token)).Items);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            skills.HistoryEntryAsync(skill.Slug, otherEntry.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            skills.HistoryEntryAsync(skill.Slug, Guid.CreateVersion7(), Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            profiles.HistoryEntryAsync(profile.Slug, published.Id, Token)
+        );
+        Assert.Equal(
+            "target-profile.created",
+            (
+                await profiles.HistoryEntryAsync(
+                    profile.Slug,
+                    Assert.Single(profileHistory.Items).Id,
+                    Token
+                )
+            ).Action
+        );
+
+        using (var client = fixture.Client(subject))
+        {
+            var path = $"/api/organizations/{organization.Slug}/growth/skills/{skill.Slug}/history";
+            Assert.Equal(
+                published.Id,
+                (
+                    await client.GetFromJsonAsync<GrowthHistoryEntry>(
+                        $"{path}/{published.Id}",
+                        Token
+                    )
+                )!.Id
+            );
+            Assert.Equal(
+                HttpStatusCode.NotFound,
+                (await client.GetAsync($"{path}/{otherEntry.Id}", Token)).StatusCode
+            );
+        }
+
+        var (foreignOwner, foreign) = await OrganizationAsync();
+        await using (var foreignScope = fixture.Services(foreignOwner, foreign.Id))
+        {
+            var foreignSkills = foreignScope.GetRequiredService<ISkills>();
+            var foreignSkill = await foreignSkills.CreateAsync(Token);
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                foreignSkills.HistoryEntryAsync(skill.Slug, published.Id, Token)
+            );
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                foreignSkills.HistoryEntryAsync(foreignSkill.Slug, published.Id, Token)
+            );
+        }
+
+        await permissions.ChangeAsync(
+            owner,
+            new(GrowthPermissions.MaintainFramework, false, grant.Version),
+            Token
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            skills.HistoryEntryAsync(skill.Slug, published.Id, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            profiles.HistoryEntryAsync(profile.Slug, published.Id, Token)
         );
     }
 
@@ -389,8 +517,7 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         var history = await freshSkills.HistoryAsync(skill.Slug, new(), Token);
         Assert.Equal(
             "Hard",
-            history
-                .Items[0]
+            (await freshSkills.HistoryEntryAsync(skill.Slug, history.Items[0].Id, Token))
                 .Details.GetProperty("Snapshot")
                 .GetProperty("RemovedTag")
                 .GetProperty("Name")
@@ -398,7 +525,10 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         );
         Assert.Equal(
             2,
-            history.Items[1].Details.GetProperty("Snapshot").GetProperty("Tags").GetArrayLength()
+            (await freshSkills.HistoryEntryAsync(skill.Slug, history.Items[1].Id, Token))
+                .Details.GetProperty("Snapshot")
+                .GetProperty("Tags")
+                .GetArrayLength()
         );
         await Assert.ThrowsAsync<GrowthConflictException>(() =>
             skills.SetTagsAsync(skill.Slug, new([], skill.Version), Token)

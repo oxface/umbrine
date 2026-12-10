@@ -39,7 +39,9 @@ stores its title, Active/Closed state, creation and closure timestamps; a Postgr
 index enforces the active constraint. Creation is explicit; reads do not create data. `My roadmap`
 resolves the active record and then pins its ID in the URL. The ordinary owner/shared workspace
 opens any retained roadmap by identity. Roadmap history is a paged list of records, independently
-of the per-record audit trail labeled Change history.
+of the per-record audit trail labeled Change history. Change history pages carry only action,
+actor and time; each roadmap or objective snapshot is read on expand from
+`.../history/{entryId}` behind the same own, shared or assigned-reviewer admission as its page.
 
 Closing retains unfinished objectives and all evidence/review records without copying or moving
 them. Closed roadmap, objective and assessment writes conflict. Pending agreement or completion
@@ -93,7 +95,8 @@ Growth opens **My roadmap**, with framework maintenance available through the sa
 menu. Organization/account loading stays in the shared portal shell; Growth's shared access client
 is consumed by both framework and roadmap views. Business forms use TanStack Form; objective
 collections use TanStack Table with server-side paging and skill/state filtering. Historical
-snapshots render retained business text and reference context rather than arbitrary JSON.
+snapshots load one entry at a time when expanded and render retained business text and reference
+context rather than arbitrary JSON.
 
 The roadmap uses Overview, Objectives, Starting levels, Plan, Participants and Change history tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
 bound the optional work window; Expected next review is an independent reminder. These labels

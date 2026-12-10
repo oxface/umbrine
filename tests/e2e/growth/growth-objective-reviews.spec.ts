@@ -252,9 +252,13 @@ test('Objective agreement and completion retain partial findings through return 
       assignments.getByRole('listitem').filter({ hasText: 'Review specialist' }),
     ).toBeVisible();
     await assignments.getByText('Assessor history', { exact: true }).click();
-    await expect(
-      assignments.getByRole('article').filter({ hasText: 'Review specialist' }),
-    ).toBeVisible();
+    // History rows are summaries; the assessor snapshot loads when the latest change is expanded.
+    const latestAssessorChange = assignments.getByRole('article').first();
+    await latestAssessorChange
+      .locator('summary')
+      .filter({ hasText: 'View saved assignment' })
+      .click();
+    await expect(latestAssessorChange).toContainText('Review specialist');
     const employeePage = await employee.newPage();
     await employeePage.goto(
       growthOrigin + root + `/roadmap?tab=objectives&objective=${objective.slug}`,

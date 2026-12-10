@@ -37,6 +37,18 @@ internal static class MyRoadmapReadEndpoints
             .WithName("GetMyGrowthRoadmapHistory");
         reads
             .MapGet(
+                "/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    Guid entryId,
+                    Guid? roadmapId,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(roadmapId, entryId, cancellationToken)
+            )
+            .WithName("GetMyGrowthRoadmapHistoryEntry");
+        reads
+            .MapGet(
                 "/objectives",
                 (
                     string organizationSlug,
@@ -86,6 +98,18 @@ internal static class MyRoadmapReadEndpoints
                     )
             )
             .WithName("GetMyGrowthObjectiveHistory");
+        reads
+            .MapGet(
+                "/objectives/{objectiveSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    Guid entryId,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) => service.ObjectiveHistoryEntryAsync(objectiveSlug, entryId, cancellationToken)
+            )
+            .WithName("GetMyGrowthObjectiveHistoryEntry");
     }
 
     internal static RoadmapObjectiveState? ParseState(string? value) =>

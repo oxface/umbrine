@@ -113,7 +113,7 @@ internal sealed partial class SharedRoadmaps(
         CancellationToken cancellationToken
     ) => (await RequireObjectiveAsync(personSlug, objectiveSlug, cancellationToken)).ToDetail();
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         Guid? roadmapId,
         PageRequest page,
@@ -121,10 +121,21 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var roadmap = await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
-        return await audit.HistoryAsync("roadmap", roadmap.Id, page, cancellationToken);
+        return await audit.SummariesAsync("roadmap", roadmap.Id, page, cancellationToken);
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> ObjectiveHistoryAsync(
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid? roadmapId,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var roadmap = await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
+        return await audit.EntryAsync("roadmap", roadmap.Id, entryId, cancellationToken);
+    }
+
+    public async Task<PagedResult<GrowthHistorySummary>> ObjectiveHistoryAsync(
         string personSlug,
         string objectiveSlug,
         PageRequest page,
@@ -132,7 +143,28 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var objective = await RequireObjectiveAsync(personSlug, objectiveSlug, cancellationToken);
-        return await audit.HistoryAsync("roadmap-objective", objective.Id, page, cancellationToken);
+        return await audit.SummariesAsync(
+            "roadmap-objective",
+            objective.Id,
+            page,
+            cancellationToken
+        );
+    }
+
+    public async Task<GrowthHistoryEntry> ObjectiveHistoryEntryAsync(
+        string personSlug,
+        string objectiveSlug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var objective = await RequireObjectiveAsync(personSlug, objectiveSlug, cancellationToken);
+        return await audit.EntryAsync(
+            "roadmap-objective",
+            objective.Id,
+            entryId,
+            cancellationToken
+        );
     }
 
     private async Task<Roadmap> RequireRoadmapAsync(

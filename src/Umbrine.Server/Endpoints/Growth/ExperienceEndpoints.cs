@@ -138,6 +138,19 @@ internal static class ExperienceEndpoints
                     )
             )
             .WithName("GetSharedGrowthExperienceHistory");
+        group
+            .MapGet(
+                "/{id:guid}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid id,
+                    Guid entryId,
+                    IPracticalExperience service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(id, personSlug, entryId, cancellationToken)
+            )
+            .WithName("GetSharedGrowthExperienceHistoryEntry");
     }
 
     private static void MapOwnReads(RouteGroupBuilder group)
@@ -203,5 +216,17 @@ internal static class ExperienceEndpoints
                     )
             )
             .WithName("GetMyGrowthExperienceHistory");
+        group
+            .MapGet(
+                "/{id:guid}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    Guid entryId,
+                    IPracticalExperience service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(id, null, entryId, cancellationToken)
+            )
+            .WithName("GetMyGrowthExperienceHistoryEntry");
     }
 }

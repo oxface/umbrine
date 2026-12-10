@@ -11,6 +11,7 @@ export type ObjectiveContent = Schema['RoadmapObjectiveDraft'];
 export type Requirement = Schema['ObjectiveRequirement'];
 export type Baseline = Schema['RoadmapBaseline'];
 export type ObjectiveState = Schema['RoadmapObjectiveState'];
+export type HistorySummary = Schema['GrowthHistorySummary'];
 export type HistoryEntry = Schema['GrowthHistoryEntry'];
 const root = '/api/organizations/{organizationSlug}/growth/me/roadmap' as const;
 const records = '/api/organizations/{organizationSlug}/growth/me/roadmaps' as const;
@@ -113,6 +114,10 @@ export const roadmapApi = {
     client.GET(`${root}/history`, {
       params: { ...parameters(organizationSlug), query: { pageIndex, pageSize, roadmapId } },
     }),
+  historyEntry: (organizationSlug: string, entryId: string, roadmapId?: string) =>
+    client.GET(`${root}/history/{entryId}`, {
+      params: { path: { organizationSlug, entryId }, query: { roadmapId } },
+    }),
   objectiveHistory: (
     organizationSlug: string,
     objectiveSlug: string,
@@ -124,5 +129,9 @@ export const roadmapApi = {
         ...objectiveParameters(organizationSlug, objectiveSlug),
         query: { pageIndex, pageSize },
       },
+    }),
+  objectiveHistoryEntry: (organizationSlug: string, objectiveSlug: string, entryId: string) =>
+    client.GET(`${objective}/history/{entryId}`, {
+      params: { path: { organizationSlug, objectiveSlug, entryId } },
     }),
 };

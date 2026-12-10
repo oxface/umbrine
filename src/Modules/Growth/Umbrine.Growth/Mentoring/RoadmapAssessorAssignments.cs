@@ -166,7 +166,7 @@ internal sealed class RoadmapAssessorAssignments(
         return result;
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         Guid roadmapId,
         PageRequest page,
@@ -174,7 +174,18 @@ internal sealed class RoadmapAssessorAssignments(
     )
     {
         await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
-        return await audit.HistoryAsync("roadmap-assessors", roadmapId, page, cancellationToken);
+        return await audit.SummariesAsync("roadmap-assessors", roadmapId, page, cancellationToken);
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid roadmapId,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
+        return await audit.EntryAsync("roadmap-assessors", roadmapId, entryId, cancellationToken);
     }
 
     private async Task<Roadmap> RequireRoadmapAsync(

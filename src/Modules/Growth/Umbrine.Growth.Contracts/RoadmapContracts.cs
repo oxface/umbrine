@@ -222,17 +222,31 @@ public interface IMyRoadmap
         CancellationToken cancellationToken
     );
 
-    /// <summary>Reads the caller's retained planning snapshots.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Pages change summaries of the caller's admitted roadmap; planning snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         Guid? roadmapId,
         PageRequest page,
         CancellationToken cancellationToken
     );
 
-    /// <summary>Reads an owned objective's retained notes, evidence and state snapshots.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> ObjectiveHistoryAsync(
+    /// <summary>Returns one retained planning snapshot of the same admitted roadmap as <see cref="HistoryAsync"/>; an entry of another roadmap is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        Guid? roadmapId,
+        Guid entryId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Pages change summaries of an owned objective; notes, evidence and state snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> ObjectiveHistoryAsync(
         string slug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained snapshot of the same owned objective as <see cref="ObjectiveHistoryAsync"/>; an entry of another objective is not found.</summary>
+    Task<GrowthHistoryEntry> ObjectiveHistoryEntryAsync(
+        string slug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

@@ -53,6 +53,18 @@ internal static class MyAssessmentHistoryEndpoints
                     )
             )
             .WithName("GetMyHistoricalAssessmentHistory");
+        assessments
+            .MapGet(
+                "/{assessmentSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string assessmentSlug,
+                    Guid entryId,
+                    IMyAssessmentHistory service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(assessmentSlug, entryId, cancellationToken)
+            )
+            .WithName("GetMyHistoricalAssessmentHistoryEntry");
         var writes = assessments.MapGroup("").AddEndpointFilter<ValidateAntiforgery>();
         writes
             .MapPost(

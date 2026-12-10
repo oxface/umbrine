@@ -262,15 +262,43 @@ internal sealed class PracticalExperience(
         return row.Detail();
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         Guid id,
         string? personSlug,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
-        await GetAsync(id, personSlug, cancellationToken);
-        return await audit.HistoryAsync("practical-experience", id, page, cancellationToken);
+        await RequireHistorySubjectAsync(id, personSlug, cancellationToken);
+        return await audit.SummariesAsync("practical-experience", id, page, cancellationToken);
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        Guid id,
+        string? personSlug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        await RequireHistorySubjectAsync(id, personSlug, cancellationToken);
+        return await audit.EntryAsync("practical-experience", id, entryId, cancellationToken);
+    }
+
+    /// <summary>Applies the same read admission as <see cref="GetAsync"/> without loading the record's evidence.</summary>
+    private async Task RequireHistorySubjectAsync(
+        Guid id,
+        string? personSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await ReaderAsync(personSlug, cancellationToken);
+        if (
+            !await db
+                .ExperienceEntries.AsNoTracking()
+                .IgnoreAutoIncludes()
+                .AnyAsync(x => x.PersonId == person.Id && x.Id == id, cancellationToken)
+        )
+            throw new GrowthNotFoundException();
     }
 
     private async Task SaveChangesAsync(CancellationToken cancellationToken)

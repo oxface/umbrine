@@ -47,7 +47,10 @@ person's record. Mentoring and objective-review assignments do not grant access 
 source documents; permitted PPR sources must be included explicitly through review operations.
 
 The API lives under `/api/organizations/{organizationSlug}/growth/me/assessment-history` and supports
-paged listing/history, create, get, save, record and correct. Writes require CSRF and optimistic
+paged listing, create, get, save, record and correct. Change history is a page of summaries (action,
+time and actor) at `.../{assessmentSlug}/history`; one retained transcription snapshot and its
+correction reason are read from `.../history/{entryId}` behind the same own-source admission, and an
+entry of another record is not found. Writes require CSRF and optimistic
 versions. A nonempty source SHA-256 is unique for a person within the organization. The hash is
 source identity for duplicate prevention, not a verified document upload or authenticity claim.
 
@@ -56,14 +59,16 @@ source identity for duplicate prevention, not a verified document upload or auth
 The Growth module owns relational source rows, tenant-scoped composite keys, migration and runtime
 grants. Synchronous/asynchronous save guards freeze recorded roots and children until correction
 is explicitly opened. Every accepted change commits a full attributed snapshot in the same
-transaction. Runtime audit storage remains append-only. Privileged SQL is outside these application
+transaction. Snapshots stay retained in full; history pages never select or evaluate them, so a
+record with large source text pages as cheaply as a small one. Runtime audit storage remains append-only. Privileged SQL is outside these application
 guards; arbitrary database administrators are not isolated by PostgreSQL RLS, which is accepted for
 Growth before v1 ([ADR 0013](../architecture/adr/0013-row-level-security-for-module-contexts.md)) but not yet enforced.
 
 `GrowthHistoricalAssessmentTests` exercises admission, current person links, independent source
-counts, exact nested text, corrections/history, stale versions, duplicate hashes, other people and
-tenants, revoked authority, audit rollback and HTTP/CSRF validation. The historical-source browser
-journey exercises editing, recording/correction, retained snapshots and desktop/mobile presentation
+counts, exact nested text, corrections/history, summary-only history pages observed at the command
+level, per-entry snapshot reads, stale versions, duplicate hashes, other people and
+tenants, entries of other records, revoked authority, audit rollback and HTTP/CSRF validation. The historical-source browser
+journey exercises editing, recording/correction, retained snapshots expanded one at a time and desktop/mobile presentation
 on the disposable E2E topology.
 
 ## Source setup boundary

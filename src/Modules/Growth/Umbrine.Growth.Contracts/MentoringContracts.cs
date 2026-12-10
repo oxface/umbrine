@@ -92,10 +92,17 @@ public interface IMentoringAssignments
         CancellationToken cancellationToken
     );
 
-    /// <summary>Reads retained assignment snapshots without exposing roadmap history.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Pages assignment change summaries without exposing roadmap history; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained assignment snapshot after the same coordinator admission as <see cref="HistoryAsync"/>; an entry of another person is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }
@@ -150,17 +157,35 @@ public interface ISharedRoadmaps
         CancellationToken cancellationToken
     );
 
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Pages change summaries of an admitted roadmap; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         Guid? roadmapId,
         PageRequest page,
         CancellationToken cancellationToken
     );
 
-    Task<PagedResult<GrowthHistoryEntry>> ObjectiveHistoryAsync(
+    /// <summary>Returns one retained snapshot of the same admitted roadmap as <see cref="HistoryAsync"/>; an entry of another roadmap is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid? roadmapId,
+        Guid entryId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Pages change summaries of an admitted objective; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> ObjectiveHistoryAsync(
         string personSlug,
         string objectiveSlug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained snapshot of the same admitted objective as <see cref="ObjectiveHistoryAsync"/>; an entry of another objective is not found.</summary>
+    Task<GrowthHistoryEntry> ObjectiveHistoryEntryAsync(
+        string personSlug,
+        string objectiveSlug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 

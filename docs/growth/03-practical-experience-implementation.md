@@ -21,7 +21,10 @@ review/audit snapshots keep their immutable documents. Growth's `Init` migration
 relational model directly under the shared [migration lifecycle](../architecture/03-coding-conventions.md#migration-lifecycle).
 
 Entry saves/archive use optimistic versions and atomic audit; policies use observed
-revision and unique tenant/revision insertion. Runtime roles cannot delete entries or update/delete
+revision and unique tenant/revision insertion. Every accepted entry change retains a full snapshot.
+Entry history pages carry only action, actor and time; the record's snapshot, including evidence,
+is read one entry at a time from `.../{id}/history/{entryId}` after the same own or person-wide
+read admission, and an entry of another record is not found. Runtime roles cannot delete entries or update/delete
 policies and approved outcomes. Tenant ownership and finished-review guards cover the new rows.
 Module migrations are generated without applying them to persistent developer data.
 
@@ -50,9 +53,9 @@ requirements still apply. No separate experience approval workflow or skill-leve
 ## Interface and verification boundaries
 
 Experience uses shared collections, TanStack Form/autosave, Base UI fields, aggregate detail pages
-and child skill-estimate panels. Evidence fields are shared with objective progress. Own and
-shared experience cache keys come from one key builder whose own and person scopes are disjoint by
-construction. Roadmap gap
+and child skill-estimate panels. Evidence fields are shared with objective progress. Change
+history rows expand to load their retained record. Own and shared experience cache keys come from
+one key builder whose own and person scopes are disjoint by construction. Roadmap gap
 views distinguish required, claimed and confirmed XP. PPR retains manual contribution and
 consolidation alongside its existing private reviewed-draft assistants.
 

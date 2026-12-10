@@ -192,8 +192,10 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
             Token
         );
         var history = await service.ObjectiveHistoryAsync(objective.Slug, new(0, 100), Token);
-        var completed = Assert.Single(history.Items, x =>
-            x.Action == "roadmap-objective.self-completed"
+        var completed = await service.ObjectiveHistoryEntryAsync(
+            objective.Slug,
+            Assert.Single(history.Items, x => x.Action == "roadmap-objective.self-completed").Id,
+            Token
         );
         Assert.Equal(completedVersion, completed.Details.GetProperty("Version").GetInt64());
         Assert.Equal(

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { formatDateTime, useTranslation } from '@umbrine/i18n';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
+import { HistoryEntryDetails } from '../../shared/history/HistoryEntryDetails';
 import { assessmentApi } from './api';
 import { AssessmentContent } from './AssessmentContent';
 const actions = [
@@ -37,7 +38,13 @@ export function AssessmentChanges({
       <ErrorMessage error={query.error} />
       {open && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
       {query.data?.items.map((entry) => (
-        <Snapshot key={entry.id} entry={entry} />
+        <Snapshot
+          key={entry.id}
+          organizationSlug={organizationSlug}
+          userId={userId}
+          assessmentSlug={assessmentSlug}
+          entry={entry}
+        />
       ))}
       {query.data && (
         <CollectionPagination
@@ -63,32 +70,47 @@ export function AssessmentChanges({
   );
 }
 function Snapshot({
+  organizationSlug,
+  userId,
+  assessmentSlug,
   entry,
 }: {
+  organizationSlug: string;
+  userId: string;
+  assessmentSlug: string;
   entry: Awaited<ReturnType<typeof assessmentApi.history>>['items'][number];
 }) {
   const { t } = useTranslation('assessmentHistory');
-  const [open, setOpen] = useState(false);
   const action = actions.find((a) => a === entry.action);
   return (
-    <details
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="my-3 min-w-0 rounded-lg border border-border p-4"
+    <HistoryEntryDetails
+      summary={
+        <>
+          {action ? t(($) => $[action]) : t(($) => $.snapshot)} · {formatDateTime(entry.occurredAt)}{' '}
+          · {t(($) => $.by, { actor: entry.actorId })}
+        </>
+      }
+      queryKey={[
+        'growth-assessment-history',
+        userId,
+        organizationSlug,
+        assessmentSlug,
+        'entry',
+        entry.id,
+      ]}
+      load={() => assessmentApi.historyEntry(organizationSlug, assessmentSlug, entry.id)}
     >
-      <summary className="cursor-pointer text-sm">
-        {action ? t(($) => $[action]) : t(($) => $.snapshot)} · {formatDateTime(entry.occurredAt)}
-      </summary>
-      {open && (
-        <div className="mt-4 min-w-0 space-y-4">
-          <p className="text-sm">{t(($) => $.by, { actor: entry.actorId })}</p>
-          {entry.reason && <p className="whitespace-pre-wrap wrap-break-word">{entry.reason}</p>}
+      {(snapshot) => (
+        <div className="min-w-0 space-y-4">
+          {snapshot.reason && (
+            <p className="whitespace-pre-wrap wrap-break-word">{snapshot.reason}</p>
+          )}
           <AssessmentContent
-            content={entry.record.content}
-            comparisons={entry.record.comparisons}
+            content={snapshot.record.content}
+            comparisons={snapshot.record.comparisons}
           />
         </div>
       )}
-    </details>
+    </HistoryEntryDetails>
   );
 }

@@ -196,7 +196,7 @@ internal sealed class MentoringAssignments(
         return snapshot;
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         PageRequest page,
         CancellationToken cancellationToken
@@ -204,10 +204,26 @@ internal sealed class MentoringAssignments(
     {
         await access.RequireCoordinatorAsync(cancellationToken);
         var subject = await access.FindPersonAsync(personSlug, cancellationToken);
-        return await audit.HistoryAsync(
+        return await audit.SummariesAsync(
             "roadmap-participants",
             subject.Id,
             page,
+            cancellationToken
+        );
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        await access.RequireCoordinatorAsync(cancellationToken);
+        var subject = await access.FindPersonAsync(personSlug, cancellationToken);
+        return await audit.EntryAsync(
+            "roadmap-participants",
+            subject.Id,
+            entryId,
             cancellationToken
         );
     }

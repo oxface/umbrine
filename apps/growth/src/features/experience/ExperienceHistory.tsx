@@ -3,6 +3,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
 import { AuditHistory } from '@umbrine/ui/components/audit-history';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
+import { HistoryEntryDetails } from '../../shared/history/HistoryEntryDetails';
 import { experienceApi } from './api';
 import { experienceKeys } from './keys';
 const actions = ['experience.created', 'experience.saved', 'experience.archived'] as const;
@@ -41,33 +42,23 @@ export function ExperienceHistory({
         pending={query.isPending}
         error={query.error}
         renderEvent={(entry) => {
-          const content = object(object(object(entry.details).Snapshot).Content);
           const action = actions.find((a) => a === entry.action);
           return {
             title: action ? t(($) => $[action]) : entry.action,
             details: (
-              <div className="space-y-2 text-sm">
-                <p>{text(content.Title)}</p>
-                <p>
-                  {text(content.StartsOn)} – {text(content.EndsOn)}
-                </p>
-                <p className="whitespace-pre-wrap">{text(content.Context)}</p>
-                <p className="whitespace-pre-wrap">{text(content.Frequency)}</p>
-                <p className="whitespace-pre-wrap">{text(content.Responsibilities)}</p>
-                {Array.isArray(content.Skills) &&
-                  content.Skills.map((skill, index) => {
-                    const s = object(skill);
-                    return (
-                      <p key={index}>
-                        {text(s.SkillName)} ·{' '}
-                        {typeof s.ActiveMonths === 'number' || typeof s.ActiveMonths === 'string'
-                          ? String(s.ActiveMonths)
-                          : ''}{' '}
-                        {t(($) => $.months)}
-                      </p>
-                    );
-                  })}
-              </div>
+              <HistoryEntryDetails
+                summary={t(($) => $.snapshot)}
+                queryKey={experienceKeys.historyEntry(
+                  userId,
+                  organizationSlug,
+                  personSlug,
+                  id,
+                  entry.id,
+                )}
+                load={() => experienceApi.historyEntry(organizationSlug, id, entry.id, personSlug)}
+              >
+                {(snapshot) => <ExperienceSnapshot details={snapshot.details} />}
+              </HistoryEntryDetails>
             ),
           };
         }}
@@ -85,5 +76,33 @@ export function ExperienceHistory({
         />
       )}
     </section>
+  );
+}
+function ExperienceSnapshot({ details }: { details: unknown }) {
+  const { t } = useTranslation('experience');
+  const content = object(object(object(details).Snapshot).Content);
+  return (
+    <div className="space-y-2 text-sm">
+      <p>{text(content.Title)}</p>
+      <p>
+        {text(content.StartsOn)} – {text(content.EndsOn)}
+      </p>
+      <p className="whitespace-pre-wrap">{text(content.Context)}</p>
+      <p className="whitespace-pre-wrap">{text(content.Frequency)}</p>
+      <p className="whitespace-pre-wrap">{text(content.Responsibilities)}</p>
+      {Array.isArray(content.Skills) &&
+        content.Skills.map((skill, index) => {
+          const s = object(skill);
+          return (
+            <p key={index}>
+              {text(s.SkillName)} ·{' '}
+              {typeof s.ActiveMonths === 'number' || typeof s.ActiveMonths === 'string'
+                ? String(s.ActiveMonths)
+                : ''}{' '}
+              {t(($) => $.months)}
+            </p>
+          );
+        })}
+    </div>
   );
 }

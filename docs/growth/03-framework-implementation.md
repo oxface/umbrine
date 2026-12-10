@@ -45,8 +45,9 @@ existing references; publishing another skill revision does not refresh them aut
 
 The portal provides autosave, save-failure recovery, publication, revision creation and read-only
 historical publication views. Save acknowledgement preserves edits made while an earlier save was
-in flight. Explicit reload replaces local edits. History loads on request and retains adopted
-source wording and requirement context.
+in flight. Explicit reload replaces local edits. History loads on request as a page of change
+summaries (action, actor and time); expanding an entry reads that one retained snapshot, with its
+adopted source wording and requirement context, behind the same framework-view admission.
 
 ## Lists, forms and skill lifecycle
 
@@ -110,7 +111,8 @@ Arbitrary raw SQL remains a privileged boundary. PostgreSQL RLS is accepted for 
 Each accepted write commits its business mutation and a tenant-scoped, attributed audit snapshot
 in one transaction. Source text, rubric point context and explicit profile references remain
 available through immutable publications and business history. Classification history retains
-the tag labels applied at that time.
+the tag labels applied at that time. Snapshots are retained in full, but history pages select only
+summary columns; `GET .../history/{entryId}` returns one snapshot of the same skill or profile.
 
 ## Representative matrix and assessment shapes
 

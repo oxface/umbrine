@@ -229,17 +229,32 @@ internal sealed class TargetProfiles(
         return await GetProfileDetailAsync(profile, cancellationToken);
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
-        return await audit.HistoryAsync(
+        return await audit.SummariesAsync(
             "target-profile",
             (await GetRequiredProfileAsync(slug, cancellationToken)).Id,
             page,
+            cancellationToken
+        );
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
+        return await audit.EntryAsync(
+            "target-profile",
+            (await GetRequiredProfileAsync(slug, cancellationToken)).Id,
+            entryId,
             cancellationToken
         );
     }

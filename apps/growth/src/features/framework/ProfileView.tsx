@@ -156,6 +156,9 @@ function ProfileRecord({
                 organizationSlug={organizationSlug}
                 queryKey={['growth-profile-history', userId, organizationSlug, record.slug]}
                 load={(page, size) => api.profileHistory(organizationSlug, record.slug, page, size)}
+                loadEntry={(entryId) =>
+                  api.profileHistoryEntry(organizationSlug, record.slug, entryId)
+                }
               />
             ),
           },

@@ -76,6 +76,18 @@ internal static class MentoringEndpoints
             )
             .WithName("GetGrowthMentoringHistory");
         group
+            .MapGet(
+                "/{personSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid entryId,
+                    IMentoringAssignments service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(personSlug, entryId, cancellationToken)
+            )
+            .WithName("GetGrowthMentoringHistoryEntry");
+        group
             .MapGroup("")
             .AddEndpointFilter<ValidateAntiforgery>()
             .MapPut(

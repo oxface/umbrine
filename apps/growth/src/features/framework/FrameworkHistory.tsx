@@ -4,7 +4,8 @@ import { useTranslation } from '@umbrine/i18n';
 import { AuditHistory } from '@umbrine/ui/components/audit-history';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { RequirementLabel } from './ProfileRequirementPicker';
-import type { GrowthHistoryEntry } from './types';
+import { HistoryEntryDetails } from '../../shared/history/HistoryEntryDetails';
+import type { GrowthHistoryEntry, GrowthHistorySummary } from './types';
 const actions = [
   'skill.created',
   'skill.draft-saved',
@@ -33,13 +34,15 @@ export function FrameworkHistory({
   organizationSlug,
   queryKey,
   load,
+  loadEntry,
 }: {
   organizationSlug: string;
   queryKey: string[];
   load: (
     page: number,
     pageSize: number,
-  ) => Promise<{ items: GrowthHistoryEntry[]; totalCount: number | string }>;
+  ) => Promise<{ items: GrowthHistorySummary[]; totalCount: number | string }>;
+  loadEntry: (entryId: string) => Promise<GrowthHistoryEntry>;
 }) {
   const { t } = useTranslation('growth');
   const [page, setPage] = useState(0);
@@ -62,7 +65,15 @@ export function FrameworkHistory({
             title: action ? t(($) => $[action]) : t(($) => $.change),
             details:
               Number(entry.schemaVersion) === 1 ? (
-                <HistoryEntry entry={entry} organizationSlug={organizationSlug} />
+                <HistoryEntryDetails
+                  summary={t(($) => $.snapshot)}
+                  queryKey={[...queryKey, 'entry', entry.id]}
+                  load={() => loadEntry(entry.id)}
+                >
+                  {(snapshot) => (
+                    <FrameworkSnapshot entry={snapshot} organizationSlug={organizationSlug} />
+                  )}
+                </HistoryEntryDetails>
               ) : undefined,
           };
         }}
@@ -82,7 +93,7 @@ export function FrameworkHistory({
     </div>
   );
 }
-function HistoryEntry({
+function FrameworkSnapshot({
   entry,
   organizationSlug,
 }: {
@@ -90,73 +101,63 @@ function HistoryEntry({
   organizationSlug: string;
 }) {
   const { t } = useTranslation('growth');
-  const [open, setOpen] = useState(false);
   const snapshot = record(record(entry.details).Snapshot);
   const content = record(snapshot.Content ?? record(snapshot.Draft ?? snapshot.Published).Content);
   return (
-    <details
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="my-3 rounded-lg border border-border p-4"
-    >
-      <summary className="cursor-pointer text-sm">{t(($) => $.snapshot)}</summary>
-      {open && (
-        <div className="space-y-3">
-          <p className="text-sm">{t(($) => $.actor, { actor: entry.actorId })}</p>
-          {text(content.Name) && <h3 className="text-base">{text(content.Name)}</h3>}
-          {text(content.Description) && (
-            <p className="whitespace-pre-wrap text-sm">{text(content.Description)}</p>
-          )}
-          {array(content.Levels).map((value, index) => {
-            const level = record(value);
-            return (
-              <div key={index} className="mt-3 space-y-2 border-t border-border pt-3">
-                <h4 className="text-sm font-medium">{text(level.Label)}</h4>
-                <p className="whitespace-pre-wrap text-sm">{text(level.Description)}</p>
-                {text(level.LowerLevelExceptions) && (
-                  <p className="whitespace-pre-wrap text-sm">{text(level.LowerLevelExceptions)}</p>
-                )}
-                {array(level.Points).map((value, position) => {
-                  const point = record(value);
-                  return (
-                    <div key={position} className="text-sm">
-                      <p className="whitespace-pre-wrap">{text(point.Description)}</p>
-                      {(typeof point.RequiredXp === 'number' ||
-                        typeof point.RequiredXp === 'string') && (
-                        <p>{t(($) => $.xpValue, { value: String(point.RequiredXp) })}</p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-          {array(content.Requirements).map((value, index) => {
-            const requirement = record(value);
-            return (
-              text(requirement.SkillSlug) && (
-                <RequirementLabel
-                  key={index}
-                  organizationSlug={organizationSlug}
-                  requirement={{
-                    skillSlug: text(requirement.SkillSlug),
-                    revision: Number(requirement.Revision),
-                    levelKey: text(requirement.LevelKey),
-                  }}
-                />
-              )
-            );
-          })}
-          {array(snapshot.Tags).map((value, index) => {
-            const tag = record(value);
-            return (
-              <p key={index} className="text-sm">
-                {text(tag.Group)} · {text(tag.Name)}
-              </p>
-            );
-          })}
-        </div>
+    <div className="space-y-3">
+      <p className="text-sm">{t(($) => $.actor, { actor: entry.actorId })}</p>
+      {text(content.Name) && <h3 className="text-base">{text(content.Name)}</h3>}
+      {text(content.Description) && (
+        <p className="whitespace-pre-wrap text-sm">{text(content.Description)}</p>
       )}
-    </details>
+      {array(content.Levels).map((value, index) => {
+        const level = record(value);
+        return (
+          <div key={index} className="mt-3 space-y-2 border-t border-border pt-3">
+            <h4 className="text-sm font-medium">{text(level.Label)}</h4>
+            <p className="whitespace-pre-wrap text-sm">{text(level.Description)}</p>
+            {text(level.LowerLevelExceptions) && (
+              <p className="whitespace-pre-wrap text-sm">{text(level.LowerLevelExceptions)}</p>
+            )}
+            {array(level.Points).map((value, position) => {
+              const point = record(value);
+              return (
+                <div key={position} className="text-sm">
+                  <p className="whitespace-pre-wrap">{text(point.Description)}</p>
+                  {(typeof point.RequiredXp === 'number' ||
+                    typeof point.RequiredXp === 'string') && (
+                    <p>{t(($) => $.xpValue, { value: String(point.RequiredXp) })}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      {array(content.Requirements).map((value, index) => {
+        const requirement = record(value);
+        return (
+          text(requirement.SkillSlug) && (
+            <RequirementLabel
+              key={index}
+              organizationSlug={organizationSlug}
+              requirement={{
+                skillSlug: text(requirement.SkillSlug),
+                revision: Number(requirement.Revision),
+                levelKey: text(requirement.LevelKey),
+              }}
+            />
+          )
+        );
+      })}
+      {array(snapshot.Tags).map((value, index) => {
+        const tag = record(value);
+        return (
+          <p key={index} className="text-sm">
+            {text(tag.Group)} · {text(tag.Name)}
+          </p>
+        );
+      })}
+    </div>
   );
 }

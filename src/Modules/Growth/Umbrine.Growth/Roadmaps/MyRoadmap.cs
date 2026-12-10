@@ -133,24 +133,54 @@ internal sealed partial class MyRoadmap(
         CancellationToken cancellationToken
     ) => (await RequireObjectiveAsync(slug, cancellationToken)).ToDetail();
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         Guid? roadmapId,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
         var roadmap = await RequireRoadmapAsync(roadmapId, cancellationToken);
-        return await audit.HistoryAsync("roadmap", roadmap.Id, page, cancellationToken);
+        return await audit.SummariesAsync("roadmap", roadmap.Id, page, cancellationToken);
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> ObjectiveHistoryAsync(
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        Guid? roadmapId,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var roadmap = await RequireRoadmapAsync(roadmapId, cancellationToken);
+        return await audit.EntryAsync("roadmap", roadmap.Id, entryId, cancellationToken);
+    }
+
+    public async Task<PagedResult<GrowthHistorySummary>> ObjectiveHistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
         var objective = await RequireObjectiveAsync(slug, cancellationToken);
-        return await audit.HistoryAsync("roadmap-objective", objective.Id, page, cancellationToken);
+        return await audit.SummariesAsync(
+            "roadmap-objective",
+            objective.Id,
+            page,
+            cancellationToken
+        );
+    }
+
+    public async Task<GrowthHistoryEntry> ObjectiveHistoryEntryAsync(
+        string slug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var objective = await RequireObjectiveAsync(slug, cancellationToken);
+        return await audit.EntryAsync(
+            "roadmap-objective",
+            objective.Id,
+            entryId,
+            cancellationToken
+        );
     }
 
     private async Task<Roadmap> RequireRoadmapAsync(

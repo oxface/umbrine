@@ -82,6 +82,13 @@ export const api = {
     client.GET('/api/organizations/{organizationSlug}/growth/skills/{skillSlug}/history', {
       params: { ...skillPath(organizationSlug, skillSlug), query: { pageIndex, pageSize } },
     }),
+  skillHistoryEntry: (organizationSlug: string, skillSlug: string, entryId: string) =>
+    client.GET(
+      '/api/organizations/{organizationSlug}/growth/skills/{skillSlug}/history/{entryId}',
+      {
+        params: { path: { organizationSlug, skillSlug, entryId } },
+      },
+    ),
   setSkillTags: (
     organizationSlug: string,
     skillSlug: string,
@@ -169,5 +176,10 @@ export const api = {
       {
         params: { ...profilePath(organizationSlug, profileSlug), query: { pageIndex, pageSize } },
       },
+    ),
+  profileHistoryEntry: (organizationSlug: string, profileSlug: string, entryId: string) =>
+    client.GET(
+      '/api/organizations/{organizationSlug}/growth/target-profiles/{profileSlug}/history/{entryId}',
+      { params: { path: { organizationSlug, profileSlug, entryId } } },
     ),
 };
