@@ -557,30 +557,43 @@ public sealed partial class GrowthRoadmapTests
     }
 
     [Fact]
-    public async Task PlanningAssistance_DeniedGeneration_KeepsLastUsableDraftAndRecordsTheFailure()
+    public async Task PlanningAssistance_RepeatedDeniedGeneration_SupersedesOnlyMatchingFailures()
     {
         var s = await PlanningSetupAsync();
-        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        var colleague = await MemberAsync(s.Owner, s.Organization);
+        await GrantAsync(s.Owner, s.Organization, colleague, GrowthPermissions.MaintainFramework);
         await using var scope = fixture.Services(s.Owner, s.Organization);
+        var skill = await scope
+            .GetRequiredService<ISkills>()
+            .ReviseAsync(s.Skill.Slug, s.Skill.Version, Token);
+        var target = new GrowthDraftTarget(GrowthDraftKind.Skill, null, skill.Slug);
+        var otherTarget = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        var request = new GenerateGrowthDraft(target, skill.Version, "Clarify the rubric.", []);
         var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
-        var usable = await assistant.GenerateAsync(
-            new(target, s.Roadmap.Version, "Previous assessment: Basic yesterday.", []),
-            Token
-        );
+        var usable = await assistant.GenerateAsync(request, Token);
+        var calls = fixture.InferenceClients.Calls;
 
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
-        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
-            assistant.GenerateAsync(
-                new(target, s.Roadmap.Version, "Previous assessment: Basic last week.", []),
-                Token
-            )
+        await DenyAsync(
+            colleague,
+            request with
+            {
+                Instruction = "Colleague's rubric instruction.",
+            }
         );
+        await DenyAsync(
+            s.Owner,
+            new(otherTarget, s.Roadmap.Version, "Previous assessment: Basic yesterday.", [])
+        );
+        var instructions = new[] { "First retry.", "Second retry.", "Third retry." };
+        foreach (var instruction in instructions)
+            await DenyAsync(s.Owner, request with { Instruction = instruction });
 
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
         await using var fresh = fixture.Services(s.Owner, s.Organization);
-        var latest = (
-            await fresh.GetRequiredService<IGrowthPlanningAssistance>().LatestAsync(target, Token)
-        )!;
-        Assert.Equal(usable.Id, latest.Id);
+        var restored = fresh.GetRequiredService<IGrowthPlanningAssistance>();
+        var latest = await restored.LatestAsync(target, Token);
+        Assert.Equal(usable.Id, latest!.Id);
         Assert.Equal("review", latest.Status);
         Assert.NotNull(latest.Proposal);
 
@@ -588,30 +601,41 @@ public sealed partial class GrowthRoadmapTests
         await connection.OpenAsync(Token);
         await using var query = new NpgsqlCommand(
             """
-            SELECT count(*) FROM growth.planning_draft_conversations
-            WHERE "OrganizationId" = @organization AND "Status" = 'failed' AND "Proposal" IS NULL
+            SELECT c."Status", t."Payload"::jsonb->>'text'
+            FROM growth.planning_draft_conversations c
+            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
+                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
+            WHERE c."OrganizationId" = @organization AND c."Proposal" IS NULL
             """,
             connection
         );
         query.Parameters.AddWithValue("organization", s.Organization);
-        Assert.Equal(1L, await query.ExecuteScalarAsync(Token));
+        await using var reader = await query.ExecuteReaderAsync(Token);
+        var failures = new Dictionary<string, string>();
+        while (await reader.ReadAsync(Token))
+            failures.Add(reader.GetString(1), reader.GetString(0));
+
+        Assert.Equal(5, failures.Count);
+        Assert.Equal("discarded", failures[instructions[0]]);
+        Assert.Equal("discarded", failures[instructions[1]]);
+        Assert.Equal("failed", failures[instructions[2]]);
+        Assert.Equal("failed", failures["Colleague's rubric instruction."]);
+        Assert.Equal("failed", failures["Previous assessment: Basic yesterday."]);
 
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
-        var retry = await fresh
-            .GetRequiredService<IGrowthPlanningAssistance>()
-            .GenerateAsync(
-                new(target, s.Roadmap.Version, "Previous assessment: Basic last week.", []),
-                Token
-            );
+        var retry = await restored.GenerateAsync(request, Token);
         Assert.Equal("review", retry.Status);
-        Assert.Equal(
-            retry.Id,
-            (
-                await fresh
+        Assert.Equal(retry.Id, (await restored.LatestAsync(target, Token))!.Id);
+
+        async Task DenyAsync(Guid owner, GenerateGrowthDraft attempt)
+        {
+            await using var attemptScope = fixture.Services(owner, s.Organization);
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                attemptScope
                     .GetRequiredService<IGrowthPlanningAssistance>()
-                    .LatestAsync(target, Token)
-            )!.Id
-        );
+                    .GenerateAsync(attempt, Token)
+            );
+        }
     }
 
     [Fact]

@@ -44,16 +44,9 @@ internal sealed class PlanningAssistance(
     )
     {
         await AdmitTargetAsync(target, cancellationToken);
-        var user = Owner();
-        var row = await db
-            .PlanningDraftConversations.AsNoTracking()
-            .Where(x =>
-                x.OwnerId == user
-                && x.Kind == target.Kind
-                && x.RoadmapId == target.RoadmapId
-                && x.SkillSlug == target.SkillSlug
-                && x.ProfileSlug == target.ProfileSlug
-            )
+        var row = await DraftsFor(Owner(), target)
+            .AsNoTracking()
+            .Where(x => x.Status != "discarded" || x.Proposal != null)
             .OrderBy(x => x.Status == "failed")
             .ThenByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
@@ -147,6 +140,7 @@ internal sealed class PlanningAssistance(
             db.ChangeTracker.Clear();
             await AdmitTargetAsync(request.Target, cancellationToken);
             await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await DiscardEarlierFailedAsync(row, request.Target, cancellationToken);
             row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
             await FinishAsync(row, "failed", cancellationToken);
             await failure.CommitAsync(cancellationToken);
@@ -374,6 +368,41 @@ internal sealed class PlanningAssistance(
         await runner.RunAsync(row, null, PlanningDraftDecision.Discard, cancellationToken);
         await FinishAsync(row, "discarded", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    private IQueryable<PlanningDraftConversationRow> DraftsFor(
+        Guid owner,
+        GrowthDraftTarget target
+    ) =>
+        db.PlanningDraftConversations.Where(x =>
+            x.OwnerId == owner
+            && x.Kind == target.Kind
+            && x.RoadmapId == target.RoadmapId
+            && x.SkillSlug == target.SkillSlug
+            && x.ProfileSlug == target.ProfileSlug
+        );
+
+    /// <summary>Supersedes failed initial attempts, leaving their transcripts intact.</summary>
+    /// <remarks>Uses the caller's failure transaction to serialize overlapping failures for this target.</remarks>
+    private async Task DiscardEarlierFailedAsync(
+        PlanningDraftConversationRow row,
+        GrowthDraftTarget target,
+        CancellationToken cancellationToken
+    )
+    {
+        var key =
+            $"growth:planning-draft-failure:{row.OrganizationId:D}:{row.OwnerId:D}:{target.Kind}:{target.RoadmapId:D}:{target.SkillSlug}:{target.ProfileSlug}";
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
+            cancellationToken
+        );
+
+        await DraftsFor(row.OwnerId, target)
+            .Where(x => x.Id != row.Id && x.Status == "failed")
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(draft => draft.Status, "discarded"),
+                cancellationToken
+            );
     }
 
     private Task AdmitTargetAsync(GrowthDraftTarget target, CancellationToken cancellationToken) =>

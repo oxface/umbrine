@@ -24,9 +24,12 @@ assessment documents do not enter an objective assessor's context. URLs remain u
 
 Private conversation writes use a tenant/author-qualified NOWAIT lock. Provider calls hold no business
 source lock. Failed turns roll back provisional checkpoint/history/proposal changes. A denied or failed
-initial planning or review-draft generation then records its own failed turn, and the latest-conversation
-read lists failed attempts after the others, so a failure never hides the last usable draft. A denied or
-failed refinement of planning, review-draft and objective conversations does the same in a separate
+initial planning or review-draft generation records the failure and supersedes the author's earlier
+failed initial attempts for the same target. Only one stays `failed`; superseded attempts are
+`discarded` and excluded from the latest-conversation read, but their instructions remain stored
+([persistence rules](../architecture/implementation/03-agent-persistence-implementation.md#visible-conversation-and-progress)).
+The remaining failure is a fallback, so it never hides the last usable draft. A denied or
+failed refinement of planning, review-draft and objective conversations records its failure in a separate
 transaction: the conversation keeps its status and selected proposal, its version advances, and the
 transcript keeps the instruction followed by a `failed` activity entry. After the provider
 turn, generation and refinement re-admit the author through the same source admission before the
