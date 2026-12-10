@@ -21,6 +21,13 @@ In the Personnel menu, select **Offboarding presets**. With **Maintain offboardi
 
 Each assignee opens their offboarding activity in **Employee → Inbox**. The announcement under **Employee → Notifications** and the assignment email both link there. The assignee confirms the activity after doing the work. Assigned HR selects **Close offboarding** after all activities are complete. To stop unfinished work, select **Cancel offboarding** and provide a reason. Completed activities and history stay visible. Each case belongs to its employment period, and Organization administrators manage access separately.
 
+## Reassign an activity
+
+In an active checklist, select **Reassign an activity**, choose the unfinished activity and its new
+assignee, and select **Save assignment**. If the checklist changes before you save, your selection
+is kept but not saved. Umbrine shows the assignee when you chose the activity, the current assignee
+and your new assignee. Select **Continue with my change** after reviewing them, then save.
+
 ## Follow handovers
 
 **Responsibilities to hand over** shows current mentees and projects where the departing person is

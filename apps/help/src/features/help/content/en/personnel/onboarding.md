@@ -26,6 +26,8 @@ Review **Proposed deadline changes**. The existing activity deadlines stay in ef
 
 In Inbox, the named assignee opens an external task and chooses **Confirm external work complete**. For a manager task, use **Open Personnel Managers**. Umbrine checks for an assignment effective on the hire's joining date. If that result is removed before closure, the activity returns to Inbox until a qualifying assignment is recorded.
 
+To move unfinished work, choose **Reassign an activity** on the active checklist, select the activity and its new assignee, and choose **Save assignment**. If the checklist changes before you save, your selection is kept but not saved. Compare the current assignee with your new one, choose **Continue with my change**, then save.
+
 Assigned HR can see the completion history on the **Onboarding** tab and choose **Close onboarding** when every activity is complete. To stop an unfinished case, choose **Cancel onboarding** and enter a reason. Pending tasks leave Inbox and the checklist retains completed work and its history.
 
 When the employment has a probation stage, see [Prepare and complete employee probation](/personnel/probation) for the case and its supporting Growth review.

@@ -54,6 +54,8 @@ Use reusable organization-configured offboarding presets, tailored for the perso
 
 In either active checklist, assigned HR with the corresponding manage permission can reassign an unfinished activity to another active organization member. The deadline and completion rule stay the same. Reassignment moves outstanding work to the new assignee and records the change in case history; it does not confirm work on the previous assignee’s behalf.
 
+A reassignment applies to the checklist HR reviewed when choosing the activity. If the checklist changes before HR saves, for example because another coordinator reassigned the same activity, the selection is kept but not saved. HR sees the assignee when the activity was chosen, the current assignee and the proposed one, and must explicitly continue before saving over the current checklist. A newer assignment is never replaced without that confirmation.
+
 Example activities cover handover, ending project assignments, removing access and confirming returned equipment. These illustrate a tailored checklist rather than mandatory activities for every departure. Equipment return can be confirmed as external work; this does not select an asset-management application.
 
 The company-relationship period covered by offboarding ends on its recorded effective date independently of offboarding completion. For example, a person can leave on the 31st and return equipment on the 5th of the next month: the relationship ends on the 31st while the offboarding case remains open for cleanup. Unfinished activities do not extend that relationship period; closing the checklist is a separate HR confirmation.

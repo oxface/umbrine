@@ -338,7 +338,8 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await pick(reassignment.getByRole('combobox', { name: 'Assignee', exact: true }), itName);
 
     // Another coordinator moves the case while this panel is open: the first save conflicts, and
-    // the retry must use the refreshed version instead of the one seen when the panel opened.
+    // the retained selection waits for the coordinator to review the refreshed case before it can
+    // be saved against the newer version.
     const beforeAdjustment = await read<Schema['ChecklistWorkspace']>(
       await hr.request.get(`${personPath}/onboarding`),
     );
@@ -374,6 +375,16 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     expect((await staleAssignment).status()).toBe(409);
     await refreshedWorkspace;
     await expect(reassignment).toBeVisible();
+    const changedCase = reassignment
+      .getByRole('alert')
+      .filter({ hasText: 'This checklist changed while you were editing' });
+    await expect(changedCase).toContainText('Current assignee');
+    await expect(changedCase).toContainText(hrName);
+    await expect(changedCase).toContainText('Your new assignee');
+    await expect(changedCase).toContainText(itName);
+    await expect(saveAssignment).toBeDisabled();
+    await changedCase.getByRole('button', { name: 'Continue with my change', exact: true }).click();
+    await expect(changedCase).toBeHidden();
     await expect(saveAssignment).toBeEnabled();
     await saveAssignment.click();
     await expect(reassignment).toBeHidden();
