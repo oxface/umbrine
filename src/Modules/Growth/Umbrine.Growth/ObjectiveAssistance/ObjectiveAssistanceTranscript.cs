@@ -54,15 +54,7 @@ internal sealed class ObjectiveAssistanceTranscript(
                 return messages.ToArray();
             foreach (var entry in page)
             {
-                if (
-                    entry.SchemaVersion != 1
-                    || entry.Type is not ("instruction" or "proposal" or "activity")
-                )
-                    throw new InvalidOperationException("Unknown Growth transcript payload.");
-                var payload = JsonSerializer.Deserialize<Payload>(
-                    entry.Payload,
-                    JsonSerializerOptions.Web
-                ) ?? throw new InvalidOperationException("Missing Growth transcript payload.");
+                var payload = ReadPayload(entry);
                 messages.Add(
                     new(
                         entry.Id,
@@ -78,6 +70,43 @@ internal sealed class ObjectiveAssistanceTranscript(
 
             cursor = page[^1].Sequence;
         }
+    }
+
+    /// <summary>Reads the revision of the proposal selected by the locked conversation.</summary>
+    /// <remarks>
+    /// Successful turns append a proposal with the selected head; failed turns append only instruction and activity.
+    /// Missing provenance blocks attachment.
+    /// </remarks>
+    internal async Task<string> GetRequiredProposalPromptVersionAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        ConversationEntry? proposal = null;
+        long cursor = 0;
+        while (true)
+        {
+            var page = await store.ReadAsync(cursor, cancellationToken: cancellationToken);
+            if (page.Count == 0)
+                break;
+            proposal = page.LastOrDefault(entry => entry.Type == "proposal") ?? proposal;
+            cursor = page[^1].Sequence;
+        }
+
+        var version = proposal is null ? null : ReadPayload(proposal).PromptVersion;
+        return !string.IsNullOrWhiteSpace(version)
+            ? version
+            : throw new InvalidOperationException("Missing execution provenance.");
+    }
+
+    private static Payload ReadPayload(ConversationEntry entry)
+    {
+        if (
+            entry.SchemaVersion != 1
+            || entry.Type is not ("instruction" or "proposal" or "activity")
+        )
+            throw new InvalidOperationException("Unknown Growth transcript payload.");
+        return JsonSerializer.Deserialize<Payload>(entry.Payload, JsonSerializerOptions.Web)
+            ?? throw new InvalidOperationException("Missing Growth transcript payload.");
     }
 
     private sealed record Payload(

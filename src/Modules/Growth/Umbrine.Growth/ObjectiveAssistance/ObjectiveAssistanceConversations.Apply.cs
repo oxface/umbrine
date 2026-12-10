@@ -133,6 +133,8 @@ internal sealed partial class ObjectiveAssistanceConversations
 
             if (request.AttachCoverage)
             {
+                var promptVersion = await Transcript(row)
+                    .GetRequiredProposalPromptVersionAsync(cancellationToken);
                 var now = clock.GetUtcNow();
                 var id = Guid.CreateVersion7(now);
                 var result = new AppliedObjectiveAssistance(
@@ -149,7 +151,7 @@ internal sealed partial class ObjectiveAssistanceConversations
                     },
                     input.Source,
                     row.Deployment,
-                    ObjectiveAssistanceAgent.PromptVersion
+                    promptVersion
                 );
                 db.ObjectiveAssistanceResults.Add(
                     new()
