@@ -170,8 +170,11 @@ test('an old organization address replaces the URL without losing People coverag
   const date = '2026-11-09';
   const search = `?coverage=people&period=Week&date=${date}`;
   await page.goto(`${originalUrl}${search}&unrecognized=ignored`);
-  await expect(page).toHaveURL(`${canonicalUrl}${search}`);
-  await expect(page.getByRole('tab', { name: 'Reporting coverage', selected: true })).toBeVisible();
+  await expectScreen(
+    page,
+    `${canonicalUrl}${search}`,
+    page.getByRole('tab', { name: 'Reporting coverage', selected: true }),
+  );
   await expect(
     page.getByRole('tab', { name: 'People', exact: true, selected: true }),
   ).toBeVisible();
