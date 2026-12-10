@@ -543,9 +543,12 @@ Artifacts under `.artifacts/test-runs/<run-id>/performance/k6/<attempt-id>/` inc
 - `api-process.jsonl` / `api-process-summary.json`: exact owned API process RSS, CPU and thread samples during measurement.
 
 Failures retain available native reports and explicitly failed/incomplete outcomes. A reused outer
-run ID groups attempts but never reuses their reports. The host records an incomplete attempt before
-startup and passes it only after both native phases, API sampling, persisted-state verification and
-host cleanup succeed. Missing artifacts or pressure cancellations are never a successful run.
+run ID groups attempts but never reuses their reports. The k6 launcher records an incomplete
+startup outcome and prints its attempt directory before cleanup, build or certificate setup.
+The hosted test uses that same attempt (or creates one when run directly) and marks it passed
+only after both native phases, API sampling, persisted-state verification and host cleanup
+succeed. A launch that stops before reaching the hosted test may have only `host-outcome.json`.
+Missing artifacts or pressure cancellations are never a successful run.
 Correctness thresholds require zero unexpected HTTP failures,
 all checks passing and activity in every selected phase. Post-load version deltas must equal the
 successful autosave counters across warm-up and measurement. No latency SLO or automatic

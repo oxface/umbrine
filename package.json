@@ -64,7 +64,7 @@
     "perf": "node eng/run-suites.mjs performance",
     "perf:k6": "node eng/run-suites.mjs k6",
     "perf:bdn": "node eng/run-suites.mjs bdn",
-    "test:performance": "node eng/aspire-cleanup.mjs && pnpm perf:k6",
+    "test:performance": "node eng/run-suites.mjs k6-with-cleanup",
     "test:performance:smoke": "pnpm test:performance --environment Performance__Profile=smoke",
     "test:performance:baseline": "pnpm test:performance --environment Performance__Profile=baseline",
     "test:performance:steady": "pnpm test:performance --environment Performance__Profile=steady",
