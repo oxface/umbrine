@@ -793,6 +793,9 @@ export default {
   'content.exclusionsHelp':
     'These preferences are private to you. Future drafting receives the rejected content and avoids equivalent suggestions. Restoring an exclusion permits suggestions again; it does not restore archived shared content.',
   'content.exclusionReason': 'Reason (optional)',
+  'content.exclusionHidden': 'Hidden excluded content',
+  'content.exclusionHiddenHelp':
+    'Its linked criteria are not visible to you. Your reason is kept and you can still suggest it again.',
   'content.excludedAt': 'Excluded at',
   'content.noExclusions': 'No personal exclusions.',
   'content.restoreSuggestion': 'Suggest again',

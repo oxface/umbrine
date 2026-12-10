@@ -2,6 +2,7 @@ using System.Text.Json;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Persistence;
@@ -297,7 +298,7 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
         Assert.Equal(3, input.Library.Existing.Count);
         Assert.Single(input.Library.Excluded);
         Assert.DoesNotContain(next.Proposal!.Items, item =>
-            item.Text.Prompt == excluded.Items[0].Content.Text.Prompt
+            item.Text.Prompt == excluded.Items[0].Content!.Text.Prompt
         );
     }
 
@@ -391,6 +392,92 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
         );
         await exclusions.RestoreAsync(entry.Id, Token);
         Assert.Empty((await exclusions.ListAsync(new(), null, Token)).Items);
+    }
+
+    [Fact]
+    public async Task InterviewContentExclusions_ViewerWithoutCriterionView_CannotSnapshotLinkedRevision()
+    {
+        var data = await PrepareAsync();
+        var member = await AddMemberAsync(data, InterviewContentPermissions.View);
+        await using var viewer = fixture.Services(member, data.Organization);
+        // The ordinary reader resolves the linked rubric revision and denies this member.
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            viewer.GetRequiredService<IInterviewContentService>().GetAsync(data.Item.Slug, Token)
+        );
+        var exclusions = viewer.GetRequiredService<IInterviewContentExclusions>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            exclusions.ExcludeAsync(data.Item.Slug, new(data.Item.Version, "Probe"), Token)
+        );
+        Assert.Empty((await exclusions.ListAsync(new(), null, Token)).Items);
+        Assert.Empty((await exclusions.ListAsync(new(), data.Criterion.Slug, Token)).Items);
+    }
+
+    [Fact]
+    public async Task InterviewContentExclusions_CriterionViewRevoked_ListsOpaqueEntryWithOwnReason()
+    {
+        var data = await PrepareAsync();
+        var member = await AddMemberAsync(data, InterviewContentPermissions.View);
+        await using var owner = fixture.Services(data.Owner, data.Organization);
+        var permissions = owner.GetRequiredService<IBusinessPermissions>();
+        var criterionView = await permissions.ChangeAsync(
+            member,
+            new(HiringPermissions.View, true, 0),
+            Token
+        );
+        await using (var viewer = fixture.Services(member, data.Organization))
+        {
+            var exclusions = viewer.GetRequiredService<IInterviewContentExclusions>();
+            await exclusions.ExcludeAsync(
+                data.Item.Slug,
+                new(data.Item.Version, "Private reason"),
+                Token
+            );
+            var visible = Assert.Single((await exclusions.ListAsync(new(), null, Token)).Items);
+            Assert.Equal(data.Item.Draft!.Content.Text, visible.Content!.Text);
+            Assert.Equal(
+                data.Item.Draft.Content.Criteria.SelectMany(reference => reference.LevelGuidance),
+                visible.Content.Criteria.SelectMany(reference => reference.LevelGuidance)
+            );
+        }
+
+        await permissions.ChangeAsync(
+            member,
+            new(HiringPermissions.View, false, criterionView.Version),
+            Token
+        );
+        await using (var viewer = fixture.Services(member, data.Organization))
+        {
+            var exclusions = viewer.GetRequiredService<IInterviewContentExclusions>();
+            var hidden = Assert.Single(
+                (await exclusions.ListAsync(new(), data.Criterion.Slug, Token)).Items
+            );
+            Assert.Null(hidden.Content);
+            Assert.Equal("Private reason", hidden.Reason);
+            await exclusions.RestoreAsync(hidden.Id, Token);
+            Assert.Empty((await exclusions.ListAsync(new(), null, Token)).Items);
+        }
+    }
+
+    private async Task<Guid> AddMemberAsync(InterviewContentTests.Workspace data, string permission)
+    {
+        var member = (await fixture.Account("content-viewer-" + Guid.NewGuid())).Id;
+        await using (var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await connection.OpenAsync(Token);
+            await using var command = new Npgsql.NpgsqlCommand(
+                "INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\") VALUES (@org, @user, true, false, false, 1, now())",
+                connection
+            );
+            command.Parameters.AddWithValue("org", data.Organization);
+            command.Parameters.AddWithValue("user", member);
+            await command.ExecuteNonQueryAsync(Token);
+        }
+
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(member, new(permission, true, 0), Token);
+        return member;
     }
 
     [Fact]

@@ -29,6 +29,13 @@ can still use it. Rejected unsaved proposals have no shared library item to hide
 single-item proposal or a bulk proposal and leaving items unselected at Apply remember the rejected
 content privately. Removing an exclusion does not restore archived organizational content.
 
+An exclusion is not an alternate read path. Excluding saved content resolves its working revision's
+linked criteria through the ordinary Criterion-authorized reader, so a member who cannot read that
+revision cannot snapshot it. The list returns a snapshot that links criteria only while its owner
+can still view criteria; otherwise the entry carries no content, only its identity, the owner's own
+reason and date, and it remains restorable. Assistance context is unaffected: it is assembled only
+after the selected criterion sources resolve for the same author.
+
 ## Bulk drafting and native composition
 
 The criterion workspace offers Library, Draft several items and My exclusions tabs. Maintainers

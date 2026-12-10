@@ -65,4 +65,16 @@ internal static class InterviewContentProjections
     internal static InterviewContentExclusion ToDetail(
         this InterviewContentExclusionRow exclusion
     ) => new(exclusion.Id, exclusion.ToProposal(), exclusion.Reason, exclusion.CreatedAt);
+
+    /// <summary>Withholds a snapshot that links criteria unless the author can currently view criteria.</summary>
+    internal static InterviewContentExclusionEntry ToEntry(
+        this InterviewContentExclusionRow exclusion,
+        bool canViewCriteria
+    ) =>
+        new(
+            exclusion.Id,
+            canViewCriteria || exclusion.Criteria.Count == 0 ? exclusion.ToProposal() : null,
+            exclusion.Reason,
+            exclusion.CreatedAt
+        );
 }

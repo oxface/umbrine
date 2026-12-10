@@ -11516,10 +11516,10 @@ export interface components {
       text: components['schemas']['InterviewContentText'];
       criteria: components['schemas']['InterviewCriterionReference'][];
     };
-    InterviewContentExclusion: {
+    InterviewContentExclusionEntry: {
       /** Format: uuid */
       id: string;
-      content: components['schemas']['InterviewContentProposal'];
+      content: null | components['schemas']['InterviewContentProposal'];
       reason: string;
       /** Format: date-time */
       createdAt: string;
@@ -13039,8 +13039,8 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
-    PagedResultOfInterviewContentExclusion: {
-      items: components['schemas']['InterviewContentExclusion'][];
+    PagedResultOfInterviewContentExclusionEntry: {
+      items: components['schemas']['InterviewContentExclusionEntry'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -40390,7 +40390,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PagedResultOfInterviewContentExclusion'];
+          'application/json': components['schemas']['PagedResultOfInterviewContentExclusionEntry'];
         };
       };
       /** @description Unauthorized */

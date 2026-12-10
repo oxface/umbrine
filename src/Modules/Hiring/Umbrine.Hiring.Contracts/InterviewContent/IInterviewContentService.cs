@@ -250,6 +250,9 @@ public enum InterviewContentRemovalKind
 
 public sealed record InterviewContentRemoval(InterviewContentRemovalKind Kind);
 
+/// <summary>An author's complete exclusion snapshot supplied as assistance avoidance context.</summary>
+/// <remarks>Built only after the author's selected criterion sources resolve; the exclusion list
+/// returns <see cref="InterviewContentExclusionEntry"/> instead.</remarks>
 public sealed record InterviewContentExclusion(
     Guid Id,
     InterviewContentProposal Content,
@@ -259,12 +262,25 @@ public sealed record InterviewContentExclusion(
 
 public sealed record ExcludeInterviewContent(long ExpectedVersion, string Reason);
 
+/// <summary>One of the current author's private exclusions as listed back to that author.</summary>
+/// <param name="Content">The retained snapshot, or null when it links criteria the author can no
+/// longer view. The entry then remains identifiable and restorable with the author's own reason.</param>
+public sealed record InterviewContentExclusionEntry(
+    Guid Id,
+    InterviewContentProposal? Content,
+    string Reason,
+    DateTimeOffset CreatedAt
+);
+
 /// <summary>Owns reversible private exclusions for the current human in this organization.</summary>
 /// <remarks>Viewing authority is required. Reads and restoration never expose another author's entries.
-/// Saved content remains shared; exclusion records retain rejected content even when an unused item is removed.</remarks>
+/// Saved content remains shared; exclusion records retain rejected content even when an unused item is removed.
+/// An exclusion is never an alternate read path: excluding saved content requires the same linked
+/// Criterion authority as reading its working revision, and listed snapshots that link criteria are
+/// withheld while the author cannot view criteria.</remarks>
 public interface IInterviewContentExclusions
 {
-    Task<PagedResult<InterviewContentExclusion>> ListAsync(
+    Task<PagedResult<InterviewContentExclusionEntry>> ListAsync(
         PageRequest page,
         string? criterionSlug,
         CancellationToken cancellationToken

@@ -435,7 +435,7 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
                     .ListAsync(new(), null, Token)
             ).Items
         );
-        Assert.Equal(original, excluded.Content.Text);
+        Assert.Equal(original, excluded.Content!.Text);
     }
 
     [Theory]
