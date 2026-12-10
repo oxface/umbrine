@@ -411,7 +411,10 @@ internal sealed class InterviewReportConversations(
         new(
             target.Detail.Interview.CandidateName,
             target.Detail.Interview.OpeningName,
-            target.Detail.Interview.Criteria,
+            // An unresolved Opening target has no level in the retained rubric, so it is never compared.
+            target
+                .Detail.Interview.Criteria.Select(x => x with { UnresolvedTargetLevelKey = null })
+                .ToArray(),
             InterviewReportRules.SelectSources(target.Detail.Sources, target.Detail.Notes),
             target.Content,
             instruction

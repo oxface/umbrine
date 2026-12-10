@@ -402,6 +402,8 @@ export default {
     'Retained from preparation version {{version}}. Later source edits do not change this interview plan.',
   'interviews.minutes': '{{count}} min',
   'interviews.target': 'Opening target',
+  'interviews.unresolvedTarget':
+    'The Opening target “{{key}}” is not a level of this retained rubric, so it is not used for comparison.',
   'interviews.backup': 'Backup material',
   'interviews.sharingHelp':
     'Sharing gives a linked active account access to this interview plan, shared context and published assessments, plus their own private notes. It grants no access to the candidate case or shared libraries. Participants can open the session from Interviews; no email is sent.',

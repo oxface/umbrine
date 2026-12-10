@@ -11595,6 +11595,7 @@ export interface components {
       content: components['schemas']['CriterionDraft'];
       targetLevelKey: null | string;
       assessmentNotes: string;
+      unresolvedTargetLevelKey?: null | string;
     };
     InterviewCriterionReference: {
       criterionSlug: string;

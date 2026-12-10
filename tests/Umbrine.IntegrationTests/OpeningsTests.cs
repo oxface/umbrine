@@ -841,14 +841,19 @@ public sealed class OpeningsTests(FoundationFixture fixture)
         var data = await PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);
         var service = scope.GetRequiredService<IOpeningsService>();
-        var opening = await service.CreateAsync(Token);
+        var opening = await SaveRequirementAsync(
+            service,
+            await CreateAsync(scope, data.Type),
+            new(data.Criterion, "strong", null, "Human text", false)
+        );
+        // Unlinking keeps the requirement as a detached setting.
         opening = await service.SaveDraftAsync(
             opening.Slug,
             new(
                 opening.Draft with
                 {
                     Name = "Early draft",
-                    Requirements = [new(data.Criterion, "strong", null, "Human text", false)],
+                    OpeningType = null,
                 },
                 opening.Version,
                 opening.SourceVersion
@@ -1112,6 +1117,160 @@ public sealed class OpeningsTests(FoundationFixture fixture)
             fixture.InferenceClients.BeforeResponse = null;
         }
     }
+
+    [Fact]
+    public async Task OpeningTargets_ChangedTargetOutsideEffectiveRubric_RejectsSaveWithoutChange()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await ReviseRubricAsync(scope, data.Criterion, "expert", "principal");
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await CreateAsync(scope, data.Type);
+        OpeningRequirementDraft[] invalid =
+        [
+            new(data.Criterion, "missing", null, "", false),
+            // The type default rubric has this key, but the saved override selects revision 2.
+            new(data.Criterion, "expert", null, "", false) { RevisionOverride = 2 },
+            // Only the unselected revision 2 has this key.
+            new(data.Criterion, "principal", null, "", false),
+            // A criterion outside the Opening's scope has no rubric to resolve a target against.
+            new("unscoped-criterion", "strong", null, "", false),
+        ];
+
+        foreach (var requirement in invalid)
+        {
+            var error = await Assert.ThrowsAsync<HiringValidationException>(() =>
+                service.SaveDraftAsync(
+                    opening.Slug,
+                    new(
+                        opening.Draft with
+                        {
+                            Requirements = [requirement],
+                        },
+                        opening.Version,
+                        opening.SourceVersion
+                    ),
+                    Token
+                )
+            );
+            Assert.Equal("hiring.opening.target-invalid", error.Code);
+        }
+
+        var unchanged = await service.GetAsync(opening.Slug, Token);
+        Assert.Equal(opening.Version, unchanged.Version);
+        Assert.Empty(unchanged.Draft.Requirements);
+
+        opening = await service.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    Requirements =
+                    [
+                        new(data.Criterion, "principal", null, "", false) { RevisionOverride = 2 },
+                    ],
+                },
+                opening.Version,
+                opening.SourceVersion
+            ),
+            Token
+        );
+        Assert.Equal("principal", Assert.Single(opening.Draft.Requirements).TargetLevelKey);
+        Assert.Contains(Assert.Single(opening.Source.Criteria).Content.Levels, x =>
+            x.Key == "principal"
+        );
+    }
+
+    [Fact]
+    public async Task OpeningTargets_RevisionOrTypeChangeWithUnchangedTarget_RetainsStaleTargetForReview()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await ReviseRubricAsync(scope, data.Criterion, "expert", "principal");
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await CreateAsync(scope, data.Type);
+        opening = await SaveRequirementAsync(
+            service,
+            opening,
+            new(data.Criterion, "expert", OpeningPriority.High, "Retained notes", false)
+        );
+
+        // Switching revisions keeps the human's target visible for review instead of erasing it.
+        opening = await SaveRequirementAsync(
+            service,
+            opening,
+            opening.Draft.Requirements[0] with
+            {
+                RevisionOverride = 2,
+            }
+        );
+        Assert.Equal("expert", Assert.Single(opening.Draft.Requirements).TargetLevelKey);
+        Assert.DoesNotContain(Assert.Single(opening.Source.Criteria).Content.Levels, x =>
+            x.Key == "expert"
+        );
+
+        opening = await service.SaveDraftAsync(
+            opening.Slug,
+            new(opening.Draft with { OpeningType = null }, opening.Version, opening.SourceVersion),
+            Token
+        );
+        Assert.Empty(opening.Source.Criteria);
+        Assert.Equal("expert", Assert.Single(opening.Draft.Requirements).TargetLevelKey);
+    }
+
+    /// <summary>Publishes the first rubric and drafts revision 2 with one level key replaced.</summary>
+    private static async Task ReviseRubricAsync(
+        IServiceProvider scope,
+        string slug,
+        string replacedKey,
+        string newKey
+    )
+    {
+        var criteria = scope.GetRequiredService<ICriteriaService>();
+        var criterion = await criteria.GetAsync(slug, Token);
+        criterion = await criteria.PublishAsync(slug, criterion.Version, Token);
+        criterion = await criteria.ReviseAsync(slug, criterion.Version, Token);
+        await criteria.SaveDraftAsync(
+            slug,
+            new(
+                criterion.Draft!.Content with
+                {
+                    Levels = criterion
+                        .Draft.Content.Levels.Select(x =>
+                            x.Key == replacedKey
+                                ? new RubricLevelDraft(
+                                    newKey,
+                                    "Principal",
+                                    "Evidence for Principal"
+                                )
+                                : x
+                        )
+                        .ToArray(),
+                },
+                "",
+                criterion.Version
+            ),
+            Token
+        );
+    }
+
+    private static Task<OpeningDetail> SaveRequirementAsync(
+        IOpeningsService service,
+        OpeningDetail opening,
+        OpeningRequirementDraft requirement
+    ) =>
+        service.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    Requirements = [requirement],
+                },
+                opening.Version,
+                opening.SourceVersion
+            ),
+            Token
+        );
 
     private async Task ChangeCriterionAsync(Guid owner, Guid organization, string slug)
     {

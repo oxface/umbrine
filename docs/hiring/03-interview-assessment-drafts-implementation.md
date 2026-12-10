@@ -104,8 +104,10 @@ Revocation removes access to saved reports as well as the workspace.
 
 New sessions retain the Opening description alongside their rubric/target snapshot, so report
 inference can check Opening-specific prose requirements without accessing a hidden candidate case
-or silently reading a later Opening. Existing sessions retain their existing criteria/targets but
-have no description snapshot; no current-Opening backfill is performed.
+or silently reading a later Opening. Report input carries only exact retained targets; an
+unresolved Opening target is omitted rather than offered for comparison. Existing sessions retain
+their existing criteria/targets but have no description snapshot; no current-Opening backfill is
+performed.
 
 A source fingerprint covers retained rubrics/Opening description, organization/personal methods,
 the author's notes version, selection and selected text. Timing/session versions are deliberately excluded: starting or switching the shared clock

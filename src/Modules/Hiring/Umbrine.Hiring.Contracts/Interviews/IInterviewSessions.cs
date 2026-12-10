@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -31,13 +32,20 @@ public sealed record InterviewParticipant(
     bool CanShare
 );
 
+/// <summary>A criterion's retained rubric and Opening expectation in an interview session.
+/// <see cref="TargetLevelKey"/> is an exact level key of the retained rubric, or null when there is no comparable target.</summary>
 public sealed record InterviewCriterion(
     string Slug,
     int Revision,
     CriterionDraft Content,
     string? TargetLevelKey,
     string AssessmentNotes
-);
+)
+{
+    /// <summary>An Opening target that is not a level of the retained rubric, kept for review and never compared.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UnresolvedTargetLevelKey { get; init; }
+}
 
 public sealed record InterviewMaterial(
     string Slug,

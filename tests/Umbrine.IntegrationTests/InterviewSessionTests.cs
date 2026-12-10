@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -7,6 +8,8 @@ using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Interviews;
+using Umbrine.Hiring.Contracts.Interviews.Reports;
+using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
@@ -761,5 +764,118 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
             service.GetHistoryAsync(session.Slug, new(), Token)
         );
+    }
+
+    [Fact]
+    public async Task InterviewSession_StaleOpeningTarget_RecordsUnresolvedTargetOutsideAssessmentTarget()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var openings = scope.GetRequiredService<IOpeningsService>();
+        var opening = await openings.GetAsync(data.Data.OpeningSlug, Token);
+        var source = Assert.Single(opening.Source.Criteria);
+        var target = source.Content.Levels[^1].Key;
+        await openings.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    Requirements = [new(source.CriterionSlug, target, null, "Probe depth", false)],
+                },
+                opening.Version,
+                opening.SourceVersion
+            ),
+            Token
+        );
+        var sessions = scope.GetRequiredService<IInterviewSessions>();
+        var current = await sessions.StartAsync(
+            data.Data.CaseSlug,
+            await CurrentRequestAsync(scope, data),
+            Token
+        );
+        var exact = Assert.Single(current.Criteria);
+        Assert.Equal(target, exact.TargetLevelKey);
+        Assert.Null(exact.UnresolvedTargetLevelKey);
+
+        // Drafts keep a target that a revision, type or live rubric change made stale. Stand in for
+        // any such path by retaining a key the snapshotted rubric does not define.
+        await scope
+            .GetRequiredService<HiringDbContext>()
+            .Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE hiring.opening_requirements SET \"TargetLevelKey\" = 'retired' WHERE \"OrganizationId\" = {data.Data.Organization} AND \"CriterionSlug\" = {source.CriterionSlug}",
+                Token
+            );
+        var started = await sessions.StartAsync(
+            data.Data.CaseSlug,
+            await CurrentRequestAsync(scope, data),
+            Token
+        );
+        var unresolved = Assert.Single(started.Criteria);
+        Assert.Null(unresolved.TargetLevelKey);
+        Assert.Equal("retired", unresolved.UnresolvedTargetLevelKey);
+        Assert.DoesNotContain(unresolved.Content.Levels, x => x.Key == "retired");
+
+        await using var read = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var reader = read.GetRequiredService<IInterviewSessions>();
+        var retained = Assert.Single((await reader.GetAsync(started.Slug, Token)).Criteria);
+        Assert.Null(retained.TargetLevelKey);
+        Assert.Equal("retired", retained.UnresolvedTargetLevelKey);
+        Assert.Equal(
+            target,
+            Assert.Single((await reader.GetAsync(current.Slug, Token)).Criteria).TargetLevelKey
+        );
+
+        // Report assistance compares findings with exact targets only.
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var report = await reports.GetAsync(started.Slug, Token);
+        report = await reports.SaveAsync(
+            started.Slug,
+            new(
+                report.Version,
+                report.SourceVersion,
+                report.Content,
+                report.ImpressionComment,
+                new(false, [], "Candidate described retry handling"),
+                report.OverallRating
+            ),
+            Token
+        );
+        await scope
+            .GetRequiredService<IInterviewReportConversations>()
+            .GenerateProposalAsync(started.Slug, new(report.Version, ""), Token);
+        var input = fixture
+            .InferenceClients.Requests.Last()
+            .Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User)
+            .Text!;
+        Assert.DoesNotContain("retired", input, StringComparison.Ordinal);
+        Assert.Null(
+            Assert
+                .Single(
+                    JsonSerializer
+                        .Deserialize<InterviewReportDraftInput>(input, JsonSerializerOptions.Web)!
+                        .Criteria
+                )
+                .TargetLevelKey
+        );
+    }
+
+    private static async Task<StartInterviewSession> CurrentRequestAsync(
+        IServiceProvider scope,
+        Workspace data
+    )
+    {
+        var service = scope.GetRequiredService<IInterviewPreparationService>();
+        var preparation = await service.GetAsync(data.Data.CaseSlug, Token);
+        if (preparation.IsSourceChanged)
+            preparation = await service.SaveAsync(
+                data.Data.CaseSlug,
+                new(
+                    preparation.Sections.Select(x => x.Selection).ToArray(),
+                    preparation.Version,
+                    preparation.SourceVersion
+                ),
+                Token
+            );
+        return new(preparation.Version, preparation.SourceVersion, "Explicit shared context");
     }
 }

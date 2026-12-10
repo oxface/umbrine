@@ -36,6 +36,10 @@ An inherited criterion stores its optional `RevisionOverride` with the Opening-s
 its source remains inherited and the reusable type is unchanged. “Use Opening type revision”
 clears the override. Additional criteria change their existing reference directly. Targets, notes,
 priorities and exclusions survive either action; unknown target keys remain visible for review.
+A save may retain such a target unchanged, but it cannot set or change a target to a key that is
+not a level of that criterion's effective rubric (`hiring.opening.target-invalid`): the type
+default revision or the Opening's saved `RevisionOverride`. A requirement outside the effective
+scope cannot gain a new target. Assisted adoption applies the same check to the adopted draft.
 These changes use ordinary autosave, authorization, optimistic/source-version checks and audit.
 
 AI-generated requirements cannot set `RevisionOverride`; adoption preserves the human's existing

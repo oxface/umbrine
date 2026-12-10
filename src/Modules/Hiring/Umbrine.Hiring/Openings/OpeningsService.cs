@@ -107,7 +107,7 @@ internal sealed class OpeningsService(
         )
             throw new HiringValidationException("hiring.opening.code-in-use");
 
-        opening.Save(request.Content);
+        opening.Save(request.Content, source);
         var detail = ToDetail(opening, source);
         StageHistory(opening, detail, "opening.draft-saved");
         await SaveChangesAsync(cancellationToken);
@@ -173,8 +173,9 @@ internal sealed class OpeningsService(
         await authorization.EnsureCanMaintainOpeningsAsync(cancellationToken);
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Opening adoption requires a transaction.");
-        await sources.ResolveAsync(content, cancellationToken);
-        target.Opening.Save(content with { Code = target.Opening.Code });
+        // The adopted draft's effective rubric, under the caller's source locks, decides its targets.
+        var source = await sources.ResolveAsync(content, cancellationToken);
+        target.Opening.Save(content with { Code = target.Opening.Code }, source);
         var detail = await GetDetailAsync(target.Opening, cancellationToken);
         StageHistory(target.Opening, detail, "opening.proposal-applied", conversationId);
         await SaveChangesAsync(cancellationToken);

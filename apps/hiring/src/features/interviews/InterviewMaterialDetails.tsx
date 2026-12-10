@@ -56,6 +56,11 @@ export function InterviewCriterionDetails({
   const content = (
     <>
       <Markdown>{criterion.content.description}</Markdown>
+      {criterion.unresolvedTargetLevelKey && (
+        <p role="status" className="m-0 text-sm text-destructive">
+          {t(($) => $['interviews.unresolvedTarget'], { key: criterion.unresolvedTargetLevelKey })}
+        </p>
+      )}
       {criterion.assessmentNotes && <Markdown>{criterion.assessmentNotes}</Markdown>}
       {criterion.content.levels.map((level) => (
         <div key={level.key}>
