@@ -1,6 +1,7 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
 
@@ -71,6 +72,115 @@ internal sealed class PersonnelDirectory(
             })
             .ToArray();
     }
+
+    public async Task<IReadOnlyList<PersonnelDirectoryEntry>> ListByIdAsync(
+        IReadOnlyCollection<Guid> personIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = personIds.Distinct().ToArray();
+        DirectoryRow[] people = [];
+        if (ids.Length > 0)
+            people = await db
+                .People.AsNoTracking()
+                .Where(x => x.RecordedProfile != null && ids.Contains(x.Id))
+                .OrderBy(x => x.RecordedProfile!.DisplayName)
+                .ThenBy(x => x.Id)
+                .Select(x => new DirectoryRow(
+                    x.Id,
+                    x.Slug,
+                    x.RecordedProfile!.DisplayName,
+                    x.LinkedUserId
+                ))
+                .ToArrayAsync(cancellationToken);
+
+        // Always consult Access so the caller's active admission is enforced, as ListAsync does.
+        return await ToEntriesAsync(people, cancellationToken);
+    }
+
+    public async Task<PagedResult<PersonnelDirectoryEntry>> ListAvailableAsync(
+        string? search,
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        var offset = page.Offset;
+
+        // Linking requires an active membership and Access retains memberships after suspension,
+        // so a linked person is unavailable exactly when their account is listed as inactive.
+        var inactive = (await members.ListInactiveUserIdsAsync(cancellationToken)).ToArray();
+        var query = db
+            .People.AsNoTracking()
+            .Where(x =>
+                x.RecordedProfile != null
+                && (x.LinkedUserId == null || !inactive.Contains(x.LinkedUserId.Value))
+            );
+        if (search?.Trim() is { Length: > 0 } term)
+        {
+            var pattern =
+                "%"
+                + term.Replace("\\", "\\\\", StringComparison.Ordinal)
+                    .Replace("%", "\\%", StringComparison.Ordinal)
+                    .Replace("_", "\\_", StringComparison.Ordinal)
+                + "%";
+            query = query.Where(x =>
+                EF.Functions.ILike(x.RecordedProfile!.DisplayName, pattern, "\\")
+            );
+        }
+
+        var count = await query.CountAsync(cancellationToken);
+        var people = await query
+            .OrderBy(x => x.RecordedProfile!.DisplayName)
+            .ThenBy(x => x.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .Select(x => new DirectoryRow(
+                x.Id,
+                x.Slug,
+                x.RecordedProfile!.DisplayName,
+                x.LinkedUserId
+            ))
+            .ToArrayAsync(cancellationToken);
+        return new(
+            await ToEntriesAsync(people, cancellationToken),
+            page.PageIndex,
+            page.PageSize,
+            count
+        );
+    }
+
+    // Resolves current availability from the memberships of the rows' linked accounts only.
+    private async Task<PersonnelDirectoryEntry[]> ToEntriesAsync(
+        IReadOnlyList<DirectoryRow> people,
+        CancellationToken cancellationToken
+    )
+    {
+        var linked = people.Select(x => x.LinkedUserId).OfType<Guid>().ToArray();
+        var active = (await members.ListByUserIdAsync(linked, cancellationToken))
+            .Where(member => member.IsActive)
+            .ToDictionary(member => member.UserId);
+        return people
+            .Select(x =>
+            {
+                var member = x.LinkedUserId is { } userId ? active.GetValueOrDefault(userId) : null;
+                return new PersonnelDirectoryEntry(
+                    x.Id,
+                    x.Slug,
+                    x.DisplayName,
+                    x.LinkedUserId,
+                    x.LinkedUserId is null || member is not null,
+                    member?.ReadmissionId
+                );
+            })
+            .ToArray();
+    }
+
+    private sealed record DirectoryRow(
+        Guid Id,
+        string Slug,
+        string DisplayName,
+        Guid? LinkedUserId
+    );
 
     public async Task<DateTimeOffset?> FindAccountLinkedAtAsync(
         Guid personId,

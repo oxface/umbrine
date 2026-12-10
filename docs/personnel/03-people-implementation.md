@@ -66,9 +66,18 @@ version, so later refreshes cannot silently retarget an accepted action.
 Access supplies `IOrganizationMemberDirectory`, an admitted-organization contract exposing
 account IDs, display names and membership activity. Its active-member role projection adds
 assigned active business role IDs/names, without permission sets or administrative flags.
+Keyed membership reads and the inactive-account list let consumers resolve only the accounts they
+reference instead of loading every active member.
 It has no global account search, contact-email claims or technical grants. Personnel checks View/Manage plus LinkAccounts before listing candidates
 or changing a link. The module reads no Access tables. Linking grants no self-service or other
 permissions; future person-scoped authorization must apply its own current access rules.
+
+`IPersonnelDirectory` gives admitted business modules recorded names, slugs and availability.
+Point lookups resolve only the requested people and their linked accounts' memberships. The
+available-people page filters by a literal case-insensitive name search, excludes people linked to
+inactive accounts, counts and pages in Personnel persistence, and materializes only that page.
+Linking requires an active member and memberships are retained after suspension, so excluding the
+organization's inactive accounts preserves the same availability rule as the full directory.
 
 Personnel stores a nullable `LinkedUserId` on its versioned person aggregate. The `Init`
 migration creates this column without inferring links, plus a database unique
