@@ -44,7 +44,8 @@ internal sealed class FailedDraftCommitGate : DbTransactionInterceptor
         string setupConnectionString,
         Func<CancellationToken, Task> firstDenial,
         Func<CancellationToken, Task> secondDenial,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Func<CancellationToken, Task>? whileSecondWaits = null
     )
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -56,7 +57,8 @@ internal sealed class FailedDraftCommitGate : DbTransactionInterceptor
             """
             SELECT EXISTS (
                 SELECT FROM pg_stat_activity
-                WHERE datname = current_database() AND @blocker = ANY(pg_blocking_pids(pid))
+                WHERE datname = current_database() AND wait_event = 'advisory'
+                    AND @blocker = ANY(pg_blocking_pids(pid))
             )
             """,
             monitor
@@ -78,6 +80,15 @@ internal sealed class FailedDraftCommitGate : DbTransactionInterceptor
             // let the second commit first so the persisted status assertions expose the race.
             while (!second.IsCompleted && await query.ExecuteScalarAsync(token) is not true)
                 await Task.Delay(TimeSpan.FromMilliseconds(25), token);
+
+            if (whileSecondWaits is not null)
+            {
+                Assert.False(
+                    second.IsCompleted,
+                    "The second denial did not wait for the advisory lock."
+                );
+                await whileSecondWaits(token);
+            }
         }
         finally
         {

@@ -70,6 +70,11 @@ public interface IPerformanceReviewAssistance
     );
 
     /// <summary>Starts a private reviewed-draft graph without holding a business source lock during inference.</summary>
+    /// <remarks>
+    /// A provider failure or allowance denial can record a failed turn and supersede earlier failed
+    /// initial attempts for the same author and target before returning an error. These writes require
+    /// live source access after the failure-retention lock is acquired.
+    /// </remarks>
     Task<ReviewAssistantConversation> GenerateAsync(
         Guid reviewId,
         GenerateReviewDraft request,

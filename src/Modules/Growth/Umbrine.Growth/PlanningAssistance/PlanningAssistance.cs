@@ -138,10 +138,13 @@ internal sealed class PlanningAssistance(
             await transaction.RollbackAsync(cancellationToken);
             await transaction.DisposeAsync();
             db.ChangeTracker.Clear();
-            await AdmitTargetAsync(request.Target, cancellationToken);
+
             await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            await DiscardEarlierFailedAsync(row, request.Target, cancellationToken);
+            await LockFailureTargetAsync(row, request.Target, cancellationToken);
             row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
+            await AdmitTargetAsync(request.Target, cancellationToken);
+
+            await DiscardEarlierFailedAsync(row, request.Target, cancellationToken);
             await FinishAsync(row, "failed", cancellationToken);
             await failure.CommitAsync(cancellationToken);
             throw;
@@ -382,9 +385,9 @@ internal sealed class PlanningAssistance(
             && x.ProfileSlug == target.ProfileSlug
         );
 
-    /// <summary>Supersedes failed initial attempts, leaving their transcripts intact.</summary>
-    /// <remarks>Uses the caller's failure transaction to serialize overlapping failures for this target.</remarks>
-    private async Task DiscardEarlierFailedAsync(
+    /// <summary>Serializes failure retention for one author and target in the caller's transaction.</summary>
+    /// <remarks>Recheck live source access after this wait and before writing any failure state.</remarks>
+    private Task<int> LockFailureTargetAsync(
         PlanningDraftConversationRow row,
         GrowthDraftTarget target,
         CancellationToken cancellationToken
@@ -392,18 +395,23 @@ internal sealed class PlanningAssistance(
     {
         var key =
             $"growth:planning-draft-failure:{row.OrganizationId:D}:{row.OwnerId:D}:{target.Kind}:{target.RoadmapId:D}:{target.SkillSlug}:{target.ProfileSlug}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );
+    }
 
-        await DraftsFor(row.OwnerId, target)
+    private Task<int> DiscardEarlierFailedAsync(
+        PlanningDraftConversationRow row,
+        GrowthDraftTarget target,
+        CancellationToken cancellationToken
+    ) =>
+        DraftsFor(row.OwnerId, target)
             .Where(x => x.Id != row.Id && x.Status == "failed")
             .ExecuteUpdateAsync(
                 x => x.SetProperty(draft => draft.Status, "discarded"),
                 cancellationToken
             );
-    }
 
     private Task AdmitTargetAsync(GrowthDraftTarget target, CancellationToken cancellationToken) =>
         sources.AdmitAsync(target, cancellationToken);

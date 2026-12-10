@@ -222,15 +222,9 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             await transaction.RollbackAsync(cancellationToken);
             await transaction.DisposeAsync();
             db.ChangeTracker.Clear();
-            await CaptureDraftInputAsync(
-                reviewId,
-                request.Kind,
-                request.ParticipantId,
-                "",
-                cancellationToken
-            );
+
             await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            await DiscardEarlierFailedDraftsAsync(row, cancellationToken);
+            await LockFailureTargetAsync(row, cancellationToken);
             row = await LockDraftAsync(
                 reviewId,
                 row.Id,
@@ -238,6 +232,15 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
                 "preparing",
                 cancellationToken
             );
+            await CaptureDraftInputAsync(
+                reviewId,
+                row.Kind,
+                row.ParticipantId,
+                "",
+                cancellationToken
+            );
+
+            await DiscardEarlierFailedDraftsAsync(row, cancellationToken);
             row.Status = "failed";
             row.UpdatedAt = clock.GetUtcNow();
             row.Version++;
@@ -524,27 +527,31 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             && x.ParticipantId == participantId
         );
 
-    /// <summary>Supersedes failed initial attempts, leaving their transcripts intact.</summary>
-    /// <remarks>Uses the caller's failure transaction to serialize overlapping failures for this target.</remarks>
-    private async Task DiscardEarlierFailedDraftsAsync(
+    /// <summary>Serializes failure retention for one author and target in the caller's transaction.</summary>
+    /// <remarks>Recheck live source access after this wait and before writing any failure state.</remarks>
+    private Task<int> LockFailureTargetAsync(
         ReviewDraftConversationRow row,
         CancellationToken cancellationToken
     )
     {
         var key =
             $"growth:review-draft-failure:{row.OrganizationId:D}:{row.OwnerId:D}:{row.ReviewId:D}:{row.Kind}:{row.ParticipantId:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );
+    }
 
-        await DraftsFor(row.ReviewId, row.OwnerId, row.Kind, row.ParticipantId)
+    private Task<int> DiscardEarlierFailedDraftsAsync(
+        ReviewDraftConversationRow row,
+        CancellationToken cancellationToken
+    ) =>
+        DraftsFor(row.ReviewId, row.OwnerId, row.Kind, row.ParticipantId)
             .Where(x => x.Id != row.Id && x.Status == "failed")
             .ExecuteUpdateAsync(
                 x => x.SetProperty(draft => draft.Status, "discarded"),
                 cancellationToken
             );
-    }
 
     private async Task<ReviewDraftConversationRow> LockDraftAsync(
         Guid reviewId,
