@@ -120,10 +120,11 @@ decision draft; acceptance/return and findings still require the explicit human 
 A new submission or responsibility change requires a fresh check.
 
 Whole-roadmap readers see only explicitly attached reports. Attachment retains the analyzed description,
-notes, evidence, exact requirement descriptions, attribution and execution provenance; the private
-conversation and unapplied descriptions/comments remain excluded. Apply may save selected objective
-edits, a completion draft and an optional advisory attachment atomically. Changed dependencies prevent
-adoption. Saved reports retain the original source meaning through later edits.
+notes, evidence, exact requirement descriptions, attribution and execution provenance. The prompt revision
+comes from the selected committed proposal's transcript entry, not a later failed refinement or the prompt
+running at Apply. The private conversation and unapplied descriptions/comments remain excluded. Apply may
+save selected objective edits, a completion draft and an optional advisory attachment atomically. Changed
+dependencies prevent adoption. Saved reports retain the original source meaning through later edits.
 
 ## PPR recorded-work preparation and coverage
 

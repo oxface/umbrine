@@ -239,6 +239,125 @@ public sealed partial class GrowthObjectiveReviewTests
     }
 
     [Fact]
+    public async Task ObjectiveAssistance_AttachAfterFailedRefinement_PreservesCommittedProposalPromptVersion()
+    {
+        const string proposalPromptVersion = "coverage-test-retained-revision";
+        var setup = await AssistanceSetupAsync();
+        await AgreeAsync(setup);
+        var slug = setup.Objective.Slug;
+        var organizationId = setup.Organization.Id;
+        ObjectiveAssistanceConversation proposal;
+        await using (var author = fixture.Services(setup.Owner, organizationId))
+        {
+            await author
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(
+                    setup.Replacement,
+                    new(GrowthPermissions.ViewAssignedRoadmaps, true, 0),
+                    Token
+                );
+            await author
+                .GetRequiredService<IMentoringAssignments>()
+                .ChangeAsync(
+                    setup.Person.Slug,
+                    new(setup.Replacement, RoadmapParticipantKind.Reader, true, 0),
+                    Token
+                );
+
+            var service = author.GetRequiredService<IMyObjectiveAssistance>();
+            var initial = await service.GenerateAsync(
+                slug,
+                ObjectiveAssistanceKind.Completion,
+                new("Check completion", setup.Objective.Version),
+                Token
+            );
+            proposal = await service.RefineAsync(
+                slug,
+                initial.Id,
+                new("Refine the coverage check", initial.Version, setup.Objective.Version),
+                Token
+            );
+        }
+
+        // Model an already-committed proposal from a different prompt revision, not a different schema.
+        await using (var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await connection.OpenAsync(Token);
+            await using var command = new Npgsql.NpgsqlCommand(
+                """
+                UPDATE growth.conversation_entries
+                SET "Payload" = jsonb_set("Payload"::jsonb, '{promptVersion}', to_jsonb(@version::text), false)::text
+                WHERE "PartitionKey" = @organization AND "ConversationKey" = @conversation
+                  AND "Id" = @id AND "Type" = 'proposal' AND "SchemaVersion" = 1
+                  AND "Payload"::jsonb ? 'promptVersion'
+                """,
+                connection
+            );
+            command.Parameters.AddWithValue("version", proposalPromptVersion);
+            command.Parameters.AddWithValue("organization", organizationId.ToString("D"));
+            command.Parameters.AddWithValue("conversation", proposal.Id.ToString("D"));
+            command.Parameters.AddWithValue(
+                "id",
+                proposal.Messages.Last(x => x.Role == "assistant").Id
+            );
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Token));
+        }
+
+        fixture.InferenceClients.BeforeResponse = _ =>
+            throw new Umbrine.Inference.InferenceException(
+                Umbrine.Inference.InferenceFailure.Provider
+            );
+        try
+        {
+            await using var author = fixture.Services(setup.Owner, organizationId);
+            await Assert.ThrowsAsync<ObjectiveAssistanceUnavailableException>(() =>
+                author
+                    .GetRequiredService<IMyObjectiveAssistance>()
+                    .RefineAsync(
+                        slug,
+                        proposal.Id,
+                        new("Later failed attempt", proposal.Version, setup.Objective.Version),
+                        Token
+                    )
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await using var fresh = fixture.Services(setup.Owner, organizationId);
+        var assistance = fresh.GetRequiredService<IMyObjectiveAssistance>();
+        var retained = await assistance.LatestAsync(
+            slug,
+            ObjectiveAssistanceKind.Completion,
+            Token
+        );
+        Assert.NotNull(retained);
+        Assert.Equal(
+            ("activity", "failed"),
+            (retained.Messages[^1].Role, retained.Messages[^1].Text)
+        );
+        Assert.Equal(2, retained.Messages.Count(x => x.Role == "assistant"));
+        var calls = fixture.InferenceClients.Calls;
+        await assistance.ApplyAsync(
+            slug,
+            retained.Id,
+            new(retained.Version, retained.SourceKey, [], true),
+            Token
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+
+        await using var reader = fixture.Services(setup.Replacement, organizationId);
+        var report = Assert.Single(
+            await reader
+                .GetRequiredService<ISharedObjectiveAssistance>()
+                .ResultsAsync(setup.Person.Slug, slug, Token)
+        );
+        Assert.Equal(proposalPromptVersion, report.PromptVersion);
+    }
+
+    [Fact]
     public async Task ObjectiveAssistance_SourceChangesAndHandover_RejectStaleOrRevokedApplication()
     {
         var setup = await AssistanceSetupAsync();
