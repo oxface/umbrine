@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Umbrine.Access.Contracts;
 
 namespace Umbrine.Server.Inference;
 
@@ -26,7 +27,7 @@ internal static class InferenceLimitScopeExtensions
 }
 
 /// <summary>
-/// Admits provider-generating HTTP requests through three native concurrency limiters chained
+/// Limits tenant-admitted, provider-generating HTTP requests through three native limiters chained
 /// from the narrowest to the widest scope: account, organization, then process. The first limit
 /// that has no permit left rejects the request and names its scope. Nothing queues.
 /// </summary>
@@ -36,21 +37,38 @@ internal sealed class InferenceAdmission : IDisposable
     internal static readonly MetadataName<InferenceLimitScope> RejectedScope =
         MetadataName.Create<InferenceLimitScope>("umbrine.inference.scope");
 
-    private const string OrganizationRouteValue = "organizationSlug";
+    private readonly PartitionedRateLimiter<HttpContext>[] ownedLimiters;
 
     public InferenceAdmission(IOptions<InferenceConcurrencyLimits> options)
-    {
-        var limits = options.Value;
-        Limiter = PartitionedRateLimiter.CreateChained(
+        : this(options.Value) { }
+
+    private InferenceAdmission(InferenceConcurrencyLimits limits)
+        : this(
             Limit(InferenceLimitScope.User, limits.PerUser, UserKey),
             Limit(InferenceLimitScope.Organization, limits.PerOrganization, OrganizationKey),
             Limit(InferenceLimitScope.Server, limits.PerServer, _ => "server")
-        );
+        ) { }
+
+    /// <summary>Owns the three supplied limiters and the chain over them.</summary>
+    internal InferenceAdmission(
+        PartitionedRateLimiter<HttpContext> user,
+        PartitionedRateLimiter<HttpContext> organization,
+        PartitionedRateLimiter<HttpContext> server
+    )
+    {
+        ownedLimiters = [user, organization, server];
+        Limiter = PartitionedRateLimiter.CreateChained(ownedLimiters);
     }
 
     internal PartitionedRateLimiter<HttpContext> Limiter { get; }
 
-    public void Dispose() => Limiter.Dispose();
+    public void Dispose()
+    {
+        // CreateChained does not take ownership of its children.
+        Limiter.Dispose();
+        foreach (var limiter in ownedLimiters)
+            limiter.Dispose();
+    }
 
     private static PartitionedRateLimiter<HttpContext> Limit(
         InferenceLimitScope scope,
@@ -77,14 +95,14 @@ internal sealed class InferenceAdmission : IDisposable
     private static string UserKey(HttpContext context) =>
         context.RequestServices.GetRequiredService<CurrentAccount>().RequireUser().Id.ToString("D");
 
-    // The route value precedes tenant admission; normalize it as the tenant resolver does so
-    // address casing cannot open a second partition.
-    private static string OrganizationKey(HttpContext context) =>
-        context.Request.RouteValues[OrganizationRouteValue] is string slug
-            ? slug.Trim().ToLowerInvariant()
-            : throw new InvalidOperationException(
-                "Inference endpoints must be organization-scoped."
+    private static string OrganizationKey(HttpContext context)
+    {
+        var organization = context.Features.Get<OrganizationAdmission>()
+            ?? throw new InvalidOperationException(
+                "Organization admission must precede inference concurrency limiting."
             );
+        return organization.Id.ToString("D");
+    }
 
     /// <summary>Labels the failed lease of one chained limiter with its scope.</summary>
     private sealed class ScopedLimiter(

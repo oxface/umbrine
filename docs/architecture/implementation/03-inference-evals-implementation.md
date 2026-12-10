@@ -72,7 +72,7 @@ evaluated narrowest first, so the first exhausted limit is the one reported:
 | Order | Scope (`scope` value) | Partition key | Option | Default |
 | --- | --- | --- | --- | --- |
 | 1 | `user` | Authenticated account id | `Inference:Concurrency:PerUser` | **1** |
-| 2 | `organization` | `organizationSlug` route value, trimmed and lower-cased | `Inference:Concurrency:PerOrganization` | **4** |
+| 2 | `organization` | Stable ID of the admitted organization | `Inference:Concurrency:PerOrganization` | **4** |
 | 3 | `server` | One partition per process | `Inference:Concurrency:PerServer` | **32** |
 
 `InferenceConcurrencyLimits` binds the section; every value must be positive and startup fails
@@ -88,21 +88,22 @@ leaves 68 connections for allowance accounting and ordinary module operations. A
 smaller pool must lower `PerServer` or raise the pool to at least twice `PerServer` (64 for the
 defaults). Total PostgreSQL connections are replicas × pool size.
 
-Admission runs after authentication/authorization and before tenant admission and endpoint
-execution. Native policy evaluation can already establish the actor, including its short account
-lookup, before admission. Excess requests receive HTTP **429** with code
-`inference.concurrent-request-limit` and a problem extension `scope` (`user`, `organization` or
+Concurrency admission runs after authentication, authorization, actor establishment and the
+membership-aware tenant lookup, but before endpoint execution opens a module transaction. The
+short organization lookup is outside the concurrency guard. Nonmembers receive the ordinary
+tenant refusal without accessing the organization bucket. Excess requests receive HTTP **429**
+with code `inference.concurrent-request-limit` and a problem extension `scope` (`user`, `organization` or
 `server`) naming the limit that was hit; the title, type and absent detail are unchanged and the
 front end still shows its busy message. There is no queue and rejected requests reserve no credits.
 The permit covers one HTTP operation, including its native agent/tool turns, and is released on
 completion, failure or cancellation. Saved proposals awaiting a later human decision consume no
 permit. Reads, normal business writes and proposal Apply/Discard remain outside this policy.
 
-Partitioning notes. Every limited endpoint sits under `/api/organizations/{organizationSlug}`
-(an integration test pins this). The organization key is the route value before tenant admission,
-so an organization address that is an earlier alias of the same organization is a separate
-partition, and a signed-in non-member naming an organization briefly occupies one of its permits
-until the request is refused; the per-account limit keeps either to one request per account.
+Every limited endpoint sits under `/api/organizations/{organizationSlug}`. The tenant resolver
+supplies the same organization ID for current and historical addresses, so an address change
+doesn't reset capacity while requests are in flight. Historical addresses still redirect to the
+current address when a permit is available. The host singleton owns and disposes both the chain
+and its three partitioned limiters at shutdown.
 
 **Scaling.** Every limit is per Server process, so capacity grows with the number of Server
 instances; installation/organization allowance remains the shared database spending authority.
