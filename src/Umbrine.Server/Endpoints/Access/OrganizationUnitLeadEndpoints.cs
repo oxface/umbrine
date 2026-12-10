@@ -9,8 +9,11 @@ internal static class OrganizationUnitLeadEndpoints
         structure
             .MapGet(
                 "/unit-lead-candidates",
-                (string organizationSlug, IOrganizationUnitLeads leads, CancellationToken token) =>
-                    leads.ListCandidatesAsync(token)
+                (
+                    string organizationSlug,
+                    IOrganizationUnitLeads leads,
+                    CancellationToken cancellationToken
+                ) => leads.ListCandidatesAsync(cancellationToken)
             )
             .WithName("ListOrganizationUnitLeadCandidates")
             .Produces(StatusCodes.Status307TemporaryRedirect);
@@ -24,8 +27,8 @@ internal static class OrganizationUnitLeadEndpoints
                     Guid id,
                     ScheduleUnitLead request,
                     IOrganizationUnitLeads leads,
-                    CancellationToken token
-                ) => leads.ScheduleAsync(id, request, token)
+                    CancellationToken cancellationToken
+                ) => leads.ScheduleAsync(id, request, cancellationToken)
             )
             .WithName("ScheduleOrganizationUnitLead")
             .Produces(StatusCodes.Status307TemporaryRedirect);
@@ -38,8 +41,8 @@ internal static class OrganizationUnitLeadEndpoints
                     Guid assignmentId,
                     EndUnitLead request,
                     IOrganizationUnitLeads leads,
-                    CancellationToken token
-                ) => leads.EndAsync(id, assignmentId, request, token)
+                    CancellationToken cancellationToken
+                ) => leads.EndAsync(id, assignmentId, request, cancellationToken)
             )
             .WithName("EndOrganizationUnitLead")
             .Produces(StatusCodes.Status307TemporaryRedirect);
@@ -52,8 +55,8 @@ internal static class OrganizationUnitLeadEndpoints
                     Guid assignmentId,
                     CancelScheduledUnitLead request,
                     IOrganizationUnitLeads leads,
-                    CancellationToken token
-                ) => leads.CancelAsync(id, assignmentId, request, token)
+                    CancellationToken cancellationToken
+                ) => leads.CancelAsync(id, assignmentId, request, cancellationToken)
             )
             .WithName("CancelOrganizationUnitLead")
             .Produces(StatusCodes.Status307TemporaryRedirect);

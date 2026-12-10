@@ -15,8 +15,8 @@ internal static class BusinessRoleEndpoints
                     string organizationSlug,
                     CreateBusinessRole request,
                     IBusinessRoles service,
-                    CancellationToken token
-                ) => service.CreateAsync(request, token)
+                    CancellationToken cancellationToken
+                ) => service.CreateAsync(request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)
@@ -32,8 +32,8 @@ internal static class BusinessRoleEndpoints
                     string roleSlug,
                     UpdateBusinessRole request,
                     IBusinessRoles service,
-                    CancellationToken token
-                ) => service.UpdateAsync(roleSlug, request, token)
+                    CancellationToken cancellationToken
+                ) => service.UpdateAsync(roleSlug, request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)
@@ -50,8 +50,8 @@ internal static class BusinessRoleEndpoints
                     Guid userId,
                     ChangeBusinessRoleMembership request,
                     IBusinessRoles service,
-                    CancellationToken token
-                ) => service.ChangeMemberAsync(roleSlug, userId, request, token)
+                    CancellationToken cancellationToken
+                ) => service.ChangeMemberAsync(roleSlug, userId, request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)

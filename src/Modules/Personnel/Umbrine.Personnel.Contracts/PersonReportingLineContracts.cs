@@ -44,9 +44,11 @@ public sealed record PersonReportingLineChangedV1(
 ) : PersonHistoryDetails;
 
 /// <summary>Reads and maintains the dated direct-manager relationship for a Personnel record.</summary>
+/// <remarks>Requires Personnel viewing authority; writes also require Assign direct managers.
+/// Personnel serializes timeline changes by organization and commits them with their audit records.</remarks>
 public interface IPersonReportingLines
 {
-    /// <summary>Reads the manager timeline and current direct reports in the admitted organization.</summary>
+    /// <summary>Reads the manager timeline and direct reports as of the organization's local business date.</summary>
     Task<PersonReportingLineWorkspace> GetAsync(
         string personSlug,
         CancellationToken cancellationToken

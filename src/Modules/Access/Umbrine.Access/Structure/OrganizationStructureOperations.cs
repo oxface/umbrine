@@ -29,7 +29,7 @@ internal sealed partial class OrganizationStructureOperations(
             IsolationLevel.RepeatableRead,
             cancellationToken
         );
-        var today = await TodayAsync(
+        var today = await OrganizationCalendarQueries.GetBusinessDateAsync(
             db,
             member.OrganizationId,
             clock.GetUtcNow(),
@@ -98,9 +98,16 @@ internal sealed partial class OrganizationStructureOperations(
         CancellationToken cancellationToken
     )
     {
-        var candidates = await ListCandidatesAsync(cancellationToken);
-        var person = candidates.SingleOrDefault(item => item.Id == request.PersonId)
-            ?? throw new AccessValidationException("organization.structure.lead-person-required");
+        await RequirePermissionAsync(
+            OrganizationStructurePermissions.AssignUnitLeads,
+            cancellationToken
+        );
+        var directory = leadDirectories.SingleOrDefault();
+        var person = directory is null
+            ? null
+            : await directory.FindEligibleAsync(request.PersonId, cancellationToken);
+        if (person is null)
+            throw new AccessValidationException("organization.structure.lead-person-required");
 
         return await ChangeAsync(
             OrganizationStructurePermissions.AssignUnitLeads,
@@ -155,7 +162,12 @@ internal sealed partial class OrganizationStructureOperations(
         }
 
         var at = clock.GetUtcNow();
-        var today = await TodayAsync(db, member.OrganizationId, at, cancellationToken);
+        var today = await OrganizationCalendarQueries.GetBusinessDateAsync(
+            db,
+            member.OrganizationId,
+            at,
+            cancellationToken
+        );
         var structure = await Structure(db)
             .SingleOrDefaultAsync(
                 row => row.OrganizationId == member.OrganizationId,
@@ -222,21 +234,4 @@ internal sealed partial class OrganizationStructureOperations(
             .OrganizationStructures.Include(row => row.Definitions)
             .Include(row => row.UnitLeads)
             .AsSplitQuery();
-
-    private static async Task<DateOnly> TodayAsync(
-        AccessDbContext db,
-        Guid organizationId,
-        DateTimeOffset at,
-        CancellationToken cancellationToken
-    )
-    {
-        var timeZone = await db
-            .Organizations.Where(row => row.Id == organizationId)
-            .Select(row => row.TimeZoneId)
-            .SingleAsync(cancellationToken);
-
-        return DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTimeBySystemTimeZoneId(at, timeZone).DateTime
-        );
-    }
 }

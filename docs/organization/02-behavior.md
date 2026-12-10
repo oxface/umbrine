@@ -61,9 +61,10 @@ select a unit to view its schedule. The table also provides access to archived d
 ### Unit leads
 
 An active department or business unit can have one accountable lead on a given date and can be
-vacant. The same person may lead multiple units. Organization owns the unit's schedule, using
-recorded Personnel identities for selection. A linked account, when present, must be an active
-member at assignment time. Active members can see the unit's recorded lead name, title and dates.
+vacant. The same person may lead multiple units. Organization owns the schedule and checks the
+selected person's eligibility with Personnel when making an assignment. A recorded person without
+an account is eligible; a linked account must be an active member at assignment time. Draft-only
+profiles are not eligible. Active members can see the unit's recorded lead name, title and dates.
 The **Assign organizational unit leads** grant allows changes and access to the eligible candidate
 list. Each assignment can have a display title. Titles already used in the organization are offered
 for reuse. The assignment creates no business permissions, approval authority or reporting lines.

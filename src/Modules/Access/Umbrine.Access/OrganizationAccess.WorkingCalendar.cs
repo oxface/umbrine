@@ -7,6 +7,18 @@ namespace Umbrine.Access;
 
 internal sealed partial class OrganizationAccess
 {
+    public async Task<DateOnly> GetBusinessDateAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, cancellationToken);
+        return await OrganizationCalendarQueries.GetBusinessDateAsync(
+            db,
+            member.OrganizationId,
+            clock.GetUtcNow(),
+            cancellationToken
+        );
+    }
+
     public async Task<WorkingCalendar> GetWorkingCalendarAsync(
         CancellationToken cancellationToken
     ) =>

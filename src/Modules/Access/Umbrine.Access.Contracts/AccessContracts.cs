@@ -75,6 +75,10 @@ public interface IOrganizationAccess
     );
     Task<OrganizationSummary> GetAsync(CancellationToken cancellationToken);
 
+    /// <summary>Returns today's date in the admitted organization's time zone for an active member.</summary>
+    /// <remarks>Reads the time zone only; does not load the working calendar or organization structure.</remarks>
+    Task<DateOnly> GetBusinessDateAsync(CancellationToken cancellationToken);
+
     /// <summary>Reads the admitted organization's shared business calendar for an active member.</summary>
     Task<WorkingCalendar> GetWorkingCalendarAsync(CancellationToken cancellationToken);
 
