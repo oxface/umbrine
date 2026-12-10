@@ -136,7 +136,11 @@ and save rules.
 `InterviewPreparationWorkflow` composes the existing native reviewed-draft graph. MAF owns tool
 execution, the human review port, refinement cycle and checkpoint traversal. Gloaming supplies
 EF working history/checkpoints, typed native start/resume and a separate visible transcript.
-Existing history reduction (24 turns/128K estimated tokens), allowance and explicit adoption
+Refinement resumes the working history and supplies the previous proposal only while the case
+source fingerprint is unchanged. After a source change, such as removed background, it starts a
+fresh native session from the current case without the previous proposal; the visible transcript
+is retained but not replayed. Existing history reduction (24 turns/128K estimated tokens),
+allowance and explicit adoption
 policies apply. Technical traces stay in diagnostics; visible instructions/proposals/progress
 stay in the private conversation.
 

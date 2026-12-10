@@ -171,14 +171,18 @@ internal sealed class InterviewReportConversations(
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
 
-        var sourcesChanged = row.InputSourceVersion != target.SourceVersion;
+        var retained = AuthoringRefinementContext.Select(
+            row.InputSourceVersion,
+            target.SourceVersion,
+            row.Proposal
+        );
         var layoutOnly = request.Scope != InterviewReportRefinementScope.General;
+        // Layout-only refinement edits the retained proposal, so it requires one from current sources.
         if (
             layoutOnly
             && (
-                row.Proposal is null
+                retained.PreviousProposal is null
                 || row.InputVersion != version
-                || sourcesChanged
                 || target.Detail.IsSourceChanged
             )
         )
@@ -186,7 +190,7 @@ internal sealed class InterviewReportConversations(
 
         input = input with
         {
-            PreviousProposal = sourcesChanged ? null : row.Proposal,
+            PreviousProposal = retained.PreviousProposal,
             LayoutScope = layoutOnly ? request.Scope : null,
         };
         if (layoutOnly)
@@ -208,15 +212,14 @@ internal sealed class InterviewReportConversations(
             request.Instruction,
             async () =>
             {
-                // An earlier native session can contain evidence outside the current selection.
-                if (sourcesChanged)
-                    await workflow.StartAsync(row, input, cancellationToken);
-                else
+                if (retained.ResumesWorkingHistory)
                     await workflow.RunDecisionAsync(
                         row,
                         new(AuthoringReviewDecision.Refine, input),
                         cancellationToken
                     );
+                else
+                    await workflow.StartAsync(row, input, cancellationToken);
 
                 await AppendProposalForReviewAsync(row, cancellationToken);
                 row.Version++;

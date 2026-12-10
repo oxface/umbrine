@@ -135,6 +135,16 @@ indefinitely ([retention](03-agent-persistence-implementation.md#retention-and-e
 The allowance transport separately rejects serialized message payloads over 2 MiB.
 Allowance reservations still conservatively count encoded bytes plus output/instruction overhead.
 
+Retained model context is bound to the source snapshot it was built from. Hiring reviewed-draft
+conversations whose inputs carry a source fingerprint (candidate briefs, interview preparation,
+Opening blueprints and interview reports) select it through `AuthoringRefinementContext`: a
+refinement resumes the selected checkpoint/working history and supplies the previous proposal only
+while the conversation's recorded fingerprint equals the current one. Otherwise it starts a fresh
+native session from the currently admitted and authorized input, without the previous proposal or
+earlier turns. Removed, deselected or no-longer-authorized source text therefore cannot return to
+the provider through history or a carried-forward proposal. Size reduction is not an authorization
+filter. The visible transcript keeps every turn and is never replayed to the model.
+
 The shared composer has no HTML character cutoff: pasted messages stay intact. Both authoring
 agents admit their complete serialized current input (draft, Background notes, instructions and,
 for Opening types, the previous proposal) using MAF's native `CompactionMessageIndex` estimate
