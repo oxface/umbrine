@@ -6,8 +6,6 @@ export type ExperienceContent = Schema['ExperienceDraft'];
 export type ExperienceWorkspace = Schema['ExperienceWorkspace'];
 const root = '/api/organizations/{organizationSlug}/growth/me/experience' as const;
 const policyRoot = '/api/organizations/{organizationSlug}/growth/experience-policy' as const;
-export const experienceKey = (userId: string, organizationSlug: string) =>
-  ['growth-experience', userId, organizationSlug] as const;
 export const experienceApi = {
   workspace: (organizationSlug: string, personSlug?: string) =>
     personSlug

@@ -25,7 +25,8 @@ import { useRoadmapAccess } from '../roadmap/useRoadmapAccess';
 import { EvidenceFields } from '../evidence/EvidenceFields';
 import { ExperienceSkills } from './ExperienceSkills';
 import { ExperienceHistory } from './ExperienceHistory';
-import { experienceApi, experienceKey, type Experience } from './api';
+import { experienceApi, type Experience } from './api';
+import { experienceKeys } from './keys';
 
 export function ExperienceDetailView({
   organizationSlug,
@@ -42,11 +43,7 @@ export function ExperienceDetailView({
     ? (access.query.data?.includes('growth.roadmap.view-assigned') ?? false)
     : access.allowed;
   const query = useQuery({
-    queryKey: [
-      ...experienceKey(access.userId, organizationSlug),
-      personSlug ?? 'own',
-      experienceId,
-    ],
+    queryKey: experienceKeys.record(access.userId, organizationSlug, personSlug, experienceId),
     queryFn: () => experienceApi.get(organizationSlug, experienceId, personSlug),
     enabled: allowed,
     meta: { errorDisplay: 'inline' },
@@ -66,7 +63,9 @@ export function ExperienceDetailView({
         <QueryContent state={query} loading={t(($) => $.loading)}>
           {(record) => (
             <ExperienceEditor
-              key={`${access.userId}:${organizationSlug}:${personSlug ?? 'own'}:${experienceId}`}
+              key={JSON.stringify(
+                experienceKeys.record(access.userId, organizationSlug, personSlug, experienceId),
+              )}
               initial={record}
               userId={access.userId}
               organizationSlug={organizationSlug}
@@ -95,23 +94,18 @@ function ExperienceEditor({
   const editor = useRecordEditor({
     initial,
     editable: !personSlug && !initial.isArchived,
-    queryKey: [...experienceKey(userId, organizationSlug), personSlug ?? 'own', initial.id],
-    historyKey: [
-      ...experienceKey(userId, organizationSlug),
-      personSlug ?? 'own',
-      initial.id,
-      'history',
-    ],
+    queryKey: experienceKeys.record(userId, organizationSlug, personSlug, initial.id),
+    historyKey: experienceKeys.history(userId, organizationSlug, personSlug, initial.id),
     valuesOf: (record) => record.content,
     saveRecord: (value, record) => experienceApi.save(organizationSlug, record, value),
     loadRecord: () => experienceApi.get(organizationSlug, initial.id, personSlug),
     onSaved: async () => {
       await Promise.all([
         client.invalidateQueries({
-          queryKey: [...experienceKey(userId, organizationSlug), 'own', 'workspace'],
+          queryKey: experienceKeys.workspace(userId, organizationSlug),
         }),
         client.invalidateQueries({
-          queryKey: [...experienceKey(userId, organizationSlug), 'own', 'list'],
+          queryKey: experienceKeys.list(userId, organizationSlug),
         }),
       ]);
     },
@@ -128,15 +122,10 @@ function ExperienceEditor({
   useEffect(() => {
     if (error && 'status' in error && [401, 403, 404].includes(Number(error.status))) {
       client.removeQueries({
-        queryKey: [
-          ...experienceKey(userId, organizationSlug),
-          personSlug ?? 'own',
-          initial.id,
-          'history',
-        ],
+        queryKey: experienceKeys.history(userId, organizationSlug, personSlug, initial.id),
       });
       void client.resetQueries({
-        queryKey: [...experienceKey(userId, organizationSlug), personSlug ?? 'own', initial.id],
+        queryKey: experienceKeys.record(userId, organizationSlug, personSlug, initial.id),
         exact: true,
       });
     }

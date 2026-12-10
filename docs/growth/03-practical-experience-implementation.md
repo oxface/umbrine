@@ -50,7 +50,9 @@ requirements still apply. No separate experience approval workflow or skill-leve
 ## Interface and verification boundaries
 
 Experience uses shared collections, TanStack Form/autosave, Base UI fields, aggregate detail pages
-and child skill-estimate panels. Evidence fields are shared with objective progress. Roadmap gap
+and child skill-estimate panels. Evidence fields are shared with objective progress. Own and
+shared experience cache keys come from one key builder whose own and person scopes are disjoint by
+construction. Roadmap gap
 views distinguish required, claimed and confirmed XP. PPR retains manual contribution and
 consolidation alongside its existing private reviewed-draft assistants.
 

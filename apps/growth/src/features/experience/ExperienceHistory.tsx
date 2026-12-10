@@ -3,7 +3,8 @@ import { useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
 import { AuditHistory } from '@umbrine/ui/components/audit-history';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
-import { experienceApi, experienceKey } from './api';
+import { experienceApi } from './api';
+import { experienceKeys } from './keys';
 const actions = ['experience.created', 'experience.saved', 'experience.archived'] as const;
 function object(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -28,14 +29,7 @@ export function ExperienceHistory({
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(25);
   const query = useQuery({
-    queryKey: [
-      ...experienceKey(userId, organizationSlug),
-      personSlug ?? 'own',
-      id,
-      'history',
-      page,
-      size,
-    ],
+    queryKey: [...experienceKeys.history(userId, organizationSlug, personSlug, id), page, size],
     queryFn: () => experienceApi.history(organizationSlug, id, page, size, personSlug),
     meta: { errorDisplay: 'inline' },
   });

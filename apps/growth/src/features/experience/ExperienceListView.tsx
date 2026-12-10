@@ -17,7 +17,8 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useRoadmapAccess } from '../roadmap/useRoadmapAccess';
 import { ExperiencePolicy } from './ExperiencePolicy';
 import { ExperienceSummary } from './ExperienceSummary';
-import { experienceApi, experienceKey, type Experience } from './api';
+import { experienceApi, type Experience } from './api';
+import { experienceKeys } from './keys';
 
 export function ExperienceListView({
   organizationSlug,
@@ -37,12 +38,7 @@ export function ExperienceListView({
   const list = useServerCollection();
   const navigate = useNavigate();
   const rows = useQuery({
-    queryKey: [
-      ...experienceKey(access.userId, organizationSlug),
-      personSlug ?? 'own',
-      'list',
-      list.query,
-    ],
+    queryKey: [...experienceKeys.list(access.userId, organizationSlug, personSlug), list.query],
     queryFn: () =>
       experienceApi.list(
         organizationSlug,
@@ -56,7 +52,7 @@ export function ExperienceListView({
     meta: { errorDisplay: 'inline' },
   });
   const workspace = useQuery({
-    queryKey: [...experienceKey(access.userId, organizationSlug), personSlug ?? 'own', 'workspace'],
+    queryKey: experienceKeys.workspace(access.userId, organizationSlug, personSlug),
     queryFn: () => experienceApi.workspace(organizationSlug, personSlug),
     enabled: allowed,
     meta: { errorDisplay: 'inline' },
