@@ -395,15 +395,15 @@ void test('saving an organization name preserves an unsaved address and its conf
       return remote;
     },
   };
-  let navigatedWhileDirty = false;
-  const navigate = async () => {
-    navigatedWhileDirty ||= view.dirty;
+  const canonicalAddresses: { slug: string; dirty: boolean }[] = [];
+  const onCanonicalSlug = (slug: string) => {
+    canonicalAddresses.push({ slug, dirty: view.dirty });
   };
   const hook = view.moduleAt(
     '../../apps/organization/src/features/organizations/details/useOrganization.ts',
     {
       '../api': { api },
-      '@tanstack/react-router': { useNavigate: () => navigate },
+      '@tanstack/react-router': { useNavigate: () => async () => {} },
       '../calendar/working-calendar-query': { workingCalendarQueryKey: () => ['calendar'] },
     },
   );
@@ -418,8 +418,12 @@ void test('saving an organization name preserves an unsaved address and its conf
       '../api': { ApiError },
     },
   );
+  const useOrganization = hook.useOrganization as (
+    organization: string,
+    onCanonicalSlug: (slug: string) => void,
+  ) => object;
   function View() {
-    const state = (hook.useOrganization as (organization: string) => object)('aster');
+    const state = useOrganization('aster', onCanonicalSlug);
     return createElement(OrganizationGeneral as View, { state });
   }
   const key = ['organization', 'editor', 'aster'];
@@ -454,9 +458,9 @@ void test('saving an organization name preserves an unsaved address and its conf
   assert.equal(submittedVersion, 2);
   assert.equal(view.value('organization-slug'), 'accepted-address');
   assert.equal(view.dirty, false);
-  assert.equal(
-    navigatedWhileDirty,
-    false,
+  assert.deepEqual(
+    canonicalAddresses,
+    [{ slug: 'accepted-address', dirty: false }],
     'canonical navigation must follow accepted address acknowledgement',
   );
   remote = { ...remote, version: 4, name: 'Clean server name' };
