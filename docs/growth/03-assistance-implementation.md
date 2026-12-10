@@ -88,7 +88,9 @@ provenance only for an unchanged retained rating or an exact current approved sn
 A framework maintainer can ask for a proposal against the current editable job profile. The native
 reviewed-draft graph uses only the profile draft and the organization's current published skill
 catalogue with exact rubric revisions and level keys. An exact requirement already pinned in the
-draft can be retained. Questions identify notes the assistant could not confidently map.
+draft can be retained. Questions identify notes the assistant could not confidently map. The model's
+output stays label-free; the server attaches each proposed requirement's exact skill name and level
+label from the captured catalogue and the draft's resolved requirements, without another read.
 
 Proposal generation and refinement remain private. Apply rechecks the profile version, captured
 catalogue and exact admissible requirements. It saves through the ordinary profile draft operation

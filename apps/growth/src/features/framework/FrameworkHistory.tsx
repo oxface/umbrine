@@ -31,12 +31,10 @@ function array(value: unknown) {
   return Array.isArray(value) ? value : [];
 }
 export function FrameworkHistory({
-  organizationSlug,
   queryKey,
   load,
   loadEntry,
 }: {
-  organizationSlug: string;
   queryKey: string[];
   load: (
     page: number,
@@ -70,9 +68,7 @@ export function FrameworkHistory({
                   queryKey={[...queryKey, 'entry', entry.id]}
                   load={() => loadEntry(entry.id)}
                 >
-                  {(snapshot) => (
-                    <FrameworkSnapshot entry={snapshot} organizationSlug={organizationSlug} />
-                  )}
+                  {(snapshot) => <FrameworkSnapshot entry={snapshot} />}
                 </HistoryEntryDetails>
               ) : undefined,
           };
@@ -93,16 +89,11 @@ export function FrameworkHistory({
     </div>
   );
 }
-function FrameworkSnapshot({
-  entry,
-  organizationSlug,
-}: {
-  entry: GrowthHistoryEntry;
-  organizationSlug: string;
-}) {
+function FrameworkSnapshot({ entry }: { entry: GrowthHistoryEntry }) {
   const { t } = useTranslation('growth');
   const snapshot = record(record(entry.details).Snapshot);
-  const content = record(snapshot.Content ?? record(snapshot.Draft ?? snapshot.Published).Content);
+  const revision = snapshot.Content ? snapshot : record(snapshot.Draft ?? snapshot.Published);
+  const content = record(revision.Content);
   return (
     <div className="space-y-3">
       <p className="text-sm">{t(($) => $.actor, { actor: entry.actorId })}</p>
@@ -134,17 +125,18 @@ function FrameworkSnapshot({
           </div>
         );
       })}
-      {array(content.Requirements).map((value, index) => {
+      {array(revision.Requirements).map((value, index) => {
         const requirement = record(value);
         return (
           text(requirement.SkillSlug) && (
             <RequirementLabel
               key={index}
-              organizationSlug={organizationSlug}
               requirement={{
                 skillSlug: text(requirement.SkillSlug),
                 revision: Number(requirement.Revision),
                 levelKey: text(requirement.LevelKey),
+                skillName: text(requirement.SkillName),
+                levelLabel: text(requirement.LevelLabel),
               }}
             />
           )

@@ -111,6 +111,10 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             definitions.SkillAsync(skill.Slug, 2, Token)
         );
+        Assert.Equal(
+            new ProfileRequirementDetail(skill.Slug, 1, "basic", ".NET platform", "Basic"),
+            Assert.Single((await definitions.ProfileAsync(profile.Slug, 1, Token)).Requirements)
+        );
     }
 
     [Fact]

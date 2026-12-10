@@ -15,9 +15,11 @@ public sealed record JobProfileSkillLevel(
     string LevelLabel
 );
 
+/// <summary>The job-profile agent's captured draft; <see cref="DraftRequirements"/> resolves the draft's pinned requirements in order.</summary>
 public sealed record JobProfileDraftContext(
     long Version,
     TargetProfileDraft? Draft,
+    IReadOnlyList<ProfileRequirementDetail> DraftRequirements,
     IReadOnlyList<JobProfileSkillLevel> AvailableLevels
 );
 
@@ -65,7 +67,11 @@ internal static class JobProfileDraftAgent
                 PlanningDraftAgent.StrictJson
             ).Result;
             Validate(proposal.Content, proposal.Questions, input);
-            return new([], [], null, proposal.Questions) { Profile = proposal.Content };
+            return new([], [], null, proposal.Questions)
+            {
+                Profile = proposal.Content,
+                ProfileRequirements = Resolve(proposal.Content, input.Profile!),
+            };
         }
         catch (Exception error)
             when (error
@@ -112,6 +118,30 @@ internal static class JobProfileDraftAgent
         if (content.Requirements.Any(requirement => !allowed.Contains(requirement)))
             throw new GrowthValidationException("growth.profile.proposal-invalid");
     }
+
+    /// <summary>Labels validated requirements from the captured catalogue and draft; the model never supplies labels.</summary>
+    private static ProfileRequirementDetail[] Resolve(
+        TargetProfileDraft content,
+        JobProfileDraftContext profile
+    )
+    {
+        var labels = profile
+            .AvailableLevels.Select(level => new ProfileRequirementDetail(
+                level.SkillSlug,
+                level.Revision,
+                level.LevelKey,
+                level.SkillName,
+                level.LevelLabel
+            ))
+            .Concat(profile.DraftRequirements)
+            .DistinctBy(Reference)
+            .ToDictionary(Reference);
+
+        return content.Requirements.Select(requirement => labels[requirement]).ToArray();
+    }
+
+    private static ProfileRequirement Reference(ProfileRequirementDetail detail) =>
+        new(detail.SkillSlug, detail.Revision, detail.LevelKey);
 
     private sealed record Output(TargetProfileDraft Content, IReadOnlyList<string> Questions);
 }

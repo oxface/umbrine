@@ -30,9 +30,12 @@ public static class PlanningDraftAgent
                     if (info.Type != typeof(GrowthPlanningProposal))
                         return;
 
+                    // Proposal fields filled by other agents or by the server stay out of this model's schema.
                     foreach (
                         var property in info
-                            .Properties.Where(property => property.Name is "profile" or "tags")
+                            .Properties.Where(property =>
+                                property.Name is "profile" or "profileRequirements" or "tags"
+                            )
                             .ToArray()
                     )
                         info.Properties.Remove(property);

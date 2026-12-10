@@ -225,11 +225,11 @@ public sealed partial class GrowthPerformanceReviewTests
         var review = await reviews.CreateAsync(new(s.Person.Slug), Token);
         Assert.Equal(assigned.Profile.Slug, review.Preparation.CurrentProfile!.Slug);
         Assert.Equal(1, review.Preparation.CurrentProfile.Revision);
+        var published = await reviews.ProfileAsync(profile.Slug, 1, Token);
+        Assert.Equal(s.Skill, Assert.Single(published.Content.Requirements).SkillSlug);
         Assert.Equal(
-            s.Skill,
-            Assert
-                .Single((await reviews.ProfileAsync(profile.Slug, 1, Token)).Content.Requirements)
-                .SkillSlug
+            new ProfileRequirementDetail(s.Skill, 1, "basic", "Ability", "Demonstrated"),
+            Assert.Single(published.Requirements)
         );
         Assert.Empty(
             await scope.GetRequiredService<IConfirmedSkillLevels>().ListAsync(s.Person.Id, Token)

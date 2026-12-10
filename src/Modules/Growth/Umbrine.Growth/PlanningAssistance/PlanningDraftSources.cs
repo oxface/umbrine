@@ -275,7 +275,12 @@ internal sealed class PlanningDraftSources(
                 level.Label
             )
         ).ToArrayAsync(cancellationToken);
-        return new(profile.Version, profile.Draft?.Content, options);
+        return new(
+            profile.Version,
+            profile.Draft?.Content,
+            profile.Draft?.Requirements ?? [],
+            options
+        );
     }
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);

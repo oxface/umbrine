@@ -11210,6 +11210,7 @@ export interface components {
       skill: null | components['schemas']['SkillDraft'];
       questions: string[];
       profile?: null | components['schemas']['TargetProfileDraft'];
+      profileRequirements?: null | components['schemas']['ProfileRequirementDetail'][];
       tags?: null | components['schemas']['SuggestedSkillTag'][];
     };
     GrowthVersion: {
@@ -14350,6 +14351,14 @@ export interface components {
       revision: number | string;
       levelKey: string;
     };
+    ProfileRequirementDetail: {
+      skillSlug: string;
+      /** Format: int32 */
+      revision: number | string;
+      levelKey: string;
+      skillName: string;
+      levelLabel: string;
+    };
     Project: {
       /** Format: uuid */
       id: string;
@@ -14607,6 +14616,7 @@ export interface components {
     PublishedJobProfile: {
       reference: components['schemas']['JobProfileReference'];
       content: components['schemas']['TargetProfileDraft'];
+      requirements: components['schemas']['ProfileRequirementDetail'][];
     };
     PublishedOpeningTypeRevision: {
       /** Format: int32 */
@@ -16186,6 +16196,7 @@ export interface components {
       number: number | string;
       content: components['schemas']['TargetProfileDraft'];
       isPublished: boolean;
+      requirements: components['schemas']['ProfileRequirementDetail'][];
     };
     TargetProfileSummary: {
       slug: string;

@@ -66,16 +66,28 @@ public sealed record CreateSkillTag(string Name, string Group);
 
 public sealed record ProfileRequirement(string SkillSlug, int Revision, string LevelKey);
 
+/// <summary>A pinned requirement with the exact skill name and level label of its published skill revision.</summary>
+/// <remarks>Resolved by the server from persisted requirement rows; write shapes stay label-free.</remarks>
+public sealed record ProfileRequirementDetail(
+    string SkillSlug,
+    int Revision,
+    string LevelKey,
+    string SkillName,
+    string LevelLabel
+);
+
 public sealed record TargetProfileDraft(
     string Name,
     string Description,
     IReadOnlyList<ProfileRequirement> Requirements
 );
 
+/// <summary>One profile revision; <see cref="Requirements"/> resolves <see cref="TargetProfileDraft.Requirements"/> in the same order.</summary>
 public sealed record TargetProfileRevision(
     int Number,
     TargetProfileDraft Content,
-    bool IsPublished
+    bool IsPublished,
+    IReadOnlyList<ProfileRequirementDetail> Requirements
 );
 
 public sealed record TargetProfileSummary(

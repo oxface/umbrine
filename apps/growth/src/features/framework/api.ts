@@ -4,6 +4,7 @@ export type Skill = components['schemas']['SkillDetail'];
 export type SkillContent = components['schemas']['SkillDraft'];
 export type Profile = components['schemas']['TargetProfileDetail'];
 export type ProfileContent = components['schemas']['TargetProfileDraft'];
+export type ProfileRequirementDetail = components['schemas']['ProfileRequirementDetail'];
 export type Tag = components['schemas']['SkillTag'];
 export type Summary = components['schemas']['SkillSummary'];
 export type PageQuery = {

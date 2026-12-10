@@ -100,7 +100,7 @@ internal sealed class TargetProfiles(
             profile.Id,
             profile.Version,
             "target-profile.created",
-            revision.ToDetail()
+            revision.ToDetail([])
         );
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -134,7 +134,9 @@ internal sealed class TargetProfiles(
                 cancellationToken
             )
             ?? throw new GrowthNotFoundException();
-        return revision.ToDetail();
+        return (await ProfileRequirementLabels.ResolveAsync(db, [revision], cancellationToken))[
+            revision.Number
+        ];
     }
 
     public async Task<TargetProfileDetail> SaveDraftAsync(
@@ -161,7 +163,7 @@ internal sealed class TargetProfiles(
         var profile = await GetRequiredProfileAsync(slug, cancellationToken);
         profile.EnsureVersionMatches(request.ExpectedVersion);
         var revision = await GetCurrentDraftAsync(profile, cancellationToken);
-        var skills = await ValidateRequirementsAsync(
+        var (skills, labels) = await ResolveRequirementsAsync(
             request.Content.Requirements,
             cancellationToken
         );
@@ -171,7 +173,7 @@ internal sealed class TargetProfiles(
             profile.Id,
             profile.Version,
             "target-profile.draft-saved",
-            revision.ToDetail()
+            revision.ToDetail(ProfileRequirementLabels.Matching(revision, labels))
         );
         await SaveChangesAsync(cancellationToken);
         return await GetProfileDetailAsync(profile, cancellationToken);
@@ -188,14 +190,17 @@ internal sealed class TargetProfiles(
         var profile = await GetRequiredProfileAsync(slug, cancellationToken);
         profile.EnsureVersionMatches(expectedVersion);
         var revision = await GetCurrentDraftAsync(profile, cancellationToken);
-        await ValidateRequirementsAsync(revision.ToDraft().Requirements, cancellationToken);
+        var (_, labels) = await ResolveRequirementsAsync(
+            revision.ToDraft().Requirements,
+            cancellationToken
+        );
         profile.Publish(revision);
         audit.Stage(
             "target-profile",
             profile.Id,
             profile.Version,
             "target-profile.published",
-            revision.ToDetail()
+            revision.ToDetail(labels)
         );
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -216,6 +221,9 @@ internal sealed class TargetProfiles(
             x => x.ProfileId == profile.Id && x.Number == profile.PublishedNumber,
             cancellationToken
         ) ?? throw new GrowthConflictException();
+        var labels = (
+            await ProfileRequirementLabels.ResolveAsync(db, [published], cancellationToken)
+        )[published.Number].Requirements;
         var revision = profile.Revise(published);
         db.ProfileRevisions.Add(revision);
         audit.Stage(
@@ -223,7 +231,7 @@ internal sealed class TargetProfiles(
             profile.Id,
             profile.Version,
             "target-profile.revision-started",
-            revision.ToDetail()
+            revision.ToDetail(ProfileRequirementLabels.Matching(revision, labels))
         );
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -276,7 +284,14 @@ internal sealed class TargetProfiles(
             cancellationToken
         ) ?? throw new GrowthConflictException();
 
-    private async Task<IReadOnlyDictionary<string, Guid>> ValidateRequirementsAsync(
+    /// <summary>
+    /// Validates requested references against published skill levels and resolves their exact names and
+    /// labels in request order, so write-time audit snapshots carry the pinned wording.
+    /// </summary>
+    private async Task<(
+        IReadOnlyDictionary<string, Guid> Skills,
+        IReadOnlyList<ProfileRequirementDetail> Labels
+    )> ResolveRequirementsAsync(
         IReadOnlyList<ProfileRequirement> requirements,
         CancellationToken cancellationToken
     )
@@ -288,32 +303,54 @@ internal sealed class TargetProfiles(
             .Select(x => new { x.Slug, x.Id })
             .ToDictionaryAsync(x => x.Slug, x => x.Id, cancellationToken);
         var ids = skills.Values.ToArray();
+        var numbers = requirements.Select(x => x.Revision).Distinct().ToArray();
         var levels = await (
-            from revision in db.SkillRevisions.AsNoTracking()
-            join level in db.SkillLevels.AsNoTracking()
+            from revision in db.SkillRevisions.AsNoTracking().IgnoreAutoIncludes()
+            join level in db.SkillLevels.AsNoTracking().IgnoreAutoIncludes()
                 on new { revision.SkillId, Revision = revision.Number } equals new
                 {
                     level.SkillId,
                     level.Revision,
                 }
-            where revision.IsPublished && ids.Contains(revision.SkillId)
+            where
+                revision.IsPublished
+                && ids.Contains(revision.SkillId)
+                && numbers.Contains(revision.Number)
             select new
             {
                 level.SkillId,
                 level.Revision,
                 level.Key,
+                revision.Name,
+                level.Label,
             }
         ).ToArrayAsync(cancellationToken);
-        if (
-            requirements.Any(x =>
-                !skills.TryGetValue(x.SkillSlug, out var id)
-                || !levels.Any(level =>
-                    level.SkillId == id && level.Revision == x.Revision && level.Key == x.LevelKey
+        var published = levels.ToDictionary(x => (x.SkillId, x.Revision, x.Key));
+
+        var labels = new List<ProfileRequirementDetail>(requirements.Count);
+        foreach (var requirement in requirements)
+        {
+            if (
+                !skills.TryGetValue(requirement.SkillSlug, out var id)
+                || !published.TryGetValue(
+                    (id, requirement.Revision, requirement.LevelKey),
+                    out var level
                 )
             )
-        )
-            throw new GrowthValidationException("growth.profile.requirements-invalid");
-        return skills;
+                throw new GrowthValidationException("growth.profile.requirements-invalid");
+
+            labels.Add(
+                new(
+                    requirement.SkillSlug,
+                    requirement.Revision,
+                    requirement.LevelKey,
+                    level.Name,
+                    level.Label
+                )
+            );
+        }
+
+        return (skills, labels);
     }
 
     private async Task<TargetProfileDetail> GetProfileDetailAsync(
@@ -329,6 +366,7 @@ internal sealed class TargetProfiles(
                 && (x.Number == profile.DraftNumber || x.Number == profile.PublishedNumber)
             )
             .ToArrayAsync(cancellationToken);
+        var details = await ProfileRequirementLabels.ResolveAsync(db, revisions, cancellationToken);
         var publishedNumbers = await db
             .ProfileRevisions.AsNoTracking()
             .IgnoreAutoIncludes()
@@ -340,8 +378,8 @@ internal sealed class TargetProfiles(
             profile.Id,
             profile.Slug,
             profile.Version,
-            revisions.SingleOrDefault(x => x.Number == profile.DraftNumber)?.ToDetail(),
-            revisions.SingleOrDefault(x => x.Number == profile.PublishedNumber)?.ToDetail(),
+            profile.DraftNumber is { } draft ? details[draft] : null,
+            profile.PublishedNumber is { } published ? details[published] : null,
             publishedNumbers
         );
     }

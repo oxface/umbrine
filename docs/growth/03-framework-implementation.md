@@ -45,12 +45,19 @@ Target profiles have their own drafts, publications and optimistic versions. Eac
 selects one published skill revision and an existing level. Unpublished, foreign-organization,
 missing and duplicate skill requirements are refused. Starting a profile revision preserves its
 existing references; publishing another skill revision does not refresh them automatically.
+Profile reads (authoring detail, published revisions, roadmap, shared-roadmap and job-profile
+reads) return each pinned requirement with the exact skill name and level label of its pinned
+revision, resolved from the persisted requirement rows in one bounded, tenant-scoped query that
+loads no rubric points or source provenance. An unresolvable requirement fails the read rather than
+returning a partial list. Write shapes stay label-free; the server never accepts client labels.
 
 The portal provides autosave, save-failure recovery, publication, revision creation and read-only
 historical publication views. Save acknowledgement preserves edits made while an earlier save was
 in flight. Explicit reload replaces local edits. History loads on request as a page of change
 summaries (action, actor and time); expanding an entry reads that one retained snapshot, with its
-adopted source wording and requirement context, behind the same framework-view admission.
+adopted source wording and requirement context, behind the same framework-view admission. Profile
+snapshots carry the skill names and level labels resolved when the change was accepted; published
+skill revisions are immutable, so they stay exact without a per-requirement read.
 
 ## Lists, forms and skill lifecycle
 
@@ -68,7 +75,11 @@ shared assistant workspace and explicit proposal application boundaries.
 Rubric levels use a summary table with contextual editing, explicit move controls and a visible
 comparison of level wording, cumulative rules and experience thresholds. Target-profile
 requirements have a table and bounded Add/Edit panels; changing a requirement no longer requires
-removing it first. Existing revision/level references remain pinned. Published-skill search pages
+removing it first. Existing revision/level references remain pinned. Requirement rows, the
+published-revisions tab and history render the resolved names and labels from the profile read or
+snapshot; a newly picked row shows the revision the picker already loaded until the save response
+replaces it. Full rubrics load only in the picker and explicit skill views, never once per
+requirement. Published-skill search pages
 through eligible results and skips pages containing only already included skills. Query failures
 have retry feedback rather than appearing as empty results. Record tabs are addressable, while
 draft save/conflict recovery remains above them.

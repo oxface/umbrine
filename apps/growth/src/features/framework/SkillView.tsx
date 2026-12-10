@@ -211,7 +211,6 @@ function SkillRecord({
             label: t(($) => $.history),
             content: (
               <FrameworkHistory
-                organizationSlug={organizationSlug}
                 queryKey={['growth-skill-history', userId, organizationSlug, record.slug]}
                 load={(page, size) => api.skillHistory(organizationSlug, record.slug, page, size)}
                 loadEntry={(entryId) =>
@@ -228,8 +227,12 @@ function SkillRecord({
                 revisions={record.publishedRevisions}
                 queryKey={['growth-skill-revision', userId, organizationSlug, record.slug]}
                 load={(number) => api.skillRevision(organizationSlug, record.slug, number)}
-                render={(content) => (
-                  <SkillRubric levels={content.levels} editable={false} update={() => {}} />
+                render={(revision) => (
+                  <SkillRubric
+                    levels={revision.content.levels}
+                    editable={false}
+                    update={() => {}}
+                  />
                 )}
               />
             ),
