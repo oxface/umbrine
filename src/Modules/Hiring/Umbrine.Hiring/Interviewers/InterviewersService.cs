@@ -81,32 +81,49 @@ internal sealed partial class InterviewersService(
     {
         await authorization.EnsureCanMaintainAsync(cancellationToken);
         await criterionAuthorization.EnsureCanViewCriteriaAsync(cancellationToken);
-        var person = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-            x.Id == request.PersonId && x.IsAvailable
-        ) ?? throw new HiringValidationException("hiring.interviewer.member-unavailable");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var existing = await db
-            .InterviewerExpertise.AsSplitQuery()
-            .SingleOrDefaultAsync(profile => profile.PersonId == person.Id, cancellationToken);
-        if (existing is not null)
-            return (await GetProfileDetailsAsync([existing], cancellationToken)).Single();
-
-        var profile = InterviewerExpertise.Register(
-            db.RequiredOrganization,
-            person.Id,
-            person.Slug
-        );
-        db.InterviewerExpertise.Add(profile);
-        var detail = (await GetProfileDetailsAsync([profile], cancellationToken)).Single();
-        StageHistory(
-            "interviewer",
-            profile.PersonId,
-            "interviewer.registered",
-            new { Expertise = detail }
-        );
-        await SaveChangesAsync(cancellationToken);
+        var detail = (await RegisterPeopleAsync([request.PersonId], cancellationToken)).Single();
         await transaction.CommitAsync(cancellationToken);
         return detail;
+    }
+
+    // Registers available, unregistered people with their audit entries and flushes them inside
+    // the caller's transaction. Existing profiles are returned unchanged and get no new entry.
+    private async Task<IReadOnlyList<InterviewerExpertiseDetail>> RegisterPeopleAsync(
+        IReadOnlyList<Guid> personIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var available = (await people.ListByIdAsync(personIds, cancellationToken))
+            .Where(x => x.IsAvailable)
+            .ToDictionary(x => x.Id);
+        if (personIds.Any(id => !available.ContainsKey(id)))
+            throw new HiringValidationException("hiring.interviewer.member-unavailable");
+
+        var ids = personIds.ToArray();
+        var existing = await db
+            .InterviewerExpertise.AsSplitQuery()
+            .Where(profile => ids.Contains(profile.PersonId))
+            .ToArrayAsync(cancellationToken);
+        var registered = ids.Except(existing.Select(profile => profile.PersonId))
+            .Select(id =>
+                InterviewerExpertise.Register(db.RequiredOrganization, id, available[id].Slug)
+            )
+            .ToArray();
+        db.InterviewerExpertise.AddRange(registered);
+        var details = (
+            await GetProfileDetailsAsync([.. existing, .. registered], cancellationToken)
+        ).ToDictionary(x => x.PersonId);
+        foreach (var profile in registered)
+            StageHistory(
+                "interviewer",
+                profile.PersonId,
+                "interviewer.registered",
+                new { Expertise = details[profile.PersonId] }
+            );
+
+        await SaveChangesAsync(cancellationToken);
+        return ids.Select(id => details[id]).ToArray();
     }
 
     public async Task<InterviewerExpertiseDetail> GetExpertiseAsync(

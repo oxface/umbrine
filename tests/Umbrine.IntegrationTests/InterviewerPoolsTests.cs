@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -698,5 +699,180 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
             else
                 db.SaveChanges();
         });
+    }
+
+    private async Task<PersonDetail[]> RecordPeopleAsync(Workspace workspace, params string[] names)
+    {
+        await using var scope = fixture.Services(workspace.Owner, workspace.Organization);
+        var people = scope.GetRequiredService<IPeople>();
+        var recorded = new List<PersonDetail>();
+        foreach (var name in names)
+        {
+            var draft = await people.CreateAsync(new(name, null), Token);
+            recorded.Add(await people.ApplyAsync(draft.Slug, draft.Version, Token));
+        }
+
+        return [.. recorded];
+    }
+
+    private async Task<AuditRecord[]> ListAuditAsync(Workspace workspace)
+    {
+        await using var scope = fixture.Services(workspace.Owner, workspace.Organization);
+        var key = workspace.Organization.ToString("D");
+        return await scope
+            .GetRequiredService<HiringDbContext>()
+            .Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(row => row.TenantKey == key)
+            .ToArrayAsync(Token);
+    }
+
+    [Fact]
+    public async Task InterviewerPoolRegistration_SelectedPeople_RegistersAndAddsInOneCommit()
+    {
+        var data = await PrepareAsync();
+        var existing = await RegisterAsync(data, "Existing member");
+        var people = await RecordPeopleAsync(data, "New technical", "New manager");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IInterviewersService>();
+        await service.SavePoolAsync(data.Opening.Slug, new(0, [existing.PersonId]), Token);
+        var before = await ListAuditAsync(data);
+
+        var pool = await service.RegisterPoolMembersAsync(
+            data.Opening.Slug,
+            new(1, [people[0].Id, people[1].Id]),
+            Token
+        );
+
+        Assert.Equal(2, pool.Version);
+        Assert.Equal(
+            new[] { existing.PersonId, people[0].Id, people[1].Id }.Order(),
+            pool.Members.Select(member => member.PersonId).Order()
+        );
+        Assert.All(pool.Members, member => Assert.True(member.IsActive));
+        var registry = await service.ListAsync(new(0, 25), "New", null, false, Token);
+        Assert.Equal(
+            people.Select(person => person.Id).Order(),
+            registry.Items.Select(profile => profile.PersonId).Order()
+        );
+        var added = (await ListAuditAsync(data))
+            .ExceptBy(before.Select(row => row.Id), row => row.Id)
+            .ToArray();
+        Assert.Equal(
+            people.Select(person => person.Id.ToString("D")).Order(),
+            added
+                .Where(row => row.Action == "interviewer.registered")
+                .Select(row => row.SubjectKey)
+                .Order()
+        );
+        var saved = Assert.Single(added, row => row.Action == "opening.interviewer-pool-saved");
+        Assert.Equal(3, added.Length);
+        Assert.Equal(data.Owner.ToString("D"), saved.ActorKey);
+    }
+
+    [Fact]
+    public async Task InterviewerPoolRegistration_StalePoolVersion_LeavesNoRegistrationsOrAudit()
+    {
+        var data = await PrepareAsync();
+        var people = await RecordPeopleAsync(data, "Stale first", "Stale second");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IInterviewersService>();
+        await service.SavePoolAsync(data.Opening.Slug, new(0, []), Token);
+        var before = await ListAuditAsync(data);
+
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            service.RegisterPoolMembersAsync(
+                data.Opening.Slug,
+                new(0, [people[0].Id, people[1].Id]),
+                Token
+            )
+        );
+
+        await using var read = fixture.Services(data.Owner, data.Organization);
+        var fresh = read.GetRequiredService<IInterviewersService>();
+        Assert.Empty((await fresh.ListAsync(new(0, 25), "Stale", null, false, Token)).Items);
+        Assert.Equal(
+            2,
+            (await fresh.ListRegistrationCandidatesAsync(new(0, 25), "Stale", Token)).TotalCount
+        );
+        var pool = await fresh.GetPoolAsync(data.Opening.Slug, Token);
+        Assert.Equal(1, pool.Version);
+        Assert.Empty(pool.Members);
+        Assert.Equal(before.Length, (await ListAuditAsync(data)).Length);
+    }
+
+    [Fact]
+    public async Task InterviewerPoolRegistration_PoolRefusalAfterRegistration_RollsBackRegistrations()
+    {
+        var data = await PrepareAsync();
+        var paused = await RegisterAsync(data, "Paused registered");
+        var people = await RecordPeopleAsync(data, "Rollback fresh");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IInterviewersService>();
+        await service.SaveExpertiseAsync(
+            paused.PersonSlug,
+            new(paused.Version, false, [], [], "Paused"),
+            Token
+        );
+        var draft = await scope
+            .GetRequiredService<IPeople>()
+            .CreateAsync(new("Unapplied", null), Token);
+        var before = await ListAuditAsync(data);
+
+        async Task RefuseAsync(params Guid[] personIds)
+        {
+            await using var request = fixture.Services(data.Owner, data.Organization);
+            await Assert.ThrowsAsync<HiringValidationException>(() =>
+                request
+                    .GetRequiredService<IInterviewersService>()
+                    .RegisterPoolMembersAsync(data.Opening.Slug, new(0, personIds), Token)
+            );
+        }
+
+        // The fresh registration is flushed before the pool step refuses the paused interviewer.
+        await RefuseAsync(people[0].Id, paused.PersonId);
+        await RefuseAsync(people[0].Id, draft.Id);
+        await RefuseAsync();
+
+        await using var read = fixture.Services(data.Owner, data.Organization);
+        var fresh = read.GetRequiredService<IInterviewersService>();
+        Assert.Empty((await fresh.ListAsync(new(0, 25), "Rollback", null, false, Token)).Items);
+        Assert.Equal(0, (await fresh.GetPoolAsync(data.Opening.Slug, Token)).Version);
+        Assert.Equal(before.Length, (await ListAuditAsync(data)).Length);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InterviewerPoolRegistration_MissingRegistryOrOpeningMaintenance_IsDenied(
+        bool revokeRegistryMaintenance
+    )
+    {
+        var data = await PrepareAsync();
+        var people = await RecordPeopleAsync(data, "Guarded");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var grants = scope.GetRequiredService<IBusinessPermissions>();
+        if (revokeRegistryMaintenance)
+        {
+            // Viewing keeps pool selection possible; only registration authority is removed.
+            await grants.ChangeAsync(data.Owner, new(InterviewerPermissions.View, true, 0), Token);
+            await grants.ChangeAsync(
+                data.Owner,
+                new(InterviewerPermissions.Maintain, false, 1),
+                Token
+            );
+        }
+        else
+            await grants.ChangeAsync(data.Owner, new(OpeningPermissions.Maintain, false, 1), Token);
+        var before = await ListAuditAsync(data);
+
+        await using var denied = fixture.Services(data.Owner, data.Organization);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            denied
+                .GetRequiredService<IInterviewersService>()
+                .RegisterPoolMembersAsync(data.Opening.Slug, new(0, [people[0].Id]), Token)
+        );
+
+        Assert.Equal(before.Length, (await ListAuditAsync(data)).Length);
     }
 }

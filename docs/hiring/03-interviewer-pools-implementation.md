@@ -77,6 +77,14 @@ selection additionally requires Opening maintenance, but not registry maintenanc
 selected Opening type preserves its source-view checks. Organization roles bundle these grants
 through the existing administration UI. Technical administration and registry membership grant none.
 
+**Register people and add them to this Opening** is one server command, not a registration
+sequence followed by a pool save. It requires both registry and Opening maintenance and the pool
+version the selection was made against. The registrations, the pool change and their
+`interviewer.registered` and `opening.interviewer-pool-saved` audit entries commit in one
+transaction or not at all. A stale version or an ineligible person therefore leaves no partial
+registration, and the portal keeps the selection, shows the refusal and refreshes the pool for a
+retry. Someone registered in the meantime is reused without another registration entry.
+
 `IInterviewersService` separates registry, pool and history operations into corresponding service
 files. The aggregate mutates through `UpdateExpertise` and the pool through `ReplaceMembers`;
 application services own persistence. The owning Hiring context maps `interviewers` and

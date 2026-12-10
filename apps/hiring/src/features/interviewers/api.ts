@@ -42,6 +42,15 @@ export const interviewersApi = {
       params: poolPath(organizationSlug, openingSlug),
       body,
     }),
+  registerForOpening: (
+    organizationSlug: string,
+    openingSlug: string,
+    body: components['schemas']['RegisterOpeningInterviewers'],
+  ) =>
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/interviewers/registrations',
+      { params: poolPath(organizationSlug, openingSlug), body },
+    ),
   candidates: (organizationSlug: string, openingSlug: string, query: Page) =>
     client.GET(
       '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/interviewer-candidates',

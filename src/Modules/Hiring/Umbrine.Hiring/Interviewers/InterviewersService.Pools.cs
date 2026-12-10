@@ -91,6 +91,20 @@ internal sealed partial class InterviewersService
         );
         if ((pool?.Version ?? 0) != request.ExpectedVersion)
             throw new HiringConflictException();
+        var detail = await ReplacePoolMembersAsync(opening, pool, request, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+
+    // Checks eligibility of newly selected people, replaces the members and flushes the change with
+    // its audit entry inside the caller's transaction; the caller has checked the pool version.
+    private async Task<OpeningInterviewerPoolDetail> ReplacePoolMembersAsync(
+        Opening opening,
+        OpeningInterviewerPool? pool,
+        SaveOpeningInterviewerPool request,
+        CancellationToken cancellationToken
+    )
+    {
         var eligible = (await GetRegistryDetailsAsync(cancellationToken))
             .Where(x => x.IsAvailable && x.IsAcceptingInterviews)
             .Select(x => x.PersonId)
@@ -131,7 +145,6 @@ internal sealed partial class InterviewersService
             }
         );
         await SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return detail;
     }
 
