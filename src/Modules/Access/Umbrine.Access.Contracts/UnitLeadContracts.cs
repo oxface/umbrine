@@ -46,6 +46,14 @@ public interface IOrganizationUnitLeads
     Task<IReadOnlyList<UnitLeadCandidate>> ListCandidatesAsync(CancellationToken cancellationToken);
 
     /// <summary>Checks the selected person's current eligibility and schedules a lead or handover.</summary>
+    /// <exception cref="AccessDeniedException">The caller lacks active membership or the assignment grant.</exception>
+    /// <exception cref="AccessValidationException">
+    /// The person is absent or ineligible, the unit is not an active department or business unit,
+    /// the trimmed title exceeds 100 characters or contains control characters, the start precedes the
+    /// organization's local business date, the inclusive end precedes the start, or the period overlaps
+    /// an existing assignment that starts on or after the requested start.
+    /// </exception>
+    /// <exception cref="AccessConflictException">The expected structure version is stale or a concurrent write conflicts.</exception>
     Task<OrganizationStructureWorkspace> ScheduleAsync(
         Guid unitId,
         ScheduleUnitLead request,

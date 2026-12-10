@@ -19,11 +19,12 @@ public sealed class StructureReadDepthTests(FoundationFixture fixture)
         var cancellationToken = TestContext.Current.CancellationToken;
         var owner = await fixture.Account(Guid.NewGuid().ToString());
         var employee = await fixture.Account(Guid.NewGuid().ToString());
-        await using var global = fixture.Services(owner.Id, null);
+        var clock = new FixedClock(new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+        await using var global = fixture.Services(owner.Id, null, clock: clock);
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
             .CreateAsync("Narrow lead reads", cancellationToken);
-        await using var setup = fixture.Services(owner.Id, organization.Id);
+        await using var setup = fixture.Services(owner.Id, organization.Id, clock: clock);
         await GrantAsync(setup, owner.Id, PersonnelPermissions.Manage, cancellationToken);
         await GrantAsync(setup, owner.Id, PersonnelPermissions.LinkAccounts, cancellationToken);
         await GrantAsync(
@@ -42,7 +43,7 @@ public sealed class StructureReadDepthTests(FoundationFixture fixture)
         var invitation = await setup
             .GetRequiredService<IOrganizationInvitations>()
             .CreateAsync(email, cancellationToken);
-        await using var recipient = fixture.Services(employee.Id, null, email);
+        await using var recipient = fixture.Services(employee.Id, null, email, clock: clock);
         await recipient
             .GetRequiredService<IOrganizationInvitations>()
             .AcceptAsync(invitation.Token, cancellationToken);
@@ -63,6 +64,7 @@ public sealed class StructureReadDepthTests(FoundationFixture fixture)
         await using var measured = fixture.Services(
             owner.Id,
             organization.Id,
+            clock: clock,
             configureServices: services =>
             {
                 services.ConfigureDbContext<AccessDbContext>(
