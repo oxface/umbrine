@@ -86,22 +86,20 @@ internal sealed class ChecklistCaseRecord
         Version++;
     }
 
-    internal IReadOnlyList<ChecklistDeadlineChange> ChangeAnchor(
-        ChangeChecklistAnchor request,
-        ChecklistDueDates calendar,
-        DateTimeOffset? cutoff
-    )
+    internal void ChangeAnchor(ChangeChecklistAnchor request, DateTimeOffset? cutoff)
     {
         RequireActive(request.ExpectedVersion);
         AnchorOn = request.Date;
         AccessCutoffToReview = cutoff;
         Version++;
-        return activities
+    }
+
+    internal IReadOnlyList<ChecklistDeadlineChange> ProposeDeadlines(ChecklistDueDates calendar) =>
+        activities
             .OrderBy(activity => activity.Position)
             .Select(activity => activity.Propose(AnchorOn, calendar))
             .OfType<ChecklistDeadlineChange>()
             .ToArray();
-    }
 
     internal void RequireActive(long expectedVersion)
     {

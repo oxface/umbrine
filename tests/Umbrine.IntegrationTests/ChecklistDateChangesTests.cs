@@ -10,6 +10,139 @@ public sealed class ChecklistDateChangesTests(FoundationFixture fixture)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task Onboarding_JoiningDateCrossesManagerStart_ProposesOnlyForUnfinishedPresetWork(
+        bool managerStartsOnNewDate
+    )
+    {
+        var token = TestContext.Current.CancellationToken;
+        var owner = await fixture.Account(Guid.NewGuid().ToString());
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Onboarding manager dates", token);
+        await using var scope = fixture.Services(owner.Id, organization.Id);
+        var grants = scope.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var permission in new[]
+            {
+                PersonnelPermissions.Manage,
+                PersonnelPermissions.AssignHr,
+                PersonnelPermissions.ManageReportingLines,
+                OnboardingPermissions.Manage,
+                OnboardingPermissions.MaintainPresets,
+            }
+        )
+            await grants.ChangeAsync(owner.Id, new(permission, true, 0), token);
+
+        var beforeManager = new DateOnly(2025, 1, 13);
+        var withManager = new DateOnly(2025, 1, 20);
+        var prior = managerStartsOnNewDate ? beforeManager : withManager;
+        var latest = managerStartsOnNewDate ? withManager : beforeManager;
+        var manualDue = new DateOnly(2025, 1, 24);
+        var employment = await scope
+            .GetRequiredService<IConfirmedHireEmployment>()
+            .RecordAsync(new(Guid.NewGuid(), new("Riley", null), prior), null, token);
+        var people = scope.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(employment.PersonSlug, token);
+        await people.ChangeResponsibleHrAsync(
+            person.Slug,
+            new(owner.Id, true, person.Version),
+            token
+        );
+        var manager = await people.CreateAsync(new("Jordan Vale", null), token);
+        manager = await people.ApplyAsync(manager.Slug, manager.Version, token);
+        await scope
+            .GetRequiredService<IPersonReportingLines>()
+            .RecordAsync(person.Slug, new(manager.Id, withManager, null, 0), token);
+
+        var onboarding = scope.GetRequiredService<IOnboarding>();
+        var preset = await onboarding.CreatePresetAsync(
+            new(
+                "Manager work",
+                [
+                    new("Preset manager deadline", 0, ChecklistActivityKind.DirectManager),
+                    new("Manual manager deadline", 0, ChecklistActivityKind.DirectManager),
+                ],
+                0
+            ),
+            token
+        );
+        var draft = (
+            await onboarding.CreateDraftAsync(
+                person.Slug,
+                new(employment.Id, preset.Id, preset.Version),
+                token
+            )
+        ).Case!;
+        var revised = (
+            await onboarding.ReviseDraftAsync(
+                person.Slug,
+                new(
+                    draft.Version,
+                    draft
+                        .Activities.Select(
+                            (activity, index) =>
+                                new ChecklistActivityInput(
+                                    activity.Id,
+                                    activity.Title,
+                                    activity.Kind,
+                                    owner.Id,
+                                    index == 1 ? manualDue : activity.DueOn
+                                )
+                        )
+                        .ToArray()
+                ),
+                token
+            )
+        ).Case!;
+        var active = (await onboarding.StartAsync(person.Slug, new(revised.Version), token)).Case!;
+        Assert.All(active.Activities, activity =>
+            Assert.Equal(!managerStartsOnNewDate, activity.CompletedAt.HasValue)
+        );
+
+        var changed = (
+            await onboarding.ChangeAnchorAsync(person.Slug, new(active.Version, latest), token)
+        ).Case!;
+        await using var fresh = fixture.Services(owner.Id, organization.Id);
+        var saved = (
+            await fresh.GetRequiredService<IOnboarding>().GetAsync(person.Slug, token)
+        ).Case!;
+        Assert.Equal(latest, saved.AnchorOn);
+        Assert.Equal(
+            changed.Activities.Select(activity => (activity.DueOn, activity.ProposedDueOn)),
+            saved.Activities.Select(activity => (activity.DueOn, activity.ProposedDueOn))
+        );
+        Assert.All(saved.Activities, activity =>
+            Assert.Equal(managerStartsOnNewDate, activity.CompletedAt.HasValue)
+        );
+        var presetActivity = saved.Activities[0];
+        Assert.Equal(prior, presetActivity.DueOn);
+        Assert.Equal(manualDue, saved.Activities[1].DueOn);
+        Assert.Null(saved.Activities[1].ProposedDueOn);
+
+        var dateChange = Assert.Single(saved.History, entry =>
+            entry.Action == "onboarding.date-changed"
+        );
+        Assert.Equal(prior, dateChange.PreviousDate);
+        Assert.Equal(latest, dateChange.NewDate);
+        if (managerStartsOnNewDate)
+        {
+            Assert.Null(presetActivity.ProposedDueOn);
+            Assert.Empty(dateChange.DeadlineChanges!);
+        }
+        else
+        {
+            Assert.Equal(latest, presetActivity.ProposedDueOn);
+            Assert.Equal(
+                new ChecklistDeadlineChange(presetActivity.Id, presetActivity.Title, prior, latest),
+                Assert.Single(dateChange.DeadlineChanges!)
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task ActiveChecklist_DateChange_KeepsEffectiveDatesUntilReview(bool offboarding)
     {
         var token = TestContext.Current.CancellationToken;

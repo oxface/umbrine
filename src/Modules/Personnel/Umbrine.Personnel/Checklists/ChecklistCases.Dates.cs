@@ -65,10 +65,11 @@ internal sealed partial class ChecklistCases
 
             var calendar = await ReadDueDatesAsync(personId, cancellationToken);
             var previous = item.AnchorOn;
-            var changes = item.ChangeAnchor(request, calendar, cutoff);
+            item.ChangeAnchor(request, cutoff);
             if (purpose == ChecklistPurpose.Onboarding)
                 await managerResults.ObserveAsync(item, cancellationToken);
 
+            var changes = item.ProposeDeadlines(calendar);
             StageDates(
                 item,
                 "date-changed",
