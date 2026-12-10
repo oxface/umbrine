@@ -1,13 +1,14 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const [suite, ...options] = process.argv.slice(2);
+const [command, ...options] = process.argv.slice(2);
+const suite = command === 'k6-with-cleanup' ? 'k6' : command;
 const root = resolve(import.meta.dirname, '..');
-const nx = fileURLToPath(import.meta.resolve('nx'));
+const nx = () => fileURLToPath(import.meta.resolve('nx'));
 const unit = ['Umbrine.InferenceTests', 'Umbrine.TimeReportingTests'];
 const backend = [
   ...unit,
@@ -43,7 +44,7 @@ function run(args, capture = false, input) {
 
 function targets(args, nativeArgs = []) {
   run([
-    nx,
+    nx(),
     ...args,
     '--outputStyle=static',
     ...(noBuild ? ['--excludeTaskDependencies'] : []),
@@ -54,6 +55,30 @@ function targets(args, nativeArgs = []) {
 
 function dotnet(projects, nativeArgs = []) {
   if (projects.length) targets(['run-many', '-t', 'test', '-p', projects.join(',')], nativeArgs);
+}
+
+function reserveK6Attempt(reports) {
+  const id = randomUUID().replaceAll('-', '');
+  const k6 = resolve(reports, 'k6');
+  const attempt = resolve(k6, id);
+  mkdirSync(k6, { recursive: true });
+  mkdirSync(attempt);
+
+  const pending = resolve(attempt, 'host-outcome.json.launch.tmp');
+  writeFileSync(
+    pending,
+    JSON.stringify({
+      runId: id,
+      status: 'incomplete',
+      passed: false,
+      stage: 'startup',
+      startedAt: new Date().toISOString(),
+      completedAt: null,
+    }),
+  );
+  renameSync(pending, resolve(attempt, 'host-outcome.json'));
+  env.UMBRINE_K6_ATTEMPT_ID = id;
+  console.log(`k6 attempt reports in ${attempt}`);
 }
 
 switch (suite) {
@@ -86,7 +111,10 @@ switch (suite) {
   case 'bdn': {
     const reports = resolve(root, '.artifacts/test-runs', env.UMBRINE_TEST_RUN_ID, 'performance');
     mkdirSync(reports, { recursive: true });
+    if (suite !== 'bdn') reserveK6Attempt(reports);
     console.log(`Performance reports in ${reports}`);
+
+    if (command === 'k6-with-cleanup') run(['eng/aspire-cleanup.mjs']);
     const projects = {
       performance: 'Umbrine.PerformanceTests,Umbrine.Benchmarks',
       k6: 'Umbrine.PerformanceTests',
@@ -126,7 +154,7 @@ switch (suite) {
         plan.paths.length
           ? JSON.parse(
               run(
-                [nx, 'show', 'projects', '--affected', '--stdin', '-t', target, '--json'],
+                [nx(), 'show', 'projects', '--affected', '--stdin', '-t', target, '--json'],
                 true,
                 plan.paths.join('\n') + '\n',
               ),

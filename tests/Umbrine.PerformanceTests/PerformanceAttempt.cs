@@ -4,10 +4,9 @@ using Umbrine.Testing;
 
 namespace Umbrine.PerformanceTests;
 
-internal sealed class PerformanceAttempt(string id, HostedTestRun run)
+internal sealed class PerformanceAttempt(string id, HostedTestRun run, DateTimeOffset startedAt)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private readonly DateTimeOffset startedAt = DateTimeOffset.UtcNow;
 
     public string Id => id;
     public string Reports => run.Reports;
@@ -20,22 +19,44 @@ internal sealed class PerformanceAttempt(string id, HostedTestRun run)
         Func<PerformanceAttempt, Task> runHostedAsync
     )
     {
-        var id = Guid.NewGuid().ToString("N");
+        var reservedId = Environment.GetEnvironmentVariable("UMBRINE_K6_ATTEMPT_ID");
+        if (
+            reservedId is not null
+            && (
+                !Guid.TryParseExact(reservedId, "N", out var parsed)
+                || parsed.ToString("N") != reservedId
+            )
+        )
+            throw new InvalidOperationException(
+                "UMBRINE_K6_ATTEMPT_ID must be a lowercase GUID without hyphens."
+            );
+
+        var id = reservedId ?? Guid.NewGuid().ToString("N");
         var run = new HostedTestRun(repository, "k6", "performance", id);
-        var attempt = new PerformanceAttempt(id, run);
+        var startedAt = reservedId is null
+            ? DateTimeOffset.UtcNow
+            : await ReadReservationAsync(id, run.Reports);
+        var attempt = new PerformanceAttempt(id, run, startedAt);
         var started = false;
         try
         {
             using (run)
             {
                 output.WriteLine($"k6 reports: {attempt.Reports}");
+                if (reservedId is null)
+                    await attempt.WriteJsonAsync(
+                        "host-outcome.json",
+                        attempt.GetOutcome("incomplete"),
+                        overwrite: false
+                    );
+
+                // Only one hosted test can claim the launcher's reservation.
                 await attempt.WriteJsonAsync(
-                    "host-outcome.json",
-                    attempt.GetOutcome("incomplete"),
+                    "metadata.json",
+                    attempt.InitialMetadata(),
                     overwrite: false
                 );
                 started = true;
-                await attempt.WriteJsonAsync("metadata.json", attempt.InitialMetadata());
                 await runHostedAsync(attempt);
             }
 
@@ -54,6 +75,21 @@ internal sealed class PerformanceAttempt(string id, HostedTestRun run)
 
             throw;
         }
+    }
+
+    private static async Task<DateTimeOffset> ReadReservationAsync(string id, string reports)
+    {
+        var json = await File.ReadAllTextAsync(Path.Combine(reports, "host-outcome.json"));
+        var outcome = JsonSerializer.Deserialize<Outcome>(json, Json);
+        if (
+            outcome
+                is not { Status: "incomplete", Passed: false, Stage: "startup", CompletedAt: null }
+            || outcome.RunId != id
+            || outcome.StartedAt == default
+        )
+            throw new InvalidOperationException($"No open k6 startup reservation for {id}.");
+
+        return outcome.StartedAt;
     }
 
     private JsonObject InitialMetadata() =>
@@ -101,9 +137,16 @@ internal sealed class PerformanceAttempt(string id, HostedTestRun run)
     private async Task WriteJsonAsync<T>(string name, T value, bool overwrite = true)
     {
         var path = Path.Combine(Reports, name);
-        var pending = path + ".host.tmp";
-        await File.WriteAllTextAsync(pending, JsonSerializer.Serialize(value, Json));
-        File.Move(pending, path, overwrite);
+        var pending = $"{path}.{Guid.NewGuid():N}.host.tmp";
+        try
+        {
+            await File.WriteAllTextAsync(pending, JsonSerializer.Serialize(value, Json));
+            File.Move(pending, path, overwrite);
+        }
+        finally
+        {
+            File.Delete(pending);
+        }
     }
 
     private sealed record Outcome(
