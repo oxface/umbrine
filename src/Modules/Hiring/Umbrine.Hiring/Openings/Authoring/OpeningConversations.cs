@@ -132,7 +132,7 @@ internal sealed class OpeningConversations(
             cancellationToken
         );
         row.Status = "review";
-        await AppendProposalForReviewAsync(row, input.Source, cancellationToken);
+        await AppendProposalForReviewAsync(row, input, cancellationToken);
         await EnsureCanUseAssistanceAsync(cancellationToken);
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -200,7 +200,7 @@ internal sealed class OpeningConversations(
                 ),
             cancellationToken
         );
-        await AppendProposalForReviewAsync(row, input.Source, cancellationToken);
+        await AppendProposalForReviewAsync(row, input, cancellationToken);
         row.Status = "review";
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
@@ -240,7 +240,11 @@ internal sealed class OpeningConversations(
         target = await authoring.GetTargetAsync(slug, cancellationToken);
         if (target.Detail.SourceVersion != row.SourceVersion)
             throw new HiringConflictException();
-        var applied = await application.ApplyAsync(target, row, cancellationToken);
+        var reviewed = (await CreateTranscript(row).ReadAllAsync(cancellationToken))
+            .LastOrDefault(x => x.Proposal is not null)
+            ?.Source
+            ?? throw new HiringConflictException();
+        var applied = await application.ApplyAsync(target, row, reviewed, cancellationToken);
         await workflow.RunDecisionAsync(
             row,
             new(AuthoringReviewDecision.Accept),
@@ -395,16 +399,20 @@ internal sealed class OpeningConversations(
 
     private async Task AppendProposalForReviewAsync(
         OpeningConversationRow row,
-        OpeningSource source,
+        OpeningDraftInput input,
         CancellationToken cancellationToken
     )
     {
         var proposal = row.Proposal ?? throw new HiringConflictException();
-        if (proposal.Scope is { } scope)
-            source = new OpeningScopeReferences(
-                row.Catalogue,
-                row.TypeCatalogue
-            ).ResolveProposalSource(scope);
+        // Review shows the rubric adoption keeps, including this Opening's saved revision selections.
+        var source = proposal.Scope is { } scope
+            ? await sources.ResolveProposalAsync(
+                new OpeningScopeReferences(row.Catalogue, row.TypeCatalogue),
+                scope,
+                input.CurrentDraft.Requirements,
+                cancellationToken
+            )
+            : input.Source;
         await CreateTranscript(row)
             .AppendAsync(
                 "proposal",

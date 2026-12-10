@@ -44,10 +44,13 @@ These changes use ordinary autosave, authorization, optimistic/source-version ch
 
 AI-generated requirements cannot set `RevisionOverride`; adoption preserves the human's existing
 selection. A scoped proposal compares its observed type against the unmodified reusable type,
-then resolves the Opening's effective rubric under the existing source locks. Overrides do not
-change shared definitions or bypass source viewing. The optional revision scalar now lives on the
-relational requirement row. `OpeningCriterionRevisionOverrides` remains the earlier metadata-only
-change in migration history.
+then resolves the Opening's effective rubric under the existing source locks. Validation and the
+review snapshot use that effective prospective rubric: the observed type revision with this
+Opening's saved revision selections applied. Apply resolves it again under the source locks and
+refuses with a conflict, before any change, unless it matches the reviewed snapshot exactly; the
+proposal then needs refinement or regeneration. Overrides do not change shared definitions or
+bypass source viewing. The optional revision scalar now lives on the relational requirement row.
+`OpeningCriterionRevisionOverrides` remains the earlier metadata-only change in migration history.
 
 Each criterion has an optional target level key, optional Low/Normal/High emphasis, assessment
 notes and an exclusion flag. No target differs from a deliberate None target; priorities do not

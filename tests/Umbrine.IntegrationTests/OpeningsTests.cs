@@ -1218,6 +1218,211 @@ public sealed class OpeningsTests(FoundationFixture fixture)
         Assert.Equal("expert", Assert.Single(opening.Draft.Requirements).TargetLevelKey);
     }
 
+    [Fact]
+    public async Task OpeningScope_SavedRevisionOverride_ReviewsAndAppliesTargetAgainstEffectiveRubric()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            await ReviseRubricAsync(scope, data.Criterion, "expert", "principal");
+            opening = await SaveRequirementAsync(
+                scope.GetRequiredService<IOpeningsService>(),
+                await CreateAsync(scope, data.Type),
+                new(data.Criterion, "principal", OpeningPriority.High, "Override rubric", false)
+                {
+                    RevisionOverride = 2,
+                }
+            );
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                );
+        }
+
+        Assert.NotNull(conversation.Proposal!.Scope);
+        Assert.Equal(
+            "principal",
+            conversation
+                .Proposal.Requirements.Single(x => x.CriterionSlug == data.Criterion)
+                .TargetLevelKey
+        );
+        var reviewed = conversation.ProposalSource!.Criteria.Single(x =>
+            x.CriterionSlug == data.Criterion
+        );
+        Assert.True(reviewed.IsInherited);
+        Assert.Equal(2, reviewed.Revision);
+        Assert.Contains(reviewed.Content.Levels, x => x.Key == "principal");
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .ApplyProposalAsync(
+                    opening.Slug,
+                    conversation.Id,
+                    new(opening.Version, conversation.Version),
+                    Token
+                );
+        }
+
+        var applied = opening.Draft.Requirements.Single(x => x.CriterionSlug == data.Criterion);
+        Assert.Equal("principal", applied.TargetLevelKey);
+        Assert.Equal(2, applied.RevisionOverride);
+        Assert.Equal(
+            2,
+            opening.Source.Criteria.Single(x => x.CriterionSlug == data.Criterion).Revision
+        );
+    }
+
+    [Fact]
+    public async Task OpeningScope_TargetOnlyInTypeDefaultRubric_RejectsProposalWithoutChange()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await ReviseRubricAsync(scope, data.Criterion, "expert", "principal");
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await SaveRequirementAsync(
+            service,
+            await CreateAsync(scope, data.Type),
+            new(data.Criterion, "expert", null, "", false)
+        );
+        // The retained target is stale under the selected override, so a proposal that keeps it
+        // must not be reviewed against the type default rubric where it still exists.
+        opening = await SaveRequirementAsync(
+            service,
+            opening,
+            opening.Draft.Requirements[0] with
+            {
+                RevisionOverride = 2,
+            }
+        );
+
+        await Assert.ThrowsAsync<AuthoringUnavailableException>(() =>
+            scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                )
+        );
+        var retained = await service.GetAsync(opening.Slug, Token);
+        Assert.Equal(opening.Version, retained.Version);
+        Assert.Equal(2, Assert.Single(retained.Draft.Requirements).RevisionOverride);
+        Assert.Empty(retained.Draft.AdditionalCriteria);
+    }
+
+    [Fact]
+    public async Task OpeningScope_ReviewedOverrideRubricChanges_RejectsApplyWithoutChange()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            await ReviseRubricAsync(scope, data.Criterion, "expert", "principal");
+            var service = scope.GetRequiredService<IOpeningsService>();
+            opening = await SaveRequirementAsync(
+                service,
+                await CreateAsync(scope, data.Type),
+                new(data.Criterion, "principal", null, "", false) { RevisionOverride = 2 }
+            );
+            // Unlinking detaches the requirement, so the current Opening source no longer
+            // contains revision 2; only the proposal's own review snapshot does.
+            opening = await service.SaveDraftAsync(
+                opening.Slug,
+                new(
+                    opening.Draft with
+                    {
+                        OpeningType = null,
+                    },
+                    opening.Version,
+                    opening.SourceVersion
+                ),
+                Token
+            );
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                );
+            Assert.Equal(
+                2,
+                conversation
+                    .ProposalSource!.Criteria.Single(x => x.CriterionSlug == data.Criterion)
+                    .Revision
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var criteria = scope.GetRequiredService<ICriteriaService>();
+            var criterion = await criteria.GetAsync(data.Criterion, Token);
+            await criteria.SaveDraftAsync(
+                data.Criterion,
+                new(
+                    criterion.Draft!.Content with
+                    {
+                        Levels = criterion
+                            .Draft.Content.Levels.Select(x =>
+                                x.Key == "principal" ? x with { Key = "distinguished" } : x
+                            )
+                            .ToArray(),
+                    },
+                    "",
+                    criterion.Version
+                ),
+                Token
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            await Assert.ThrowsAsync<HiringConflictException>(() =>
+                scope
+                    .GetRequiredService<IOpeningConversations>()
+                    .ApplyProposalAsync(
+                        opening.Slug,
+                        conversation.Id,
+                        new(opening.Version, conversation.Version),
+                        Token
+                    )
+            );
+            var retained = await scope
+                .GetRequiredService<IOpeningsService>()
+                .GetAsync(opening.Slug, Token);
+            Assert.Equal(opening.Version, retained.Version);
+            Assert.Null(retained.Draft.OpeningType);
+            Assert.Equal(
+                1,
+                (
+                    await scope
+                        .GetRequiredService<ICriteriaService>()
+                        .ListAsync(new(0, 25), null, null, null, false, Token)
+                ).TotalCount
+            );
+        }
+    }
+
     /// <summary>Publishes the first rubric and drafts revision 2 with one level key replaced.</summary>
     private static async Task ReviseRubricAsync(
         IServiceProvider scope,

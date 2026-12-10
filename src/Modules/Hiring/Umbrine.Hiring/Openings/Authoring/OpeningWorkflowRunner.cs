@@ -26,6 +26,7 @@ internal sealed partial class OpeningWorkflowRunner(
     IInferenceAllowance allowance,
     ICriteriaService criteria,
     IOpeningTypesService types,
+    OpeningSources sources,
     ILogger<OpeningWorkflowRunner> logger
 )
 {
@@ -142,7 +143,8 @@ internal sealed partial class OpeningWorkflowRunner(
                 conversation.Id.ToString("D"),
                 "hiring-criterion-drafting",
                 reducer: AuthoringHistoryPolicy.CreateReducer()
-            )
+            ),
+            sources: sources
         );
 
     private CheckpointManager CreateCheckpointManager(
