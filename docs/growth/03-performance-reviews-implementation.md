@@ -116,7 +116,11 @@ The Growth portal provides a collection and one shared tabbed workspace with set
 assessments, result, sources and history. Tables and overlay skill/coordination panels use shared
 Base UI components, TanStack Form, Table and the existing autosave/unsaved-change composition.
 Commands use icons, concise labels and primary/overflow placement. Refused reads or mutations
-remove protected cached content before retrying the current admission.
+remove protected cached content before retrying the current admission. The coordination panel
+binds participant, responsibility and scope actions to the review version it opened. A newer
+review replaces untouched assignment and scope fields and keeps the typed reason; edited fields
+disable every action behind a notice until the coordinator loads the latest review, which
+discards those stale edits. A refused stale save reloads the review detail and keeps the form.
 
 `IPerformanceReviewAssistance` uses the existing native MAF reviewed-draft graph, EF checkpoints,
 working history, visible private transcript and inference allowance. Preparation, contribution and
