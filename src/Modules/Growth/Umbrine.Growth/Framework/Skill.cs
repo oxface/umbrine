@@ -58,7 +58,12 @@ internal sealed class Skill
             throw new GrowthConflictException();
         DraftNumber = published.Number + 1;
         Version++;
-        return SkillRevisionRow.Create(this, DraftNumber.Value, published.ToDraft());
+        return SkillRevisionRow.Create(
+            this,
+            DraftNumber.Value,
+            published.ToDraft(),
+            published.SourceText
+        );
     }
 
     internal void Archive(long expectedVersion)
@@ -105,18 +110,26 @@ internal sealed class SkillRevisionRow
     public int Number { get; private set; }
     public string Name { get; private set; } = "";
     public string Description { get; private set; } = "";
+
+    /// <summary>Raw import provenance; server-only, never assigned by draft edits or returned by reads.</summary>
     public string SourceText { get; private set; } = "";
     public bool IsPublished { get; private set; }
     private List<SkillLevel> levels = [];
     public IReadOnlyList<SkillLevel> Levels => levels.AsReadOnly();
 
-    internal static SkillRevisionRow Create(Skill skill, int number, SkillDraft content)
+    internal static SkillRevisionRow Create(
+        Skill skill,
+        int number,
+        SkillDraft content,
+        string sourceText
+    )
     {
         var row = new SkillRevisionRow
         {
             OrganizationId = skill.OrganizationId,
             SkillId = skill.Id,
             Number = number,
+            SourceText = sourceText,
         };
         row.Edit(content);
         return row;
@@ -129,7 +142,6 @@ internal sealed class SkillRevisionRow
         FrameworkRules.ValidateSkill(content, complete: false);
         Name = content.Name;
         Description = content.Description;
-        SourceText = content.SourceText;
         levels = content
             .Levels.Select((level, position) => SkillLevel.Create(this, level, position))
             .ToList();

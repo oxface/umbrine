@@ -16032,7 +16032,6 @@ export interface components {
     SkillDraft: {
       name: string;
       description: string;
-      sourceText: string;
       levels: components['schemas']['SkillLevelDraft'][];
     };
     SkillLevelDraft: {
@@ -16180,7 +16179,6 @@ export interface components {
     TargetProfileDraft: {
       name: string;
       description: string;
-      sourceText: string;
       requirements: components['schemas']['ProfileRequirement'][];
     };
     TargetProfileRevision: {

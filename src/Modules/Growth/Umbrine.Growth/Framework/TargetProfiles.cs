@@ -89,7 +89,8 @@ internal sealed class TargetProfiles(
         var revision = TargetProfileRevisionRow.Create(
             profile,
             1,
-            new("", "", "", []),
+            new("", "", []),
+            sourceText: "",
             new Dictionary<string, Guid>()
         );
         db.Profiles.Add(profile);

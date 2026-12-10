@@ -66,7 +66,6 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
             content: {
               name: 'Deployment rollback',
               description: 'Prepare, perform and verify safe rollbacks.',
-              sourceText: 'Exact original rollback expectations.',
               levels: [
                 {
                   key: 'basic',
@@ -114,7 +113,6 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
             content: {
               name: 'Senior Backend Engineer',
               description: '',
-              sourceText: '',
               requirements: [{ skillSlug: skill.slug, revision: 1, levelKey: 'expert' }],
             },
           },

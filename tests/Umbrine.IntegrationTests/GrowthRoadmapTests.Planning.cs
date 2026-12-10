@@ -163,6 +163,13 @@ public sealed partial class GrowthRoadmapTests
     public async Task SkillAssistance_RefineAndApply_UsesNormalDraftAndNeverPublishesOrRewritesPriorRevision()
     {
         var s = await PlanningSetupAsync();
+        await FrameworkSourceProvenance.SetSkillSourceAsync(
+            fixture,
+            s.Organization,
+            s.Skill.Id,
+            1,
+            "Imported rubric source"
+        );
         await using var scope = fixture.Services(s.Owner, s.Organization);
         var skills = scope.GetRequiredService<ISkills>();
         var skill = await skills.ReviseAsync(s.Skill.Slug, s.Skill.Version, Token);
@@ -190,7 +197,15 @@ public sealed partial class GrowthRoadmapTests
             s.Skill.Published!.Content.Description,
             result.Skill.Published.Content.Description
         );
-        Assert.Equal(s.Skill.Published.Content.SourceText, result.Skill.Draft.Content.SourceText);
+        Assert.Equal(
+            "Imported rubric source",
+            await FrameworkSourceProvenance.SkillSourceAsync(
+                fixture,
+                s.Organization,
+                s.Skill.Id,
+                result.Skill.Draft.Number
+            )
+        );
         Assert.Contains("Observable", result.Skill.Draft.Content.Description);
         Assert.Equal("basic", Assert.Single(result.Skill.Draft.Content.Levels).Key);
         var other = await MemberAsync(s.Owner, s.Organization);

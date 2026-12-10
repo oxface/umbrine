@@ -158,7 +158,6 @@ test('Objective agreement and completion retain partial findings through return 
           content: {
             name: 'Safe rollback',
             description: '',
-            sourceText: '',
             levels: [
               {
                 key: 'basic',

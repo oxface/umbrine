@@ -167,7 +167,6 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
           content: {
             name: 'Rollback ability',
             description: '',
-            sourceText: '',
             levels: [
               {
                 key: 'basic',
@@ -219,7 +218,6 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
           content: {
             name: 'Reliable delivery engineer',
             description: 'Review the complete job profile.',
-            sourceText: '',
             requirements: [
               { skillSlug: skill.slug, revision: 1, levelKey: 'basic' },
               { skillSlug: second.slug, revision: 1, levelKey: 'basic' },

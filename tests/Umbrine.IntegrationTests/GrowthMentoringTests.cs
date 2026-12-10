@@ -608,7 +608,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         profileSkill = await skills.SaveDraftAsync(
             profileSkill.Slug,
             new(
-                new("Restore from backup", "", "", [new("basic", "Basic", "Verify a restore", [])]),
+                new("Restore from backup", "", [new("basic", "Basic", "Verify a restore", [])]),
                 profileSkill.Version
             ),
             Token
@@ -618,7 +618,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         skill = await skills.SaveDraftAsync(
             skill.Slug,
             new(
-                new("Rollback", "", "", [new("basic", "Basic", "Explain rollback", [])]),
+                new("Rollback", "", [new("basic", "Basic", "Explain rollback", [])]),
                 skill.Version
             ),
             Token
@@ -628,10 +628,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         var profile = await profiles.CreateAsync(Token);
         profile = await profiles.SaveDraftAsync(
             profile.Slug,
-            new(
-                new("Pinned profile", "", "", [new(profileSkill.Slug, 1, "basic")]),
-                profile.Version
-            ),
+            new(new("Pinned profile", "", [new(profileSkill.Slug, 1, "basic")]), profile.Version),
             Token
         );
         profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);

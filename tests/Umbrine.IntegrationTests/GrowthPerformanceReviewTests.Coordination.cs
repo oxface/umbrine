@@ -28,7 +28,6 @@ public sealed partial class GrowthPerformanceReviewTests
                 new(
                     "Additional ability",
                     "",
-                    "",
                     [
                         new(
                             "basic",
@@ -96,7 +95,6 @@ public sealed partial class GrowthPerformanceReviewTests
             new(
                 new(
                     "Removable ability",
-                    "",
                     "",
                     [
                         new(

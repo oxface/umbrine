@@ -158,7 +158,6 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
           content: {
             name: 'Safe rollback',
             description: '',
-            sourceText: '',
             levels: [
               {
                 key: 'basic',
@@ -194,7 +193,6 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
           content: {
             name: 'Backend engineer',
             description: '',
-            sourceText: '',
             requirements: [{ skillSlug: skill.slug, revision: 1, levelKey: 'expert' }],
           },
         },

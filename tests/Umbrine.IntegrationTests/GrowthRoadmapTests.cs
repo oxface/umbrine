@@ -80,7 +80,13 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
             .GetRequiredService<ISkills>()
             .SaveDraftAsync(
                 skill.Slug,
-                new(skill.Draft!.Content with { SourceText = "Unpublished source" }, skill.Version),
+                new(
+                    skill.Draft!.Content with
+                    {
+                        Description = "Unpublished expectations",
+                    },
+                    skill.Version
+                ),
                 Token
             );
         await scope
@@ -100,11 +106,129 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
         );
         Assert.Equal(
             "Original expectations",
-            (await definitions.SkillAsync(skill.Slug, 1, Token)).Content.SourceText
+            (await definitions.SkillAsync(skill.Slug, 1, Token)).Content.Description
         );
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             definitions.SkillAsync(skill.Slug, 2, Token)
         );
+    }
+
+    [Fact]
+    public async Task FrameworkDefinitionReads_StoredSourceText_OmittedFromResponsesAndPreservedAcrossRevisions()
+    {
+        const string SkillSource = "Imported skill spreadsheet row";
+        const string ProfileSource = "Imported job description";
+        var subject = "roadmap-source-" + Guid.NewGuid();
+        var owner = (await fixture.Account(subject)).Id;
+        OrganizationSummary organization;
+        await using (var global = fixture.Services(owner, null))
+            organization = await global
+                .GetRequiredService<IOrganizationAccess>()
+                .CreateAsync("Growth source provenance", Token);
+
+        await GrantAsync(owner, organization.Id, owner, PersonnelPermissions.Manage);
+        await GrantAsync(owner, organization.Id, owner, PersonnelPermissions.LinkAccounts);
+        await GrantAsync(owner, organization.Id, owner, GrowthPermissions.ManageOwnRoadmap);
+        await PersonAsync(owner, organization.Id, owner);
+        var (skill, profile) = await FrameworkAsync(owner, organization.Id);
+        await FrameworkSourceProvenance.SetSkillSourceAsync(
+            fixture,
+            organization.Id,
+            skill.Id,
+            1,
+            SkillSource
+        );
+        await FrameworkSourceProvenance.SetProfileSourceAsync(
+            fixture,
+            organization.Id,
+            profile.Id,
+            1,
+            ProfileSource
+        );
+
+        var growth = $"/api/organizations/{organization.Slug}/growth";
+        using var client = fixture.Client(subject);
+        async Task AssertOmittedAsync(string route)
+        {
+            var response = await client.GetAsync(route, Token);
+            response.EnsureSuccessStatusCode();
+            FrameworkSourceProvenance.AssertNoSourceText(
+                await response.Content.ReadAsStringAsync(Token),
+                route
+            );
+        }
+
+        await AssertOmittedAsync($"{growth}/me/roadmap/framework/skills/{skill.Slug}/revisions/1");
+        await AssertOmittedAsync(
+            $"{growth}/me/roadmap/framework/target-profiles/{profile.Slug}/revisions/1"
+        );
+        await AssertOmittedAsync($"{growth}/skills/{skill.Slug}/revisions/1");
+        await AssertOmittedAsync($"{growth}/target-profiles/{profile.Slug}/revisions/1");
+
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        var profiles = scope.GetRequiredService<ITargetProfiles>();
+        skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
+        profile = await profiles.ReviseAsync(profile.Slug, profile.Version, Token);
+        skill = await skills.SaveDraftAsync(
+            skill.Slug,
+            new(skill.Draft!.Content with { Description = "Edited skill" }, skill.Version),
+            Token
+        );
+        profile = await profiles.SaveDraftAsync(
+            profile.Slug,
+            new(profile.Draft!.Content with { Description = "Edited profile" }, profile.Version),
+            Token
+        );
+        await AssertOmittedAsync($"{growth}/skills/{skill.Slug}");
+        await AssertOmittedAsync($"{growth}/target-profiles/{profile.Slug}");
+        Assert.Equal(
+            SkillSource,
+            await FrameworkSourceProvenance.SkillSourceAsync(fixture, organization.Id, skill.Id, 2)
+        );
+        Assert.Equal(
+            ProfileSource,
+            await FrameworkSourceProvenance.ProfileSourceAsync(
+                fixture,
+                organization.Id,
+                profile.Id,
+                2
+            )
+        );
+
+        skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+        Assert.Equal("Edited skill", skill.Published!.Content.Description);
+        Assert.Equal("Edited profile", profile.Published!.Content.Description);
+        foreach (var number in new[] { 1, 2 })
+        {
+            Assert.Equal(
+                SkillSource,
+                await FrameworkSourceProvenance.SkillSourceAsync(
+                    fixture,
+                    organization.Id,
+                    skill.Id,
+                    number
+                )
+            );
+            Assert.Equal(
+                ProfileSource,
+                await FrameworkSourceProvenance.ProfileSourceAsync(
+                    fixture,
+                    organization.Id,
+                    profile.Id,
+                    number
+                )
+            );
+        }
+
+        await AssertOmittedAsync($"{growth}/skills/{skill.Slug}");
+        await AssertOmittedAsync($"{growth}/target-profiles/{profile.Slug}");
+        await AssertOmittedAsync($"{growth}/me/roadmap/framework/skills/{skill.Slug}/revisions/2");
+        foreach (var entry in (await skills.HistoryAsync(skill.Slug, new(0, 100), Token)).Items)
+            await AssertOmittedAsync($"{growth}/skills/{skill.Slug}/history/{entry.Id}");
+        foreach (var entry in (await profiles.HistoryAsync(profile.Slug, new(0, 100), Token)).Items)
+            await AssertOmittedAsync($"{growth}/target-profiles/{profile.Slug}/history/{entry.Id}");
     }
 
     [Fact]
@@ -788,7 +912,6 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
             new(
                 new(
                     ".NET platform",
-                    "",
                     "Original expectations",
                     [
                         new(
@@ -808,7 +931,7 @@ public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
         var profile = await profiles.CreateAsync(Token);
         profile = await profiles.SaveDraftAsync(
             profile.Slug,
-            new(new("Backend Engineer", "", "", [new(skill.Slug, 1, "basic")]), profile.Version),
+            new(new("Backend Engineer", "", [new(skill.Slug, 1, "basic")]), profile.Version),
             Token
         );
         profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);

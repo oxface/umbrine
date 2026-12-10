@@ -12,7 +12,6 @@ public sealed class ReviewCoverageTests
         SkillDraft skill = new(
             "Ability",
             "",
-            "",
             [
                 new("basic", "Basic", "", [new("theory", "Explain the approach", null)]),
                 new("advanced", "Advanced", "", [new("practice", "Use the approach", 1)]),
@@ -85,7 +84,6 @@ public sealed class ReviewCoverageTests
     {
         SkillDraft rubric = new(
             "Ability",
-            "",
             "",
             [
                 new("basic", "Basic", "", [new("practice", "Basic exercise", 9)]),

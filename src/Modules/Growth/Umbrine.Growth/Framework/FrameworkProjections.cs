@@ -8,7 +8,6 @@ internal static class FrameworkProjections
         new(
             row.Name,
             row.Description,
-            row.SourceText,
             row.Levels.OrderBy(x => x.Position).Select(x => x.ToDraft()).ToArray()
         );
 
@@ -31,7 +30,6 @@ internal static class FrameworkProjections
         new(
             row.Name,
             row.Description,
-            row.SourceText,
             row.Requirements.OrderBy(x => x.Position)
                 .Select(x => new ProfileRequirement(x.SkillSlug, x.SkillRevision, x.LevelKey))
                 .ToArray()

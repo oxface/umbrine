@@ -29,7 +29,6 @@ public sealed record SkillLevelDraft(
 public sealed record SkillDraft(
     string Name,
     string Description,
-    string SourceText,
     IReadOnlyList<SkillLevelDraft> Levels
 );
 
@@ -70,7 +69,6 @@ public sealed record ProfileRequirement(string SkillSlug, int Revision, string L
 public sealed record TargetProfileDraft(
     string Name,
     string Description,
-    string SourceText,
     IReadOnlyList<ProfileRequirement> Requirements
 );
 
@@ -145,7 +143,7 @@ public interface ISkills
         CancellationToken cancellationToken
     );
 
-    /// <summary>Saves incomplete content verbatim, including pasted source text, after checking its version.</summary>
+    /// <summary>Saves incomplete content verbatim after checking its version; stored source provenance is preserved and never returned.</summary>
     Task<SkillDetail> SaveDraftAsync(
         string slug,
         SaveSkillDraft request,

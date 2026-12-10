@@ -822,7 +822,6 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
                 new(
                     "Rollback",
                     "Rollback knowledge and practice",
-                    "",
                     [
                         new(
                             "basic",

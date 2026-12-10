@@ -71,8 +71,9 @@ Selected proposals append through `MyRoadmap` with ordinary requirement validati
 progress, findings or agreement requests. Users edit the saved objectives before requesting agreement.
 
 Skill drafting requires an active editable revision. It preserves substantive wording, examples,
-qualifiers, stable keys and the selected level scale unless the user requests a change. SourceText
-stays unchanged. `Skills.SaveDraftCoreAsync` handles manual and assisted draft saves; publication keeps
+qualifiers, stable keys and the selected level scale unless the user requests a change. Raw source
+text is not part of the agent input or proposal; the server preserves it on the stored revision.
+`Skills.SaveDraftCoreAsync` handles manual and assisted draft saves; publication keeps
 its existing validation and explicit decision. File imports, tags and target-profile agents are not
 introduced by skill drafting.
 

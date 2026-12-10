@@ -48,7 +48,6 @@ async function seedConfirmedSkill({
         content: {
           name: skillName,
           description: 'Install and operate Kubernetes clusters on physical infrastructure.',
-          sourceText: '',
           levels: [
             {
               key: 'advanced',

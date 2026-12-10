@@ -100,7 +100,7 @@ internal sealed class PlanningDraftSources(
                 instruction,
                 Today(),
                 null,
-                classification && skill is not null ? HideSkillSources(skill) : skill,
+                skill,
                 null,
                 [],
                 [],
@@ -277,21 +277,6 @@ internal sealed class PlanningDraftSources(
         ).ToArrayAsync(cancellationToken);
         return new(profile.Version, profile.Draft?.Content, options);
     }
-
-    private static SkillDetail HideSkillSources(SkillDetail skill) =>
-        skill with
-        {
-            Draft = WithoutSourceText(skill.Draft),
-            Published = WithoutSourceText(skill.Published),
-        };
-
-    private static SkillRevision? WithoutSourceText(SkillRevision? revision) =>
-        revision is null
-            ? null
-            : revision with
-            {
-                Content = revision.Content with { SourceText = "" },
-            };
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 }

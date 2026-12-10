@@ -165,7 +165,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       const first = await body<Schema['SkillDetail']>(
         await context.request.get(`${growthOrigin}${prefix}/skills/${skillSlug}`),
       );
-      expect(first.published!.content.sourceText).toBe('');
+      expect(first.published!.content).not.toHaveProperty('sourceText');
       expect(first.published!.content.levels.at(-1)!.points[0].requiredXp).toBe(2);
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: info.outputPath('growth-skill-desktop.png'), fullPage: true });
@@ -332,7 +332,6 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
               content: {
                 name: `Paging ${String(index).padStart(2, '0')}`,
                 description: 'Paged selection fixture',
-                sourceText: '',
                 levels: [
                   {
                     key: 'basic',
@@ -369,7 +368,6 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
               content: {
                 name: 'Paged requirement profile',
                 description: '',
-                sourceText: '',
                 requirements,
               },
             },

@@ -62,6 +62,7 @@ internal sealed class TargetProfile
             this,
             DraftNumber.Value,
             published.ToDraft(),
+            published.SourceText,
             published.Requirements.ToDictionary(x => x.SkillSlug, x => x.SkillId)
         );
     }
@@ -84,6 +85,8 @@ internal sealed class TargetProfileRevisionRow
     public int Number { get; private set; }
     public string Name { get; private set; } = "";
     public string Description { get; private set; } = "";
+
+    /// <summary>Raw import provenance; server-only, never assigned by draft edits or returned by reads.</summary>
     public string SourceText { get; private set; } = "";
     public bool IsPublished { get; private set; }
     private List<TargetProfileRequirement> requirements = [];
@@ -93,6 +96,7 @@ internal sealed class TargetProfileRevisionRow
         TargetProfile profile,
         int number,
         TargetProfileDraft content,
+        string sourceText,
         IReadOnlyDictionary<string, Guid> skills
     )
     {
@@ -101,6 +105,7 @@ internal sealed class TargetProfileRevisionRow
             OrganizationId = profile.OrganizationId,
             ProfileId = profile.Id,
             Number = number,
+            SourceText = sourceText,
         };
         row.Edit(content, skills);
         return row;
@@ -113,7 +118,6 @@ internal sealed class TargetProfileRevisionRow
         FrameworkRules.ValidateProfile(content, complete: false);
         Name = content.Name;
         Description = content.Description;
-        SourceText = content.SourceText;
         requirements = content
             .Requirements.Select(
                 (requirement, position) =>

@@ -13,7 +13,6 @@ public sealed class ReviewDraftAgentTests
     private static readonly SkillDraft Rubric = new(
         "Ability",
         "",
-        "",
         [
             new("basic", "Basic", "", [new("theory", "Explain the approach", null)]),
             new("advanced", "Advanced", "", [new("practice", "Use the approach", 1)]),

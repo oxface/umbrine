@@ -128,12 +128,11 @@ internal sealed class Skills(
         var content = new SkillDraft(
             "",
             "",
-            "",
             DefaultLabels
                 .Select(label => new SkillLevelDraft(label.ToLowerInvariant(), label, "", []))
                 .ToArray()
         );
-        var revision = SkillRevisionRow.Create(skill, 1, content);
+        var revision = SkillRevisionRow.Create(skill, 1, content, sourceText: "");
         db.Skills.Add(skill);
         db.SkillRevisions.Add(revision);
         audit.Stage("skill", skill.Id, skill.Version, "skill.created", revision.ToDetail());

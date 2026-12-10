@@ -66,7 +66,6 @@ export default {
   objectiveDetails: 'Details',
 
   unavailable: 'This roadmap is unavailable.',
-  sourceText: 'Original source text',
   experience: 'Required experience: {{value}} XP',
   title: 'My roadmap',
   intro:

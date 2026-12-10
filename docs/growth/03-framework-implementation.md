@@ -31,8 +31,11 @@ are numeric requirements, not experience calculations or confirmations.
 
 Draft saving permits incomplete content. Publication validates the full definition. Starting a
 revision copies the last publication without changing it. Authors enter or paste wording directly
-into definition fields. Raw import/source text is not presented in authoring, published-revision
-or history views; existing provenance remains stored without becoming a required form field.
+into definition fields. Raw import/source text is persisted provenance only: it is not part of the
+authoring, published-definition, review-snapshot, assistant-input or history API shapes. Draft
+edits never write it and a new revision copies it from the previous row on the server, so it is
+preserved across draft edits and revisions. A future raw-source read needs its own explicit
+permission rather than reusing definition reads.
 File/spreadsheet import UI is not implemented. [Skill drafting assistance](03-assistance-implementation.md#planning-and-skill-drafts)
 uses editable rubrics. [Job profile assistance](03-assistance-implementation.md#job-profile-drafts)
 proposes wording and published skill requirements. The
@@ -109,7 +112,7 @@ Arbitrary raw SQL remains a privileged boundary. PostgreSQL RLS is accepted for 
 ([ADR 0013](../architecture/adr/0013-row-level-security-for-module-contexts.md)) but not yet enforced.
 
 Each accepted write commits its business mutation and a tenant-scoped, attributed audit snapshot
-in one transaction. Source text, rubric point context and explicit profile references remain
+in one transaction. Adopted wording, rubric point context and explicit profile references remain
 available through immutable publications and business history. Classification history retains
 the tag labels applied at that time. Snapshots are retained in full, but history pages select only
 summary columns; `GET .../history/{entryId}` returns one snapshot of the same skill or profile.
