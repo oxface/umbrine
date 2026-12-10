@@ -1,5 +1,6 @@
 using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
@@ -21,6 +22,7 @@ internal sealed partial class ExpertRequestOperations(
     ProjectHistory history,
     IOrganizationAccess organizations,
     IExpertPublishingAccess expertPublishing,
+    IOptions<ExpertRequestLimits> limits,
     TimeProvider clock
 ) : IExpertRequests, IExpertInvitations, IExpertOpportunities
 {
@@ -117,13 +119,20 @@ internal sealed partial class ExpertRequestOperations(
         if (ids.Count != selected.Length)
             throw new ProjectValidationException("projects.experts.person-unavailable");
 
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
+        var now = clock.GetUtcNow();
         var item = ExpertRequest.Send(
             db.OrganizationId,
             requester,
             member.DisplayName,
             request,
-            selected
+            selected,
+            now
         );
+        await EnsureInvitationBudgetAsync(item.Invitations.Count, now, cancellationToken);
         db.ExpertRequests.Add(item);
         await RecordChangeAsync(
             "projects.expert-request.sent",
@@ -138,6 +147,7 @@ internal sealed partial class ExpertRequestOperations(
             },
             cancellationToken
         );
+        await transaction.CommitAsync(cancellationToken);
 
         return Detail(item, await OpportunityTodayAsync(cancellationToken));
     }
@@ -215,6 +225,26 @@ internal sealed partial class ExpertRequestOperations(
                 cancellationToken
             )
             ?? throw new ProjectNotFoundException();
+    }
+
+    /// <summary>
+    /// Refuses invitations that would exceed the organization's budget for the current UTC day.
+    /// Callers hold the participation lock, so concurrent writers count each other's invitations.
+    /// </summary>
+    private async Task EnsureInvitationBudgetAsync(
+        int adding,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var dayEnd = dayStart.AddDays(1);
+        var sentToday = await db.ExpertInvitations.CountAsync(
+            invitation => invitation.SentAt >= dayStart && invitation.SentAt < dayEnd,
+            cancellationToken
+        );
+        if (sentToday + adding > limits.Value.InvitationsPerOrganizationPerDay)
+            throw new ProjectLimitExceededException("projects.experts.daily-limit");
     }
 
     private async Task<PersonnelDirectoryEntry[]> EligiblePeopleAsync(

@@ -150,6 +150,31 @@ and approval share the organization participation lock with assignment writes an
 endings. Existing project, assignment, and reporting history stays readable.
 See the [Projects acceptance cases](02-behavior.md#business-acceptance-cases).
 
+### Expert invitation budget {#expert-invitation-budget}
+
+Each pending expert invitation becomes its own `expert.invited` workflow notice and email, and
+cancelling a request and sending again creates new invitations. A per-organization daily budget
+therefore bounds how many invitations an organization can create, rather than how many are
+outstanding. `ExpertInvitation.SentAt` records when each invitation was created from the injected
+clock, and an `(OrganizationId, SentAt)` index supports the count. `SendAsync` and selecting an
+interested employee (`SelectAsync`) count the invitations created in the current UTC calendar day,
+the same day convention as the Access daily write limits. They take the organization participation
+lock first, so concurrent sends cannot exceed the budget. Cancelled, answered and expired
+invitations still count. A send whose selected people would exceed the budget is refused whole with
+`429 projects.experts.daily-limit`, and no invitation is created.
+
+`ExpertRequestLimits` holds the documented default. A host binds another positive value from the
+`Projects:ExpertRequestLimits` section next to the module registration, and startup validation
+rejects zero or negative values. There is no per-organization override and no E2E override (each
+browser journey creates a handful of invitations in its own organization).
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `Projects:ExpertRequestLimits:InvitationsPerOrganizationPerDay` | 100 | Expert invitations one organization can create per UTC day |
+
+This producer cap does not schedule delivery. Fair sharing of the workflow email worker between
+organizations remains the delivery worker's concern.
+
 ## Baseline CSV imports
 
 Projects owns source-key mappings, permission checks and audit history for [the three CSV

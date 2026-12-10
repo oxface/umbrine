@@ -59,6 +59,13 @@ public static class ProjectsRegistration
             provider.GetRequiredService<ProjectAssignmentOperations>()
         );
         services.AddScoped<ExpertRequestOperations>();
+        services
+            .AddOptions<ExpertRequestLimits>()
+            .Validate(
+                limits => limits.InvitationsPerOrganizationPerDay > 0,
+                "Expert request limits must be positive."
+            )
+            .ValidateOnStart();
         services.AddScoped<IWorkflowNoticeSource, ExpertNotices>();
         services.AddScoped<IWorkflowNoticeSource, AssignmentRequestNotices>();
         services.AddScoped<IExpertRequests>(provider =>

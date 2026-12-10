@@ -118,6 +118,13 @@ outstanding invitations. With project assignment authority, the coordinator can 
 expert to an existing project using the requested dates. One response can produce one dated
 assignment. Existing assignments retain their own lifecycle.
 
+An organization can create at most 100 expert invitations per day (UTC), counting both sent
+requests and interested employees confirmed on an opportunity. Cancelled, answered and expired
+invitations still count, so cancelling and resending does not restore the allowance. A request
+whose selected experts would exceed the day's remaining allowance is refused as a whole; the
+coordinator can invite fewer people or try again the next day. The host can configure the limit
+([implementation](03-catalogue-and-assignments-implementation.md#expert-invitation-budget)).
+
 After selecting recipients and entering dates, a coordinator can see overlapping project
 assignments through their assignment permission. For people whose absence records they already
 coordinate, they can see dates and partial-day hours from confirmed or reported unavailability.

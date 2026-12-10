@@ -586,6 +586,8 @@ export default {
   'projects.experts.interest-note-invalid': 'The interest note can be up to 1,000 characters.',
   'projects.experts.people-required': 'Select at least one expert to invite.',
   'projects.experts.person-unavailable': 'One of the selected experts is no longer available.',
+  'projects.experts.daily-limit':
+    'This organization has reached today’s expert invitation limit. Invite fewer people or try again after midnight UTC.',
   'projects.experts.effort-invalid':
     'Enter a positive number of hours and choose total or per week.',
   'projects.experts.decision-invalid': 'Choose whether to accept or decline this invitation.',

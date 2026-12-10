@@ -16,12 +16,16 @@ internal sealed class ExpertInvitation
     internal DateTimeOffset? RespondedAt { get; private set; }
     internal Guid? AssignmentId { get; private set; }
 
+    /// <summary>When the invitation was created; the daily invitation budget counts by this time.</summary>
+    internal DateTimeOffset SentAt { get; private set; }
+
     internal static ExpertInvitation Send(
         Guid organizationId,
         Guid requestId,
         Guid personId,
         Guid userId,
-        string displayName
+        string displayName,
+        DateTimeOffset sentAt
     ) =>
         new()
         {
@@ -32,6 +36,7 @@ internal sealed class ExpertInvitation
             UserId = userId,
             DisplayName = displayName,
             Status = ExpertInvitationStatus.Pending,
+            SentAt = sentAt,
         };
 
     internal void Answer(ExpertInvitationDecision decision, DateTimeOffset? respondedAt = null)

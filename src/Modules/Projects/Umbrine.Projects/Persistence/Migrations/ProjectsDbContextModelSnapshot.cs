@@ -475,6 +475,9 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.Property<DateTimeOffset?>("RespondedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -484,6 +487,8 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.HasKey("OrganizationId", "Id");
 
                     b.HasIndex("OrganizationId", "AssignmentId");
+
+                    b.HasIndex("OrganizationId", "SentAt");
 
                     b.HasIndex("OrganizationId", "RequestId", "PersonId")
                         .IsUnique();

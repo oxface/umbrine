@@ -249,6 +249,12 @@ public sealed class ProjectValidationException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
+/// <summary>A producer budget such as the daily expert-invitation limit refused the write.</summary>
+public sealed class ProjectLimitExceededException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}
+
 public sealed class ProjectConflictException() : Exception("Assignment has already ended.");
 
 public sealed class ProjectNameConflictException() : Exception("Project name has changed.");
