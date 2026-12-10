@@ -95,6 +95,10 @@ public interface IGrowthPlanningAssistance
     );
 
     /// <summary>Reads only the caller's latest private conversation for the admitted target.</summary>
+    /// <remarks>
+    /// Omits superseded initial failures. The remaining initial failure is a fallback only when no
+    /// other eligible conversation exists. Explicitly discarded proposals remain eligible.
+    /// </remarks>
     Task<GrowthDraftConversation?> LatestAsync(
         GrowthDraftTarget target,
         CancellationToken cancellationToken

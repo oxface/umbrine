@@ -597,24 +597,7 @@ public sealed partial class GrowthRoadmapTests
         Assert.Equal("review", latest.Status);
         Assert.NotNull(latest.Proposal);
 
-        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
-        await connection.OpenAsync(Token);
-        await using var query = new NpgsqlCommand(
-            """
-            SELECT c."Status", t."Payload"::jsonb->>'text'
-            FROM growth.planning_draft_conversations c
-            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
-                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
-            WHERE c."OrganizationId" = @organization AND c."Proposal" IS NULL
-            """,
-            connection
-        );
-        query.Parameters.AddWithValue("organization", s.Organization);
-        await using var reader = await query.ExecuteReaderAsync(Token);
-        var failures = new Dictionary<string, string>();
-        while (await reader.ReadAsync(Token))
-            failures.Add(reader.GetString(1), reader.GetString(0));
-
+        var failures = await ReadPlanningFailuresAsync(s.Organization);
         Assert.Equal(5, failures.Count);
         Assert.Equal("discarded", failures[instructions[0]]);
         Assert.Equal("discarded", failures[instructions[1]]);
@@ -636,6 +619,98 @@ public sealed partial class GrowthRoadmapTests
                     .GenerateAsync(attempt, Token)
             );
         }
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_OverlappingDeniedGenerations_KeepsOneFailedAttempt()
+    {
+        var s = await PlanningSetupAsync();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        var request = new GenerateGrowthDraft(
+            target,
+            s.Roadmap.Version,
+            "Previous assessment: Basic yesterday.",
+            []
+        );
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var usable = await scope
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .GenerateAsync(request, Token);
+        var calls = fixture.InferenceClients.Calls;
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1, 100000000);
+
+        const string firstInstruction = "Previous assessment: Basic last week.";
+        const string secondInstruction = "Previous assessment: Basic last month.";
+        var gate = new FailedDraftCommitGate();
+        await gate.OverlapAsync(
+            fixture.SetupConnectionString,
+            token => DenyAsync(firstInstruction, gate, token),
+            token => DenyAsync(secondInstruction, null, token),
+            Token
+        );
+
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        var failures = await ReadPlanningFailuresAsync(s.Organization);
+        Assert.Equal(2, failures.Count);
+        Assert.Equal("discarded", failures[firstInstruction]);
+        Assert.Equal("failed", failures[secondInstruction]);
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var latest = await fresh
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .LatestAsync(target, Token);
+        Assert.NotNull(latest);
+        Assert.Equal(usable.Id, latest.Id);
+        Assert.Equal("review", latest.Status);
+        Assert.NotNull(latest.Proposal);
+
+        async Task DenyAsync(
+            string instruction,
+            FailedDraftCommitGate? commitGate,
+            CancellationToken cancellationToken
+        )
+        {
+            await using var attempt = fixture.Services(
+                s.Owner,
+                s.Organization,
+                configureServices: services =>
+                {
+                    if (commitGate is not null)
+                        services.AddDbContext<GrowthDbContext>(options =>
+                            options.AddInterceptors(commitGate)
+                        );
+                }
+            );
+            var refusal = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                attempt
+                    .GetRequiredService<IGrowthPlanningAssistance>()
+                    .GenerateAsync(request with { Instruction = instruction }, cancellationToken)
+            );
+            Assert.Equal("inference.organization-call-limit", refusal.Code);
+        }
+    }
+
+    private async Task<Dictionary<string, string>> ReadPlanningFailuresAsync(Guid organization)
+    {
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var query = new NpgsqlCommand(
+            """
+            SELECT c."Status", t."Payload"::jsonb->>'text'
+            FROM growth.planning_draft_conversations c
+            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
+                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
+            WHERE c."OrganizationId" = @organization AND c."Proposal" IS NULL
+            """,
+            connection
+        );
+        query.Parameters.AddWithValue("organization", organization);
+        await using var reader = await query.ExecuteReaderAsync(Token);
+        var failures = new Dictionary<string, string>();
+        while (await reader.ReadAsync(Token))
+            failures.Add(reader.GetString(1), reader.GetString(0));
+
+        return failures;
     }
 
     [Fact]
