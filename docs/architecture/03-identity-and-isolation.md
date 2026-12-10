@@ -81,7 +81,7 @@ server, timeout and rate-limit failures preserve mounted drafts when no read has
 
 Use native backend OIDC and cookie authentication. Local Keycloak registration has no email verification ceremony. Local/E2E hosts explicitly select Development-only trust of the configured issuer's single email claim for invitation proof; production rejects that option and still requires verified proof. Entra claim mapping and the managed/federated registration rehearsal remain deferred. See [invitation policy](implementation/03-invitations-implementation.md#local-identity-policy). Organization permissions remain application policy; native claim mapping can expose workforce Operator app roles.
 
-Require host-only Secure/HttpOnly cookies and antiforgery protection. Server-side authentication ticket storage is a candidate; the choice between database and Redis is open. Data Protection keys are separate: use private Blob storage with managed-identity access in Azure and persistent Azurite locally. Replicas share the relevant host's key ring; customer and Operator hosts use separate key storage. Additional Key Vault wrapping of these protection keys is not an initial requirement.
+Require host-only Secure/HttpOnly cookies and antiforgery protection. Server-side authentication ticket storage is a candidate; the choice between database and Redis is open. Data Protection keys are separate: use private Blob storage with managed-identity access in Azure and persistent Azurite locally. Replicas share the relevant host's key ring; customer and Operator hosts use separate key storage. The invitation Worker holds only a separate invitation ring with its own discriminator and container, shared with the customer Server for queued invitation content; it never holds the customer web ring. Additional Key Vault wrapping of these protection keys is not an initial requirement.
 
 For OIDC client authentication, prefer supported Microsoft.Identity.Web credential sources over custom certificate or assertion code. Managed-identity federation is a candidate for the Operator registration where its same-directory requirements are met. For the customer registration, the working production baseline is a Key Vault certificate loaded through the native credential source, accepting that the private key enters backend memory. Public-certificate registration and rotation still need coordination. This is distinct from the Blob Data Protection key ring. A Key Vault-referenced client secret is a simpler alternative to evaluate, rather than a custom signing layer.
 
@@ -89,8 +89,9 @@ Data Protection key storage and OIDC client credentials are different concerns. 
 
 ### Customer portal session reuse and SSO
 
-Customer portals use the same backend OIDC client and shared customer keyring, with a
-Secure, HttpOnly, host-only `__Host-umbrine` cookie. Cookies do not isolate ports: Organization
+Customer portals use the same backend OIDC client and customer web keyring, with a
+Secure, HttpOnly, host-only `__Host-umbrine` cookie. Only customer Server replicas hold that
+keyring. Cookies do not isolate ports: Organization
 and Personnel on `localhost` share that cookie. This is intentional local session reuse, but
 cross-port navigation alone cannot prove provider SSO.
 

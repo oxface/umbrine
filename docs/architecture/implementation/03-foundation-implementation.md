@@ -154,12 +154,16 @@ may retain previously provisioned module logins; this composition no longer supp
 Server or uses them for runtime operations.
 
 Data Protection uses the `customer-keys/key-ring.xml` blob in persistent Azurite locally.
-The customer application's replicas must share one keyring and application discriminator.
-Production uses `DataProtection:BlobUri` with managed identity, in storage isolated from local,
-test and other environments. Operator uses its own `operator-keys/key-ring.xml` blob and
-`Umbrine.Operator` application name, separate from the `Umbrine.Customer` keyring discriminator.
-Only test hosts and native build-time OpenAPI use ephemeral keys. Production key wrapping,
-storage permissions and provisioning remain deployment work.
+The customer application's replicas must share one keyring and application discriminator;
+only the customer Server holds it. Production uses `DataProtection:BlobUri` with managed
+identity, in storage isolated from local, test and other environments. Operator uses its own
+`operator-keys/key-ring.xml` blob and `Umbrine.Operator` application name, separate from the
+`Umbrine.Customer` keyring discriminator. Queued invitation content uses a third ring,
+`Umbrine.Invitations`, in `invitation-keys/key-ring.xml` (`ConnectionStrings:InvitationProtection`
+or `InvitationProtection:BlobUri`), which the customer Server and the invitation Worker share.
+The AppHosts give the Worker only that store. Only test hosts and native build-time OpenAPI use
+ephemeral keys. Production key wrapping, per-container storage permissions and provisioning
+remain deployment work.
 
 ## Organization address resolution
 

@@ -72,4 +72,11 @@ if (builder.Configuration.GetConnectionString("DataProtection") is { Length: > 0
         .CreateIfNotExistsAsync();
 }
 
+if (
+    builder.Configuration.GetConnectionString("InvitationProtection") is { Length: > 0 } invitations
+)
+    await new BlobServiceClient(invitations)
+        .GetBlobContainerClient("invitation-keys")
+        .CreateIfNotExistsAsync();
+
 Console.WriteLine("Selected module migrations and host provisioning completed.");

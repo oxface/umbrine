@@ -1,13 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -239,44 +236,5 @@ public sealed class CustomerAuthenticationTests(FoundationFixture fixture)
             using var client = application.CreateClient();
         });
         Assert.Contains("Authentication:SessionLifetime", error.Message);
-    }
-
-    private sealed class CustomerCookieSignIn(TimeProvider clock, bool extendedTicketLifetime)
-        : IStartupFilter
-    {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
-            app =>
-            {
-                app.Use(
-                    async (context, nextRequest) =>
-                    {
-                        if (context.Request.Path != "/testing/customer-sign-in")
-                        {
-                            await nextRequest();
-                            return;
-                        }
-
-                        var identity = new ClaimsIdentity(
-                            [
-                                new Claim("iss", "https://identity.test"),
-                                new Claim("sub", "customer-session-test"),
-                            ],
-                            CookieAuthenticationDefaults.AuthenticationScheme
-                        );
-                        await context.SignInAsync(
-                            CookieAuthenticationDefaults.AuthenticationScheme,
-                            new ClaimsPrincipal(identity),
-                            new AuthenticationProperties
-                            {
-                                ExpiresUtc = extendedTicketLifetime
-                                    ? clock.GetUtcNow().AddDays(14)
-                                    : null,
-                            }
-                        );
-                        context.Response.StatusCode = StatusCodes.Status204NoContent;
-                    }
-                );
-                next(app);
-            };
     }
 }

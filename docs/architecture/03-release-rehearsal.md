@@ -44,7 +44,7 @@ Use the intended customer deployment configuration with synthetic company data a
 
 ## Exercise migration and recovery
 
-Verify the effective Data Protection Blob locations, network rules and workload identity grants before release. The customer Server and Worker must share the intended customer ring while Operator and other environments use separate rings. Confirm each workload can use its own ring but cannot read or write another ring. Preserve the existing customer keys during any cutover until pending invitation delivery no longer needs them; rehearse session continuity and invitation delivery before switching storage.
+Verify the effective Data Protection Blob locations, network rules and workload identity grants before release. Only the customer Server replicas use the customer web ring; the Server and Worker share the separate invitation ring, and Operator and other environments use separate rings. Confirm each workload can use its own rings but cannot read or write another ring, in particular that the Worker identity cannot read the customer container. Preserve the existing invitation keys during any cutover until pending invitation delivery no longer needs them; rehearse session continuity and invitation delivery before switching storage.
 
 Record the source and target revisions and a few attributable business events before taking the approved rehearsal backup. Include resource identifiers for the database, attachment storage and shared keys where the configuration uses them. Apply the release's finite migrator and confirm completion and the expected module migration history. Record whether the prior runtime revision is compatible with the resulting schema under the selected deployment procedure.
 
