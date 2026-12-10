@@ -166,7 +166,10 @@ Declined and withdrawn cases offer no further decision and produce no inbox noti
 Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).
 Review decisions refer to the exact report revisions. Pending material correction review blocks
 later progression, including hire confirmation. Recheck stage, permissions, assignments and
-evidence versions on state-changing actions.
+evidence versions on state-changing actions. Keeping or declining after a correction must cite the
+exact pending correction the reviewer saw: a newer publication replaces that correction, so either
+resolution submitted against the earlier one is refused as stale without changing the pipeline or
+recording a decision. The recorded decision stores that validated correction's key and publications.
 
 Starting from workflow preparation attaches one session to the activity and shares it
 with the selected assessors after the coordinator confirms. Assessors must have active linked
