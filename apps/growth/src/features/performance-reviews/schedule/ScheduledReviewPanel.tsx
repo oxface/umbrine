@@ -13,7 +13,12 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { CadenceAssignmentField } from './CadenceAssignmentField';
-import { reviewScheduleApi, type SaveFirstTarget, type ScheduleEntry } from './api';
+import {
+  reviewScheduleApi,
+  reviewScheduleKeys,
+  type SaveFirstTarget,
+  type ScheduleEntry,
+} from './api';
 
 export function ScheduledReviewPanel({
   organizationSlug,
@@ -31,7 +36,7 @@ export function ScheduledReviewPanel({
   const { user } = useAccount();
   const { t } = useTranslation('performanceReviews');
   const query = useQuery({
-    queryKey: ['performance-review-schedule', user.id, organizationSlug, personSlug],
+    queryKey: reviewScheduleKeys.person(user.id, organizationSlug, personSlug),
     queryFn: () => reviewScheduleApi.person(organizationSlug, personSlug),
     meta: { errorDisplay: 'inline' },
   });

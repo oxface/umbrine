@@ -149,6 +149,21 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
     await expect(
       hrPage.getByRole('button', { name: 'Recurrence settings', exact: true }),
     ).toHaveCount(0);
+    // A person link that spells a schedule cache kind still opens an ordinary unknown person.
+    const collidingUrl =
+      growthUrl + '?' + new URLSearchParams({ section: 'schedule', person: 'settings' });
+    await hrPage.goto(collidingUrl);
+    const unknownPerson = hrPage.getByRole('dialog', { name: 'Review schedule', exact: true });
+    await expectScreen(hrPage, collidingUrl, unknownPerson);
+    await expect(
+      unknownPerson.getByText('This Growth record is unavailable.', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      hrPage.getByText('Default every 12 mo. · Prepare 1 mo. before the target', { exact: true }),
+    ).toBeVisible();
+    await expect(schedule.getByText('Unscheduled', { exact: true })).toBeVisible();
+    await unknownPerson.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(unknownPerson).toBeHidden();
     await schedule.getByRole('button', { name: employeeName, exact: true }).click();
     const record = hrPage.getByRole('dialog', { name: employeeName, exact: true });
     const targetOn = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);

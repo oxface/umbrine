@@ -146,9 +146,10 @@ shared feedback/guards. Separate acknowledging an autosave from replacing editab
 newer unsaved edits survive an earlier save response. Use established query/mutation and error
 metadata patterns rather than creating another feedback mechanism.
 
-Build query keys for a scoped resource from one typed key builder used by every reader and writer.
-Put each scope discriminator in its own segment (for example `['own']` versus `['person', slug]`)
-so no user-supplied value can make one scope a prefix of, or equal to, another.
+Build a feature's query keys with one typed key builder used by every reader, writer and
+invalidation. Put a fixed kind segment before any caller-supplied value (slug, page, month), and
+give each scope discriminator its own segment (for example `['own']` versus `['person', slug]`),
+so a value taken from a link can never equal or prefix another kind's or scope's entry.
 
 ## Tenant isolation readiness
 
