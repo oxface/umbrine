@@ -67,9 +67,12 @@ for the reviewer and coordinator workflows.
 If someone cannot submit time, check their Personnel link, assignment dates, reporting
 article and whether there is an available reviewer for the project.
 
-## Reapprove project responsibilities after readmission {#reviewer-readmission}
+## Reapprove project responsibilities after readmission or an account change {#reviewer-readmission}
 
-A retained designation from an earlier membership needs explicit reapproval. With **Manage
+A retained designation from an earlier membership needs explicit reapproval. The same applies
+when the person's Personnel record is linked to a different account: that account gets no review
+queue or approval authority until you reapprove it. Relinking the same account keeps the
+designation. With **Manage
 customer accounts and projects**, open the project's **Time reporting** tab. Open **Time-report
 reviewers**, select the reapproval for the returning primary or substitute and save. Open
 **Overtime approver** separately to reapprove that designation. Review both settings if the

@@ -10095,7 +10095,7 @@ export interface components {
       /** Format: uuid */
       expectedPersonId: null | string;
       /** Format: uuid */
-      confirmReadmissionId?: null | string;
+      confirmAdmissionId?: null | string;
     };
     ConfigureProjectTimeReportReviewer: {
       /** Format: uuid */
@@ -10107,9 +10107,9 @@ export interface components {
       /** Format: uuid */
       expectedSubstitutePersonId?: null | string;
       /** Format: uuid */
-      confirmPrimaryReadmissionId?: null | string;
+      confirmPrimaryAdmissionId?: null | string;
       /** Format: uuid */
-      confirmSubstituteReadmissionId?: null | string;
+      confirmSubstituteAdmissionId?: null | string;
     };
     ConfirmedAssignmentEnding: {
       /** Format: uuid */
@@ -14250,7 +14250,7 @@ export interface components {
       /** Format: uuid */
       personId: null | string;
       /** Format: uuid */
-      readmissionToApprove?: null | string;
+      admissionToApprove?: null | string;
     };
     ProjectReportingCoverage: {
       projects: components['schemas']['ReportingCoverageProject'][];
@@ -14388,9 +14388,9 @@ export interface components {
       /** Format: uuid */
       substitutePersonId?: null | string;
       /** Format: uuid */
-      primaryReadmissionToApprove?: null | string;
+      primaryAdmissionToApprove?: null | string;
       /** Format: uuid */
-      substituteReadmissionToApprove?: null | string;
+      substituteAdmissionToApprove?: null | string;
     };
     ProposeEmploymentCorrection: {
       /** Format: uuid */

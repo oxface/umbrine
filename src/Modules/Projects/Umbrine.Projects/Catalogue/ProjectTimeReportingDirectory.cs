@@ -145,9 +145,9 @@ internal sealed class ProjectTimeReportingDirectory(
                 project.Id,
                 project.Name,
                 project.TimeReportReviewerPersonId,
-                project.TimeReportReviewerReadmissionId,
+                project.TimeReportReviewerAdmissionId,
                 project.TimeReportSubstituteReviewerPersonId,
-                project.TimeReportSubstituteReviewerReadmissionId,
+                project.TimeReportSubstituteReviewerAdmissionId,
                 project.CustomerAccountId,
                 CustomerAccountName = db
                     .CustomerAccounts.Where(account => account.Id == project.CustomerAccountId)
@@ -162,12 +162,12 @@ internal sealed class ProjectTimeReportingDirectory(
                 new(
                     EligiblePerson(
                         project.TimeReportReviewerPersonId,
-                        project.TimeReportReviewerReadmissionId,
+                        project.TimeReportReviewerAdmissionId,
                         eligible
                     ),
                     EligiblePerson(
                         project.TimeReportSubstituteReviewerPersonId,
-                        project.TimeReportSubstituteReviewerReadmissionId,
+                        project.TimeReportSubstituteReviewerAdmissionId,
                         eligible
                     )
                 ),
@@ -229,7 +229,7 @@ internal sealed class ProjectTimeReportingDirectory(
             return null;
 
         var eligible = await ListActiveLinkedPeopleAsync(cancellationToken);
-        return EligiblePerson(approver, project.OvertimeApproverReadmissionId, eligible);
+        return EligiblePerson(approver, project.OvertimeApproverAdmissionId, eligible);
     }
 
     public async Task<
@@ -253,7 +253,7 @@ internal sealed class ProjectTimeReportingDirectory(
             {
                 project.Id,
                 project.OvertimeApproverPersonId,
-                project.OvertimeApproverReadmissionId,
+                project.OvertimeApproverAdmissionId,
                 project.OvertimeApproverDesignationId,
                 DesignatedAt = changes
                     .Where(change => change.Id == project.OvertimeApproverDesignationId)
@@ -267,7 +267,7 @@ internal sealed class ProjectTimeReportingDirectory(
             if (
                 EligiblePerson(
                     project.OvertimeApproverPersonId,
-                    project.OvertimeApproverReadmissionId,
+                    project.OvertimeApproverAdmissionId,
                     eligible
                 ) is
                 { } personId
@@ -303,11 +303,11 @@ internal sealed class ProjectTimeReportingDirectory(
             {
                 project.Id,
                 project.TimeReportReviewerPersonId,
-                project.TimeReportReviewerReadmissionId,
+                project.TimeReportReviewerAdmissionId,
                 project.TimeReportSubstituteReviewerPersonId,
-                project.TimeReportSubstituteReviewerReadmissionId,
+                project.TimeReportSubstituteReviewerAdmissionId,
                 project.OvertimeApproverPersonId,
-                project.OvertimeApproverReadmissionId,
+                project.OvertimeApproverAdmissionId,
                 project.TimeReportReviewerDesignationId,
                 project.OvertimeApproverDesignationId,
                 ReviewersConfiguredAt = history
@@ -333,12 +333,12 @@ internal sealed class ProjectTimeReportingDirectory(
         var unavailable = rows.SelectMany(row =>
                 new[]
                 {
-                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerReadmissionId),
+                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerAdmissionId),
                     (
                         row.TimeReportSubstituteReviewerPersonId,
-                        row.TimeReportSubstituteReviewerReadmissionId
+                        row.TimeReportSubstituteReviewerAdmissionId
                     ),
-                    (row.OvertimeApproverPersonId, row.OvertimeApproverReadmissionId),
+                    (row.OvertimeApproverPersonId, row.OvertimeApproverAdmissionId),
                 }
             )
             .Where(role => EligiblePerson(role.Item1, role.Item2, eligible) is null)
@@ -363,16 +363,16 @@ internal sealed class ProjectTimeReportingDirectory(
                 Timing(
                     row.TimeReportReviewerDesignationId,
                     row.ReviewersConfiguredAt,
-                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerReadmissionId),
+                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerAdmissionId),
                     (
                         row.TimeReportSubstituteReviewerPersonId,
-                        row.TimeReportSubstituteReviewerReadmissionId
+                        row.TimeReportSubstituteReviewerAdmissionId
                     )
                 ),
                 Timing(
                     row.OvertimeApproverDesignationId,
                     row.OvertimeApproverConfiguredAt,
-                    (row.OvertimeApproverPersonId, row.OvertimeApproverReadmissionId)
+                    (row.OvertimeApproverPersonId, row.OvertimeApproverAdmissionId)
                 )
             )
         );
@@ -380,18 +380,18 @@ internal sealed class ProjectTimeReportingDirectory(
         ProjectDesignationTiming? Timing(
             Guid? occurrence,
             DateTimeOffset? configuredAt,
-            params (Guid? PersonId, Guid? ReadmissionId)[] roles
+            params (Guid? PersonId, Guid? AdmissionId)[] roles
         )
         {
             if (occurrence is not { } id || configuredAt is not { } configured)
                 return null;
 
             var effectiveAt = configured;
-            foreach (var (personId, readmissionId) in roles)
+            foreach (var (personId, admissionId) in roles)
             {
                 if (
                     personId is not { } person
-                    || EligiblePerson(personId, readmissionId, eligible) is not null
+                    || EligiblePerson(personId, admissionId, eligible) is not null
                 )
                     continue;
 
@@ -421,7 +421,7 @@ internal sealed class ProjectTimeReportingDirectory(
         return await db
             .Projects.Where(project =>
                 project.OvertimeApproverPersonId == personId
-                && project.OvertimeApproverReadmissionId == person.ReadmissionId
+                && project.OvertimeApproverAdmissionId == person.AdmissionId
             )
             .Select(project => project.Id)
             .ToArrayAsync(cancellationToken);
@@ -439,11 +439,11 @@ internal sealed class ProjectTimeReportingDirectory(
         return db.Projects.Where(project =>
             (
                 project.TimeReportReviewerPersonId == personId
-                && project.TimeReportReviewerReadmissionId == person.ReadmissionId
+                && project.TimeReportReviewerAdmissionId == person.AdmissionId
             )
             || (
                 project.TimeReportSubstituteReviewerPersonId == personId
-                && project.TimeReportSubstituteReviewerReadmissionId == person.ReadmissionId
+                && project.TimeReportSubstituteReviewerAdmissionId == person.AdmissionId
             )
         );
     }
@@ -457,12 +457,12 @@ internal sealed class ProjectTimeReportingDirectory(
 
     private static Guid? EligiblePerson(
         Guid? personId,
-        Guid? readmissionId,
+        Guid? admissionId,
         Dictionary<Guid, PersonnelDirectoryEntry> eligible
     ) =>
         personId is { } id
         && eligible.TryGetValue(id, out var person)
-        && person.ReadmissionId == readmissionId
+        && person.AdmissionId == admissionId
             ? id
             : null;
 

@@ -15,9 +15,9 @@ internal sealed partial class ProjectCatalogueOperations
         var eligible = await ActiveLinkedPeopleByIdAsync(cancellationToken);
         return new(
             project.OvertimeApproverPersonId,
-            ReadmissionToApprove(
-                CurrentReadmissionId(project.OvertimeApproverPersonId, eligible),
-                project.OvertimeApproverReadmissionId
+            AdmissionToApprove(
+                CurrentAdmissionId(project.OvertimeApproverPersonId, eligible),
+                project.OvertimeApproverAdmissionId
             )
         );
     }
@@ -37,27 +37,27 @@ internal sealed partial class ProjectCatalogueOperations
             ) ?? throw new ProjectNotFoundException()
             : null;
 
-        var currentReadmissionId = approver?.ReadmissionId;
+        var currentAdmissionId = approver?.AdmissionId;
         if (
-            request.ConfirmReadmissionId is { } confirmation
-            && (prior != request.PersonId || currentReadmissionId != confirmation)
+            request.ConfirmAdmissionId is { } confirmation
+            && (prior != request.PersonId || currentAdmissionId != confirmation)
         )
             throw new ProjectOvertimeApproverConflictException();
 
-        var nextReadmissionId =
-            prior != request.PersonId || request.ConfirmReadmissionId.HasValue
-                ? currentReadmissionId
-                : project.OvertimeApproverReadmissionId;
+        var nextAdmissionId =
+            prior != request.PersonId || request.ConfirmAdmissionId.HasValue
+                ? currentAdmissionId
+                : project.OvertimeApproverAdmissionId;
         var designationId = Guid.CreateVersion7(clock.GetUtcNow());
         if (
             !project.ConfigureOvertimeApprover(
                 request.PersonId,
                 request.ExpectedPersonId,
-                nextReadmissionId,
+                nextAdmissionId,
                 designationId
             )
         )
-            return new(prior, ReadmissionToApprove(currentReadmissionId, nextReadmissionId));
+            return new(prior, AdmissionToApprove(currentAdmissionId, nextAdmissionId));
 
         try
         {
@@ -69,7 +69,7 @@ internal sealed partial class ProjectCatalogueOperations
                 {
                     PreviousPersonId = prior,
                     request.PersonId,
-                    project.OvertimeApproverReadmissionId,
+                    project.OvertimeApproverAdmissionId,
                 },
                 cancellationToken,
                 occurrenceId: designationId
@@ -80,6 +80,6 @@ internal sealed partial class ProjectCatalogueOperations
             throw new ProjectOvertimeApproverConflictException();
         }
 
-        return new(request.PersonId, ReadmissionToApprove(currentReadmissionId, nextReadmissionId));
+        return new(request.PersonId, AdmissionToApprove(currentAdmissionId, nextAdmissionId));
     }
 }

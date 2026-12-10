@@ -68,9 +68,12 @@ outages, and all adopted entries use the regular review, overtime and closed-per
 
 A [readmitted member](../platform/02-organizations-and-access.md#membership-readmission) can
 report their own eligible work. A project reviewer or overtime approver designation from a
-prior admission remains in Projects for review and confers no approval authority. A Projects
-catalogue manager can explicitly reapprove the affected designation in its project settings.
-Changing another designation leaves this decision outstanding.
+prior admission remains in Projects for review and confers no approval authority. The same
+applies when the designated person's Personnel record is linked to a different account: the
+designation is bound to the admission of the account Projects confirmed, so the new account gains
+no review data or decision authority from it. Relinking the same account keeps the designation. A
+Projects catalogue manager can explicitly reapprove the affected designation in its project
+settings. Changing another designation leaves this decision outstanding.
 
 People explicitly submit their reported time for review by a designated responsible person. Saving a draft records work; submission declares it ready for review, following the [shared draft conventions](../platform/02-shared-conventions.md#drafts-and-validation). [Absence-derived entries](#absence-derived-reporting) are accepted automatically from their authoritative Personnel source and do not require a second employee submission or reporting approval.
 

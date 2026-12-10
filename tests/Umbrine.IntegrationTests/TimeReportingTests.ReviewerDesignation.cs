@@ -278,7 +278,7 @@ public sealed partial class TimeReportingTests
                 .GetRequiredService<IOrganizationMemberDirectory>()
                 .FindAsync(substitute.Id, Token)
         );
-        Assert.NotNull(readmitted.ReadmissionId);
+        Assert.NotEqual(Guid.Empty, readmitted.AdmissionId);
         await catalogue.ConfigureTimeReportReviewerAsync(
             atlas.Id,
             new(
@@ -286,7 +286,7 @@ public sealed partial class TimeReportingTests
                 reviewerPerson.Id,
                 substitutePerson.Id,
                 substitutePerson.Id,
-                ConfirmSubstituteReadmissionId: readmitted.ReadmissionId
+                ConfirmSubstituteAdmissionId: readmitted.AdmissionId
             ),
             Token
         );

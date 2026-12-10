@@ -120,7 +120,9 @@ or the entries are decided. The notice belongs to the current blocking episode. 
 is the latest of the pending submission, the reviewer configuration, and any effective suspension
 or unlink that made the other reviewer unavailable. Its key includes the configuration occurrence
 and activity date so a new block with the same pending entries raises an unread notice. Readmission
-and relinking the same account do not reapprove an old designation. If the work stays blocked,
+and relinking the same account do not reapprove an old designation. Designations are bound to the
+admission identifier of the account Projects confirmed, so a relink to a different account also
+leaves the reviewer unavailable until a catalogue manager reapproves it. If the work stays blocked,
 its notice keeps the original activity date, read marker and email receipt. A manager whose email
 start falls between submission and the new block is still eligible for email.
 A sole reviewer's own submissions never raise a `time.review` notice for that reviewer.
@@ -164,7 +166,9 @@ loss of the designated approver's availability. The key combines the configurati
 the activity date for a missing approver, or the occurrence and request identity for self-approval.
 An effective scheduled cutoff starts the episode at the cutoff, not when it was scheduled.
 Readmission and same-account relink keep the existing notice and receipts when the approver still
-needs separate confirmation. A relink that restores availability ends the block; a later loss can
+needs separate confirmation. A relink that restores the confirmed admission ends the block; a relink
+to a different account does not, because the designation stays bound to the confirmed admission
+until a catalogue manager reapproves it. A later loss can
 raise a new notice. The date is still projected from current designations and the latest account's
 link and suspension history, not from a stored timeline of designation availability.
 The queue uses the month of the recorded work date. A decision records the actor, time and

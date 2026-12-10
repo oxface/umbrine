@@ -32,6 +32,16 @@ to active organization members. Changes apply to existing and future submissions
 managers can also add or rename the project's articles.
 Article renames preserve record identities and reject edits based on stale names.
 
+Reviewer, substitute and overtime-approver designations store the Access admission identifier
+(`AdmissionId`) of the designated person's linked membership in
+`TimeReportReviewerAdmissionId`, `TimeReportSubstituteReviewerAdmissionId` and
+`OvertimeApproverAdmissionId`. The Projects directory grants review and approval scope only while
+the person's current linked membership reports the same identifier. Readmission or a relink to a
+different account changes it and withdraws that scope. The project settings then expose the
+observed identifier (`PrimaryAdmissionToApprove`, `SubstituteAdmissionToApprove`,
+`AdmissionToApprove`). The catalogue manager reapproves by echoing it in the matching confirm
+field. A same-account relink keeps the identifier and the designation.
+
 An assignment manager can select an applied Personnel profile, enter a project responsibility and
 start date, and optionally set an end date. The responsibility is a text label for work on that project.
 A [Growth job profile](../growth/01-domain.md#language) describes career expectations. Business grants

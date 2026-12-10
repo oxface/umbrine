@@ -15,7 +15,10 @@ internal sealed class MembershipRow
     // Workflow activity before admission stays in-app only; readmission moves that boundary forward.
     public DateTimeOffset AdmittedAt { get; private init; }
     public DateTimeOffset? ReadmittedAt { get; private set; }
-    public Guid? ReadmissionId { get; private set; }
+
+    // Identifies this admission occurrence. Delegated designations bind to it, so neither
+    // readmission nor a Personnel relink to another account's membership inherits them.
+    public Guid AdmissionId { get; private set; }
 
     internal static MembershipRow FoundingAdministrator(
         Guid organizationId,
@@ -27,6 +30,7 @@ internal sealed class MembershipRow
             OrganizationId = organizationId,
             UserId = userId,
             AdmittedAt = admittedAt,
+            AdmissionId = Guid.CreateVersion7(admittedAt),
             CanAdminister = true,
             CanManageBusinessGrants = true,
         };
@@ -41,6 +45,7 @@ internal sealed class MembershipRow
             OrganizationId = organizationId,
             UserId = userId,
             AdmittedAt = admittedAt,
+            AdmissionId = Guid.CreateVersion7(admittedAt),
         };
 
     internal bool IsActiveAt(DateTimeOffset now) =>
@@ -97,7 +102,7 @@ internal sealed class MembershipRow
         CanAdminister = false;
         CanManageBusinessGrants = false;
         Version++;
-        ReadmissionId = Guid.CreateVersion7(now);
+        AdmissionId = Guid.CreateVersion7(now);
     }
 
     internal bool ChangeTechnicalAdministration(

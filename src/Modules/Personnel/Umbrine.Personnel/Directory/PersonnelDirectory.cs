@@ -31,7 +31,7 @@ internal sealed class PersonnelDirectory(
             .SingleOrDefaultAsync(cancellationToken);
         return person is null
             ? null
-            : new(person.Id, person.Slug, person.DisplayName, userId, true, member.ReadmissionId);
+            : new(person.Id, person.Slug, person.DisplayName, userId, true, member.AdmissionId);
     }
 
     public async Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(
@@ -66,7 +66,7 @@ internal sealed class PersonnelDirectory(
                     x.RecordedName!,
                     x.LinkedUserId,
                     x.LinkedUserId is null || member is not null,
-                    member?.ReadmissionId
+                    member?.AdmissionId
                 );
             })
             .ToArray();

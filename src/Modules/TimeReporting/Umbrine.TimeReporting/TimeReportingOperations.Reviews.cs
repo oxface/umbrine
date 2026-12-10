@@ -214,7 +214,7 @@ internal sealed partial class TimeReportingOperations
         var currentReviewer = await GetLinkedPersonAsync(cancellationToken);
         if (
             currentReviewer.Id != reviewer.Id
-            || currentReviewer.ReadmissionId != reviewer.ReadmissionId
+            || currentReviewer.AdmissionId != reviewer.AdmissionId
         )
             throw new TimeEntryNotFoundException();
 

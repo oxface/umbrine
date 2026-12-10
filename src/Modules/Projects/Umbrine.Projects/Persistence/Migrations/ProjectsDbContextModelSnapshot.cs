@@ -22,7 +22,7 @@ namespace Umbrine.Projects.Persistence.Migrations
                 .HasDefaultSchema("projects")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -306,15 +306,15 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("OvertimeApproverAdmissionId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("OvertimeApproverDesignationId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("OvertimeApproverPersonId")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("OvertimeApproverReadmissionId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
@@ -331,6 +331,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
+                    b.Property<Guid?>("TimeReportReviewerAdmissionId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TimeReportReviewerDesignationId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -339,15 +343,11 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("TimeReportReviewerReadmissionId")
+                    b.Property<Guid?>("TimeReportSubstituteReviewerAdmissionId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("TimeReportSubstituteReviewerPersonId")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("TimeReportSubstituteReviewerReadmissionId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 

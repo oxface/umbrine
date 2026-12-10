@@ -212,7 +212,8 @@ export default {
   reviewerDecisionHelp: 'Either reviewer can approve or return submitted time.',
   changeTimeReportReviewers: 'Change reviewers',
   saveTimeReportReviewers: 'Save reviewers',
-  designationRequiresReapproval: 'Requires reapproval after membership readmission',
+  designationRequiresReapproval:
+    'Requires reapproval after the linked account or its membership changed',
   reapprovePrimaryReviewer: 'Reapprove the primary reviewer',
   reapproveSubstituteReviewer: 'Reapprove the substitute reviewer',
   noPrimaryReviewer: 'No primary reviewer',
