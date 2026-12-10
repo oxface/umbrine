@@ -2,9 +2,14 @@ namespace Umbrine.Testing;
 
 internal sealed class HostedTestRun : IDisposable
 {
-    private readonly DirectoryInfo privateDirectory;
+    private readonly Lazy<DirectoryInfo> privateDirectory;
 
-    public HostedTestRun(string repository, string suite, string? group = null)
+    public HostedTestRun(
+        string repository,
+        string suite,
+        string? group = null,
+        string? attempt = null
+    )
     {
         var id = Environment.GetEnvironmentVariable("UMBRINE_TEST_RUN_ID")
             ?? Guid.NewGuid().ToString("N");
@@ -18,15 +23,27 @@ internal sealed class HostedTestRun : IDisposable
 
         Reports = Directory
             .CreateDirectory(
-                Path.Combine(repository, ".artifacts", "test-runs", id, group ?? "", suite)
+                Path.Combine(
+                    repository,
+                    ".artifacts",
+                    "test-runs",
+                    id,
+                    group ?? "",
+                    suite,
+                    attempt ?? ""
+                )
             )
             .FullName;
-        privateDirectory = Directory.CreateTempSubdirectory($"umbrine-{suite}-");
+        privateDirectory = new(() => Directory.CreateTempSubdirectory($"umbrine-{suite}-"));
     }
 
     public string Reports { get; }
 
-    public string PrivateDirectory => privateDirectory.FullName;
+    public string PrivateDirectory => privateDirectory.Value.FullName;
 
-    public void Dispose() => privateDirectory.Delete(recursive: true);
+    public void Dispose()
+    {
+        if (privateDirectory.IsValueCreated)
+            privateDirectory.Value.Delete(recursive: true);
+    }
 }

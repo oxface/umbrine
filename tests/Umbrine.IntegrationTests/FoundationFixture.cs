@@ -36,6 +36,7 @@ namespace Umbrine.IntegrationTests;
 
 public sealed class FoundationFixture : IAsyncLifetime
 {
+    private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(2);
     private readonly string databaseName = $"umbrine_test_{Guid.NewGuid():N}";
     private string? administration;
     private IDistributedApplicationTestingBuilder? postgresBuilder;
@@ -51,14 +52,14 @@ public sealed class FoundationFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken
+        );
+        startup.CancelAfter(StartupTimeout);
+        var cancellationToken = startup.Token;
         administration = Environment.GetEnvironmentVariable("UMBRINE_TEST_POSTGRES");
         if (string.IsNullOrWhiteSpace(administration))
         {
-            using var startup = CancellationTokenSource.CreateLinkedTokenSource(
-                TestContext.Current.CancellationToken
-            );
-            startup.CancelAfter(TimeSpan.FromMinutes(2));
-            var cancellationToken = startup.Token;
             postgresBuilder =
                 await DistributedApplicationTestingBuilder.CreateAsync<global::Projects.Umbrine_Integration_AppHost>(
                     ["--environment=Development"],
@@ -80,9 +81,9 @@ public sealed class FoundationFixture : IAsyncLifetime
         }
 
         await using var connection = new NpgsqlConnection(administration);
-        await connection.OpenAsync();
+        await connection.OpenAsync(cancellationToken);
         await using var create = new NpgsqlCommand($"CREATE DATABASE {databaseName}", connection);
-        await create.ExecuteNonQueryAsync();
+        await create.ExecuteNonQueryAsync(cancellationToken);
         SetupConnectionString = new NpgsqlConnectionStringBuilder(administration)
         {
             Database = databaseName,
@@ -90,7 +91,13 @@ public sealed class FoundationFixture : IAsyncLifetime
         var password = Guid.NewGuid().ToString("N");
         var operatorPassword = Guid.NewGuid().ToString("N");
         var workerPassword = Guid.NewGuid().ToString("N");
-        await RunMigratorAsync(SetupConnectionString, operatorPassword, password, workerPassword);
+        await RunMigratorProcessAsync(
+            SetupConnectionString,
+            cancellationToken,
+            operatorPassword,
+            password,
+            workerPassword
+        );
         ConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
         {
             Username = "umbrine_customer",
@@ -106,17 +113,32 @@ public sealed class FoundationFixture : IAsyncLifetime
             Username = "umbrine_access_worker",
             Password = workerPassword,
         }.ConnectionString;
-        await SetInferenceLimit("installation", 100000, 10000000000);
+        await SetInferenceLimitAsync("installation", 100000, 10000000000, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         Application = new FoundationApplication(ConnectionString, protection);
     }
 
-    internal static async Task RunMigratorAsync(
+    internal static Task RunMigratorAsync(string setupConnectionString, TimeSpan? timeout = null) =>
+        RunMigratorProcessAsync(
+            setupConnectionString,
+            TestContext.Current.CancellationToken,
+            timeout: timeout
+        );
+
+    private static async Task RunMigratorProcessAsync(
         string setupConnectionString,
+        CancellationToken cancellationToken,
         string? operatorPassword = null,
         string? customerPassword = null,
-        string? workerPassword = null
+        string? workerPassword = null,
+        TimeSpan? timeout = null
     )
     {
+        using var deadline = new CancellationTokenSource(timeout ?? StartupTimeout);
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(
+            deadline.Token,
+            cancellationToken
+        );
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory.FullName, "Umbrine.slnx")))
             directory = directory.Parent
@@ -142,10 +164,41 @@ public sealed class FoundationFixture : IAsyncLifetime
         start.Environment["Runtime__CustomerPassword"] = customerPassword ?? "";
         start.Environment["Runtime__AccessWorkerPassword"] = workerPassword ?? "";
         start.Environment.Remove("ConnectionStrings__DataProtection");
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        stopping.Token.ThrowIfCancellationRequested();
+        using var process = Process.Start(start)
+            ?? throw new InvalidOperationException("Could not start the finite migrator.");
+        var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var error = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        try
+        {
+            await process.WaitForExitAsync(stopping.Token);
+        }
+        catch (OperationCanceledException exception) when (deadline.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"Finite migrator did not exit within {timeout ?? StartupTimeout}.",
+                exception
+            );
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException) when (process.HasExited)
+                {
+                    // The migrator exited between the check and the kill.
+                }
+
+                await process.WaitForExitAsync(CancellationToken.None);
+            }
+
+            await Task.WhenAll(output, error);
+        }
+
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
                 $"Finite migrator failed: {await output}\n{await error}"
@@ -222,10 +275,18 @@ public sealed class FoundationFixture : IAsyncLifetime
             );
     }
 
-    public async Task SetInferenceLimit(string scope, int calls, long tokens)
+    public Task SetInferenceLimit(string scope, int calls, long tokens) =>
+        SetInferenceLimitAsync(scope, calls, tokens, TestContext.Current.CancellationToken);
+
+    private async Task SetInferenceLimitAsync(
+        string scope,
+        int calls,
+        long tokens,
+        CancellationToken cancellationToken
+    )
     {
         await using var connection = new NpgsqlConnection(SetupConnectionString);
-        await connection.OpenAsync();
+        await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO inference.limits ("Scope", "MonthlyCalls", "MonthlyTokens")
@@ -238,7 +299,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         command.Parameters.AddWithValue("scope", scope);
         command.Parameters.AddWithValue("calls", calls);
         command.Parameters.AddWithValue("tokens", tokens);
-        await command.ExecuteNonQueryAsync();
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     internal async Task AdmitAdministratorSuccessorAsync(

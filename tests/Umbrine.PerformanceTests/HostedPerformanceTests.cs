@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
@@ -8,13 +7,21 @@ using Umbrine.Testing;
 
 namespace Umbrine.PerformanceTests;
 
-public sealed class HostedPerformanceTests(ITestOutputHelper output)
+public sealed partial class HostedPerformanceTests(ITestOutputHelper output)
 {
     private const string K6Version = "1.6.0";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     [Fact(Explicit = true)]
-    public async Task PerformanceAppHost_BoundedHttpWorkload_PersistsSuccessfulOperations()
+    public Task PerformanceAppHost_BoundedHttpWorkload_PersistsSuccessfulOperations()
+    {
+        var repository = FindRepository();
+        return PerformanceAttempt.RunAsync(repository, output, attempt =>
+            RunHostedAsync(repository, attempt)
+        );
+    }
+
+    private async Task RunHostedAsync(string repository, PerformanceAttempt run)
     {
         if (!OperatingSystem.IsLinux())
             throw new PlatformNotSupportedException(
@@ -26,82 +33,58 @@ public sealed class HostedPerformanceTests(ITestOutputHelper output)
         );
         timeout.CancelAfter(TimeSpan.FromMinutes(20));
         var token = timeout.Token;
-        var runId = Guid.NewGuid().ToString("N");
         var live = IsEnabled("Performance__LiveDashboard");
         var certificate = Environment.GetEnvironmentVariable("UMBRINE_HTTPS_CERTIFICATE")
             ?? throw new InvalidOperationException(
                 "Run via pnpm perf:k6 to configure certificate trust."
             );
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(token);
+        startup.CancelAfter(TimeSpan.FromMinutes(3));
         await using var builder =
             await DistributedApplicationTestingBuilder.CreateAsync<Projects.Umbrine_Performance_AppHost>(
-                ["--environment=Development", $"--Performance:RunId={runId}"],
+                ["--environment=Development", $"--Performance:RunId={run.Id}"],
                 (options, _) =>
                     options.DisableDashboard = !IsEnabled("Performance__AspireDashboard"),
-                token
+                startup.Token
             );
-        var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
-        using var run = new HostedTestRun(repository, "k6", "performance");
-        output.WriteLine($"k6 reports: {run.Reports}");
         var server = builder.CreateResourceBuilder<ProjectResource>("server");
         AddLoad("warmup", false);
         AddLoad("measured", live);
 
-        await using var app = await builder.BuildAsync(token);
-        using var startup = CancellationTokenSource.CreateLinkedTokenSource(token);
-        startup.CancelAfter(TimeSpan.FromMinutes(3));
+        await using var app = await builder.BuildAsync(startup.Token);
         await app.StartAsync(startup.Token);
         await app.ResourceNotifications.WaitForResourceHealthyAsync("server", startup.Token);
+        startup.CancelAfter(Timeout.InfiniteTimeSpan);
 
         var origin = app.GetEndpoint("server", "https").GetLeftPart(UriPartial.Authority);
         var identity = app.GetEndpoint("identity", "http").GetLeftPart(UriPartial.Authority);
-        ExceptionDispatchInfo? failure = null;
+        run.Stage = "preparation";
+        await RunHarnessAsync("prepare", token);
+        run.Stage = "warmup";
+        await RunLoadAsync("warmup");
+
+        run.Stage = "measurement";
+        using var metadata = JsonDocument.Parse(
+            await File.ReadAllTextAsync(Path.Combine(run.Reports, "metadata.json"), token)
+        );
+        var pid = metadata.RootElement.GetProperty("apiPid").GetInt32();
+        using var sampling = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var samples = PerformanceProcessSampler.CaptureAsync(pid, run.Reports, sampling.Token);
         try
         {
-            await RunHarnessAsync("prepare", token);
-            await RunLoadAsync("warmup");
-            using var metadata = JsonDocument.Parse(
-                await File.ReadAllTextAsync(Path.Combine(run.Reports, "metadata.json"), token)
-            );
-            var pid = metadata.RootElement.GetProperty("apiPid").GetInt32();
-            using var sampling = CancellationTokenSource.CreateLinkedTokenSource(token);
-            var samples = PerformanceProcessSampler.CaptureAsync(pid, run.Reports, sampling.Token);
-            try
-            {
-                await RunLoadAsync("measured");
-            }
-            finally
-            {
-                await sampling.CancelAsync();
-                await samples;
-            }
-        }
-        catch (Exception exception)
-        {
-            failure = ExceptionDispatchInfo.Capture(exception);
+            await RunLoadAsync("measured");
         }
         finally
         {
-            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-            try
-            {
-                await File.WriteAllTextAsync(
-                    Path.Combine(run.Reports, "host-outcome.json"),
-                    JsonSerializer.Serialize(new { passed = failure is null }, Json),
-                    cleanup.Token
-                );
-                await RunHarnessAsync("verify", cleanup.Token);
-            }
-            catch (Exception exception)
-            {
-                if (failure is not null)
-                    output.WriteLine($"Performance verification also failed: {exception.Message}");
-
-                failure ??= ExceptionDispatchInfo.Capture(exception);
-            }
+            await sampling.CancelAsync();
+            await samples;
         }
 
-        failure?.Throw();
-        return;
+        run.Stage = "verification";
+        using var verification = CancellationTokenSource.CreateLinkedTokenSource(token);
+        verification.CancelAfter(TimeSpan.FromSeconds(45));
+        await RunHarnessAsync("verify", verification.Token);
+        run.Stage = "cleanup";
 
         async Task RunHarnessAsync(string stage, CancellationToken cancellationToken)
         {
@@ -112,7 +95,7 @@ public sealed class HostedPerformanceTests(ITestOutputHelper output)
             );
             start.Environment["UMBRINE_PERFORMANCE_ORIGIN"] = origin;
             start.Environment["UMBRINE_PERFORMANCE_IDENTITY"] = identity;
-            start.Environment["UMBRINE_PERFORMANCE_RUN_ID"] = runId;
+            start.Environment["UMBRINE_PERFORMANCE_RUN_ID"] = run.Id;
             start.Environment["UMBRINE_PERFORMANCE_REPORT_DIR"] = run.Reports;
             start.Environment["UMBRINE_PERFORMANCE_PRIVATE_DIR"] = run.PrivateDirectory;
             start.Environment["UMBRINE_PERFORMANCE_K6_VERSION"] = K6Version;
@@ -236,6 +219,16 @@ public sealed class HostedPerformanceTests(ITestOutputHelper output)
                 $"Native k6 {phase} exited with code {code}. See {run.Reports}."
             );
         }
+    }
+
+    private static string FindRepository()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "Umbrine.slnx")))
+            directory = directory.Parent
+                ?? throw new InvalidOperationException("Cannot locate solution root.");
+
+        return directory.FullName;
     }
 
     private static bool IsEnabled(string name) =>
