@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting.Contracts;
 
@@ -224,6 +225,7 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(1, await DeliverAsync());
         Assert.Equal(0, await DeliverAsync());
+        await MarkDesignationNoticeReadAsync(ownerClient, organization.Slug, kind);
 
         member = (await organizationAccess.ListMembersAsync(Token)).Single(item =>
             item.UserId == substitute.Id
@@ -234,14 +236,43 @@ public sealed partial class TimeReportingTests
             new(member.Version, "Returned"),
             Token
         );
-        var unchanged = await ReadDesignationNoticeAsync(ownerClient, organization.Slug, kind);
-        Assert.False(unchanged.GetProperty("isRead").GetBoolean());
         Assert.Equal(
             recurred,
             Assert.Single(await ReportingNoticesAsync(ownerClient, organization.Slug), item =>
                 item.Key.Kind == kind
             )
         );
+        Assert.Equal(0, await DeliverAsync());
+
+        var people = admin.GetRequiredService<IPeople>();
+        var unlinked = await people.UnlinkAccountAsync(
+            substitutePerson.Slug,
+            new("Refresh the same account link", substitutePerson.Version),
+            Token
+        );
+        clock.Now = cutoff.AddHours(3);
+        await people.LinkAccountAsync(
+            substitutePerson.Slug,
+            new(substitute.Id, unlinked.Version),
+            Token
+        );
+        Assert.True((await ReadEntryAsync(reviewerClient, ownWork.Id)).AwaitsReviewerDesignation);
+        using var beforeConfirmation = await substituteClient.PostAsJsonAsync(
+            $"{reporting}/reviews/{ownWork.Id:D}/approve",
+            new ApproveTimeEntry(ownWork.Version),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NotFound, beforeConfirmation.StatusCode);
+        var afterRelink = Assert.Single(
+            await ReportingNoticesAsync(ownerClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.Equal(recurred, afterRelink);
+        Assert.True(target.Covers(afterRelink.ActivityAt));
+        var readBack = await ReadDesignationNoticeAsync(ownerClient, organization.Slug, kind);
+        Assert.True(readBack.GetProperty("isRead").GetBoolean());
+        Assert.Equal(0, await DeliverAsync());
+
         var readmitted = Assert.IsType<OrganizationMember>(
             await admin
                 .GetRequiredService<IOrganizationMemberDirectory>()

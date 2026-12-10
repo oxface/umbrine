@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Contracts;
 using Umbrine.Server.Notifications;
 using Umbrine.TimeReporting.Contracts;
@@ -265,8 +266,12 @@ public sealed partial class TimeReportingTests
             );
     }
 
-    [Fact]
-    public async Task Unit_PendingOvertimeWhoseApproverLeft_AwaitsReassignmentAndNotifiesCatalogueManagers()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unit_BlockedOvertimeAfterSameAccountRelink_KeepsReadAndEmailReceipts(
+        bool unlinkBeforeSuspension
+    )
     {
         const string kind = "time.overtime-approver-reassignment";
         var ownerSubject = Guid.NewGuid().ToString();
@@ -278,7 +283,12 @@ public sealed partial class TimeReportingTests
         await using var global = fixture.Services(owner.Id, null);
         var organization = await global
             .GetRequiredService<IOrganizationAccess>()
-            .CreateAsync("Overtime approver left", Token);
+            .CreateAsync(
+                unlinkBeforeSuspension
+                    ? "Approver unlinked then suspended"
+                    : "Approver suspended then unlinked",
+                Token
+            );
         var audience = global.GetRequiredService<INotificationAudience>();
         var ownerEmail = $"{owner.Id:N}@example.test";
         await audience.RecordVerifiedEmailAsync(owner.Id, ownerEmail, Token);
@@ -405,7 +415,31 @@ public sealed partial class TimeReportingTests
             item.Key.Kind == "time.advance-overtime-review" && item.Key.SubjectId == plan.Id
         );
 
-        // The block recurs when the replacement approver is suspended, without another designation.
+        var people = admin.GetRequiredService<IPeople>();
+        clock.Now = cutoff.AddHours(2);
+        var unlinked = await people.UnlinkAccountAsync(
+            alternatePerson.Slug,
+            new("Review the account link", alternatePerson.Version),
+            Token
+        );
+        Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
+        var unlinkNotice = Assert.Single(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.Equal(clock.Now, unlinkNotice.ActivityAt);
+        if (!unlinkBeforeSuspension)
+        {
+            clock.Now = cutoff.AddHours(2).AddMinutes(30);
+            alternatePerson = await people.LinkAccountAsync(
+                alternatePerson.Slug,
+                new(alternate.Id, unlinked.Version),
+                Token
+            );
+            Assert.False((await ReadPlanAsync()).AwaitsApproverReassignment);
+        }
+
+        // Suspension after an ordinary relink is a new block. If still unlinked, it is not.
         var replacement = (await organizationAccess.ListMembersAsync(Token)).Single(member =>
             member.UserId == alternate.Id
         );
@@ -418,7 +452,15 @@ public sealed partial class TimeReportingTests
             item => item.Key.Kind == kind
         );
         Assert.NotEqual(reassignment.Key, recurred.Key);
-        Assert.Equal(clock.Now, recurred.ActivityAt);
+        if (unlinkBeforeSuspension)
+            Assert.Equal(unlinkNotice, recurred);
+        else
+        {
+            Assert.NotEqual(unlinkNotice.Key, recurred.Key);
+            Assert.Equal(clock.Now, recurred.ActivityAt);
+        }
+
+        Assert.True(target.Covers(recurred.ActivityAt));
         Assert.False(
             (await ReadDesignationNoticeAsync(requesterClient, organization.Slug, kind))
                 .GetProperty("isRead")
@@ -426,6 +468,7 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(1, await DeliverAsync());
         Assert.Equal(0, await DeliverAsync());
+        await MarkDesignationNoticeReadAsync(requesterClient, organization.Slug, kind);
 
         replacement = (await organizationAccess.ListMembersAsync(Token)).Single(member =>
             member.UserId == alternate.Id
@@ -442,6 +485,40 @@ public sealed partial class TimeReportingTests
             Assert.Single(await ReportingNoticesAsync(requesterClient, organization.Slug), item =>
                 item.Key.Kind == kind
             )
+        );
+        Assert.Equal(0, await DeliverAsync());
+
+        clock.Now = cutoff.AddHours(5);
+        if (!unlinkBeforeSuspension)
+            unlinked = await people.UnlinkAccountAsync(
+                alternatePerson.Slug,
+                new("Refresh the same account link", alternatePerson.Version),
+                Token
+            );
+
+        clock.Now = cutoff.AddHours(6);
+        await people.LinkAccountAsync(
+            alternatePerson.Slug,
+            new(alternate.Id, unlinked.Version),
+            Token
+        );
+        Assert.True((await ReadPlanAsync()).AwaitsApproverReassignment);
+        using var refused = await alternateClient.PostAsJsonAsync(
+            $"{overtime}/requests/{plan.Id:D}/decision",
+            new DecideOvertime(OvertimeStatus.Approved, plan.Version),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        var afterRelink = Assert.Single(
+            await ReportingNoticesAsync(requesterClient, organization.Slug),
+            item => item.Key.Kind == kind
+        );
+        Assert.True(target.Covers(afterRelink.ActivityAt));
+        Assert.Equal(recurred, afterRelink);
+        Assert.True(
+            (await ReadDesignationNoticeAsync(requesterClient, organization.Slug, kind))
+                .GetProperty("isRead")
+                .GetBoolean()
         );
         Assert.Equal(0, await DeliverAsync());
 

@@ -115,9 +115,10 @@ managers receive a `time.review-designation` notice for it, until another review
 or the entries are decided. The notice belongs to the current blocking episode. Its activity date
 is the latest of the pending submission, the reviewer configuration, and any effective suspension
 or unlink that made the other reviewer unavailable. Its key includes the configuration occurrence
-and activity date so a new block with the same pending entries raises an unread notice. Admission
-alone does not reapprove an old designation or start a new episode. A manager whose email start
-falls between submission and the new block is still eligible for email.
+and activity date so a new block with the same pending entries raises an unread notice. Readmission
+and relinking the same account do not reapprove an old designation. If the work stays blocked,
+its notice keeps the original activity date, read marker and email receipt. A manager whose email
+start falls between submission and the new block is still eligible for email.
 A sole reviewer's own submissions never raise a `time.review` notice for that reviewer.
 
 ## AI-assisted drafting
@@ -157,8 +158,11 @@ another approver. The manager's `time.overtime-approver-reassignment` notice fol
 its activity date is the latest of the pending request, the committed configuration and any later
 loss of the designated approver's availability. The key combines the configuration occurrence and
 the activity date for a missing approver, or the occurrence and request identity for self-approval.
-An effective scheduled cutoff starts the episode at the cutoff, not when it was scheduled. Readmission
-does not alter the notice until the approver designation is confirmed or changed.
+An effective scheduled cutoff starts the episode at the cutoff, not when it was scheduled.
+Readmission and same-account relink keep the existing notice and receipts when the approver still
+needs separate confirmation. A relink that restores availability ends the block; a later loss can
+raise a new notice. The date is still projected from current designations and the latest account's
+link and suspension history, not from a stored timeline of designation availability.
 The queue uses the month of the recorded work date. A decision records the actor, time and
 optional note. Refusal requires a reason. Overtime stores the reported work context at the time
 of request and leaves the original entry and ordinary project approval intact. This implements

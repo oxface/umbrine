@@ -117,42 +117,47 @@ internal sealed class PersonnelDirectory(
                 UserId = row.Details.GetProperty(nameof(PersonAccountLinkedV1.UserId)).GetString(),
             })
             .ToArrayAsync(cancellationToken);
-        var currentLinks = links
+        var recentLinks = links
             .GroupBy(row => row.SubjectKey)
             .Select(person =>
-                (
+            {
+                var history = person.OrderByDescending(row => row.Version).ToArray();
+                var userId = history[0].UserId;
+                return (
                     PersonId: Guid.Parse(person.Key!),
-                    Latest: person.MaxBy(row => row.Version)!,
-                    LinkedAt: person
-                        .Where(row => row.Action == "person.account-linked")
-                        .MaxBy(row => row.Version)
-                        ?.OccurredAt
-                )
-            )
+                    UserId: Guid.Parse(userId!),
+                    History: history.TakeWhile(row => row.UserId == userId).ToArray()
+                );
+            })
             .ToArray();
         var suspensions = await members.ListSuspensionsAsync(
-            currentLinks.Select(row => Guid.Parse(row.Latest.UserId!)).Distinct().ToArray(),
+            recentLinks.Select(row => row.UserId).Distinct().ToArray(),
             notBefore,
             cancellationToken
         );
-        return currentLinks
+        return recentLinks
             .SelectMany(person =>
-                suspensions[Guid.Parse(person.Latest.UserId!)]
-                    .Where(at =>
-                        at >= person.LinkedAt
-                        && (
-                            person.Latest.Action == "person.account-linked"
-                            || at <= person.Latest.OccurredAt
-                        )
-                    )
-                    .Concat(
-                        person.Latest.Action == "person.account-unlinked"
-                        && person.Latest.OccurredAt >= notBefore
-                            ? [person.Latest.OccurredAt]
-                            : []
-                    )
-                    .Select(at => (person.PersonId, At: at))
-            )
+            {
+                var latest = person.History[0];
+                var losses = suspensions[person.UserId]
+                    .Select(at =>
+                    {
+                        // Relinking after a suspension cannot restore a designation from the old
+                        // admission. If suspension fell in a link gap, the earlier unlink began the block.
+                        var link = person.History.FirstOrDefault(row => row.OccurredAt <= at);
+                        return link?.Action switch
+                        {
+                            "person.account-linked" => at,
+                            "person.account-unlinked" => link.OccurredAt,
+                            _ => (DateTimeOffset?)null,
+                        };
+                    });
+                return losses
+                    .Append(latest.Action == "person.account-unlinked" ? latest.OccurredAt : null)
+                    .OfType<DateTimeOffset>()
+                    .Where(at => at >= notBefore)
+                    .Select(at => (person.PersonId, At: at));
+            })
             .ToLookup(row => row.PersonId, row => row.At);
     }
 
