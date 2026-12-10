@@ -107,6 +107,11 @@ Findings retain New assessment, Carried forward or Reaffirmed basis and the incl
 policy-pinned calculations and independent consolidated XP confirmations. Final approval persists
 those outcomes atomically with the review result; numeric XP thresholds also constrain full-level
 confirmation. Applied assistant drafts preserve human XP selections and cannot originate them.
+They likewise keep a Reaffirmed finding only when the edited draft (the caller's own unsubmitted
+contribution or the consolidation) already holds it for that skill with the same prior source and
+level; narrative and assessed points stay editable. A proposal that originates a reaffirmation,
+including by copying another participant's submitted one into a contribution or consolidation, is
+rejected as invalid output. The preview shows each finding's basis, prior source and rubric level label.
 
 [Review preparation and coverage](03-assistance-implementation.md#ppr-recorded-work-preparation-and-coverage) adds a bulk XP proposal preview and optional, source-pinned self-assessment/consolidation checks. Explicit report attachment follows normal disclosure and never publishes the private conversation.
 

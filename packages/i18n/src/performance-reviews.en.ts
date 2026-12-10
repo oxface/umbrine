@@ -208,6 +208,7 @@ const performanceReviews = {
   carriedNarrative: 'Carried forward from {{source}}, assessed {{date}}.',
   reaffirmedNarrative: 'The previous {{level}} level ({{date}}) remains my current assessment.',
   CarriedForward: 'Carried forward',
+  Reaffirmed: 'Reaffirmed level',
   selectAllSkills: 'Select all review skills',
   selectSkill: 'Select {{name}}',
 
