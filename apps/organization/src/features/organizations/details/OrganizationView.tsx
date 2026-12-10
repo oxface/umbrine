@@ -30,9 +30,12 @@ type OrganizationLocation = {
   showAbsenceAdjustments?: boolean;
 };
 
-export function OrganizationView(location: OrganizationLocation) {
+export function OrganizationView({
+  onCanonicalSlug,
+  ...location
+}: OrganizationLocation & { onCanonicalSlug: (slug: string) => void }) {
   const { t } = useTranslation('organization');
-  const state = useOrganization(location.organizationSlug);
+  const state = useOrganization(location.organizationSlug, onCanonicalSlug);
 
   return (
     <PageLayout>

@@ -183,7 +183,8 @@ variations to the current slug, preserving endpoint suffix and query.
 Redirects use temporary HTTP 307 with `Cache-Control: no-store`, preserving write methods/bodies
 and avoiding permanently cached loops when an old address becomes current again. Canonical
 mutations still enforce native antiforgery checks. Unauthorized addresses reveal no redirect.
-The frontend replaces an alias browser route with the canonical slug returned by the admitted API.
+The Organization route replaces the browser URL with the canonical slug returned by the admitted
+API and preserves validated settings search, such as the People coverage period and date.
 
 The module-owned `Init` migration creates the slug column and address table. There
 is no GUID-link compatibility path. The [migration lifecycle](../03-coding-conventions.md#migration-lifecycle)
