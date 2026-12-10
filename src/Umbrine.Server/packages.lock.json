@@ -34,27 +34,33 @@
       },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
         "type": "Direct",
-        "requested": "[10.0.15, 10.0.15]",
-        "resolved": "10.0.15",
-        "contentHash": "e+YnssZ13Vs9wMi4Jvw+nA46oh+0I3bZKASmASHX4x2IQh4Ns9ilcNw30YC1lnyMLF6mIF4Fe7U0Mn0WJbr3Hg==",
+        "requested": "[10.0.16, 10.0.16]",
+        "resolved": "10.0.16",
+        "contentHash": "ZGiRwgNTklefif150ZtBZb3W8ZtJ/xIks3w1lyYU/Z8zu0Hr+7kmjVvVmf/pYAWj5QtMq/ZcUXLOxstmWW6JBg==",
         "dependencies": {
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.19.2"
         }
       },
       "Microsoft.AspNetCore.OpenApi": {
         "type": "Direct",
-        "requested": "[10.0.15, 10.0.15]",
-        "resolved": "10.0.15",
-        "contentHash": "pptFDPMWyPDDtt68s/HsvLYeHJ0WQtntjyve6ztp/5MrLOEzdZvafYIyWSeErtexIGaB8XGYCnnUK8T/Vn4MwQ==",
+        "requested": "[10.0.16, 10.0.16]",
+        "resolved": "10.0.16",
+        "contentHash": "NPHf2gF36awdM8oW1bDNGTuHaDCSoI1ir51LTHdbHDq4pk3T4tEtKXc17cFFmvMnZQNZZ6ZHIYKGj9120ILTbA==",
         "dependencies": {
           "Microsoft.OpenApi": "[2.13.0, 3.0.0)"
         }
       },
+      "Microsoft.Bcl.Cryptography": {
+        "type": "Direct",
+        "requested": "[10.0.16, 10.0.16]",
+        "resolved": "10.0.16",
+        "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA=="
+      },
       "Microsoft.Extensions.ApiDescription.Server": {
         "type": "Direct",
-        "requested": "[10.0.15, 10.0.15]",
-        "resolved": "10.0.15",
-        "contentHash": "zmUfi9Knemv2OomGJQSoh05jjuM/3UICYL93lm4Ggf8x6GpWw2V968zLVwQQWOdA+yGCc2e2Q2gG+gZWrU1usQ=="
+        "requested": "[10.0.16, 10.0.16]",
+        "resolved": "10.0.16",
+        "contentHash": "4uZu3TXool55QZjm/9rJz9tSNsMnAphmWKVnj9/hOLyDvC/RZwZGF3k4SS/wSuwo2PEKvERyGvNqhpK/5l2vAg=="
       },
       "Apache.Arrow": {
         "type": "Transitive",
@@ -136,29 +142,24 @@
         "resolved": "10.0.10",
         "contentHash": "TFI6OKYE1XZz4SGuTSH70c6SBdPpFktXsoa1gCxTr3mKrhmXirnvaS0tKz+J3ZWICEAmMpEGn59nO4ICtUpQXA=="
       },
-      "Microsoft.Bcl.Cryptography": {
-        "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "LG9Yll3B5aNpxv0+D47g6LiOiKBIlodhcHdQwcYzo8VeexFLGqx5ymetmA2aBRyo9cCcWsQWrFsdbsr8LvmWDw=="
-      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "cp0ocqFrk6SXPy5xAI4gf2RlTk7jO4LcybDGWKp5F5zjPKyn2fEulElXIrCWreQFe8/4u01xoVhscrabhOOnhw==",
+        "resolved": "10.0.16",
+        "contentHash": "qwoVrgJ22rLp++53XnK5LFG8xlPjIGggfjOITfwnOlzKdq5toumDSDMQED89e7m7q5N3esanEqkUaanW5EaYTw==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.15",
-          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.15"
+          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.16",
+          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.16"
         }
       },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "aLHlTnngp1CcWF5gWbqNwcfROjINCaQVKoySCFpl8O/EQaCdvtW+miv9KoSpKDtWIN+W7lZ8yr4KnbK3hp9oYQ=="
+        "resolved": "10.0.16",
+        "contentHash": "T2kfP0qUwgENbmSFgWUhzFeUw8UPXd+RVFju3lQCcGtYhTWZ3XSUy/jypA/FSVagvb1zqZzVPtLMmSJRGQIFlA=="
       },
       "Microsoft.EntityFrameworkCore.Analyzers": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "13C007jEmO1JVsoJ+Vvn0AzOaR5bpGsDsaOB9nQt6denQR8hmv1eWmQ0qGarvz+1Zu5b511uF74A90BQigdYHA=="
+        "resolved": "10.0.16",
+        "contentHash": "dsNCStcFi8YYnW3XYCdhNaMtba5AGmSbTFM0VYxz6rzWGVffxkGn7o2QdMBIGdhv3foexwbWhXRkgkXP5btdVg=="
       },
       "Microsoft.Extensions.AI": {
         "type": "Transitive",
@@ -368,7 +369,7 @@
           "Gloaming.Auditing.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Messaging.EntityFrameworkCore.Postgres": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )"
         }
@@ -393,7 +394,7 @@
           "Gloaming.Conversations.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Persistence.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Growth.Contracts": "[0.5.0, )",
@@ -414,7 +415,7 @@
           "Gloaming.Auditing.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Persistence.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Handbook.Contracts": "[0.5.0, )",
@@ -436,7 +437,7 @@
           "Gloaming.Persistence.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, 1.28.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Hiring.Contracts": "[0.5.0, )",
@@ -457,7 +458,7 @@
           "Azure.Identity": "[1.21.0, 1.21.0]",
           "Azure.Storage.Blobs": "[12.30.2, 12.30.2]",
           "MailKit": "[4.18.2, 4.18.2]",
-          "System.Security.Cryptography.Pkcs": "[10.0.15, )",
+          "System.Security.Cryptography.Pkcs": "[10.0.16, )",
           "Umbrine.Access.Contracts": "[0.5.0, )"
         }
       },
@@ -468,7 +469,7 @@
           "Microsoft.Agents.AI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.OpenAI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, 1.28.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "OpenAI": "[2.15.0, 2.15.0]",
           "Umbrine.Contracts": "[0.5.0, )"
@@ -481,7 +482,7 @@
           "Gloaming.Auditing.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Persistence.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Growth.Contracts": "[0.5.0, )",
@@ -502,7 +503,7 @@
           "Gloaming.Auditing.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Persistence.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Personnel.Contracts": "[0.5.0, )",
@@ -535,7 +536,7 @@
           "Gloaming.Auditing.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Persistence.EntityFrameworkCore": "[0.3.0, 0.3.0]",
           "Gloaming.Tenancy": "[0.3.0, 0.3.0]",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 10.0.16]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Inference": "[0.5.0, )",
@@ -724,11 +725,11 @@
       },
       "Microsoft.EntityFrameworkCore.Relational": {
         "type": "CentralTransitive",
-        "requested": "[10.0.15, 10.0.15]",
-        "resolved": "10.0.15",
-        "contentHash": "8rEj7IN4+cW1fXkENqCsHeqDrty3izIvWIw6YlXA3sYLPpie1S1MMAWrF3/QjPSI9AWL3sXT6tQqBeNeX6QWEw==",
+        "requested": "[10.0.16, 10.0.16]",
+        "resolved": "10.0.16",
+        "contentHash": "tIg2/qG9bgBhksejMon7Qm79H6p+pQZms28Z9u7qKaSFLExEzgLiPyYtjb0rn2ENkUHshtuNDYnCfBvSa/EwJA==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "10.0.15"
+          "Microsoft.EntityFrameworkCore": "10.0.16"
         }
       },
       "Microsoft.Extensions.AI.Evaluation": {
@@ -817,9 +818,9 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "CentralTransitive",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw=="
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       }
     }
   }
