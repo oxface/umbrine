@@ -32,3 +32,6 @@ internal static class ExperienceProjections
     internal static ExperienceSnapshot Snapshot(this ExperienceRow row) =>
         new(row.Id, row.Version, row.ToDraft());
 }
+
+/// <summary>Identifies one skill estimate of an entry version, as used in review source origin keys.</summary>
+internal sealed record ExperienceSourceKey(Guid EntryId, long Version, string SkillSlug);

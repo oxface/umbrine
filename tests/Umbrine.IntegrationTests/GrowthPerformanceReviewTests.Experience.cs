@@ -1,9 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.PerformanceReviews.Assistance;
+using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -109,6 +113,95 @@ public sealed partial class GrowthPerformanceReviewTests
             assessor
                 .GetRequiredService<IExperiencePolicies>()
                 .ApplyAsync(new(1, 1, "Not allowed"), Token)
+        );
+    }
+
+    private sealed class ExperienceReads : DbCommandInterceptor
+    {
+        private readonly List<(string Sql, string[] Fields)> reads = [];
+
+        internal IReadOnlyList<(string Sql, string[] Fields)> Reads => reads;
+
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            reads.Add(
+                (
+                    command.CommandText,
+                    Enumerable.Range(0, result.FieldCount).Select(result.GetName).ToArray()
+                )
+            );
+
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    [Fact]
+    public async Task PracticalExperience_Workspace_ReadsOnlyDatesAndSkillEstimates()
+    {
+        var s = await SetupAsync();
+        await ExperienceAsync(s);
+        await using (var employee = fixture.Services(s.Employee, s.Organization))
+        {
+            var service = employee.GetRequiredService<IPracticalExperience>();
+            var archived = await ExperienceAsync(s);
+            archived = await service.SaveAsync(
+                archived.Id,
+                new(
+                    archived.Version,
+                    archived.Content with
+                    {
+                        StartsOn = new(2025, 7, 1),
+                        EndsOn = new(2025, 12, 31),
+                    }
+                ),
+                Token
+            );
+            await service.ArchiveAsync(archived.Id, new(archived.Version), Token);
+
+            var incomplete = await ExperienceAsync(s);
+            await service.SaveAsync(
+                incomplete.Id,
+                new(
+                    incomplete.Version,
+                    incomplete.Content with
+                    {
+                        StartsOn = new(2024, 1, 1),
+                        EndsOn = new(2024, 6, 30),
+                        Responsibilities = " \t",
+                    }
+                ),
+                Token
+            );
+        }
+
+        var reads = new ExperienceReads();
+        await using var observed = fixture.Services(
+            s.Employee,
+            s.Organization,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var workspace = await observed
+            .GetRequiredService<IPracticalExperience>()
+            .WorkspaceAsync(null, Token);
+
+        var claimed = Assert.Single(workspace.Claimed);
+        Assert.Equal(s.Skill, claimed.SkillSlug);
+        Assert.Equal(6, claimed.ActiveMonths);
+        Assert.Contains(reads.Reads, read => read.Sql.Contains("experience_skills"));
+        Assert.DoesNotContain(reads.Reads, read => read.Sql.Contains("experience_evidence"));
+        string[] text = ["Title", "Context", "Frequency", "Responsibilities", "SuppliedText"];
+        Assert.DoesNotContain(reads.Reads, read =>
+            read.Sql.Contains("experience_")
+            && (
+                read.Fields.Intersect(text).Any()
+                || text.Any(column => read.Sql.Contains($"\"{column}\""))
+            )
         );
     }
 

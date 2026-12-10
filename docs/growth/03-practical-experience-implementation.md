@@ -30,12 +30,19 @@ Module migrations are generated without applying them to persistent developer da
 
 ## Calculation and review reuse
 
-The pure calculator measures calendar-month fractions using actual month lengths. An entry's
-active-use estimate defines a uniform rate within its dates. Same-skill overlap takes the maximum
-rate over intersecting intervals; separate skills accumulate independently. Repeated selected
+The pure calculator measures calendar-month fractions using actual month lengths, in constant
+time per date range. An entry's active-use estimate defines a uniform rate within its dates.
+Same-skill overlap takes the maximum rate over intersecting intervals, computed by one sweep over
+sorted period boundaries; separate skills accumulate independently. Cost is therefore
+O(n log n) in a person's skill estimates, independent of how far back an entry starts; no entry
+cap or start-date floor is needed for it. Repeated selected
 snapshots of one entry use its highest selected record version, independently of the end date. Calculation rounds displayed totals/XP to
 four decimal places only after aggregation. Invalid dates, future work and estimates outside the
 period are rejected. Incomplete records do not contribute to totals or PPR source assembly.
+
+Each save persists whether the entry is complete (title, context, frequency, responsibilities and at
+least one skill estimate), so totals and source reads filter in SQL. The workspace reads only the
+dates and skill estimates of complete, active entries; it never loads evidence or entry text.
 
 PPR pins the applied policy, snapshots permitted experience, and includes previous approved work
 as reusable sources. Source inclusion uses existing source/version freshness rules. Consolidation
@@ -59,8 +66,9 @@ one key builder whose own and person scopes are disjoint by construction. Roadma
 views distinguish required, claimed and confirmed XP. PPR retains manual contribution and
 consolidation alongside its existing private reviewed-draft assistants.
 
-Unit checks cover calendar fractions, overlapping rates, distinct skills and source revisions.
-Disposable integration checks exercise ownership, policy versioning, source retention, PPR
+Unit checks cover calendar fractions against a per-month reference, overlapping rates against a
+per-boundary reference, distinct skills and source revisions. Disposable integration checks
+exercise ownership, policy versioning, source retention, the workspace's narrow reads, PPR
 confirmation and XP-dependent level confirmation. A targeted browser recording covers employee
 entry, mentor assessment, manual consolidation, final PPR approval and the employee's confirmed XP.
 Real-company acceptance and live-provider usefulness remain deferred.

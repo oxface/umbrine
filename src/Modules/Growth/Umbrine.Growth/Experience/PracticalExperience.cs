@@ -46,20 +46,32 @@ internal sealed class PracticalExperience(
         return (
             await db
                 .ExperienceEntries.AsNoTracking()
-                .Where(x => x.PersonId == person.Id && !x.IsArchived)
+                .Where(x => x.PersonId == person.Id && !x.IsArchived && x.IsComplete)
                 .ToArrayAsync(cancellationToken)
         )
             .Select(x => x.Snapshot())
-            .Where(x => Complete(x.Content))
             .ToArray();
     }
 
-    internal static bool Complete(ExperienceDraft content) =>
-        !string.IsNullOrWhiteSpace(content.Title)
-        && !string.IsNullOrWhiteSpace(content.Context)
-        && !string.IsNullOrWhiteSpace(content.Frequency)
-        && !string.IsNullOrWhiteSpace(content.Responsibilities)
-        && content.Skills.Count > 0;
+    /// <summary>Lists the current version of each complete, active entry per estimated skill, without loading
+    /// entry text or evidence.</summary>
+    /// <remarks>Applies the same reader admission and completeness filter as <see cref="SourcesAsync" />.</remarks>
+    internal async Task<ExperienceSourceKey[]> SourceKeysAsync(
+        string? personSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await ReaderAsync(personSlug, cancellationToken);
+        return await db
+            .ExperienceEntries.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.PersonId == person.Id && !x.IsArchived && x.IsComplete)
+            .SelectMany(
+                x => x.Skills,
+                (entry, skill) => new ExperienceSourceKey(entry.Id, entry.Version, skill.SkillSlug)
+            )
+            .ToArrayAsync(cancellationToken);
+    }
 
     internal static async Task<ConfirmedExperience[]> ConfirmedAsync(
         GrowthDbContext db,
@@ -85,21 +97,45 @@ internal sealed class PracticalExperience(
     {
         var person = await ReaderAsync(personSlug, cancellationToken);
         var policy = await ExperiencePolicies.CurrentAsync(db, cancellationToken);
-        var records = (
-            await db
-                .ExperienceEntries.AsNoTracking()
-                .Where(x => x.PersonId == person.Id && !x.IsArchived)
-                .ToArrayAsync(cancellationToken)
-        )
-            .Select(x => x.Snapshot())
-            .Where(x => Complete(x.Content))
-            .ToArray();
-        var claimed = records
-            .SelectMany(x => x.Content.Skills)
-            .DistinctBy(x => x.SkillSlug)
-            .Select(skill =>
-                ExperienceMath.Calculate(skill.SkillSlug, skill.SkillName, records, policy)
+        // Totals need only dates and skill estimates; entry text and evidence are never loaded.
+        var estimates = await db
+            .ExperienceEntries.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.PersonId == person.Id && !x.IsArchived && x.IsComplete)
+            .SelectMany(
+                x => x.Skills,
+                (entry, skill) =>
+                    new
+                    {
+                        entry.Id,
+                        entry.StartsOn,
+                        entry.EndsOn,
+                        skill.SkillSlug,
+                        skill.SkillName,
+                        skill.ActiveMonths,
+                    }
             )
+            .ToArrayAsync(cancellationToken);
+        var claimed = estimates
+            .GroupBy(x => x.SkillSlug)
+            .Select(skill =>
+            {
+                // Names are captured per entry; the most recent period's name represents the skill.
+                var name = skill
+                    .OrderByDescending(x => x.EndsOn)
+                    .ThenByDescending(x => x.Id)
+                    .First()
+                    .SkillName;
+                var periods = skill
+                    .Select(x => new ExperiencePeriod(x.StartsOn, x.EndsOn, x.ActiveMonths))
+                    .ToArray();
+                return ExperienceMath.Result(
+                    skill.Key,
+                    name,
+                    ExperienceMath.Total(periods),
+                    policy
+                );
+            })
             .OrderBy(x => x.SkillName)
             .ToArray();
         return new(
