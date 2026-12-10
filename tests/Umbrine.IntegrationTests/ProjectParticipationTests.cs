@@ -285,8 +285,8 @@ public sealed partial class ProjectParticipationTests(FoundationFixture fixture)
                 At(2035, 4)
             );
             var outcomes = await Task.WhenAll(
-                Task.Run(() => TryRequestAsync(first, date)),
-                Task.Run(() => TryRequestAsync(second, date))
+                Task.Run(() => TryRequestAsync(first, date, Token)),
+                Task.Run(() => TryRequestAsync(second, date, Token))
             );
 
             Assert.Single(outcomes, outcome => outcome is null);
@@ -306,13 +306,17 @@ public sealed partial class ProjectParticipationTests(FoundationFixture fixture)
         Assert.Equal(4, pending.Count);
     }
 
-    private static async Task<string?> TryRequestAsync(IServiceProvider services, DateOnly date)
+    private static async Task<string?> TryRequestAsync(
+        IServiceProvider services,
+        DateOnly date,
+        CancellationToken cancellationToken
+    )
     {
         try
         {
             await services
                 .GetRequiredService<IProjectAssignmentRequests>()
-                .RequestAsync(new(date, "Facilitated a workshop"), Token);
+                .RequestAsync(new(date, "Facilitated a workshop"), cancellationToken);
             return null;
         }
         catch (ProjectValidationException error)
