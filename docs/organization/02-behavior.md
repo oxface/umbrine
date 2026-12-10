@@ -55,6 +55,12 @@ business unit, with an optional parent unit of either kind. Locations are separa
 Names are unique among active definitions of the same kind. Archive keeps the definition and
 its stable identity in history. Move or archive active child units before archiving their parent.
 
+Saving or archiving from an open unit is checked against the structure as it was when the unit
+was opened. If another change was saved since, the action reports the conflict and keeps the
+draft; refresh and review the current values before trying again. A lead change made from the
+same unit keeps its general details saveable only while the unit's name, parent and status still
+match what was opened. A colleague's change to that unit is never overwritten without review.
+
 The **Structure tree** shows active units, containment and the current lead. Expand a branch or
 select a unit to view its schedule. The table also provides access to archived definitions.
 
