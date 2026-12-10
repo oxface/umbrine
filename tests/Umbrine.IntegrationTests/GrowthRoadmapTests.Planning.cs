@@ -599,11 +599,11 @@ public sealed partial class GrowthRoadmapTests
 
         var failures = await ReadPlanningFailuresAsync(s.Organization);
         Assert.Equal(5, failures.Count);
-        Assert.Equal("discarded", failures[instructions[0]]);
-        Assert.Equal("discarded", failures[instructions[1]]);
-        Assert.Equal("failed", failures[instructions[2]]);
-        Assert.Equal("failed", failures["Colleague's rubric instruction."]);
-        Assert.Equal("failed", failures["Previous assessment: Basic yesterday."]);
+        Assert.Equal("discarded", failures[instructions[0]].Status);
+        Assert.Equal("discarded", failures[instructions[1]].Status);
+        Assert.Equal("failed", failures[instructions[2]].Status);
+        Assert.Equal("failed", failures["Colleague's rubric instruction."].Status);
+        Assert.Equal("failed", failures["Previous assessment: Basic yesterday."].Status);
 
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
         var retry = await restored.GenerateAsync(request, Token);
@@ -652,8 +652,8 @@ public sealed partial class GrowthRoadmapTests
         Assert.Equal(calls, fixture.InferenceClients.Calls);
         var failures = await ReadPlanningFailuresAsync(s.Organization);
         Assert.Equal(2, failures.Count);
-        Assert.Equal("discarded", failures[firstInstruction]);
-        Assert.Equal("failed", failures[secondInstruction]);
+        Assert.Equal("discarded", failures[firstInstruction].Status);
+        Assert.Equal("failed", failures[secondInstruction].Status);
 
         await using var fresh = fixture.Services(s.Owner, s.Organization);
         var latest = await fresh
@@ -690,13 +690,82 @@ public sealed partial class GrowthRoadmapTests
         }
     }
 
-    private async Task<Dictionary<string, string>> ReadPlanningFailuresAsync(Guid organization)
+    [Fact]
+    public async Task PlanningAssistance_PermissionRevokedDuringFailureWait_SkipsFailureWrites()
+    {
+        var s = await PlanningSetupAsync();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        const string firstInstruction = "Previous assessment: Basic last week.";
+        const string secondInstruction = "Previous assessment: Basic last month.";
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
+
+        var gate = new FailedDraftCommitGate();
+        Exception? secondError = null;
+        await gate.OverlapAsync(
+            fixture.SetupConnectionString,
+            async token =>
+            {
+                await using var attempt = fixture.Services(
+                    s.Owner,
+                    s.Organization,
+                    configureServices: services =>
+                        services.AddDbContext<GrowthDbContext>(options =>
+                            options.AddInterceptors(gate)
+                        )
+                );
+                await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                    GenerateAsync(attempt, firstInstruction, token)
+                );
+            },
+            async token =>
+            {
+                await using var attempt = fixture.Services(s.Owner, s.Organization);
+                secondError = await Record.ExceptionAsync(() =>
+                    GenerateAsync(attempt, secondInstruction, token)
+                );
+            },
+            Token,
+            whileSecondWaits: async token =>
+            {
+                await using var administrator = fixture.Services(s.Owner, s.Organization);
+                await administrator
+                    .GetRequiredService<IBusinessPermissions>()
+                    .ChangeAsync(s.Owner, new(GrowthPermissions.ManageOwnRoadmap, false, 1), token);
+            }
+        );
+
+        var attempts = await ReadPlanningFailuresAsync(s.Organization);
+        Assert.Equal(2, attempts.Count);
+        Assert.Multiple(
+            () => Assert.Equal(("failed", true), attempts[firstInstruction]),
+            () => Assert.Equal(("preparing", false), attempts[secondInstruction]),
+            () => Assert.IsType<AccessDeniedException>(secondError)
+        );
+
+        Task<GrowthDraftConversation> GenerateAsync(
+            IServiceProvider services,
+            string instruction,
+            CancellationToken cancellationToken
+        ) =>
+            services
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .GenerateAsync(new(target, s.Roadmap.Version, instruction, []), cancellationToken);
+    }
+
+    private async Task<
+        Dictionary<string, (string Status, bool HasFailedActivity)>
+    > ReadPlanningFailuresAsync(Guid organization)
     {
         await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var query = new NpgsqlCommand(
             """
-            SELECT c."Status", t."Payload"::jsonb->>'text'
+            SELECT c."Status", t."Payload"::jsonb->>'text', EXISTS (
+                SELECT FROM growth.conversation_entries activity
+                WHERE activity."PartitionKey" = t."PartitionKey"
+                    AND activity."ConversationKey" = t."ConversationKey"
+                    AND activity."Type" = 'activity' AND activity."Payload"::jsonb->>'text' = 'failed'
+            )
             FROM growth.planning_draft_conversations c
             LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
                 AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
@@ -706,9 +775,9 @@ public sealed partial class GrowthRoadmapTests
         );
         query.Parameters.AddWithValue("organization", organization);
         await using var reader = await query.ExecuteReaderAsync(Token);
-        var failures = new Dictionary<string, string>();
+        var failures = new Dictionary<string, (string Status, bool HasFailedActivity)>();
         while (await reader.ReadAsync(Token))
-            failures.Add(reader.GetString(1), reader.GetString(0));
+            failures.Add(reader.GetString(1), (reader.GetString(0), reader.GetBoolean(2)));
 
         return failures;
     }

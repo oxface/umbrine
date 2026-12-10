@@ -143,6 +143,9 @@ untouched.
 Growth planning and performance-review draft generation apply the same conditional status update.
 A PostgreSQL transaction-scoped lock serializes failure retention for the same organization,
 author and target, without locking the business source or holding the lock during inference.
+The failure transaction rechecks live source authorization after acquiring that lock. If access was
+revoked, it neither supersedes earlier attempts nor appends a failed turn; the preparation already
+committed before inference is unchanged.
 Planning targets include draft kind and roadmap, skill or job profile; review targets include
 review, assistance kind and participant when applicable. If failures overlap, the last one to
 be recorded supersedes the others. The latest-conversation read excludes superseded initial

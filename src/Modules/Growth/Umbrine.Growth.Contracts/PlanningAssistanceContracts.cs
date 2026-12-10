@@ -105,6 +105,11 @@ public interface IGrowthPlanningAssistance
     );
 
     /// <summary>Captures authorized sources and starts a recoverable draft without business locks during inference.</summary>
+    /// <remarks>
+    /// A provider failure or allowance denial can record a failed turn and supersede earlier failed
+    /// initial attempts for the same author and target before returning an error. These writes require
+    /// live source access after the failure-retention lock is acquired.
+    /// </remarks>
     Task<GrowthDraftConversation> GenerateAsync(
         GenerateGrowthDraft request,
         CancellationToken cancellationToken

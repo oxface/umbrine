@@ -106,10 +106,10 @@ public sealed partial class GrowthPerformanceReviewTests
 
         var failures = await ReadReviewFailuresAsync(s.Organization, review.Id);
         Assert.Equal(4, failures.Count);
-        Assert.Equal("discarded", failures[instructions[0]]);
-        Assert.Equal("discarded", failures[instructions[1]]);
-        Assert.Equal("failed", failures[instructions[2]]);
-        Assert.Equal("failed", failures["Peer's private request"]);
+        Assert.Equal("discarded", failures[instructions[0]].Status);
+        Assert.Equal("discarded", failures[instructions[1]].Status);
+        Assert.Equal("failed", failures[instructions[2]].Status);
+        Assert.Equal("failed", failures["Peer's private request"].Status);
 
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
         var retry = await restored.GenerateAsync(review.Id, request, Token);
@@ -181,9 +181,9 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(calls, fixture.InferenceClients.Calls);
         var failures = await ReadReviewFailuresAsync(s.Organization, review.Id);
         Assert.Equal(3, failures.Count);
-        Assert.Equal("discarded", failures[firstInstruction]);
-        Assert.Equal("failed", failures[secondInstruction]);
-        Assert.Equal("failed", failures[coverageInstruction]);
+        Assert.Equal("discarded", failures[firstInstruction].Status);
+        Assert.Equal("failed", failures[secondInstruction].Status);
+        Assert.Equal("failed", failures[coverageInstruction].Status);
 
         await using var fresh = fixture.Services(s.Hr, s.Organization);
         var restored = fresh.GetRequiredService<IPerformanceReviewAssistance>();
@@ -219,16 +219,103 @@ public sealed partial class GrowthPerformanceReviewTests
         }
     }
 
-    private async Task<Dictionary<string, string>> ReadReviewFailuresAsync(
-        Guid organization,
-        Guid reviewId
-    )
+    [Fact]
+    public async Task ReviewAssistance_PermissionRevokedDuringFailureWait_SkipsFailureWrites()
+    {
+        var s = await SetupAsync();
+        var review = await StartAsync(s);
+        var participant = review.Participants.Single(x => x.Person.UserId == s.First);
+        await SaveAsync(
+            s,
+            s.First,
+            review.Id,
+            participant.Id,
+            Content(s, "Saved human assessment")
+        );
+        const string firstInstruction = "Draft my assessment.";
+        const string secondInstruction = "Draft findings for each skill.";
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
+
+        var gate = new FailedDraftCommitGate();
+        Exception? secondError = null;
+        await gate.OverlapAsync(
+            fixture.SetupConnectionString,
+            async token =>
+            {
+                await using var attempt = fixture.Services(
+                    s.First,
+                    s.Organization,
+                    configureServices: services =>
+                        services.AddDbContext<GrowthDbContext>(options =>
+                            options.AddInterceptors(gate)
+                        )
+                );
+                await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                    GenerateAsync(attempt, firstInstruction, token)
+                );
+            },
+            async token =>
+            {
+                await using var attempt = fixture.Services(s.First, s.Organization);
+                secondError = await Record.ExceptionAsync(() =>
+                    GenerateAsync(attempt, secondInstruction, token)
+                );
+            },
+            Token,
+            whileSecondWaits: async token =>
+            {
+                await using var administrator = fixture.Services(s.Hr, s.Organization);
+                await administrator
+                    .GetRequiredService<IBusinessPermissions>()
+                    .ChangeAsync(
+                        s.First,
+                        new(PerformanceReviewPermissions.Contribute, false, 1),
+                        token
+                    );
+            }
+        );
+
+        var attempts = await ReadReviewFailuresAsync(s.Organization, review.Id);
+        Assert.Equal(2, attempts.Count);
+        Assert.Multiple(
+            () => Assert.Equal(("failed", true), attempts[firstInstruction]),
+            () => Assert.Equal(("preparing", false), attempts[secondInstruction]),
+            () => Assert.IsType<AccessDeniedException>(secondError)
+        );
+
+        Task<ReviewAssistantConversation> GenerateAsync(
+            IServiceProvider services,
+            string instruction,
+            CancellationToken cancellationToken
+        ) =>
+            services
+                .GetRequiredService<IPerformanceReviewAssistance>()
+                .GenerateAsync(
+                    review.Id,
+                    new(
+                        ReviewAssistanceKind.Contribution,
+                        participant.Id,
+                        instruction,
+                        review.Version
+                    ),
+                    cancellationToken
+                );
+    }
+
+    private async Task<
+        Dictionary<string, (string Status, bool HasFailedActivity)>
+    > ReadReviewFailuresAsync(Guid organization, Guid reviewId)
     {
         await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var query = new NpgsqlCommand(
             """
-            SELECT c."Status", t."Payload"::jsonb->>'text'
+            SELECT c."Status", t."Payload"::jsonb->>'text', EXISTS (
+                SELECT FROM growth.conversation_entries activity
+                WHERE activity."PartitionKey" = t."PartitionKey"
+                    AND activity."ConversationKey" = t."ConversationKey"
+                    AND activity."Type" = 'activity' AND activity."Payload"::jsonb->>'text' = 'failed'
+            )
             FROM growth.review_draft_conversations c
             LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
                 AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
@@ -239,9 +326,9 @@ public sealed partial class GrowthPerformanceReviewTests
         query.Parameters.AddWithValue("organization", organization);
         query.Parameters.AddWithValue("review", reviewId);
         await using var reader = await query.ExecuteReaderAsync(Token);
-        var failures = new Dictionary<string, string>();
+        var failures = new Dictionary<string, (string Status, bool HasFailedActivity)>();
         while (await reader.ReadAsync(Token))
-            failures.Add(reader.GetString(1), reader.GetString(0));
+            failures.Add(reader.GetString(1), (reader.GetString(0), reader.GetBoolean(2)));
 
         return failures;
     }
