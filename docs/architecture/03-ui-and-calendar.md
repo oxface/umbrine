@@ -166,7 +166,11 @@ of guide accuracy. Help does not carry organization slugs, account data or a ret
 If the Help origin is absent, controls remain unavailable rather than guessing an application-local route.
 
 The current `Markdown` component skips raw HTML and uses an element allowlist and safe URL
-transformation. Help adds an opt-in remark transform with IDs prefixed `help-`; ordinary business
+transformation. Its `links` option chooses link behavior: `navigable` (default) renders ordinary
+anchors; `destination-text` renders each link as its text followed by its destination in
+parentheses, with no anchor. Use `destination-text` when the reader sits outside the author's
+trust boundary, as Workforce does for tenant-authored Handbook pages in support reads. Help adds
+an opt-in remark transform with IDs prefixed `help-`; ordinary business
 Markdown is unaffected. Authors use headings such as `## Agree planned work {#agreement}` for stable
 targets. Headings without an explicit ID get a text-derived ID with suffixes for duplicates; renaming
 those headings can change their targets. The same parsed-heading logic supplies rendering IDs and

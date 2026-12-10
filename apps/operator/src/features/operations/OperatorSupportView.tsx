@@ -128,8 +128,10 @@ export function OperatorSupportView({ slug, visible }: { slug: string; visible: 
           {read.data && (
             <>
               <p className="m-0 text-sm text-muted-foreground">{read.data.section}</p>
+              <p className="m-0 text-sm text-muted-foreground">{t(($) => $.supportLinksAsText)}</p>
               <div className="rounded-lg border border-border p-4">
-                <Markdown>{read.data.markdown}</Markdown>
+                {/* Tenant-authored links show their destination and cannot leave the portal. */}
+                <Markdown links="destination-text">{read.data.markdown}</Markdown>
               </div>
             </>
           )}
