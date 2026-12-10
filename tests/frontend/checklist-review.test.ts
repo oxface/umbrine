@@ -232,15 +232,13 @@ function screen(t: TestContext) {
   };
 }
 
-function reassignment(t: TestContext) {
+function checklistControl(t: TestContext, file: string, name: string, process: string) {
   const view = screen(t);
-  const View = view.moduleAt(
-    '../../apps/personnel/src/features/checklists/ChecklistReassignment.tsx',
-  ).ChecklistReassignment as View;
+  const View = view.moduleAt(`../../apps/personnel/src/features/checklists/${file}`)[name] as View;
   const saved: unknown[] = [];
   let conflicts = 0;
   const props = (item: Case) => ({
-    address: { organizationSlug: 'aster', personSlug: 'leaver', process: 'offboarding' },
+    address: { organizationSlug: 'aster', personSlug: 'leaver', process },
     item,
     members,
     busy: false,
@@ -254,10 +252,20 @@ function reassignment(t: TestContext) {
   return {
     ...view,
     saved,
-    get conflicts() {
-      return conflicts;
-    },
+    conflicts: () => conflicts,
     show: (item: Case) => view.render(View, props(item)),
+  };
+}
+
+function reassignment(t: TestContext) {
+  const view = checklistControl(
+    t,
+    'ChecklistReassignment.tsx',
+    'ChecklistReassignment',
+    'offboarding',
+  );
+  return {
+    ...view,
     async choose() {
       await view.click('checklistAssignment.reassign');
       await view.edit('onboarding.activity', 'laptop');
@@ -304,7 +312,7 @@ void test('a stale reassignment refused by the server waits for re-confirmation 
     view.calls.map(({ body }) => body.expectedVersion),
     [1],
   );
-  assert.equal(view.conflicts, 1);
+  assert.equal(view.conflicts(), 1);
 
   await view.show(checklist(2, {}, { assigneeId: 'peer-choice' }));
   assert.match(view.notice() ?? '', /Peer Choice/);
@@ -332,5 +340,97 @@ void test('a reassignment on an unchanged checklist saves against the reviewed v
     view.calls.map(({ body }) => body),
     [{ activityId: 'laptop', assigneeId: 'my-choice', expectedVersion: 1 }],
   );
+  assert.equal(view.saved.length, 1);
+});
+
+function dateControls(t: TestContext) {
+  return checklistControl(t, 'ChecklistDateControls.tsx', 'ChecklistDateControls', 'onboarding');
+}
+
+void test('a retained joining-date draft is not saved over a newer date without re-confirmation', async (t) => {
+  const view = dateControls(t);
+  await view.show(checklist(1));
+  await view.click('checklistDates.joining');
+  await view.edit('checklistDates.newDate', '2027-02-10');
+
+  view.remote.version = 2;
+  await view.show(checklist(2, { anchorOn: '2027-02-05' }));
+
+  assert.equal(view.value('checklistDates.newDate'), '2027-02-10');
+  await view.submit();
+  assert.deepEqual(view.calls, []);
+  assert.match(view.notice() ?? '', /1 Feb 2027/);
+  assert.match(view.notice() ?? '', /5 Feb 2027/);
+  assert.match(view.notice() ?? '', /10 Feb 2027/);
+  assert.equal(view.buttonDisabled('checklistDates.saveDate'), true);
+
+  await view.click('checklistReview.confirm');
+  assert.equal(view.notice(), undefined);
+  assert.equal(view.value('checklistDates.newDate'), '2027-02-10');
+  await view.submit();
+  assert.deepEqual(view.calls, [
+    { action: 'changeDate', body: { expectedVersion: 2, date: '2027-02-10' } },
+  ]);
+  assert.equal(view.saved.length, 1);
+});
+
+void test('a stale deadline override refused by the server waits for re-confirmation after the refresh', async (t) => {
+  const view = dateControls(t);
+  await view.show(checklist(1));
+  await view.click('checklistDates.adjust');
+  await view.edit('onboarding.activity', 'laptop');
+  assert.equal(view.value('onboarding.dueOn'), '2027-01-25');
+  await view.edit('onboarding.dueOn', '2027-01-28');
+
+  view.remote.version = 2;
+  await view.submit();
+  assert.deepEqual(
+    view.calls.map(({ body }) => body.expectedVersion),
+    [1],
+  );
+  assert.equal(view.conflicts(), 1);
+
+  await view.show(checklist(2, {}, { dueOn: '2027-01-27' }));
+  assert.equal(view.value('onboarding.dueOn'), '2027-01-28');
+  assert.match(view.notice() ?? '', /25 Jan 2027/);
+  assert.match(view.notice() ?? '', /27 Jan 2027/);
+  assert.match(view.notice() ?? '', /28 Jan 2027/);
+  assert.equal(view.buttonDisabled('checklistDates.saveDeadline'), true);
+  await view.submit();
+  assert.equal(view.calls.length, 1);
+
+  await view.click('checklistReview.confirm');
+  await view.submit();
+  assert.deepEqual(view.calls.slice(1), [
+    {
+      action: 'adjustDeadline',
+      body: { expectedVersion: 2, activityId: 'laptop', dueOn: '2027-01-28' },
+    },
+  ]);
+  assert.equal(view.saved.length, 1);
+});
+
+void test('a date change on an unchanged checklist saves against the reviewed version', async (t) => {
+  const view = dateControls(t);
+  await view.show(checklist(1));
+  await view.click('checklistDates.joining');
+  await view.edit('checklistDates.newDate', '2027-02-10');
+
+  assert.equal(view.notice(), undefined);
+  await view.submit();
+  assert.deepEqual(view.calls, [
+    { action: 'changeDate', body: { expectedVersion: 1, date: '2027-02-10' } },
+  ]);
+  assert.equal(view.saved.length, 1);
+});
+
+void test('applying proposed deadlines uses the proposal set that is displayed', async (t) => {
+  const view = dateControls(t);
+  await view.show(checklist(1, {}, { proposedDueOn: '2027-01-26' }));
+  view.remote.version = 3;
+  await view.show(checklist(3, {}, { proposedDueOn: '2027-01-27' }));
+
+  await view.click('checklistDates.apply');
+  assert.deepEqual(view.calls, [{ action: 'applyDeadlines', body: { expectedVersion: 3 } }]);
   assert.equal(view.saved.length, 1);
 });

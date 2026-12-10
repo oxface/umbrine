@@ -22,6 +22,8 @@ On an active checklist, choose **Change joining date** and save the new date. Th
 
 Review **Proposed deadline changes**. The existing activity deadlines stay in effect until you choose **Apply proposed deadlines**. If an active probation case still starts on the earlier date, a warning links to it. Probation dates do not move on their own. To correct them, [cancel the case and apply the preset again](/personnel/probation#help-start). Review any affected access decision separately in its own workflow.
 
+If the checklist changes while you are editing a date or deadline, your date is kept but not saved. Compare the current date with yours, choose **Continue with my change**, then save.
+
 ## Complete activities and close the case
 
 In Inbox, the named assignee opens an external task and chooses **Confirm external work complete**. For a manager task, use **Open Personnel Managers**. Umbrine checks for an assignment effective on the hire's joining date. If that result is removed before closure, the activity returns to Inbox until a qualifying assignment is recorded.

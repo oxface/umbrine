@@ -207,11 +207,14 @@ Profile and History tabs reuse the common record UI; typed person-event adapters
 The editor debounces autosave by 700 milliseconds and permits one save at a time. New typing during a request is retained for a subsequent save. Explicit application waits until the draft is saved. Failed saves preserve local input; conflicts require a deliberate refresh, with unsaved input copied first. Navigation warns while local work is unsaved. Refreshed server snapshots replace editor state only when no local work needs preservation.
 
 Active checklist reassignment binds the coordinator's selection to the case version and activity
-assignee that were current when the activity was chosen, and submits that reviewed version. When a
-refresh or a `409` conflict brings a newer case, the panel keeps the selection, shows the reviewed,
-current and proposed assignees in `ChecklistChangeReview`, and blocks saving until the coordinator
-continues explicitly. Only that confirmation rebases the selection onto the current version; the
-server's exact case-version check refuses any older write.
+assignee that were current when the activity was chosen, and submits that reviewed version.
+Joining-date, last-day and deadline-override edits likewise bind the typed date to the case
+version and date that were current when the edit began or its activity was chosen. When a refresh
+or a `409` conflict brings a newer case, the panel keeps the input, shows the reviewed, current and
+proposed values in `ChecklistChangeReview`, and blocks saving until the coordinator continues
+explicitly. Only that confirmation rebases the input onto the current version; the server's exact
+case-version check refuses any older write. **Apply proposed deadlines** submits the version of
+the proposal set displayed when it is selected.
 
 The finite Migrator explicitly composes both module setups. Generic login creation remains host
 infrastructure; modules own schema/table grants. Both contexts use the customer Server's single

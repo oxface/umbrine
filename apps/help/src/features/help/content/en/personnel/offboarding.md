@@ -57,3 +57,7 @@ Saving updates the employment date. Review the current and proposed deadlines be
 **Apply proposed deadlines**. Completed activities and individually overridden deadlines keep
 their dates. Use **Adjust an activity deadline** to set an individual override. If offboarding
 already has an access cutoff, ask an organization administrator to review it separately.
+
+If the checklist changes while you are editing a date or deadline, your date is kept but not saved.
+Umbrine shows the date when you started editing, the current date and your new date. Select
+**Continue with my change** after reviewing them, then save.
