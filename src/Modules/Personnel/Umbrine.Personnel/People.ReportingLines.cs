@@ -16,7 +16,7 @@ internal sealed partial class People : IPersonReportingLines
     {
         await EnsureCanViewPeopleAsync(cancellationToken);
         var canManage = await MayManageReportingLinesAsync(cancellationToken);
-        var today = (await organizationStructure.GetAsync(cancellationToken)).Today;
+        var today = await organizations.GetBusinessDateAsync(cancellationToken);
         await using var snapshot = await db.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken
@@ -125,7 +125,7 @@ internal sealed partial class People : IPersonReportingLines
                 "personnel.reporting-line.recorded-person-required"
             );
 
-        var today = (await organizationStructure.GetAsync(cancellationToken)).Today;
+        var today = await organizations.GetBusinessDateAsync(cancellationToken);
         var managerRows = RecordedPeopleForReporting().Where(item => item.Id != person.Id);
         var managers = await ReportingPeople(managerRows)
             .ToDictionaryAsync(item => item.Id, cancellationToken);

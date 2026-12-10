@@ -10,13 +10,17 @@ public sealed record OperationsOrganization(
     bool IsDemo
 );
 
-// Operator-host composition only. This projection contains no memberships or business content.
+/// <summary>Provides the Operator host with organization identities and availability, never memberships or business content.</summary>
+/// <remarks>The Operator host must enforce workforce authorization before calling this directory.</remarks>
 public interface IOrganizationOperationsDirectory
 {
+    /// <summary>Searches organization names and slugs and pages the results by name, then ID.</summary>
     Task<PagedResult<OperationsOrganization>> ListAsync(
         string? search,
         PageRequest page,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<OperationsOrganization?> FindAsync(string slug, CancellationToken token);
+
+    /// <summary>Returns the organization for its exact current slug, or null if there is no match.</summary>
+    Task<OperationsOrganization?> FindAsync(string slug, CancellationToken cancellationToken);
 }

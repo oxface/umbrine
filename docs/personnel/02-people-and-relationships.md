@@ -136,8 +136,9 @@ Personnel supplies eligible recorded identities to [Organization's unit lead sch
 
 On an applied Personnel profile, **Managers** shows one direct manager on any given day,
 including past and scheduled periods. A person can have gaps or no manager. The same tab shows the
-person's current direct reports, based on the organization's local date. Manager and direct-report
-names link to their Personnel profiles.
+person's current direct reports. Reads and timeline changes use the organization's
+[local business date](../platform/02-shared-conventions.md#dates-business-time-and-calendars),
+independent of the unit lead schedule. Manager and direct-report names link to their Personnel profiles.
 
 People with Personnel viewing authority can read these relationships. Editing also requires
 **Assign direct managers**. Managers must be recorded people in the same organization.

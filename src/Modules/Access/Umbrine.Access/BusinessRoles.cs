@@ -54,7 +54,7 @@ internal sealed partial class BusinessRoles(
             row.OrganizationId,
             new BusinessRoleCreatedV1(row.Version, row.Id, row.Name, row.Permissions)
         );
-        await Save(db, cancellationToken);
+        await SaveChangesAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Summary(row);
     }
@@ -69,7 +69,7 @@ internal sealed partial class BusinessRoles(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var admin = await authorization.RequireGrantAdministratorAsync(db, cancellationToken);
         var (name, keys) = Validate(request.Name, request.Permissions);
-        var row = await Find(db, admin.OrganizationId, slug, cancellationToken);
+        var row = await GetRequiredRoleAsync(db, admin.OrganizationId, slug, cancellationToken);
         if (row.Version != request.ExpectedVersion)
             throw new AccessConflictException();
         if (
@@ -92,7 +92,7 @@ internal sealed partial class BusinessRoles(
             row.OrganizationId,
             new BusinessRoleChangedV1(row.Version, row.Id, row.Name, row.Permissions, row.IsActive)
         );
-        await Save(db, cancellationToken);
+        await SaveChangesAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Summary(row);
     }
@@ -107,7 +107,7 @@ internal sealed partial class BusinessRoles(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var admin = await authorization.RequireGrantAdministratorAsync(db, cancellationToken);
-        var role = await Find(db, admin.OrganizationId, slug, cancellationToken);
+        var role = await GetRequiredRoleAsync(db, admin.OrganizationId, slug, cancellationToken);
         var target = await MembershipQueries.FindTargetWithActorLockAsync(
             db,
             admin,
@@ -154,7 +154,7 @@ internal sealed partial class BusinessRoles(
             admin.OrganizationId,
             new BusinessRoleMemberChangedV1(row.Version, role.Id, role.Name, userId, row.IsAssigned)
         );
-        await Save(db, cancellationToken);
+        await SaveChangesAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new(role.Id, userId, row.IsAssigned, row.Version);
     }
@@ -170,22 +170,25 @@ internal sealed partial class BusinessRoles(
         );
     }
 
-    private static async Task<BusinessRoleRow> Find(
+    private static async Task<BusinessRoleRow> GetRequiredRoleAsync(
         AccessDbContext db,
         Guid organization,
         string slug,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) =>
         await db.BusinessRoles.SingleOrDefaultAsync(
             x => x.OrganizationId == organization && x.Slug == slug,
-            token
+            cancellationToken
         ) ?? throw new AccessDeniedException();
 
-    private static async Task Save(AccessDbContext db, CancellationToken token)
+    private static async Task SaveChangesAsync(
+        AccessDbContext db,
+        CancellationToken cancellationToken
+    )
     {
         try
         {
-            await db.SaveChangesAsync(token);
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
