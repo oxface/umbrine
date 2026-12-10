@@ -131,4 +131,80 @@ public sealed class InterviewContentDiscardTests(FoundationFixture fixture)
         Assert.Equal(saved.Version, retained.Version);
         Assert.Equal("Preserve my manual title", retained.Draft!.Content.Text.Name);
     }
+
+    [Fact]
+    public async Task InterviewContentConversation_LibraryOutgrowsInferenceLimit_DiscardsAndKeepsTranscriptReadable()
+    {
+        var data = await new InterviewContentTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var conversations = scope.GetRequiredService<IInterviewContentConversations>();
+        var conversation = await conversations.GenerateProposalAsync(
+            data.Item.Slug,
+            new(data.Item.Version, "Draft an exercise."),
+            Token
+        );
+        var content = scope.GetRequiredService<IInterviewContentService>();
+        for (var index = 0; index < 201; index++)
+            await content.CreateAsync(
+                InterviewContentKind.Question,
+                Token,
+                new(data.Criterion.Slug, 1, [])
+            );
+
+        var calls = fixture.InferenceClients.Calls;
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        conversations = fresh.GetRequiredService<IInterviewContentConversations>();
+        var pending = await conversations.GetLatestConversationAsync(data.Item.Slug, Token);
+        Assert.Equal("review", pending!.Status);
+        Assert.True(pending.IsStale);
+        Assert.NotNull(pending.Proposal);
+        // Adoption and refinement still require admitting the complete current context.
+        var apply = await Assert.ThrowsAsync<HiringValidationException>(() =>
+            conversations.ApplyProposalAsync(
+                data.Item.Slug,
+                conversation.Id,
+                new(data.Item.Version, conversation.Version),
+                Token
+            )
+        );
+        Assert.Equal("hiring.assistance.input-too-long", apply.Code);
+        var refine = await Assert.ThrowsAsync<HiringValidationException>(() =>
+            conversations.RefineProposalAsync(
+                data.Item.Slug,
+                conversation.Id,
+                new(data.Item.Version, conversation.Version, "Improve follow-ups."),
+                Token
+            )
+        );
+        Assert.Equal("hiring.assistance.input-too-long", refine.Code);
+
+        var discarded = await conversations.DiscardProposalAsync(
+            data.Item.Slug,
+            conversation.Id,
+            new(conversation.Version, "Not this angle."),
+            Token
+        );
+        Assert.Equal("discarded", discarded.Status);
+        Assert.Equal(conversation.Version + 1, discarded.Version);
+        Assert.Equal(conversation.Proposal!.Text, discarded.Proposal!.Text);
+        Assert.False(discarded.IsStale);
+        Assert.Contains(discarded.Messages, message => message.Text == "discarded");
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+
+        await using var reread = fixture.Services(data.Owner, data.Organization);
+        var retained = await reread
+            .GetRequiredService<IInterviewContentConversations>()
+            .GetLatestConversationAsync(data.Item.Slug, Token);
+        Assert.Equal(discarded.Id, retained!.Id);
+        Assert.Equal("discarded", retained.Status);
+        Assert.Equal(discarded.Messages.Count, retained.Messages.Count);
+        var exclusion = Assert.Single(
+            (
+                await reread
+                    .GetRequiredService<IInterviewContentExclusions>()
+                    .ListAsync(new(), data.Criterion.Slug, Token)
+            ).Items
+        );
+        Assert.Equal("Not this angle.", exclusion.Reason);
+    }
 }

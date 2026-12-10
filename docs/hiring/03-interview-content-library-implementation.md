@@ -98,6 +98,13 @@ checkpoint or changed sources therefore cannot prevent cancellation. Ownership, 
 expected version and review-state checks still apply; a closed review cannot be resumed. Apply
 and refinement continue to require the matching native workflow definition and checkpoint.
 
+Reading retained work and acknowledging closure never admit new model input. Single-item and bulk
+reads compute source staleness only for an open review, and an assistance context over the
+200-entry bound marks that review stale instead of failing the read. A discard therefore returns
+the closed review, and its transcript stays readable, however large the library or the author's
+exclusions grow. Generation, refinement and Apply keep strict source admission and refuse an
+oversized context.
+
 ## Contextual generation and navigation
 
 Single-item and bulk generation accept an empty initial instruction. The application records an
