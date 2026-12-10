@@ -208,6 +208,8 @@ export default {
   'collection-pagination.rowsPerPage': 'Rows per page',
   'collection-pagination.previous': 'Previous',
   'collection-pagination.next': 'Next',
+  'collection-pagination.emptyPage': 'No results on this page.',
+  'collection-pagination.firstPage': 'Back to first page',
   'collection-settings.preferencesAreSavedInThisBrowser': 'Preferences are saved in this browser.',
   'collection-settings.done': 'Done',
   'collection-settings.fieldsAndOrder': 'Fields and order',

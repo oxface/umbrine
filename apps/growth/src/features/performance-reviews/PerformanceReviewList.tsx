@@ -26,6 +26,7 @@ export function PerformanceReviewList({
   canPrepare: boolean;
 }) {
   const { t } = useTranslation('performanceReviews');
+  const { t: tCommon } = useTranslation('common');
   const { user } = useAccount();
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 25 });
   const [creating, setCreating] = useState(false);
@@ -104,6 +105,18 @@ export function PerformanceReviewList({
                 onPageChange={(pageIndex) => setPage({ ...page, pageIndex })}
                 onPageSizeChange={(pageSize) => setPage({ pageIndex: 0, pageSize })}
               />
+            </div>
+          ) : page.pageIndex > 0 && Number(data.totalCount) > 0 ? (
+            <div className="grid justify-items-start gap-3">
+              <p role="status" className="m-0 text-muted-foreground">
+                {tCommon(($) => $['collection-pagination.emptyPage'])}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => setPage((current) => ({ ...current, pageIndex: 0 }))}
+              >
+                {tCommon(($) => $['collection-pagination.firstPage'])}
+              </Button>
             </div>
           ) : (
             <p>{t(($) => $.empty)}</p>

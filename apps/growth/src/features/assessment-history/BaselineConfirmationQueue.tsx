@@ -5,6 +5,7 @@ import { useAccount } from '@umbrine/auth';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
+import { Button } from '@umbrine/ui/components/button';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
@@ -15,6 +16,7 @@ import { BaselineReviewPanel } from './BaselineReviewPanel';
 
 export function BaselineConfirmationQueue({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('assessmentHistory');
+  const { t: tCommon } = useTranslation('common');
   const { user } = useAccount();
   const locale = useLocale();
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 25 });
@@ -95,6 +97,18 @@ export function BaselineConfirmationQueue({ organizationSlug }: { organizationSl
                   onPageSizeChange={(pageSize) => setPage({ pageIndex: 0, pageSize })}
                 />
               )}
+            </div>
+          ) : page.pageIndex > 0 && Number(data.totalCount) > 0 ? (
+            <div className="grid justify-items-start gap-3">
+              <p role="status" className="m-0 text-muted-foreground">
+                {tCommon(($) => $['collection-pagination.emptyPage'])}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => setPage((current) => ({ ...current, pageIndex: 0 }))}
+              >
+                {tCommon(($) => $['collection-pagination.firstPage'])}
+              </Button>
             </div>
           ) : (
             <p className="m-0 text-muted-foreground">{t(($) => $.baselineQueueEmpty)}</p>
