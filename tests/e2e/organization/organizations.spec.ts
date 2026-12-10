@@ -141,6 +141,54 @@ test('restoring an organization address redirects the replaced address', async (
   await expect(address).toHaveValue(originalSlug);
 });
 
+test('an old organization address replaces the URL without losing People coverage filters', async ({
+  page,
+}, testInfo) => {
+  const user = `alias-coverage-${Date.now()}`;
+  await page.goto('/');
+  await register(page, user);
+  const originalSlug = await createOrganization(page, `Coverage ${user}`);
+  const originalUrl = page.url();
+  const session = await (await page.request.get('/api/session')).json();
+  const granted = await page.request.put(
+    `/api/organizations/${originalSlug}/business-grants/${session.user.id}`,
+    {
+      headers: { 'X-CSRF-TOKEN': session.csrfToken },
+      data: { permission: 'time-reporting.coverage.view', isGranted: true, expectedVersion: 0 },
+    },
+  );
+  expect(granted.ok()).toBe(true);
+
+  const canonicalSlug = `new-${user}`;
+  const address = page.getByLabel('Organization address', { exact: true });
+  await address.fill(canonicalSlug);
+  await page.getByRole('button', { name: 'Update address', exact: true }).click();
+  await expectScreen(page, new RegExp(`/organizations/${canonicalSlug}$`), address);
+  const canonicalUrl = page.url();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const date = '2026-11-09';
+  const search = `?coverage=people&period=Week&date=${date}`;
+  await page.goto(`${originalUrl}${search}&unrecognized=ignored`);
+  await expect(page).toHaveURL(`${canonicalUrl}${search}`);
+  await expect(page.getByRole('tab', { name: 'Reporting coverage', selected: true })).toBeVisible();
+  await expect(
+    page.getByRole('tab', { name: 'People', exact: true, selected: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Time span', exact: true })).toHaveValue('Week');
+  await expect(page.getByLabel('Date in period', { exact: true })).toHaveValue(date);
+  await expect(
+    page.getByText('No people with linked accounts for this reporting period.', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('canonical-people-coverage.png'),
+    fullPage: true,
+  });
+
+  await page.goBack();
+  await expectScreen(page, canonicalUrl, address);
+});
+
 async function admitSuccessor(founder: Page, browser: Browser, username: string) {
   const email = `${username}@example.test`;
   await founder.getByLabel('Recipient email').fill(email);

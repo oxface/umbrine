@@ -5,7 +5,7 @@ import { api, type Membership, type ReadmitMembership, type ScheduleSuspension }
 import { workingCalendarQueryKey } from '../calendar/working-calendar-query';
 import { useAccount } from '@umbrine/auth';
 
-export function useOrganization(organizationSlug: string) {
+export function useOrganization(organizationSlug: string, onCanonicalSlug: (slug: string) => void) {
   const account = useAccount();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -68,15 +68,11 @@ export function useOrganization(organizationSlug: string) {
     },
   });
 
-  const canonicalSlug = organization.data?.slug;
+  const canonicalSlug = organization.isSuccess ? organization.data.slug : undefined;
   useEffect(() => {
     if (!changeSlug.isPending && canonicalSlug && canonicalSlug !== organizationSlug)
-      void navigate({
-        to: '/organizations/$organizationSlug',
-        params: { organizationSlug: canonicalSlug },
-        replace: true,
-      });
-  }, [canonicalSlug, organizationSlug, navigate, changeSlug.isPending]);
+      onCanonicalSlug(canonicalSlug);
+  }, [canonicalSlug, organizationSlug, changeSlug.isPending, onCanonicalSlug]);
 
   const suspend = useMutation({
     meta: { errorDisplay: 'inline' },
