@@ -59,7 +59,9 @@ reporting month to their month for editing, submission, and provisional confirma
   confirmation separately.
 - Projects → Reviews lists all currently designated projects in a single queue, with project,
   article, date and review-status filters. Approval uses the selected entry versions and commits
-  every approval and its history in one transaction. A stale or out-of-scope entry refuses the batch,
+  every approval and its history in one transaction. When a refreshed queue changes or no longer
+  includes a selected entry, only the affected entries are deselected. The reviewer must select
+  them again once available to approve them. A stale or out-of-scope entry still refuses the batch,
   as does the reviewer's own entry.
 - This increment stores complete, attributable manual entries. A duration is positive, at most
   24 hours per entry, and can have up to two decimal places. Month addresses use the first calendar

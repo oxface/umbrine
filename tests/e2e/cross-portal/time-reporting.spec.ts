@@ -441,6 +441,105 @@ reportingTest('none', true)(
   },
 );
 
+timeReportingTest(
+  'a refetch requires the reviewer to select a changed time entry again',
+  async (
+    {
+      reporting: {
+        reviewer,
+        reporter,
+        employee,
+        organizationApi,
+        previousWorkDate,
+        extraAttributions,
+        reviewsPath,
+      },
+    },
+    testInfo,
+  ) => {
+    const month = `${previousWorkDate.slice(0, 7)}-01`;
+    const monthApi = `${organizationApi}/time-reporting/months/${month}`;
+    const reviewApi = `${organizationApi}/time-reporting/reviews`;
+    const headers = { 'X-CSRF-TOKEN': employee.csrfToken };
+    const testing = extraAttributions.get('Atlas/Testing')!;
+    await prepareEntry(reporter, employee, organizationApi, previousWorkDate, 2, testing, true);
+
+    const draft = await reporter.request.post(`${monthApi}/entries`, {
+      headers,
+      data: {
+        workDate: previousWorkDate,
+        hours: 3,
+        ...extraAttributions.get('Atlas/Development')!,
+        isProvisional: true,
+      },
+    });
+    await expect(draft).toBeOK();
+    const { id, version } = (await draft.json()) as Schema['TimeEntry'];
+    const submitted = await reporter.request.post(`${monthApi}/submit`, {
+      headers,
+      data: { entries: [{ entryId: id, expectedVersion: version }] },
+    });
+    await expect(submitted).toBeOK();
+    const [provisional] = (await submitted.json()) as Schema['TimeEntry'][];
+
+    const reviewUrl = `${reviewsPath}?month=${month}&tab=entries`;
+    await reviewer.goto(reviewUrl);
+    const records = reviewer.getByRole('table', { name: 'Project time reports', exact: true });
+    await expectScreen(reviewer, reviewUrl, records);
+    const unchanged = records.getByRole('row').filter({ hasText: 'Testing' });
+    const changed = records.getByRole('row').filter({ hasText: 'Development' });
+    await expect(changed.getByText('Provisional', { exact: true })).toBeVisible();
+    await reviewer.getByRole('checkbox', { name: 'Select submitted entries in view' }).check();
+    await expect(changed.getByRole('checkbox')).toBeChecked();
+    await expect(unchanged.getByRole('checkbox')).toBeChecked();
+
+    // The reporter writes a new version without taking the entry out of the submitted queue.
+    const confirmation = await reporter.request.post(`${monthApi}/confirm`, {
+      headers,
+      data: { entries: [{ entryId: id, expectedVersion: provisional.version }] },
+    });
+    await expect(confirmation).toBeOK();
+    const [confirmed] = (await confirmation.json()) as Schema['TimeEntry'][];
+    expect(confirmed.version).not.toBe(provisional.version);
+
+    const refreshed = reviewer.waitForResponse(
+      (response) => response.url().endsWith(`${reviewApi}/${month}`) && response.ok(),
+    );
+    // The document's visibilitychange bubbles to TanStack Query's listener on window.
+    await reviewer.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+    );
+    const reviewEntries = (await (await refreshed).json()) as Schema['TimeEntry'][];
+    const stable = reviewEntries.find((entry) => entry.articleId === testing.articleId)!;
+    await expect(changed.getByText('Confirmed', { exact: true })).toBeVisible();
+    await expect(unchanged.getByRole('checkbox')).toBeChecked();
+    await expect(changed.getByRole('checkbox')).not.toBeChecked();
+    await expect(reviewer.getByRole('status').filter({ hasText: /select .*again/i })).toBeVisible();
+    await reviewer.screenshot({ path: testInfo.outputPath('review-selection-reconfirmation.png') });
+
+    async function approveSelected(entry: Schema['TimeEntry']) {
+      const approved = reviewer.waitForResponse(
+        (response) =>
+          response.url().endsWith(`${reviewApi}/approve`) && response.request().method() === 'POST',
+      );
+      await reviewer.getByRole('button', { name: 'Approve selected (1)', exact: true }).click();
+      const response = await approved;
+      expect(response.request().postDataJSON()).toEqual({
+        entries: [{ entryId: entry.id, expectedVersion: entry.version }],
+      });
+      expect(response.ok()).toBe(true);
+    }
+
+    await approveSelected(stable);
+    await expect(unchanged.getByText('Approved', { exact: true })).toBeVisible();
+    await expect(changed.getByText('Submitted', { exact: true })).toBeVisible();
+    await expect(changed.getByRole('checkbox')).not.toBeChecked();
+    await changed.getByRole('checkbox').check();
+    await approveSelected(confirmed);
+    await expect(changed.getByText('Approved', { exact: true })).toBeVisible();
+  },
+);
+
 // The manager's current designation conflicts with their own pending request.
 reportingTest('api')(
   'an overtime reassignment notice keeps its exact occurrence when marked read',

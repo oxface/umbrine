@@ -6,7 +6,6 @@ import {
   entryVersion,
   useApproveTimeEntries,
   useTimeEntryFilters,
-  type EntryVersion,
   type ReportingPeriodDates,
   type TimeEntry,
 } from '@umbrine/time-reporting-work';
@@ -61,7 +60,8 @@ export function ProjectReviewEntries({
   const approve = useApproveTimeEntries(organizationSlug);
   const [status, setStatus] = useState<ReviewStatusFilter>('all');
   const [openEntry, setOpenEntry] = useState<TimeEntry>();
-  const [selected, setSelected] = useState(new Map<string, EntryVersion>());
+  const [selected, setSelected] = useState(new Map<string, TimeEntry['version']>());
+  const [selectionChanged, setSelectionChanged] = useState(false);
   const [outcome, setOutcome] = useState<
     'approvalSucceeded' | 'returnSucceeded' | 'reallocationReviewRecorded'
   >();
@@ -86,12 +86,21 @@ export function ProjectReviewEntries({
   }
 
   const submitted = entries.filter(canApprove);
-  const selectedEntries = submitted.filter((entry) => selected.has(entry.id));
-  const selection = selectedEntries.map((entry) => selected.get(entry.id)!);
+  const selectedEntries = submitted.filter((entry) => selected.get(entry.id) === entry.version);
+  const selection = selectedEntries.map(entryVersion);
   const disabled = approve.isPending;
+
+  // Missing query data is not an empty queue. A successful approval clears its own selection.
+  if (!disabled && filters.result.data && selectedEntries.length < selected.size) {
+    setSelected(
+      new Map(selection.map(({ entryId, expectedVersion }) => [entryId, expectedVersion])),
+    );
+    setSelectionChanged(true);
+  }
 
   function clearSelection() {
     setSelected(new Map());
+    setSelectionChanged(false);
     approve.reset();
   }
 
@@ -102,7 +111,7 @@ export function ProjectReviewEntries({
 
     setSelected((current) => {
       const next = new Map(current);
-      if (checked) next.set(entryId, entryVersion(entry));
+      if (checked) next.set(entryId, entry.version);
       else next.delete(entryId);
 
       return next;
@@ -118,10 +127,6 @@ export function ProjectReviewEntries({
         const waiting = approved.filter((entry) => entry.reallocation?.projectApproved).length;
         setApprovedCount(approved.length - waiting);
         if (waiting) setOutcome('reallocationReviewRecorded');
-      },
-      onError: (error) => {
-        if (error instanceof ApiError && [404, 409, 422].includes(error.status))
-          setSelected(new Map());
       },
     });
   }
@@ -141,14 +146,7 @@ export function ProjectReviewEntries({
                   onCheckedChange={(checked) => {
                     approve.reset();
                     setSelected(
-                      new Map(
-                        checked
-                          ? submitted.map((entry) => [
-                              entry.id,
-                              selected.get(entry.id) ?? entryVersion(entry),
-                            ])
-                          : [],
-                      ),
+                      new Map(checked ? submitted.map((entry) => [entry.id, entry.version]) : []),
                     );
                   }}
                 />
@@ -185,6 +183,11 @@ export function ProjectReviewEntries({
         {approvedCount > 0 && (
           <p className="m-0 text-sm text-muted-foreground" role="status">
             {t(($) => $.batchApprovalSucceeded, { count: approvedCount })}
+          </p>
+        )}
+        {selectionChanged && (
+          <p className="m-0 text-sm text-muted-foreground" role="status">
+            {t(($) => $.reviewSelectionChanged)}
           </p>
         )}
         <ErrorMessage error={approve.error} />
