@@ -435,6 +435,12 @@ reportingTest('none', true)(
     await expect(own.getByRole('checkbox')).toHaveCount(0);
     await reviewer.getByRole('button', { name: 'Approve selected (1)', exact: true }).click();
     await expect(records.getByRole('row', { name: /Riley Chen.*Atlas.*Approved/ })).toBeVisible();
+    await expect(
+      reviewer.getByRole('status').filter({ hasText: '1 time entry approved.' }),
+    ).toBeVisible();
+    await expect(reviewer.getByRole('status').filter({ hasText: /select .*again/i })).toHaveCount(
+      0,
+    );
     await own.getByRole('button', { name: 'Atlas', exact: true }).click();
     const details = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
     await expect(details.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);

@@ -61,7 +61,7 @@ export function ProjectReviewEntries({
   const [status, setStatus] = useState<ReviewStatusFilter>('all');
   const [openEntry, setOpenEntry] = useState<TimeEntry>();
   const [selected, setSelected] = useState(new Map<string, TimeEntry['version']>());
-  const [selectionChanged, setSelectionChanged] = useState(false);
+  const [selectionNotice, setSelectionNotice] = useState<'none' | 'pending' | 'visible'>('none');
   const [outcome, setOutcome] = useState<
     'approvalSucceeded' | 'returnSucceeded' | 'reallocationReviewRecorded'
   >();
@@ -90,17 +90,19 @@ export function ProjectReviewEntries({
   const selection = selectedEntries.map(entryVersion);
   const disabled = approve.isPending;
 
-  // Missing query data is not an empty queue. A successful approval clears its own selection.
-  if (!disabled && filters.result.data && selectedEntries.length < selected.size) {
+  // Reconcile any available snapshot, but wait for the batch outcome before announcing a change
+  // observed during approval: the refresh may just be showing the result of our own write.
+  if (filters.result.data && selectedEntries.length < selected.size) {
     setSelected(
       new Map(selection.map(({ entryId, expectedVersion }) => [entryId, expectedVersion])),
     );
-    setSelectionChanged(true);
+    if (selectionNotice === 'none') setSelectionNotice(disabled ? 'pending' : 'visible');
   }
+  if (!disabled && selectionNotice === 'pending') setSelectionNotice('visible');
 
   function clearSelection() {
     setSelected(new Map());
-    setSelectionChanged(false);
+    setSelectionNotice('none');
     approve.reset();
   }
 
@@ -124,6 +126,7 @@ export function ProjectReviewEntries({
     approve.mutate(selection, {
       onSuccess: (approved) => {
         setSelected(new Map());
+        setSelectionNotice((notice) => (notice === 'pending' ? 'none' : notice));
         const waiting = approved.filter((entry) => entry.reallocation?.projectApproved).length;
         setApprovedCount(approved.length - waiting);
         if (waiting) setOutcome('reallocationReviewRecorded');
@@ -185,7 +188,7 @@ export function ProjectReviewEntries({
             {t(($) => $.batchApprovalSucceeded, { count: approvedCount })}
           </p>
         )}
-        {selectionChanged && (
+        {selectionNotice === 'visible' && (
           <p className="m-0 text-sm text-muted-foreground" role="status">
             {t(($) => $.reviewSelectionChanged)}
           </p>

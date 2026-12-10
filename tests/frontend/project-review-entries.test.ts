@@ -28,6 +28,7 @@ function reviewScreen(t: TestContext) {
   }
 
   let entries: Row[] | undefined;
+  let approvalPending = false;
   const approvals: Version[][] = [];
   const empty = () => null;
   const content = ({ children }: { children: ReactNode }) => children;
@@ -54,7 +55,7 @@ function reviewScreen(t: TestContext) {
       entryStatuses: { submitted: 'Submitted' },
       entryVersion: ({ id, version }: Row) => ({ entryId: id, expectedVersion: version }),
       useApproveTimeEntries: () => ({
-        isPending: false,
+        isPending: approvalPending,
         reset: empty,
         mutate: (selection: Version[]) => approvals.push(selection),
       }),
@@ -131,9 +132,10 @@ function reviewScreen(t: TestContext) {
   };
   return {
     approvals,
-    refresh: (rows?: Row[]) =>
+    refresh: (rows?: Row[], pending = false) =>
       act(async () => {
         entries = rows;
+        approvalPending = pending;
         root.render(
           createElement(ProjectReviewEntries, {
             organizationSlug: 'studio',
@@ -210,5 +212,36 @@ void test('only a successful snapshot drops a missing selection, which stays cle
       { entryId: 'unchanged', expectedVersion: 7 },
       { entryId: 'missing', expectedVersion: 3 },
     ],
+  ]);
+});
+
+void test('a row missing during a failed approval stays deselected when it returns', async (t) => {
+  const screen = reviewScreen(t);
+  const unchanged = row('unchanged', 7);
+  const missing = row('missing', 3);
+  await screen.refresh([unchanged, missing]);
+  await screen.selectAll();
+  await screen.approve();
+  assert.deepEqual(screen.approvals[0], [
+    { entryId: 'unchanged', expectedVersion: 7 },
+    { entryId: 'missing', expectedVersion: 3 },
+  ]);
+
+  // A successful queue refresh omits the row, and another restores it before approval fails.
+  await screen.refresh([unchanged], true);
+  assert.ok(screen.checked('unchanged'));
+  await screen.refresh([unchanged, missing], true);
+  await screen.refresh([unchanged, missing]);
+  assert.ok(screen.checked('unchanged'));
+  assert.equal(screen.checked('missing'), false, 'a missing row must not reselect itself');
+  assert.match(screen.status() ?? '', /select .*again/i);
+
+  await screen.approve();
+  assert.deepEqual(screen.approvals[1], [{ entryId: 'unchanged', expectedVersion: 7 }]);
+  await screen.select('missing');
+  await screen.approve();
+  assert.deepEqual(screen.approvals[2], [
+    { entryId: 'unchanged', expectedVersion: 7 },
+    { entryId: 'missing', expectedVersion: 3 },
   ]);
 });
