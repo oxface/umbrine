@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { LogInIcon, RefreshCwIcon } from 'lucide-react';
 import { workforceNavigation } from './navigation';
 import { Link, Outlet, useRouter, useRouterState } from '@tanstack/react-router';
@@ -9,13 +9,14 @@ import { ApiError } from '@umbrine/api-client';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useTranslation } from '@umbrine/i18n';
-import { useStaffSession } from '@umbrine/auth/staff';
+import { useSessionLifecycle, useStaffSession } from '@umbrine/auth/staff';
 
 export function WorkforceShell() {
   const { t } = useTranslation('operator');
   const { t: common } = useTranslation('common');
   const router = useRouter();
   const session = useStaffSession();
+  const lifecycle = useSessionLifecycle();
   const path = useRouterState({ select: (state) => state.location.pathname });
   const unauthorized = session.error instanceof ApiError && session.error.status === 401;
   const refused =
@@ -41,9 +42,20 @@ export function WorkforceShell() {
           <PortalNavigationMenu title={t(($) => $.portal)} items={workforceNavigation(path, t)} />
         )
       }
-      account={account && <PortalAccountMenu name={account.name} csrfToken={account.csrfToken} />}
+      account={
+        account && (
+          <PortalAccountMenu
+            name={account.name}
+            csrfToken={account.csrfToken}
+            onSignOut={lifecycle.announceSignOut}
+          />
+        )
+      }
     >
       {session.isPending ? <p role="status">{t(($) => $.loading)}</p> : null}
+      {account && lifecycle.held ? (
+        <p role="status">{common(($) => $['customerShell.confirmingSession'])}</p>
+      ) : null}
       {unauthorized ? (
         <div className="space-y-5">
           <h1>{t(($) => $.portal)}</h1>
@@ -68,7 +80,12 @@ export function WorkforceShell() {
           </Button>
         </div>
       ) : null}
-      {account && <Outlet key={account.id} />}
+      {/* A resumed document keeps unsaved work mounted but hidden until the session is confirmed. */}
+      {account && (
+        <Activity mode={lifecycle.held ? 'hidden' : 'visible'}>
+          <Outlet key={account.id} />
+        </Activity>
+      )}
     </AppShell>
   );
 }

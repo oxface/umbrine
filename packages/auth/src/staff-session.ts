@@ -1,12 +1,20 @@
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { operatorClient } from '@umbrine/api-client/operator';
 import { createCsrfMiddleware } from '@umbrine/api-client';
+import type { components } from '@umbrine/api-client/operator-schema';
+import { bindSessionLifecycle, type SessionEnvironment } from './session-lifecycle';
+
+export { useSessionLifecycle } from './session-lifecycle';
+
+type StaffSession = components['schemas']['StaffSession'];
 
 export function staffSessionQueryOptions() {
   return queryOptions({
     queryKey: ['staff-session'],
     queryFn: ({ signal }) => operatorClient.GET('/api/session', { signal }),
     staleTime: 60_000,
+    // Returning to a document confirms the cookie session even within the freshness window.
+    refetchOnWindowFocus: 'always',
     retry: false,
     meta: { errorDisplay: 'inline' },
   });
@@ -16,25 +24,21 @@ export function useStaffSession() {
   return useQuery(staffSessionQueryOptions());
 }
 
-export function configureStaffSession(queryClient: QueryClient) {
+// Configure once at application startup, before mounting any routes or mutations.
+export function configureStaffSession(queryClient: QueryClient, environment?: SessionEnvironment) {
   const middleware = createCsrfMiddleware(
     async () => (await queryClient.query(staffSessionQueryOptions())).csrfToken,
   );
   operatorClient.use(middleware);
-  let identity = queryClient.getQueryData(staffSessionQueryOptions().queryKey)?.id;
-  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.query.queryKey[0] !== 'staff-session') return;
-    const next = queryClient.getQueryData(staffSessionQueryOptions().queryKey)?.id;
-    if (!next || next === identity) return;
-    identity = next;
-    // Business keys include the identity at index 1. Removing an old query also cancels
-    // its deferred response, so it cannot restore a prior operator's cached snapshot.
-    queryClient.removeQueries({
-      predicate: (query) => query.queryKey[0] !== 'staff-session' && query.queryKey[1] !== next,
-    });
+  const release = bindSessionLifecycle(queryClient, {
+    ...environment,
+    channelName: 'umbrine.staff-session',
+    sessionKey: staffSessionQueryOptions().queryKey,
+    identify: (session: StaffSession) => session.id,
   });
+
   return () => {
-    unsubscribe();
+    release();
     operatorClient.eject(middleware);
   };
 }

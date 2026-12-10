@@ -82,7 +82,29 @@ Private route files live below the pathless `_authenticated` layout. Its `before
 `@umbrine/auth/router` with the portal's QueryClient, supplied through typed root context.
 Customer and Workforce adapters use separate session endpoints/clients and query keys. Session
 hooks, guards and CSRF requests share their owning portal's cache, with a 60-second freshness
-window and no retries. Backend authorization remains authoritative on every request.
+window and no retries. Returning to a document (the visibility/focus event) always revalidates
+the session, even inside that window. Backend authorization remains authoritative on every request.
+
+Each portal binds its QueryClient to the cookie session's lifecycle once at startup
+(`configureCustomerSession`/`configureStaffSession`, implemented by `@umbrine/auth`'s
+`session-lifecycle.ts`). When the session ends, is refused (4xx other than 408/429) or is replaced
+by another identity, every other cached query and mutation result is removed, which also cancels
+reads still in flight. A transient failure keeps the confirmed identity. Open documents of the
+same portal exchange lifecycle signals over a per-portal `BroadcastChannel`:
+
+- Submitting sign-out announces it. Other documents purge protected state and show the sign-in
+  state without requesting the session, so their request cannot overtake the sign-out; returning to
+  such a document revalidates it.
+- A document that observes a refused session announces sign-out; one that observes a signed-in
+  identity announces it, and documents showing a different identity reload their session.
+- A document restored from the back/forward cache, or resumed after the browser froze it, keeps its
+  authenticated content mounted but hidden (React `Activity`) until a fresh session response
+  arrives. Unsaved work survives a confirmed session; a refusal unmounts it.
+
+`BroadcastChannel` is scoped to one origin. Portals on another origin, including local portals on
+other ports that share the host cookie, learn of a sign-out when they next revalidate (focus,
+resume, navigation or a refused request). Vite's default browser targets all support it, so there
+is no storage-event fallback.
 
 Only a 401 during actual navigation starts a document navigation to `/auth/login`, preserving
 the requested local path/search. Speculative preloads never start sign-in. A 403 or unavailable
