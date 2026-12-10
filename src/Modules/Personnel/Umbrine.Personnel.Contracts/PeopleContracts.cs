@@ -59,7 +59,8 @@ public sealed record PersonAccountLink(Guid UserId, string? DisplayName, bool Is
 
 public sealed record PersonCandidateRole(Guid Id, string Name);
 
-/// <summary>Describes why a member is suggested as a candidate; derived for the response, not stored.</summary>
+/// <summary>Provides contextual relationship hints about a candidate, derived for the response and not stored.</summary>
+/// <remarks>These hints do not indicate whether the member is eligible or suggested.</remarks>
 [JsonConverter(typeof(JsonStringEnumConverter<PersonCandidateRelationship>))]
 public enum PersonCandidateRelationship
 {
