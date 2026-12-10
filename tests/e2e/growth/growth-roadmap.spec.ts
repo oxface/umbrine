@@ -180,11 +180,12 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         'Previous company PPR, signed summary.',
       );
       await page.getByRole('button', { name: 'Record level', exact: true }).click();
+      const startingLevels = page.getByRole('table', { name: 'Starting levels', exact: true });
       await expect(
-        page
-          .getByRole('table', { name: 'Starting levels', exact: true })
-          .getByText('Provisional · self-reported', { exact: true }),
+        startingLevels.getByText('Provisional · self-reported', { exact: true }),
       ).toBeVisible();
+      await expect(startingLevels.getByText('Self-reported:', { exact: true })).toBeVisible();
+      await expect(startingLevels.getByText('Previous company PPR, signed summary.')).toBeVisible();
       await expect
         .poll(
           async () =>

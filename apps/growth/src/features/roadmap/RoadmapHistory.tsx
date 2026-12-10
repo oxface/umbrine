@@ -223,15 +223,21 @@ function SnapshotContent({
                 pointKey: text(reference.PointKey) || null,
               }}
             />
-            {text(reference.Source) && (
-              <>
-                <p>
-                  {t(($) => $.provisional)} · {text(reference.AssessedOn)}
-                </p>
-                <p>{text(reference.Source)}</p>
-                <p>{text(reference.Notes)}</p>
-              </>
-            )}
+            {text(reference.Source) &&
+              (reference.SourceReviewId ? (
+                <>
+                  <p>{t(($) => $.approvedReviewSource, { date: text(reference.AssessedOn) })}</p>
+                  <p>{text(reference.Notes)}</p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    {t(($) => $.provisional)} · {text(reference.AssessedOn)}
+                  </p>
+                  <p>{text(reference.Source)}</p>
+                  <p>{text(reference.Notes)}</p>
+                </>
+              ))}
           </div>
         );
       })}

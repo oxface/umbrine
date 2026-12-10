@@ -58,17 +58,11 @@ export function Baselines({
       header: t(($) => $.baselineSource),
       cell: ({ row }) => (
         <span className="line-clamp-2 max-w-sm whitespace-normal wrap-break-word">
-          {row.original.sourceReviewId && !sharedPersonSlug ? (
-            <Link
-              to="/organizations/$organizationSlug/performance-reviews/$reviewId"
-              params={{ organizationSlug, reviewId: row.original.sourceReviewId }}
-              className="text-primary underline"
-            >
-              {row.original.source}
-            </Link>
-          ) : (
-            row.original.source
-          )}
+          <BaselineSource
+            entry={row.original}
+            organizationSlug={organizationSlug}
+            linked={!sharedPersonSlug}
+          />
         </span>
       ),
       enableSorting: false,
@@ -143,7 +137,13 @@ export function Baselines({
           title={t(($) =>
             !onChange ? $.baseline : editing === 'new' ? $.addBaseline : $.editBaseline,
           )}
-          description={!onChange ? t(($) => $.provisional) : undefined}
+          description={
+            !onChange
+              ? t(($) =>
+                  editing !== 'new' && editing.sourceReviewId ? $.approvedSnapshot : $.provisional,
+                )
+              : undefined
+          }
           onClose={() => setEditing(null)}
         >
           {onChange ? (
@@ -173,7 +173,14 @@ export function Baselines({
                 />
                 <dl className="space-y-4">
                   <SavedValue label={t(($) => $.baselineDate)} value={editing.assessedOn} />
-                  <SavedValue label={t(($) => $.baselineSource)} value={editing.source} />
+                  {editing.sourceReviewId ? (
+                    <SavedValue
+                      label={t(($) => $.baselineSource)}
+                      value={t(($) => $.approvedReviewSource, { date: editing.assessedOn })}
+                    />
+                  ) : (
+                    <SavedValue label={t(($) => $.selfReportedSource)} value={editing.source} />
+                  )}
                   <SavedValue label={t(($) => $.baselineNotes)} value={editing.notes} />
                 </dl>
               </>
@@ -206,6 +213,8 @@ function BaselineForm({
   initial?: Baseline;
 }) {
   const { t } = useTranslation('roadmap');
+  // An approved copy's attribution is server-owned; a replacement starts as owner-written text.
+  const replacingApproved = Boolean(initial?.sourceReviewId);
   const form = useForm({
     defaultValues: {
       reference: initial
@@ -217,8 +226,8 @@ function BaselineForm({
           } as Requirement)
         : (null as Requirement | null),
       assessedOn: initial?.assessedOn ?? '',
-      source: initial?.source ?? '',
-      notes: initial?.notes ?? '',
+      source: replacingApproved ? '' : (initial?.source ?? ''),
+      notes: replacingApproved ? '' : (initial?.notes ?? ''),
     },
     onSubmit: ({ value }) => {
       if (!value.reference || !value.assessedOn || !value.source.trim()) return;
@@ -270,12 +279,46 @@ function BaselineForm({
         <form.Field name="notes">
           {(field) => <FormTextField field={field} label={t(($) => $.baselineNotes)} rows={3} />}
         </form.Field>
-        <p className="text-sm">{t(($) => $.baselineReplace)}</p>
+        <p className="text-sm">
+          {t(($) => (replacingApproved ? $.baselineReplaceApproved : $.baselineReplace))}
+        </p>
         <Button type="submit" className="justify-self-start" disabled={!values.reference}>
           <SaveIcon aria-hidden="true" />
           {t(($) => $.recordBaseline)}
         </Button>
       </form>
     </div>
+  );
+}
+function BaselineSource({
+  entry,
+  organizationSlug,
+  linked,
+}: {
+  entry: Baseline;
+  organizationSlug: string;
+  linked: boolean;
+}) {
+  const { t } = useTranslation('roadmap');
+  if (!entry.sourceReviewId)
+    return (
+      <>
+        <span className="text-muted-foreground">{t(($) => $.selfReportedPrefix)}</span>{' '}
+        {entry.source}
+      </>
+    );
+
+  // Approved copies show fixed attribution, never stored text, so owner-written labels cannot pass as approval.
+  const attribution = t(($) => $.approvedReviewSource, { date: entry.assessedOn });
+  return linked ? (
+    <Link
+      to="/organizations/$organizationSlug/performance-reviews/$reviewId"
+      params={{ organizationSlug, reviewId: entry.sourceReviewId }}
+      className="text-primary underline"
+    >
+      {attribution}
+    </Link>
+  ) : (
+    attribution
   );
 }

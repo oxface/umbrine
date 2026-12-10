@@ -87,15 +87,20 @@ export default {
   notes: 'Planning notes',
   baseline: 'Starting levels',
   baselineHelp:
-    'Self-reported ratings are provisional. Copies of approved levels retain their original review source. Starting snapshots do not create individual rubric-point findings.',
+    'Self-reported ratings are provisional. Copies of approved levels show their review and approval date, which you cannot edit; you can remove them or replace them with a self-reported level. Starting snapshots do not create individual rubric-point findings.',
   baselineDate: 'Previous assessment date',
   baselineSource: 'Assessment source',
   baselineNotes: 'Source details and qualifications',
   recordBaseline: 'Record level',
   baselineReplace:
     'Recording another starting level for a skill replaces its current planning entry and retains the earlier source in history.',
+  baselineReplaceApproved:
+    'This level was copied from an approved performance review. Saving replaces it with a provisional, self-reported level; the approved source is not carried over.',
   provisional: 'Provisional · self-reported',
   approvedSnapshot: 'Approved source · planning snapshot',
+  approvedReviewSource: 'Approved performance review · {{date}}',
+  selfReportedSource: 'Self-reported source',
+  selfReportedPrefix: 'Self-reported:',
   removeBaseline: 'Remove level',
   required: 'Complete this field.',
   searchSkills: 'Find a published skill',

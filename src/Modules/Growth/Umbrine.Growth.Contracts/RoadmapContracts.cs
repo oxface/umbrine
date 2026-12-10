@@ -5,6 +5,10 @@ namespace Umbrine.Growth.Contracts;
 
 public sealed record RoadmapProfileReference(string Slug, int Revision);
 
+/// <summary>A provisional or approved starting level for one skill.</summary>
+/// <remarks>When <paramref name="SourceReviewId" /> is set, the entry is a server-made copy of approved standing:
+/// <paramref name="Source" /> and <paramref name="Notes" /> are server-owned and saves reject any change to them.
+/// Otherwise both are owner-written, self-reported text.</remarks>
 public sealed record RoadmapBaseline(
     string SkillSlug,
     int Revision,

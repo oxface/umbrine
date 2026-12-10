@@ -62,6 +62,13 @@ its earlier source in attributable audit history; no point findings, assessor de
 historical review are invented. Confirmation and Personnel recognition require later independent
 business operations.
 
+A baseline copied from approved standing carries server-owned attribution: its review, approval
+date, fixed source label and notes. A save accepts such an entry only when it exactly equals an
+entry already stored on the roadmap or one in the current approved standing, so the owner can keep
+or remove it, or replace it with a provisional entry, but cannot change its attribution. Assistant
+applies use the same save rule. Views render approved entries from the review reference and date
+rather than stored text, and label owner-written sources as self-reported.
+
 Objectives have independent versions, so changing the overall plan does not stale an objective.
 A custom objective can omit skill links; otherwise it can reference levels or individual points
 across several published skill revisions. Several objectives can reference the same point. Explicit
@@ -117,7 +124,7 @@ Objectives default to a paged card backlog with a table alternative, server tota
 state/skill filters and overdue indicators. Both views open the same contextual editor through
 an objective query parameter, preserving reload, direct links and browser navigation. The
 editor separates details, linked requirements, progress/evidence and history into tabs.
-Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel. Shared dismissal and native
+Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel; self-reported source text is labelled as such. Shared dismissal and native
 navigation guards protect unsaved work. Tags use the same panel pattern. Full framework and
 Hiring assistant workspaces retain their main-page editors where the surrounding context is
 needed.
