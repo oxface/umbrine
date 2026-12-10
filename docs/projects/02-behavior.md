@@ -60,14 +60,13 @@ Approval of the assignment does not approve reported hours or overtime. The proj
 Employees submit and track requests under **Employee → Time reporting → Assignment requests**.
 They can withdraw a pending request. An employee has at most one pending request per work date; a
 second request for that date is rejected until the first is withdrawn, declined or assigned.
-A request's work date must fall between the requester's earliest open reporting month and
-90 days after today in the organization's calendar, and a person can hold at most 10 pending
-requests; withdrawing, declining or assigning a request frees its slot. A closed reporting month
-cannot receive reported work, so a date in any closed month, earlier or later, is refused. The
-first month a person could report is the month their account was linked, in the organization's
-time zone. These limits bound the
-queue and the notifications and emails sent to every assignment manager for each pending request;
-the [implementation guide](03-catalogue-and-assignments-implementation.md#pending-request-limits)
+A request's work date must be in an open reporting month, no earlier than the month the
+requester's account was linked, and no later than 90 days after today in the organization's
+calendar. Both date bounds use the organization's time zone. Reporting months close independently,
+so an earlier open month does not make a later closed month eligible. A person can hold at most
+10 pending requests; withdrawing, declining or assigning a request frees its slot. These limits
+bound the queue and the notifications and emails sent to every assignment manager for each pending
+request; the [implementation guide](03-catalogue-and-assignments-implementation.md#pending-request-limits)
 lists the host-configurable defaults.
 **Projects → Assignment requests** is the organization queue for people with the assignment
 management grant. Its **Pending** tab lists requests awaiting a decision; **Request history**
