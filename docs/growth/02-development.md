@@ -86,6 +86,8 @@ Removing or replacing an assessor preserves valid agreements, pending submission
 
 Assessor access covers the explicitly assigned roadmap and its ordinary saved objectives, notes, evidence, review records and referenced definitions. It does not extend to another roadmap, private assistant conversations, unapplied proposals, external historical assessment source documents or private HR/formal-review feedback. Closed roadmaps remain read-only. New roadmaps need new explicit assignments; prior objective-specific designations are not converted into broader authority.
 
+An assessor sees only the participants of their own assigned roadmap: the employee and that roadmap's assessors. The employee's person-wide mentor and reader roster is not part of a plan's participants, so a plan-only assessor does not see it. Mentors and readers with the Growth read permission see that roster through their own person-wide relationship; a person who is both an assessor and such a mentor or reader keeps it.
+
 ### Mentor access
 
 An assigned mentor or reader with the Growth read permission can follow the employee's active and retained roadmaps. This person-wide relationship continues across roadmap changes. Decision authority additionally requires an assessor assignment for the particular roadmap and approval permission.

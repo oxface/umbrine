@@ -126,6 +126,7 @@ public interface ISharedRoadmaps
         CancellationToken cancellationToken
     );
 
+    /// <summary>Reads the active (or latest admitted) workspace; the person-wide mentor/reader roster is included only for a current mentor/reader, never for a plan-only assessor.</summary>
     Task<SharedRoadmapWorkspace> GetAsync(string personSlug, CancellationToken cancellationToken);
 
     /// <summary>Lists only the active and closed roadmaps admitted through the current relationships and capabilities.</summary>
@@ -135,7 +136,7 @@ public interface ISharedRoadmaps
         CancellationToken cancellationToken
     );
 
-    /// <summary>Reads one assigned person's retained roadmap; another person's ID grants no access.</summary>
+    /// <summary>Reads one assigned person's retained roadmap; another person's ID grants no access. The roster follows the same rule as <see cref="GetAsync"/>.</summary>
     Task<SharedRoadmapWorkspace> GetRoadmapAsync(
         string personSlug,
         Guid roadmapId,

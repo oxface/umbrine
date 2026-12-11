@@ -155,6 +155,8 @@ Each independent assessor needs an active organization account linked to an appl
 
 Assessor reads expose the assigned roadmap's ordinary saved content, objective/review history and current or retained referenced definitions. Shared roadmap discovery, history counts and definition references are filtered to admitted roadmaps. Mentors/readers retain person-wide history access through their separate relationship. Neither route exposes private assistant dialogue, external historical assessment documents or HR/formal-review feedback.
 
+The shared workspace reads (`ISharedRoadmaps.GetAsync` and `GetRoadmapAsync`) attach the person-wide mentor/reader roster only when the caller currently holds a person-wide relationship: a matching mentor/reader assignment plus `growth.roadmap.view-assigned`. A caller admitted only through a roadmap assessor assignment receives an empty roster and sees the plan's participants through `IRoadmapAssessorReadership`; holding both relationships keeps the roster. The shared view omits the empty roster rather than reporting that no mentors or readers exist.
+
 ## Persistence and concurrent changes
 
 Growth owns these tenant-scoped tables:

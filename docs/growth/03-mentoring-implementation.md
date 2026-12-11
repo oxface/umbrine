@@ -73,7 +73,7 @@ assignment alone is insufficient, without claiming to inspect another user's eff
 | --- | --- | --- |
 | `IMentoringAssignments` | `/mentoring` | Search/page coordination summaries; get a participant set, eligible candidate page and assignment history; change a participant with the expected set version. |
 | `IMyRoadmapParticipants` | `/me/roadmap/participants` | Read the current employee's participants using existing own-roadmap admission. |
-| `ISharedRoadmaps` | `/shared-roadmaps` | Search/page only assigned employees; read the active workspace or a retained plan by ID, page all assigned-person roadmaps, and read objectives, changes and contextual published definitions. |
+| `ISharedRoadmaps` | `/shared-roadmaps` | Search/page only assigned employees; read the active workspace or a retained plan by ID, page all assigned-person roadmaps, and read objectives, changes and contextual published definitions. The workspace carries the mentor/reader roster only for a person-wide mentor/reader; a [plan-only assessor](03-roadmaps-implementation.md#roadmap-assessor-authority) receives none. |
 
 The write endpoint uses the existing organization/CSRF boundary. Other-person mutation methods are
 absent: `IMyRoadmap` still derives its owner from the actor. Own/shared objective lists reuse the
