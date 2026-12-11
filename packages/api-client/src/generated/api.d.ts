@@ -14707,6 +14707,8 @@ export interface components {
       advanceRequestId?: null | string;
       /** @default false */
       awaitsApproverReassignment: boolean;
+      /** Format: date-time */
+      voidedAt?: null | string;
     };
     ReportingCoverage: {
       /** Format: double */

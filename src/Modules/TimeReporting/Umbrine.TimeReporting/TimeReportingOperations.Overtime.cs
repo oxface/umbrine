@@ -163,7 +163,9 @@ internal sealed partial class TimeReportingOperations
                     )
                 )
             )
-            .OrderBy(request => request.Status != OvertimeStatus.Pending)
+            .OrderBy(request =>
+                request.Status != OvertimeStatus.Pending || request.VoidedAt != null
+            )
             .ThenBy(request => request.RequestedAt)
             .ThenBy(request => request.Id)
             .ToArrayAsync(cancellationToken);
@@ -268,18 +270,32 @@ internal sealed partial class TimeReportingOperations
 
         var actualHours = actual.Sum(entry => entry.Details.Hours);
         var excess = Math.Max(0, actualHours - Math.Max(0, expected - absence));
-        var actualRequests = requests.Where(request => request.EntryId.HasValue).ToArray();
+        var actualRequests = requests
+            .Where(request => request.EntryId.HasValue && request.VoidedAt is null)
+            .ToArray();
         var unrequested = Math.Max(0, excess - actualRequests.Sum(request => request.Hours));
         var byEntry = actualRequests
             .GroupBy(request => request.EntryId!.Value)
             .ToDictionary(group => group.Key, group => group.Sum(request => request.Hours));
-        var appliedByPlan = actualRequests
-            .Where(request => request.AdvanceRequestId.HasValue)
-            .GroupBy(request => request.AdvanceRequestId!.Value)
-            .ToDictionary(group => group.Key, group => group.Sum(request => request.Hours));
         var approvalsByWork = requests
             .Where(request => request.IsApprovedAdvance)
             .ToLookup(request => (request.Work.ProjectId, request.Work.WorkDate));
+        var approvalIds = requests
+            .Where(request => request.IsApprovedAdvance)
+            .Select(request => request.Id)
+            .ToArray();
+        // Applied work can follow a date change into another week, so count every live use.
+        var appliedByPlan = await db
+            .OvertimeRequests.AsNoTracking()
+            .Where(request =>
+                request.PersonId == person.Id
+                && request.AdvanceRequestId != null
+                && approvalIds.Contains(request.AdvanceRequestId.Value)
+                && request.VoidedAt == null
+            )
+            .GroupBy(request => request.AdvanceRequestId!.Value)
+            .Select(group => new { group.Key, Hours = group.Sum(request => request.Hours) })
+            .ToDictionaryAsync(group => group.Key, group => group.Hours, cancellationToken);
         var closedMonths = await db
             .MonthClosures.AsNoTracking()
             .Where(row =>
@@ -345,7 +361,9 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        var pending = requests.Where(request => request.Status == OvertimeStatus.Pending).ToArray();
+        var pending = requests
+            .Where(request => request.Status == OvertimeStatus.Pending && request.VoidedAt is null)
+            .ToArray();
         var designations = await projects.ListOvertimeApproverDesignationsAsync(
             pending.Select(request => request.Work.ProjectId).Distinct().ToArray(),
             cancellationToken
@@ -412,6 +430,45 @@ internal sealed partial class TimeReportingOperations
         );
     }
 
+    /// <summary>Keeps live reported-work requests bound to the work being submitted.</summary>
+    /// <remarks>Runs under the reporter's held reporting lock; the caller saves. Only returned
+    /// work that is submitted again can already carry requests, and only its submitted details
+    /// count, so private draft changes in between have no effect.</remarks>
+    private async Task ReconcileOvertimeWithResubmittedWorkAsync(
+        IReadOnlyCollection<TimeEntryRecord> submitted,
+        ReportingActor reporter,
+        CancellationToken cancellationToken
+    )
+    {
+        var rows = submitted.ToDictionary(row => row.Id);
+        var ids = rows.Keys.ToArray();
+        var requests = await db
+            .OvertimeRequests.Where(request =>
+                request.EntryId != null
+                && ids.Contains(request.EntryId.Value)
+                && request.AdjustmentMonth == null
+                && request.VoidedAt == null
+            )
+            .ToArrayAsync(cancellationToken);
+
+        foreach (var request in requests)
+        {
+            var details = rows[request.EntryId!.Value].Details;
+            var attribution = details.Attribution;
+            request.ReconcileWithResubmittedWork(
+                new(
+                    attribution.ProjectId,
+                    attribution.ProjectName,
+                    attribution.ArticleName,
+                    details.WorkDate,
+                    details.Hours
+                ),
+                ReportingDateRange.For(ReportingCoveragePeriod.Week, details.WorkDate).StartsOn,
+                reporter
+            );
+        }
+    }
+
     private async Task RequireAvailableOvertimeApproverAsync(
         Guid projectId,
         CancellationToken cancellationToken
@@ -445,6 +502,7 @@ internal sealed partial class TimeReportingOperations
             request.DecisionReason,
             request.Version,
             request.AdjustmentMonth,
-            request.AdvanceRequestId
+            request.AdvanceRequestId,
+            VoidedAt: request.VoidedAt
         );
 }

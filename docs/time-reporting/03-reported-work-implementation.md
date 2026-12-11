@@ -176,6 +176,18 @@ optional note. Refusal requires a reason. Overtime stores the reported work cont
 of request and leaves the original entry and ordinary project approval intact. This implements
 TIM-06 through TIM-08 for actual overtime.
 
+Submitting returned work applies the [resubmitted-work rule](02-behavior.md#overtime-after-resubmitted-work)
+in the same transaction, under the person's reporting lock. `OvertimeRequest.ReconcileWithResubmittedWork`
+compares each live request for an ordinary entry with the submitted details. A different project
+sets `VoidedAt` and `VoidedByUserId` and keeps the stored status, decision and work context as
+history. The same project replaces the stored work context with the submitted one and moves
+`WeekStart` to the week of the new date. Either change increments the request version, so a
+concurrent decision based on the earlier request fails with `409`, and deciding a voided request
+also returns `409`. Weekly excess, the approval queue order, closure readiness and overtime notices
+ignore voided requests. Advance approvals subtract applied hours from every live linked request,
+whichever week its work now falls in. `CK_overtime_requests_voided_work` allows voiding only
+ordinary reported-work requests.
+
 In the same Employee tab, **Request planned overtime** takes a date, a project with an active
 assignment on that date, and hours. The project approver sees planned requests in the same queue
 as actual requests. An approved plan can be selected when attributing an actual overtime

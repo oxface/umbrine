@@ -48,6 +48,9 @@ export default {
     'No other overtime approver is available for this project. A project catalogue manager must assign one before this can be decided.',
   overtimeAuthorized: 'Overtime authorized',
   overtimeRefused: 'Overtime refused',
+  overtimeVoided: 'Voided',
+  overtimeVoidedHelp:
+    'The work was resubmitted on another project, so this request no longer applies. It was: {{status}}. Request the overtime again for the new project.',
   overtimeDetails: 'Overtime request details',
   approveOvertime: 'Authorize overtime',
   refuseOvertime: 'Refuse overtime',

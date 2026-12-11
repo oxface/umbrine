@@ -22,7 +22,7 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                 .HasDefaultSchema("time_reporting")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -342,6 +342,12 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VoidedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly>("WeekStart")
                         .HasColumnType("date");
 
@@ -385,6 +391,8 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                     b.ToTable("overtime_requests", "time_reporting", t =>
                         {
                             t.HasCheckConstraint("CK_overtime_requests_positive_hours", "\"Hours\" > 0");
+
+                            t.HasCheckConstraint("CK_overtime_requests_voided_work", "(\"VoidedAt\" IS NULL AND \"VoidedByUserId\" IS NULL)\nOR (\"VoidedAt\" IS NOT NULL AND \"VoidedByUserId\" IS NOT NULL\n    AND \"EntryId\" IS NOT NULL AND \"AdjustmentMonth\" IS NULL)");
 
                             t.HasCheckConstraint("CK_overtime_requests_work_context", "(\"EntryId\" IS NULL AND \"EntryHours\" IS NULL AND \"ArticleName\" IS NULL\n    AND \"AdjustmentMonth\" IS NULL AND \"AdvanceRequestId\" IS NULL)\nOR (\"EntryId\" IS NOT NULL AND \"EntryHours\" IS NOT NULL AND \"ArticleName\" IS NOT NULL)");
                         });

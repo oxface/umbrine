@@ -151,11 +151,14 @@ internal sealed partial class TimeReportingOperations
         var requests = await db
             .OvertimeRequests.AsNoTracking()
             .Where(row =>
-                (
-                    row.Status == OvertimeStatus.Pending
-                    && row.PersonId != person.Id
-                    && approvalProjects.Contains(row.Work.ProjectId)
-                ) || (row.PersonId == person.Id && row.DecidedAt >= decisionWindow)
+                row.VoidedAt == null
+                && (
+                    (
+                        row.Status == OvertimeStatus.Pending
+                        && row.PersonId != person.Id
+                        && approvalProjects.Contains(row.Work.ProjectId)
+                    ) || (row.PersonId == person.Id && row.DecidedAt >= decisionWindow)
+                )
             )
             .ToArrayAsync(cancellationToken);
         foreach (var row in requests)
@@ -206,7 +209,7 @@ internal sealed partial class TimeReportingOperations
 
         var pending = await db
             .OvertimeRequests.AsNoTracking()
-            .Where(row => row.Status == OvertimeStatus.Pending)
+            .Where(row => row.Status == OvertimeStatus.Pending && row.VoidedAt == null)
             .ToArrayAsync(cancellationToken);
         var awaiting = await ReadAwaitingApproverReassignmentAsync(pending, cancellationToken);
         var configured = await projects.ListDesignationTimesAsync(

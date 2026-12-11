@@ -4,6 +4,7 @@ import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import {
   formatWorkDate,
   formatReportingMonth,
+  isOvertimeDecidable,
   OvertimeRequestStatus,
   OvertimeRequestTable,
   overtimeRequestKind,
@@ -137,7 +138,7 @@ function OvertimeDecisionPanel({
         {request.description && (
           <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">{request.description}</p>
         )}
-        {request.status === 'Pending' && (
+        {isOvertimeDecidable(request) && (
           <form
             className="grid gap-3 border-t border-border pt-3"
             onSubmit={(event) => {

@@ -65,3 +65,8 @@ assigned project, and the expected hours. After doing and reporting the work, us
 remaining approved hours. Request a separate decision for any additional eligible hours.
 Planned approval alone adds no reported hours. Refused overtime remains in the original
 work report with the decision recorded separately.
+
+If a reviewer returns work and you resubmit it on another project, its overtime requests are
+voided and stay listed with the earlier decision. Request the overtime again; the new project's
+overtime approver decides. Resubmitting on the same project with another date or article, or
+with fewer hours, keeps the requests and their decisions.
