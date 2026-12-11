@@ -16,6 +16,7 @@ import { expect, newAppContext, test, type APIResponse, type BrowserContext } fr
 import { expectNoHorizontalOverflow } from '../layout';
 import { readMail } from '../mail';
 import { expectAddress, expectSaved, expectScreen, openPopup } from '../readiness';
+import { transitionTimeout } from '../timeouts';
 
 const execute = promisify(execFile);
 type Schema = components['schemas'];
@@ -153,17 +154,19 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
     const collidingUrl =
       growthUrl + '?' + new URLSearchParams({ section: 'schedule', person: 'settings' });
     await hrPage.goto(collidingUrl);
+    // The modal makes the route landmark inert, so wait on the address and the dialog's settled read.
+    await expectAddress(hrPage, collidingUrl);
     const unknownPerson = hrPage.getByRole('dialog', { name: 'Review schedule', exact: true });
-    await expectScreen(hrPage, collidingUrl, unknownPerson);
     await expect(
       unknownPerson.getByText('This Growth record is unavailable.', { exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: transitionTimeout });
+    await unknownPerson.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(unknownPerson).toBeHidden();
+    await expectScreen(hrPage, growthUrl + '?section=schedule', schedule);
     await expect(
       hrPage.getByText('Default every 12 mo. · Prepare 1 mo. before the target', { exact: true }),
     ).toBeVisible();
     await expect(schedule.getByText('Unscheduled', { exact: true })).toBeVisible();
-    await unknownPerson.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(unknownPerson).toBeHidden();
     await schedule.getByRole('button', { name: employeeName, exact: true }).click();
     const record = hrPage.getByRole('dialog', { name: employeeName, exact: true });
     const targetOn = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
