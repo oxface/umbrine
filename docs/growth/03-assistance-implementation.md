@@ -41,6 +41,20 @@ inference. Business content, native adoption and audit commit atomically through
 cores as manual forms. Apply/Discard invoke no inference; stale sources and repeated adoption conflict.
 Refinement deliberately captures current saved sources.
 
+Retained model context is bound to the source snapshot it was built from. Planning (planning,
+skill, job-profile and skill-tag drafts), objective assistance (objective drafting, completion and
+submitted-claim coverage) and performance-review assistance (preparation, contribution,
+consolidation and both coverage checks) select it through `GrowthRefinementContext`: a refinement
+resumes the selected checkpoint/working history, whose assistant turns hold the previous proposal,
+only while the conversation's recorded source fingerprint equals the one captured for the current
+turn. Otherwise it starts a fresh native session from the currently admitted and authorized input,
+without the previous proposal or earlier turns, and records the new fingerprint. Deselected or
+removed sources therefore cannot return to the provider through history or a carried-forward
+proposal: for example progress removed from a completion claim, a deselected target profile, an
+assessor removed from a review or a definition, assessment or record that left the selection.
+Size reduction is not an authorization filter. The visible transcript keeps every turn and is
+never replayed to the model; a restart keeps the conversation's captured deployment.
+
 Adoption creates editable content or explicitly shares an advisory report. It never requests agreement,
 submits an assessment/claim, creates a human finding, confirms XP/levels, publishes a definition,
 advances a stage or approves work. Closed targets and accepted/cancelled objectives retain readable

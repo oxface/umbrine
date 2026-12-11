@@ -699,6 +699,94 @@ public sealed partial class GrowthObjectiveReviewTests
         Assert.Equal(3, recovered.Messages.Count(x => x.Role == "user"));
     }
 
+    [Fact]
+    public async Task ObjectiveAssistanceRefinement_DeselectedClaimProgress_StartsFreshWorkingHistory()
+    {
+        var setup = await AssistanceSetupAsync();
+        const string removed = "Deselected-progress-note-7d2a";
+        await using (var planning = fixture.Services(setup.Owner, setup.Organization.Id))
+            setup = setup with
+            {
+                Objective = await planning
+                    .GetRequiredService<IMyRoadmap>()
+                    .SaveObjectiveAsync(
+                        setup.Objective.Slug,
+                        new(
+                            setup.Objective.Content with
+                            {
+                                Progress =
+                                [
+                                    .. setup.Objective.Content.Progress,
+                                    new(
+                                        "extra",
+                                        new(2026, 11, 2),
+                                        removed,
+                                        [new("Extra", null, removed + " evidence")]
+                                    ),
+                                ],
+                            },
+                            setup.Objective.Version
+                        ),
+                        Token
+                    ),
+            };
+        await AgreeAsync(setup);
+        var slug = setup.Objective.Slug;
+        await using var own = fixture.Services(setup.Owner, setup.Organization.Id);
+        var reviews = own.GetRequiredService<IMyObjectiveReviews>();
+        var draft = await reviews.SaveClaimDraftAsync(
+            slug,
+            new("Completed the rollback work", ["note", "extra"], 0),
+            Token
+        );
+        const string firstInstruction = "Check both selected progress entries.";
+        var conversation = await own.GetRequiredService<IMyObjectiveAssistance>()
+            .GenerateAsync(
+                slug,
+                ObjectiveAssistanceKind.Completion,
+                new(firstInstruction, setup.Objective.Version),
+                Token
+            );
+        GrowthRefinementContextAssertions.Sends(fixture.InferenceClients.Requests.Last(), removed);
+        // The employee deselects one progress entry from the claim draft.
+        await reviews.SaveClaimDraftAsync(
+            slug,
+            new("Completed the rollback work", ["note"], draft.ClaimDraft.Version),
+            Token
+        );
+
+        await using var fresh = fixture.Services(setup.Owner, setup.Organization.Id);
+        var service = fresh.GetRequiredService<IMyObjectiveAssistance>();
+        const string restartInstruction = "Check the current claim only.";
+        var before = fixture.InferenceClients.Calls;
+        conversation = await service.RefineAsync(
+            slug,
+            conversation.Id,
+            new(restartInstruction, conversation.Version, setup.Objective.Version),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.StartsFreshTurn(restarted, removed, firstInstruction);
+        GrowthRefinementContextAssertions.Sends(restarted[0], "original evidence");
+        Assert.Contains(conversation.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await service.RefineAsync(
+            slug,
+            conversation.Id,
+            new("Shorten the narrative.", conversation.Version, setup.Objective.Version),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(removed, StringComparison.Ordinal)
+        );
+    }
+
     private async Task<Setup> AssistanceSetupAsync()
     {
         var setup = await SetupAsync();

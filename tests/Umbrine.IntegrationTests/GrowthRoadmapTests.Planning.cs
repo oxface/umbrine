@@ -909,6 +909,96 @@ public sealed partial class GrowthRoadmapTests
         Assert.Null(await assistant.LatestAsync(target, Token));
     }
 
+    [Fact]
+    public async Task PlanningRefinement_DeselectedTargetProfile_StartsFreshWorkingHistory()
+    {
+        var s = await PlanningSetupAsync();
+        const string removed = "Deselected-profile-guidance-5c1e";
+        RoadmapDetail roadmap;
+        await using (var setup = fixture.Services(s.Owner, s.Organization))
+        {
+            var profiles = setup.GetRequiredService<ITargetProfiles>();
+            var profile = await profiles.CreateAsync(Token);
+            profile = await profiles.SaveDraftAsync(
+                profile.Slug,
+                new(
+                    new("Platform lead", removed, [new(s.Skill.Slug, 1, "basic")]),
+                    profile.Version
+                ),
+                Token
+            );
+            profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+            roadmap = await setup
+                .GetRequiredService<IMyRoadmap>()
+                .SaveAsync(
+                    s.Roadmap.Id,
+                    new(
+                        s.Roadmap.Content with
+                        {
+                            TargetProfile = new(profile.Slug, 1),
+                        },
+                        s.Roadmap.Version,
+                        s.Roadmap.Title
+                    ),
+                    Token
+                );
+        }
+
+        const string firstInstruction =
+            "Previous assessment: Basic yesterday, for the selected profile.";
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var conversation = await scope
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .GenerateAsync(
+                new(
+                    new(GrowthDraftKind.Baseline, roadmap.Id, null),
+                    roadmap.Version,
+                    firstInstruction,
+                    []
+                ),
+                Token
+            );
+        GrowthRefinementContextAssertions.Sends(fixture.InferenceClients.Requests.Last(), removed);
+        // The owner deselects the target profile; its guidance is no longer a planning source.
+        await scope
+            .GetRequiredService<IMyRoadmap>()
+            .SaveAsync(
+                roadmap.Id,
+                new(roadmap.Content with { TargetProfile = null }, roadmap.Version, roadmap.Title),
+                Token
+            );
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var assistant = fresh.GetRequiredService<IGrowthPlanningAssistance>();
+        const string restartInstruction = "Previous assessment: plan from the current roadmap.";
+        var before = fixture.InferenceClients.Calls;
+        conversation = await assistant.RefineAsync(
+            conversation.Id,
+            new(conversation.Version, restartInstruction),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.StartsFreshTurn(restarted, removed, firstInstruction);
+        GrowthRefinementContextAssertions.Sends(restarted[0], s.Skill.Slug);
+        // The visible transcript keeps every submitted instruction.
+        Assert.Contains(conversation.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await assistant.RefineAsync(
+            conversation.Id,
+            new(conversation.Version, "Previous assessment: keep the date."),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(removed, StringComparison.Ordinal)
+        );
+    }
+
     private async Task<PlanningSetup> PlanningSetupAsync()
     {
         var (owner, organization) = await OrganizationAsync();

@@ -531,6 +531,83 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task ReviewAssistanceRefinement_RemovedAssessorSubmission_StartsFreshWorkingHistory()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        const string kept = "Kept-assessor-observation-3a1f";
+        const string removed = "Removed-assessor-observation-9b4c";
+        foreach (var (user, text) in new[] { (s.First, kept), (s.Second, removed) })
+        {
+            var current = await GetAsync(s, user, review.Id);
+            var participant = current.Participants.Single(x => x.Person.UserId == user);
+            current = await SaveAsync(s, user, review.Id, participant.Id, Content(s, text));
+            await SubmitAsync(s, user, current, participant.Id);
+        }
+
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var reviews = hr.GetRequiredService<IPerformanceReviews>();
+        review = await reviews.GetAsync(review.Id, Token);
+        Assert.Equal(PerformanceReviewState.Consolidating, review.State);
+        const string firstInstruction = "Check coverage of both submitted assessments.";
+        var conversation = await hr.GetRequiredService<IPerformanceReviewAssistance>()
+            .GenerateAsync(
+                review.Id,
+                new(
+                    ReviewAssistanceKind.ConsolidationCoverage,
+                    null,
+                    firstInstruction,
+                    review.Version
+                ),
+                Token
+            );
+        GrowthRefinementContextAssertions.Sends(fixture.InferenceClients.Requests.Last(), removed);
+        // Removing the assessor withdraws their submission from the consolidation sources.
+        review = await reviews.RemoveParticipantAsync(
+            review.Id,
+            new(
+                review.Version,
+                review.Participants.Single(x => x.Person.UserId == s.Second).Id,
+                "Assessor left the review"
+            ),
+            Token
+        );
+        Assert.Equal(PerformanceReviewState.Consolidating, review.State);
+
+        await using var fresh = fixture.Services(s.Hr, s.Organization);
+        var assistant = fresh.GetRequiredService<IPerformanceReviewAssistance>();
+        const string restartInstruction = "Check coverage of the current submissions.";
+        var before = fixture.InferenceClients.Calls;
+        conversation = await assistant.RefineAsync(
+            review.Id,
+            conversation.Id,
+            new(restartInstruction, conversation.Version),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.StartsFreshTurn(restarted, removed, firstInstruction);
+        GrowthRefinementContextAssertions.Sends(restarted[0], kept);
+        Assert.Contains(conversation.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await assistant.RefineAsync(
+            review.Id,
+            conversation.Id,
+            new("List the verification questions first.", conversation.Version),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(removed, StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
     public async Task ReviewAssistance_ConsolidationCopyingAssessorReaffirmation_RejectsProposal()
     {
         var s = await SetupAsync();
