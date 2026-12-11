@@ -608,6 +608,115 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task ReviewAssistance_AdoptAfterOwnReaffirmationChangedToNewAssessment_RejectsWithoutWriting()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var original = await StartAsync(s);
+        await AssessAsync(s, original.Id, Content(s, "Observed ability"));
+        await CloseAsync(s, original.Id, Content(s, "Approved", ReviewLevelDecision.Confirm));
+
+        var review = await StartAsync(s);
+        var p = review.Participants.Single(x => x.Person.UserId == s.First);
+        var source = Assert.Single(review.Sources, item => item.Kind == "standing");
+        var reaffirmed = Content(s, "I reaffirm the approved level").Skills[0] with
+        {
+            Basis = ReviewFindingBasis.Reaffirmed,
+            PriorSourceId = source.Id,
+        };
+        review = await SaveAsync(s, s.First, review.Id, p.Id, new([reaffirmed], "Reaffirmed"));
+        await using var scope = fixture.Services(s.First, s.Organization);
+        var assistant = scope.GetRequiredService<IPerformanceReviewAssistance>();
+        var kept = await assistant.GenerateAsync(
+            review.Id,
+            new(ReviewAssistanceKind.Contribution, p.Id, "Polish my draft", review.Version),
+            Token
+        );
+        var keptFinding = Assert.Single(kept.Proposal!.Contribution!.Skills);
+        Assert.Equal(ReviewFindingBasis.Reaffirmed, keptFinding.Basis);
+        Assert.Equal(source.Id, keptFinding.PriorSourceId);
+
+        review = await SaveAsync(s, s.First, review.Id, p.Id, Content(s, "Fresh observation"));
+        var draft = review.Contributions.Single(x =>
+            x.ParticipantId == p.Id && x.SubmittedAt == null
+        );
+        Assert.Equal(ReviewFindingBasis.NewAssessment, Assert.Single(draft.Content.Skills).Basis);
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            assistant.AdoptAsync(review.Id, kept.Id, new(kept.Version, review.Version), Token)
+        );
+
+        // The source binding above stops the earlier conversation. Bind the kept proposal to the
+        // changed draft, as a proposal retained across a validation-rule change would be, so only
+        // the adopt-time revalidation stands between it and the draft.
+        var current = await assistant.GenerateAsync(
+            review.Id,
+            new(ReviewAssistanceKind.Contribution, p.Id, "Polish my draft", review.Version),
+            Token
+        );
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using (
+            var copy = new NpgsqlCommand(
+                """
+                UPDATE growth.review_draft_conversations SET "Proposal" = kept."Proposal"
+                FROM growth.review_draft_conversations kept
+                WHERE kept."OrganizationId" = @organization AND kept."Id" = @kept
+                    AND growth.review_draft_conversations."OrganizationId" = @organization
+                    AND growth.review_draft_conversations."Id" = @current
+                """,
+                connection
+            )
+        )
+        {
+            copy.Parameters.AddWithValue("organization", s.Organization);
+            copy.Parameters.AddWithValue("kept", kept.Id);
+            copy.Parameters.AddWithValue("current", current.Id);
+            Assert.Equal(1, await copy.ExecuteNonQueryAsync(Token));
+        }
+
+        var audit = await CountHistoryAsync(connection, s.Organization);
+        Assert.True(audit > 0);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            assistant.AdoptAsync(review.Id, current.Id, new(current.Version, review.Version), Token)
+        );
+
+        var after = await GetAsync(s, s.First, review.Id);
+        Assert.Equal(review.Version, after.Version);
+        Assert.Equal(
+            review.Participants.Single(x => x.Id == p.Id).Version,
+            after.Participants.Single(x => x.Id == p.Id).Version
+        );
+        var unchanged = after.Contributions.Single(x =>
+            x.ParticipantId == p.Id && x.SubmittedAt == null
+        );
+        Assert.Equal(
+            JsonSerializer.Serialize(draft.Content),
+            JsonSerializer.Serialize(unchanged.Content)
+        );
+        Assert.Equal(audit, await CountHistoryAsync(connection, s.Organization));
+        await using var fresh = fixture.Services(s.First, s.Organization);
+        var latest = await fresh
+            .GetRequiredService<IPerformanceReviewAssistance>()
+            .LatestAsync(review.Id, ReviewAssistanceKind.Contribution, p.Id, Token);
+        Assert.Equal(current.Id, latest!.Id);
+        Assert.Equal("review", latest.Status);
+        Assert.Equal(current.Version, latest.Version);
+    }
+
+    private static async Task<long> CountHistoryAsync(
+        NpgsqlConnection connection,
+        Guid organization
+    )
+    {
+        await using var count = new NpgsqlCommand(
+            "SELECT count(*) FROM growth.history WHERE tenant_key = @tenant",
+            connection
+        );
+        count.Parameters.AddWithValue("tenant", organization.ToString("D"));
+        return (long)(await count.ExecuteScalarAsync(Token))!;
+    }
+
+    [Fact]
     public async Task ReviewAssistance_ConsolidationCopyingAssessorReaffirmation_RejectsProposal()
     {
         var s = await SetupAsync();
