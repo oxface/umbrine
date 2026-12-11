@@ -529,4 +529,57 @@ public sealed partial class GrowthPerformanceReviewTests
             JsonSerializer.Serialize(request.Select(x => x.Text))
         );
     }
+
+    [Fact]
+    public async Task ReviewAssistance_ConsolidationCopyingAssessorReaffirmation_RejectsProposal()
+    {
+        var s = await SetupAsync();
+        var original = await StartAsync(s);
+        await AssessAsync(s, original.Id, Content(s, "Observed ability"));
+        await CloseAsync(s, original.Id, Content(s, "Approved", ReviewLevelDecision.Confirm));
+
+        var review = await StartAsync(s);
+        var source = Assert.Single(review.Sources, item => item.Kind == "standing");
+        var reaffirmed = Content(s, "Assessor reaffirmed the same level").Skills[0] with
+        {
+            Basis = ReviewFindingBasis.Reaffirmed,
+            PriorSourceId = source.Id,
+        };
+        await AssessAsync(s, review.Id, new([reaffirmed], "Assessors reaffirmed"));
+
+        await using var scope = fixture.Services(s.Hr, s.Organization);
+        var reviews = scope.GetRequiredService<IPerformanceReviews>();
+        review = await reviews.GetAsync(review.Id, Token);
+        Assert.Contains(review.Contributions, item =>
+            item.SubmittedAt != null
+            && item.Content.Skills.Any(x => x.Basis == ReviewFindingBasis.Reaffirmed)
+        );
+        Assert.Empty(review.Consolidation!.Content.Skills);
+        var copied = new ReviewDraftProposal(
+            null,
+            new([reaffirmed with { Narrative = "Model-drafted result" }], "Drafted result"),
+            []
+        );
+
+        Assert.Throws<InvalidOperationException>(() =>
+            Umbrine.Growth.PerformanceReviews.Assistance.ReviewDraftAgent.Validate(
+                copied,
+                new(ReviewAssistanceKind.Consolidation, null, "Draft the result", review, [], [])
+            )
+        );
+
+        review = await reviews.SaveConsolidationAsync(
+            review.Id,
+            new(
+                review.Version,
+                review.Consolidation!.Version,
+                new([reaffirmed], "Consolidator reaffirmed")
+            ),
+            Token
+        );
+        Umbrine.Growth.PerformanceReviews.Assistance.ReviewDraftAgent.Validate(
+            copied,
+            new(ReviewAssistanceKind.Consolidation, null, "Draft the result", review, [], [])
+        );
+    }
 }
