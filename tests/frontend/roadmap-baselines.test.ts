@@ -234,6 +234,8 @@ void test('replacing an approved level starts a self-reported entry without the 
 
   await screen.open(approved.skillSlug);
   const panel = screen.panel();
+  // The approval date belongs to the approved copy; a self-reported replacement states its own.
+  assert.equal(panel.field(messages.baselineDate), '');
   assert.equal(panel.field(messages.baselineSource), '');
   assert.equal(panel.field(messages.baselineNotes), '');
   assert.ok(panel.text.includes(messages.baselineReplaceApproved));
@@ -241,6 +243,7 @@ void test('replacing an approved level starts a self-reported entry without the 
   await screen.close();
   await screen.open(provisional.skillSlug);
   const provisionalPanel = screen.panel();
+  assert.equal(provisionalPanel.field(messages.baselineDate), provisional.assessedOn);
   assert.equal(provisionalPanel.field(messages.baselineSource), provisional.source);
   assert.ok(provisionalPanel.text.includes(messages.baselineReplace));
 });

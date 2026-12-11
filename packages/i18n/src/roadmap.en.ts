@@ -94,7 +94,7 @@ export default {
   baselineReplace:
     'Recording another starting level for a skill replaces its current planning entry and retains the earlier source in history.',
   baselineReplaceApproved:
-    'This level was copied from an approved performance review. Saving replaces it with a provisional, self-reported level; the approved source is not carried over.',
+    'This level was copied from an approved performance review. Saving replaces it with a provisional, self-reported level; the approved date and source are not carried over.',
   provisional: 'Provisional · self-reported',
   approvedSnapshot: 'Approved source · planning snapshot',
   approvedReviewSource: 'Approved performance review · {{date}}',

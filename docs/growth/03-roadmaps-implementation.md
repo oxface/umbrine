@@ -124,7 +124,7 @@ Objectives default to a paged card backlog with a table alternative, server tota
 state/skill filters and overdue indicators. Both views open the same contextual editor through
 an objective query parameter, preserving reload, direct links and browser navigation. The
 editor separates details, linked requirements, progress/evidence and history into tabs.
-Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel; self-reported source text is labelled as such. Shared dismissal and native
+Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel; self-reported source text is labelled as such. Replacing an approved row opens an empty date, source and notes, so the provisional entry never inherits the approval date or text. Shared dismissal and native
 navigation guards protect unsaved work. Tags use the same panel pattern. Full framework and
 Hiring assistant workspaces retain their main-page editors where the surrounding context is
 needed.

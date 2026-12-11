@@ -213,7 +213,8 @@ function BaselineForm({
   initial?: Baseline;
 }) {
   const { t } = useTranslation('roadmap');
-  // An approved copy's attribution is server-owned; a replacement starts as owner-written text.
+  // An approved copy's attribution and date are server-owned; a replacement starts as an empty
+  // self-reported entry so it never carries the approval date or text by default.
   const replacingApproved = Boolean(initial?.sourceReviewId);
   const form = useForm({
     defaultValues: {
@@ -225,7 +226,7 @@ function BaselineForm({
             pointKey: null,
           } as Requirement)
         : (null as Requirement | null),
-      assessedOn: initial?.assessedOn ?? '',
+      assessedOn: replacingApproved ? '' : (initial?.assessedOn ?? ''),
       source: replacingApproved ? '' : (initial?.source ?? ''),
       notes: replacingApproved ? '' : (initial?.notes ?? ''),
     },
