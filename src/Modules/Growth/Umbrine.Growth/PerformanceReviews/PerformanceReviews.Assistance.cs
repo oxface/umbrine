@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth.Assistance;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.PerformanceReviews.Assistance;
 using Umbrine.Inference.Allowance;
@@ -219,40 +220,31 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         {
             // Roll back provisional checkpoints, then record the failed turn so the unfinished
             // preparation never stays the latest conversation.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            await LockFailureTargetAsync(row, cancellationToken);
-            row = await LockDraftAsync(
-                reviewId,
-                row.Id,
-                row.Version,
-                "preparing",
+            await GrowthFailedTurn.RecordAdmittedAfterLockAsync(
+                db,
+                transaction,
+                async token =>
+                {
+                    await LockFailureTargetAsync(row, token);
+                    return await LockDraftAsync(reviewId, row.Id, row.Version, "preparing", token);
+                },
+                token => CaptureDraftInputAsync(reviewId, row.Kind, row.ParticipantId, "", token),
+                async (failed, token) =>
+                {
+                    await DiscardEarlierFailedDraftsAsync(failed, token);
+                    failed.Status = "failed";
+                    failed.UpdatedAt = clock.GetUtcNow();
+                    failed.Version++;
+                    await new ReviewDraftTranscript(db, failed).AppendAsync(
+                        "activity",
+                        "failed",
+                        null,
+                        failed.UpdatedAt,
+                        token
+                    );
+                },
                 cancellationToken
             );
-            await CaptureDraftInputAsync(
-                reviewId,
-                row.Kind,
-                row.ParticipantId,
-                "",
-                cancellationToken
-            );
-
-            await DiscardEarlierFailedDraftsAsync(row, cancellationToken);
-            row.Status = "failed";
-            row.UpdatedAt = clock.GetUtcNow();
-            row.Version++;
-            await new ReviewDraftTranscript(db, row).AppendAsync(
-                "activity",
-                "failed",
-                null,
-                row.UpdatedAt,
-                cancellationToken
-            );
-            await db.SaveChangesAsync(cancellationToken);
-            await failure.CommitAsync(cancellationToken);
             throw;
         }
 
@@ -328,43 +320,40 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         {
             // Roll back provisional checkpoints and the instruction, then record the failed turn
             // without advancing the selected proposal.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await CaptureDraftInputAsync(
-                reviewId,
-                row.Kind,
-                row.ParticipantId,
-                "",
+            await GrowthFailedTurn.RecordAsync(
+                db,
+                transaction,
+                token => CaptureDraftInputAsync(reviewId, row.Kind, row.ParticipantId, "", token),
+                token =>
+                    LockDraftAsync(
+                        reviewId,
+                        conversationId,
+                        request.ExpectedVersion,
+                        "review",
+                        token
+                    ),
+                async (failed, token) =>
+                {
+                    failed.UpdatedAt = clock.GetUtcNow();
+                    failed.Version++;
+                    var failedTranscript = new ReviewDraftTranscript(db, failed);
+                    await failedTranscript.AppendAsync(
+                        "instruction",
+                        request.Instruction,
+                        null,
+                        failed.UpdatedAt,
+                        token
+                    );
+                    await failedTranscript.AppendAsync(
+                        "activity",
+                        "failed",
+                        null,
+                        failed.UpdatedAt,
+                        token
+                    );
+                },
                 cancellationToken
             );
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            row = await LockDraftAsync(
-                reviewId,
-                conversationId,
-                request.ExpectedVersion,
-                "review",
-                cancellationToken
-            );
-            row.UpdatedAt = clock.GetUtcNow();
-            row.Version++;
-            transcript = new ReviewDraftTranscript(db, row);
-            await transcript.AppendAsync(
-                "instruction",
-                request.Instruction,
-                null,
-                row.UpdatedAt,
-                cancellationToken
-            );
-            await transcript.AppendAsync(
-                "activity",
-                "failed",
-                null,
-                row.UpdatedAt,
-                cancellationToken
-            );
-            await db.SaveChangesAsync(cancellationToken);
-            await failure.CommitAsync(cancellationToken);
             throw;
         }
 
