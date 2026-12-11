@@ -779,6 +779,91 @@ public sealed class OpeningsTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task OpeningRefinement_UnlinkedTypeRubric_StartsFreshWorkingHistory()
+    {
+        var data = await PrepareAsync();
+        const string unlinked = "Evidence for ";
+        const string firstInstruction = "Set Strong targets and High priority.";
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(opening.Version, opening.SourceVersion, firstInstruction),
+                    Token
+                );
+            Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+                message.Text.Contains(unlinked, StringComparison.Ordinal)
+            );
+            Assert.NotEmpty(conversation.Proposal!.Requirements);
+
+            // Unlinking the Opening type removes its rubric from the Opening's sources.
+            opening = await scope
+                .GetRequiredService<IOpeningsService>()
+                .SaveDraftAsync(
+                    opening.Slug,
+                    new(
+                        opening.Draft with
+                        {
+                            OpeningType = null,
+                        },
+                        opening.Version,
+                        opening.SourceVersion
+                    ),
+                    Token
+                );
+        }
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var conversations = fresh.GetRequiredService<IOpeningConversations>();
+        const string restartInstruction = "Improve description only.";
+        var before = fixture.InferenceClients.Calls;
+        var refined = await conversations.RefineProposalAsync(
+            opening.Slug,
+            conversation.Id,
+            new(opening.Version, opening.SourceVersion, conversation.Version, restartInstruction),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, unlinked, firstInstruction);
+        Assert.Null(ReadInput(restarted[^1]).PreviousProposal);
+        Assert.Empty(refined.Proposal!.Requirements);
+        Assert.Contains(refined.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await conversations.RefineProposalAsync(
+            opening.Slug,
+            refined.Id,
+            new(
+                opening.Version,
+                opening.SourceVersion,
+                refined.Version,
+                "Shorten the description."
+            ),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(unlinked, StringComparison.Ordinal)
+        );
+        Assert.NotNull(ReadInput(resumed[^1]).PreviousProposal);
+
+        static OpeningDraftInput ReadInput(Microsoft.Extensions.AI.ChatMessage[] request) =>
+            System.Text.Json.JsonSerializer.Deserialize<OpeningDraftInput>(
+                request.Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User).Text,
+                System.Text.Json.JsonSerializerOptions.Web
+            )!;
+    }
+
+    [Fact]
     public async Task OpeningConversation_ChangedSourceAfterGeneration_RejectsAdoptionWithoutAdvancingHead()
     {
         var data = await PrepareAsync();

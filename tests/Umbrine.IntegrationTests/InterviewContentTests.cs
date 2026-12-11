@@ -312,6 +312,122 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task InterviewContentRefinement_UnlinkedRubric_StartsFreshWorkingHistory()
+    {
+        var data = await PrepareAsync();
+        const string unlinked = "Observable ";
+        const string firstInstruction = "Draft from both linked rubrics.";
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var criteria = scope.GetRequiredService<ICriteriaService>();
+            var current = await criteria.CreateAsync(Token);
+            current = await criteria.SaveDraftAsync(
+                current.Slug,
+                new(
+                    new(
+                        "Retry design",
+                        "Design retries",
+                        current
+                            .Draft!.Content.Levels.Select(level =>
+                                level with
+                                {
+                                    Description = "Current " + level.Label + " evidence.",
+                                }
+                            )
+                            .ToArray()
+                    ),
+                    "",
+                    current.Version
+                ),
+                Token
+            );
+            var service = scope.GetRequiredService<IInterviewContentService>();
+            var guidance = new InterviewLevelGuidance[]
+            {
+                new("strong", "Concrete evidence.", "Probe depth."),
+            };
+            var linked = await service.SaveDraftAsync(
+                data.Item.Slug,
+                new(
+                    data.Item.Draft!.Content with
+                    {
+                        Criteria =
+                        [
+                            data.Item.Draft.Content.Criteria[0],
+                            new(current.Slug, 1, guidance),
+                        ],
+                    },
+                    data.Item.Draft.Context,
+                    data.Item.Version
+                ),
+                Token
+            );
+            var conversation = await scope
+                .GetRequiredService<IInterviewContentConversations>()
+                .GenerateProposalAsync(
+                    data.Item.Slug,
+                    new(linked.Version, firstInstruction),
+                    Token
+                );
+            Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+                message.Text.Contains(unlinked, StringComparison.Ordinal)
+            );
+            Assert.NotNull(conversation.Proposal);
+
+            // Unlinking the first rubric removes it from the item's sources.
+            await service.SaveDraftAsync(
+                data.Item.Slug,
+                new(
+                    linked.Draft!.Content with
+                    {
+                        Criteria = [new(current.Slug, 1, guidance)],
+                    },
+                    linked.Draft.Context,
+                    linked.Version
+                ),
+                Token
+            );
+        }
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var conversations = fresh.GetRequiredService<IInterviewContentConversations>();
+        var retained = (await conversations.GetLatestConversationAsync(data.Item.Slug, Token))!;
+        var item = await fresh
+            .GetRequiredService<IInterviewContentService>()
+            .GetAsync(data.Item.Slug, Token);
+        const string restartInstruction = "Draft only from the linked rubric.";
+        var before = fixture.InferenceClients.Calls;
+        var refined = await conversations.RefineProposalAsync(
+            data.Item.Slug,
+            retained.Id,
+            new(item.Version, retained.Version, restartInstruction),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, unlinked, firstInstruction);
+        Assert.Contains(refined.Messages, message => message.Text == firstInstruction);
+        Assert.DoesNotContain(refined.Proposal!.Criteria, reference =>
+            reference.CriterionSlug == data.Criterion.Slug
+        );
+
+        // Unchanged sources keep the conversation's working history.
+        before = fixture.InferenceClients.Calls;
+        await conversations.RefineProposalAsync(
+            data.Item.Slug,
+            refined.Id,
+            new(item.Version, refined.Version, "Improve failure follow-ups."),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(unlinked, StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
     public async Task InterviewContentConversation_ChangedRubricOrRevokedAuthority_RefusesApply()
     {
         var data = await PrepareAsync();

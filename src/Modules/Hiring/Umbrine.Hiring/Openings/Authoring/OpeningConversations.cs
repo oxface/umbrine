@@ -164,11 +164,18 @@ internal sealed class OpeningConversations(
             request.ConversationVersion,
             cancellationToken
         );
-        var previous = row.Proposal;
+
+        // The client saw the current sources, but earlier turns, the previous proposal and its catalogue
+        // observations were built from the recorded ones; only an unchanged snapshot resumes them.
+        var retained = AuthoringRefinementContext.Select(
+            row.SourceVersion,
+            target.Detail.SourceVersion,
+            row.Proposal
+        );
         var input = await CreateDraftInputAsync(
             target.Detail,
             request.Instruction,
-            previous,
+            retained.PreviousProposal,
             cancellationToken
         );
         ValidateInput(input);
@@ -193,11 +200,13 @@ internal sealed class OpeningConversations(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, input, cancellationToken);

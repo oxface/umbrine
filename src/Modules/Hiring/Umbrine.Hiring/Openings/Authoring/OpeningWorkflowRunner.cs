@@ -30,6 +30,10 @@ internal sealed partial class OpeningWorkflowRunner(
     ILogger<OpeningWorkflowRunner> logger
 )
 {
+    /// <summary>Starts a fresh native session for the initial draft or a refinement after a source change.</summary>
+    /// <remarks>A restart keeps the conversation's captured deployment and replaces its selected checkpoint.
+    /// Catalogue observations belong to the session that made them, so a fresh session starts without
+    /// earlier observations and records only what its own tool calls observe.</remarks>
     public async Task StartAsync(
         OpeningConversationRow conversation,
         OpeningDraftInput input,
@@ -41,14 +45,11 @@ internal sealed partial class OpeningWorkflowRunner(
             allowance,
             db.RequiredOrganization
         );
-        conversation.Deployment = (
-            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
-        )?.DefaultModelId
-            ?? conversation.Model;
-        var references = new OpeningScopeReferences(
-            conversation.Catalogue,
-            conversation.TypeCatalogue
-        );
+        if (conversation.CheckpointId is null)
+            conversation.Deployment = client.GetService<ChatClientMetadata>()?.DefaultModelId
+                ?? conversation.Model;
+
+        var references = new OpeningScopeReferences([], []);
         var graph = BuildWorkflow(client, conversation, references);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(

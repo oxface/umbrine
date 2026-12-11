@@ -167,11 +167,16 @@ internal sealed class InterviewContentConversations(
             ) >= AuthoringHistoryPolicy.MaximumConversationTurns
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
-        row.InputVersion = item.Version;
-        row.InputSourceVersion = InterviewContentLibraryContext.Version(
-            input.Criteria,
-            input.Library!
+
+        // Earlier turns may carry an unlinked rubric or library text, so only an unchanged snapshot resumes.
+        var sourceVersion = InterviewContentLibraryContext.Version(input.Criteria, input.Library!);
+        var retained = AuthoringRefinementContext.Select(
+            row.InputSourceVersion,
+            sourceVersion,
+            row.Proposal
         );
+        row.InputVersion = item.Version;
+        row.InputSourceVersion = sourceVersion;
         await AppendTranscriptEntryAsync(
             row,
             "instruction",
@@ -184,11 +189,13 @@ internal sealed class InterviewContentConversations(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);

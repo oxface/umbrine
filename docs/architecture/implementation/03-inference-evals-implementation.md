@@ -135,15 +135,19 @@ indefinitely ([retention](03-agent-persistence-implementation.md#retention-and-e
 The allowance transport separately rejects serialized message payloads over 2 MiB.
 Allowance reservations still conservatively count encoded bytes plus output/instruction overhead.
 
-Retained model context is bound to the source snapshot it was built from. Hiring reviewed-draft
-conversations whose inputs carry a source fingerprint (candidate briefs, interview preparation,
-Opening blueprints and interview reports) select it through `AuthoringRefinementContext`: a
+Retained model context is bound to the source snapshot it was built from. Every Hiring
+reviewed-draft conversation whose input carries a source fingerprint selects it through
+`AuthoringRefinementContext`: candidate briefs, interview preparation, Opening authoring, Opening
+blueprints, interview content items, interview content batches and interview reports. A
 refinement resumes the selected checkpoint/working history and supplies the previous proposal only
 while the conversation's recorded fingerprint equals the current one. Otherwise it starts a fresh
 native session from the currently admitted and authorized input, without the previous proposal or
-earlier turns. Removed, deselected or no-longer-authorized source text therefore cannot return to
-the provider through history or a carried-forward proposal. Size reduction is not an authorization
-filter. The visible transcript keeps every turn and is never replayed to the model.
+earlier turns; Opening authoring also starts that session with no earlier catalogue observations.
+Removed, deselected or no-longer-authorized source text therefore cannot return to the provider
+through history or a carried-forward proposal. Size reduction is not an authorization filter. The
+visible transcript keeps every turn and is never replayed to the model. Criterion and Opening type
+conversations have no selected sources: their input is the record's own draft, and Opening type
+catalogue observations are criteria the author must still be allowed to view on every turn.
 
 The shared composer has no HTML character cutoff: pasted messages stay intact. Both authoring
 agents admit their complete serialized current input (draft, Background notes, instructions and,

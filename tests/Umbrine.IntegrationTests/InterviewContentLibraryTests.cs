@@ -372,6 +372,71 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task InterviewContentBatchRefinement_RemovedLibraryItem_StartsFreshWorkingHistory()
+    {
+        var data = await PrepareAsync();
+        var removed = data.Item.Draft!.Content.Text.Prompt;
+        const string firstInstruction = "Draft questions unlike the library.";
+        InterviewContentBatch batch;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            batch = await scope
+                .GetRequiredService<IInterviewContentBatches>()
+                .GenerateAsync(
+                    new(
+                        data.Criterion.Slug,
+                        1,
+                        InterviewContentKind.Question,
+                        2,
+                        "",
+                        firstInstruction
+                    ),
+                    Token
+                );
+            Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+                message.Text.Contains(removed, StringComparison.Ordinal)
+            );
+
+            // Deleting the unused draft removes it from the batch's library context.
+            await scope
+                .GetRequiredService<IInterviewContentService>()
+                .RemoveAsync(data.Item.Slug, data.Item.Version, Token);
+        }
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var batches = fresh.GetRequiredService<IInterviewContentBatches>();
+        Assert.True((await batches.GetAsync(batch.Id, Token)).IsStale);
+        const string restartInstruction = "Draft questions from the current library.";
+        var before = fixture.InferenceClients.Calls;
+        batch = await batches.RefineAsync(batch.Id, new(batch.Version, restartInstruction), Token);
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, removed, firstInstruction);
+        Assert.Null(ReadInput(restarted[^1]).CurrentDraft);
+        Assert.False(batch.IsStale);
+        Assert.Contains(batch.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the batch's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await batches.RefineAsync(batch.Id, new(batch.Version, "Add failure follow-ups."), Token);
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(removed, StringComparison.Ordinal)
+        );
+        Assert.NotNull(ReadInput(resumed[^1]).CurrentDraft);
+
+        static InterviewContentBatchInput ReadInput(
+            Microsoft.Extensions.AI.ChatMessage[] request
+        ) =>
+            JsonSerializer.Deserialize<InterviewContentBatchInput>(
+                request.Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User).Text,
+                JsonSerializerOptions.Web
+            )!;
+    }
+
+    [Fact]
     public async Task InterviewContentExclusions_OtherOwnerOrOrganization_CannotReadRestoreOrInfluenceGeneration()
     {
         var data = await PrepareAsync();

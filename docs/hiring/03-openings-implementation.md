@@ -153,11 +153,16 @@ after subsequent definition edits.
 
 The composer starts generation when there is no active conversation or the user selects New
 conversation. In a conversation awaiting review or already applied, sending further instructions
-calls `RefineProposalAsync`, restoring its native checkpoint and agent history with the current
-saved Opening, selected source snapshot and previous proposal. Apply adopts the proposal without
-inference and leaves a native review request available for another refinement. Discard closes
-that conversation; a later send starts a new one. Refinement generates another reviewable proposal
-and does not change saved Background notes or automatically apply business changes.
+calls `RefineProposalAsync`. While the Opening source fingerprint is unchanged, it restores its
+native checkpoint and agent history with the current saved Opening, selected source snapshot and
+previous proposal. After a source change, such as an unlinked Opening type or a removed additional
+criterion, it starts a fresh native session from the currently resolved Opening only, without the
+previous proposal, earlier turns or earlier catalogue observations, so removed rubric text never
+reaches the provider again. The visible transcript is retained but not replayed. Apply adopts the
+proposal without inference and leaves a native review request available for another refinement.
+Discard closes that conversation; a later send starts a new one. Refinement generates another
+reviewable proposal and does not change saved Background notes or automatically apply business
+changes.
 
 ## Specialist handoff, typed state and forms
 

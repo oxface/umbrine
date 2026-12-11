@@ -79,6 +79,11 @@ even when the library later exceeds that bound; pending work is marked stale. To
 larger libraries remains later work. Criterion sources and library/exclusion snapshots contribute
 to the proposal source fingerprint. Apply locks sources and library writes, reloads the permitted
 context and rejects stale proposals before adopting anything. Refinement refreshes those inputs.
+Refinement resumes the working history, and a batch also supplies its latest proposal, only while
+that fingerprint is unchanged. After a source change, such as an unlinked rubric or a library item
+that was deleted, the refinement starts a fresh native session from the current sources without the
+earlier proposal or turns, so removed text never reaches the provider again. The visible transcript
+is retained but not replayed.
 The library lock serializes short business/exclusion writes, not model generation.
 
 Hiring owns typed JSONB proposal documents, [relational exclusion snapshots](03-relational-business-state.md) and the additional
