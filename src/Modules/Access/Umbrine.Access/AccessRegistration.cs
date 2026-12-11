@@ -77,6 +77,15 @@ public static class AccessRegistration
                 "Access write limits must be positive."
             )
             .ValidateOnStart();
+        services
+            .AddOptions<WorkingCalendarLimits>()
+            .Validate(
+                limits =>
+                    limits.HolidaysPerList > 0
+                    && limits.HolidaysPerOrganization >= limits.HolidaysPerList,
+                "Working calendar limits must be positive, and the organization limit must allow a full holiday list."
+            )
+            .ValidateOnStart();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();
         AddOperationsPersistence(services, connectionString);

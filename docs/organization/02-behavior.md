@@ -40,6 +40,16 @@ destination year retains the holiday name. Choose observed dates again for the n
 The [shared calendar rules](../platform/02-shared-conventions.md#dates-business-time-and-calendars)
 govern how other workflows use it.
 
+The calendar keeps a bounded number of holidays so every workflow that reads it stays fast. By
+default the shared list and each location's list hold up to 400 holidays, roughly 20 years at 20
+holidays a year. The organization holds up to 4,000 holidays across all lists, for example the full
+shared list plus 30 locations with 8 years of 15 local holidays. An observed day off belongs to its
+holiday and does not count separately. A save over either limit changes nothing and says whether
+one list or the organization total is too large; remove holidays that are no longer needed and save
+again. The
+[host configuration](../architecture/implementation/03-foundation-implementation.md#working-calendar-size-budget)
+can set other limits.
+
 ## Organization structure
 
 Organization Structure owns organizational-unit and location definitions and their structural relationships. [Personnel owns each person's dated affiliations with those units/locations and reporting relationships](../personnel/02-people-and-relationships.md#organization-structure). [Team definitions and membership belong to Projects](../projects/02-behavior.md#team-and-individual-participation). These business ownership boundaries are agreed; exact module packaging and contracts remain focused design.

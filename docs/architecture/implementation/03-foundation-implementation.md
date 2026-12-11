@@ -121,6 +121,30 @@ The defaults are the approved limits. `AccessWriteLimits` lets a host bind other
 validation rejects zero or negative values. Only the isolated E2E AppHost overrides the organization
 limit, because each fixture-backed journey seeds its own organization with the shared review owner.
 
+### Working calendar size budget
+
+[Working calendars](../../organization/02-behavior.md#working-calendar) have a size budget.
+`WorkingCalendarLimits` binds from `Access:WorkingCalendarLimits`:
+
+| Option | Default | Counts |
+| --- | --- | --- |
+| `HolidaysPerList` | 400 | Holidays in the shared list or in one location's list |
+| `HolidaysPerOrganization` | 4000 | Holidays across the shared list and every location list |
+
+A holiday with an observed day off is one entry. A country typically has 10 to 20 public holidays
+a year, so a list at the default holds about 20 years. The organization default fits the full
+shared list plus 30 locations, each with 8 years of 15 local holidays. Startup validation requires
+a positive list limit and an organization limit at least as large as one list.
+
+`SaveWorkingCalendarAsync` counts the lists right after the administrator check. When the request
+omits location holidays, the stored location lists count instead. The check runs before entry,
+observed-date and location validation. An over-budget save throws `AccessValidationException`
+without changing the calendar, version or audit history. The host maps it to HTTP 422 with
+`urn:umbrine:problem:organization.working-calendar.holiday-limit` (organization total) or
+`urn:umbrine:problem:organization.working-calendar.list-holiday-limit` (one list). The save endpoint
+also sets a request body limit of 16 KiB plus 1.5 KiB per allowed holiday: an entry whose name has
+every character JSON-escaped still fits. No host overrides these defaults.
+
 The finite Migrator explicitly composes Access, Personnel, Hiring, Handbook, Growth, Projects,
 Time Reporting and inference persistence setup. Modules own their migrations and schema/table
 grants. The host creates/updates the customer, invitation-worker and Operator logins when
