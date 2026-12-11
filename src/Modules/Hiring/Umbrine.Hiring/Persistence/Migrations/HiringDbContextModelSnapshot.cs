@@ -3377,6 +3377,11 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.Property<string>("CheckpointId")
                         .HasColumnType("text");
 
+                    b.Property<string>("ContextSourceVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Deployment")
                         .IsRequired()
                         .HasMaxLength(100)

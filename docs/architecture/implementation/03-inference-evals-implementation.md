@@ -142,7 +142,8 @@ blueprints, interview content items, interview content batches and interview rep
 refinement resumes the selected checkpoint/working history and supplies the previous proposal only
 while the conversation's recorded fingerprint equals the current one. Otherwise it starts a fresh
 native session from the currently admitted and authorized input, without the previous proposal or
-earlier turns; Opening authoring also starts that session with no earlier catalogue observations.
+earlier turns; Opening authoring also starts that session with no earlier catalogue observations,
+including after an Apply that changed the Opening's own sources.
 Removed, deselected or no-longer-authorized source text therefore cannot return to the provider
 through history or a carried-forward proposal. Size reduction is not an authorization filter. The
 visible transcript keeps every turn and is never replayed to the model. Criterion and Opening type

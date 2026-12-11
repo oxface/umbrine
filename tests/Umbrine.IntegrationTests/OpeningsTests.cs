@@ -864,6 +864,81 @@ public sealed class OpeningsTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task OpeningRefinement_AfterApplyChangedSources_StartsFreshWorkingHistory()
+    {
+        var data = await PrepareAsync();
+        const string firstInstruction = "infer scope and cover AI Engineering";
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IOpeningConversations>();
+            opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
+            conversation = await service.GenerateProposalAsync(
+                opening.Slug,
+                new(opening.Version, opening.SourceVersion, firstInstruction),
+                Token
+            );
+            var before = opening.SourceVersion;
+            opening = await service.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            );
+            Assert.NotEqual(before, opening.SourceVersion);
+            conversation = (await service.GetLatestConversationAsync(opening.Slug, Token))!;
+            Assert.False(conversation.IsStale);
+        }
+
+        // Apply changed the Opening's sources, so the earlier turns no longer match the current selection.
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var conversations = fresh.GetRequiredService<IOpeningConversations>();
+        const string restartInstruction = "infer scope; retain AI Engineering";
+        var calls = fixture.InferenceClients.Calls;
+        var refined = await conversations.RefineProposalAsync(
+            opening.Slug,
+            conversation.Id,
+            new(opening.Version, opening.SourceVersion, conversation.Version, restartInstruction),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(calls).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, firstInstruction);
+        Assert.Null(ReadInput(restarted[0]).PreviousProposal);
+        Assert.Equal(
+            CriterionSuggestionAction.Reuse,
+            Assert.Single(refined.Proposal!.Scope!.AdditionalCriteria).Criterion.Action
+        );
+
+        // An Apply that keeps the sources keeps the working history.
+        opening = await conversations.ApplyProposalAsync(
+            opening.Slug,
+            refined.Id,
+            new(opening.Version, refined.Version),
+            Token
+        );
+        refined = (await conversations.GetLatestConversationAsync(opening.Slug, Token))!;
+        calls = fixture.InferenceClients.Calls;
+        await conversations.RefineProposalAsync(
+            opening.Slug,
+            refined.Id,
+            new(opening.Version, opening.SourceVersion, refined.Version, "infer scope; keep it"),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(calls).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.NotNull(ReadInput(resumed[0]).PreviousProposal);
+
+        static OpeningDraftInput ReadInput(Microsoft.Extensions.AI.ChatMessage[] request) =>
+            System.Text.Json.JsonSerializer.Deserialize<OpeningDraftInput>(
+                request.Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User).Text,
+                System.Text.Json.JsonSerializerOptions.Web
+            )!;
+    }
+
+    [Fact]
     public async Task OpeningConversation_ChangedSourceAfterGeneration_RejectsAdoptionWithoutAdvancingHead()
     {
         var data = await PrepareAsync();

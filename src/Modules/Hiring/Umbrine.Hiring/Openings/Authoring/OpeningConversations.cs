@@ -95,6 +95,7 @@ internal sealed class OpeningConversations(
             Status = "preparing",
             InputVersion = opening.Version,
             SourceVersion = target.Detail.SourceVersion,
+            ContextSourceVersion = target.Detail.SourceVersion,
             WorkflowVersion = OpeningAuthoringWorkflow.CheckpointVersion,
             Model = OpeningDraftAgent.DefaultModel,
             RatingScale = input.RatingScale!.ToList(),
@@ -166,9 +167,9 @@ internal sealed class OpeningConversations(
         );
 
         // The client saw the current sources, but earlier turns, the previous proposal and its catalogue
-        // observations were built from the recorded ones; only an unchanged snapshot resumes them.
+        // observations were built from the context fingerprint; only an unchanged snapshot resumes them.
         var retained = AuthoringRefinementContext.Select(
-            row.SourceVersion,
+            row.ContextSourceVersion,
             target.Detail.SourceVersion,
             row.Proposal
         );
@@ -187,6 +188,7 @@ internal sealed class OpeningConversations(
             throw new HiringValidationException("hiring.assistance.conversation-full");
         row.InputVersion = opening.Version;
         row.SourceVersion = target.Detail.SourceVersion;
+        row.ContextSourceVersion = target.Detail.SourceVersion;
         row.RatingScale = input.RatingScale!.ToList();
         await AppendTranscriptEntryAsync(
             row,
@@ -261,6 +263,9 @@ internal sealed class OpeningConversations(
         );
         row.Proposal = applied.Proposal;
         row.InputVersion = opening.Version;
+
+        // The adopted proposal is current, but the working history keeps the pre-Apply context fingerprint:
+        // when Apply changed the sources, the next refinement starts from the current Opening only.
         row.SourceVersion = applied.Opening.SourceVersion;
         await AppendTranscriptEntryAsync(row, "activity", "applied", cancellationToken);
         await EnsureCanUseAssistanceAsync(cancellationToken);
