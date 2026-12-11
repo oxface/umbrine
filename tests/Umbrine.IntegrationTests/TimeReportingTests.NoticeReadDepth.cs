@@ -53,14 +53,15 @@ public sealed partial class TimeReportingTests
             submitted.History.Single(item => item.Action == WorkEntryAction.Submitted).ActedAt,
             notice.ActivityAt
         );
-        AssertScopedEntryReads(reads, scenario.Atlas.Id);
+        AssertScopedEntryReads(reads, scenario.ReviewerPerson.Id, scenario.Atlas.Id);
+        Assert.Contains(reads.From("time_reporting.entries"), read => read.Fields.Length > 1);
 
         reads.Clear();
         var found = await source.FindCurrentAsync(notice.Key, Token);
 
         Assert.Equal(notice, found);
-        AssertScopedEntryReads(reads, scenario.Atlas.Id);
-        Assert.NotEmpty(reads.From("time_reporting.entries"));
+        AssertScopedEntryReads(reads, scenario.ReviewerPerson.Id, scenario.Atlas.Id);
+        Assert.Contains(reads.From("time_reporting.entries"), read => read.Fields.Length > 1);
 
         reads.Clear();
         Assert.Null(
@@ -75,7 +76,12 @@ public sealed partial class TimeReportingTests
         Assert.Null(
             await source.FindCurrentAsync(notice.Key with { SubjectId = scenario.Boreal.Id }, Token)
         );
-        AssertScopedEntryReads(reads, scenario.Atlas.Id, scenario.Boreal.Id);
+        AssertScopedEntryReads(
+            reads,
+            scenario.ReviewerPerson.Id,
+            scenario.Atlas.Id,
+            scenario.Boreal.Id
+        );
 
         // Another kind of the same source answers through the full listing.
         var other = notices.Where(item => item.Key.Kind != DesignationKind).ToArray();
@@ -204,12 +210,19 @@ public sealed partial class TimeReportingTests
             .GetServices<IWorkflowNoticeSource>()
             .Single(source => source.GetType().Name == "TimeReportingOperations");
 
-    private static void AssertScopedEntryReads(EntryReadRecorder reads, params Guid[] projects) =>
+    private static void AssertScopedEntryReads(
+        EntryReadRecorder reads,
+        Guid reporter,
+        params Guid[] projects
+    ) =>
         Assert.All(reads.From("time_reporting.entries"), read =>
             Assert.True(
-                // Only the distinct project identities may be read before narrowing.
+                // Only the distinct project identities may be read before narrowing; the
+                // detailed read carries both an eligible project and the sole reviewer.
                 read.Fields.Length == 1
-                    || projects.Any(read.Parameters.Contains),
+                    || (
+                        projects.Any(read.Parameters.Contains) && read.Parameters.Contains(reporter)
+                    ),
                 read.Sql
             )
         );
