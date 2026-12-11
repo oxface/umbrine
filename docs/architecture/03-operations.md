@@ -57,7 +57,11 @@ Projects, Time Reporting, Hiring and Handbook derive notice occurrences from the
 business records. Access stores the shared read flag, active send lease and relay acknowledgement
 for each occurrence. The sender checks verified email, organization membership and the recipient's
 organization-specific email preference before each send. Each source controls when an assignment
-or reminder clears. A source error does not pause delivery for other sources.
+or reminder clears. After claiming a send lease, delivery rechecks only the claimed key through
+`IWorkflowNoticeSource.FindCurrentAsync`. A source can override it to answer a kind without its full
+listing, keeping the same catalogue, authority and occurrence checks; the default lists the
+source's current notices and selects the exact key. A notice whose occurrence changed or whose
+eligibility ended is not sent. A source error does not pause delivery for other sources.
 
 Each source declares the notice kinds it can emit as constants in a module-owned catalogue
 (`WorkflowNoticeKinds`), and the server maps every kind to an email subject. Delivery resolves the

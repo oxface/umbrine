@@ -35,8 +35,28 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         await AddOvertimeApproverReassignmentNoticesAsync(notices, cancellationToken);
-        await AddReviewerDesignationNoticesAsync(notices, cancellationToken);
+        await AddReviewerDesignationNoticesAsync(notices, null, cancellationToken);
         return notices.DistinctBy(item => item.Key).ToArray();
+    }
+
+    async Task<WorkflowNotice?> IWorkflowNoticeSource.FindCurrentAsync(
+        WorkflowNoticeKey key,
+        CancellationToken cancellationToken
+    )
+    {
+        if (key.Kind != TimeReportingNoticeKinds.ReviewDesignation)
+        {
+            return (
+                await ((IWorkflowNoticeSource)this).ListCurrentAsync(cancellationToken)
+            ).SingleOrDefault(item => item.Key == key);
+        }
+
+        // The subject is the project, so the live recheck reads only that project's work and
+        // still compares the whole key, including its blocking-episode occurrence.
+        var notices = new List<WorkflowNotice>();
+        await AddReviewerDesignationNoticesAsync(notices, key.SubjectId, cancellationToken);
+
+        return notices.SingleOrDefault(item => item.Key == key);
     }
 
     private async Task AddEntryNoticesAsync(
@@ -248,9 +268,12 @@ internal sealed partial class TimeReportingOperations
     }
 
     /// <summary>Tells catalogue managers about submissions that only the project's sole reviewer could review.</summary>
-    /// <remarks>The notice stays until another reviewer is designated or the entries are decided.</remarks>
+    /// <remarks>The notice stays until another reviewer is designated or the entries are decided.
+    /// Only projects with a sole reviewer and that reviewer's own submitted entries are read in
+    /// detail; <paramref name="onlyProjectId"/> restricts the read to one project.</remarks>
     private async Task AddReviewerDesignationNoticesAsync(
         List<WorkflowNotice> notices,
+        Guid? onlyProjectId,
         CancellationToken cancellationToken
     )
     {
@@ -259,9 +282,31 @@ internal sealed partial class TimeReportingOperations
         )
             return;
 
-        var submitted = await db
+        var pending = db
             .Entries.AsNoTracking()
-            .Where(row => row.Status == WorkEntryStatus.Submitted)
+            .Where(row => row.Status == WorkEntryStatus.Submitted);
+        if (onlyProjectId is { } single)
+            pending = pending.Where(row => row.Details.Attribution.ProjectId == single);
+
+        var projectIds = onlyProjectId is { } only
+            ? [only]
+            : await pending
+                .Select(row => row.Details.Attribution.ProjectId)
+                .Distinct()
+                .ToArrayAsync(cancellationToken);
+        var soleReviewers = await ReadSoleReviewersAsync(projectIds, cancellationToken);
+        if (soleReviewers.Count == 0)
+            return;
+
+        // Cross-matching the two sets can include another project's reporter; the exact pair is
+        // checked below.
+        var reviewedProjects = soleReviewers.Keys.ToArray();
+        var reporters = soleReviewers.Values.Distinct().ToArray();
+        var submitted = await pending
+            .Where(row =>
+                reviewedProjects.Contains(row.Details.Attribution.ProjectId)
+                && reporters.Contains(row.PersonId)
+            )
             .Select(row => new
             {
                 row.PersonId,
@@ -274,10 +319,6 @@ internal sealed partial class TimeReportingOperations
                     .FirstOrDefault(),
             })
             .ToArrayAsync(cancellationToken);
-        var soleReviewers = await ReadSoleReviewersAsync(
-            submitted.Select(row => row.ProjectId),
-            cancellationToken
-        );
         var blocked = submitted
             .Where(row =>
                 row.SubmittedAt is not null

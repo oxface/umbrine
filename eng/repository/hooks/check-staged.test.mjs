@@ -36,7 +36,7 @@ function checkStaged(prepare) {
     );
     write('Fixture.cs', 'public class Fixture { }\n');
     git('add', 'Fixture.cs');
-    prepare(git);
+    prepare(git, write);
     const index = git('ls-files', '--stage');
     const result = spawnSync(process.execPath, [script], {
       cwd: root,
@@ -67,5 +67,17 @@ void test(
     );
     assert.notEqual(removed.status, 0, removed.output);
     assert.match(removed.output, /No staged \.NET tool manifest/);
+  },
+);
+
+void test(
+  'a staged generated script that the linter ignores does not fail the hook',
+  { skip: !dotnet && 'dotnet is not installed' },
+  () => {
+    const staged = checkStaged((git, write) => {
+      write('packages/api-client/src/generated/api.d.ts', 'export type Generated = never;\n');
+      git('add', 'packages/api-client/src/generated/api.d.ts');
+    });
+    assert.equal(staged.status, 0, staged.output);
   },
 );

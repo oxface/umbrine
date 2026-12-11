@@ -6,6 +6,18 @@ namespace Umbrine.Access.Contracts;
 public interface IWorkflowNoticeSource
 {
     Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(CancellationToken cancellationToken);
+
+    /// <summary>Rechecks one notice against live state, returning it only when its exact key is still current.</summary>
+    /// <remarks>
+    /// Delivery calls this after claiming a send lease. Override it to answer a kind without the
+    /// full listing, keeping the same catalogue, authority and occurrence checks as
+    /// <see cref="ListCurrentAsync"/>; a different occurrence of the subject is not a match.
+    /// The default lists every current notice and selects the key.
+    /// </remarks>
+    async Task<WorkflowNotice?> FindCurrentAsync(
+        WorkflowNoticeKey key,
+        CancellationToken cancellationToken
+    ) => (await ListCurrentAsync(cancellationToken)).SingleOrDefault(item => item.Key == key);
 }
 
 /// <summary>

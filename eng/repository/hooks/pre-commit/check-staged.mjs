@@ -123,11 +123,19 @@ try {
       ),
     );
   }
+  // A commit whose only script is ignored generated output must not fail for want of lintable files.
   if (javascript.length)
     console.log(
       run(
         binary('oxlint'),
-        ['--config', '.oxlintrc.json', '--type-aware', '--deny-warnings', ...javascript],
+        [
+          '--config',
+          '.oxlintrc.json',
+          '--type-aware',
+          '--deny-warnings',
+          '--no-error-on-unmatched-pattern',
+          ...javascript,
+        ],
         snapshot,
       ),
     );

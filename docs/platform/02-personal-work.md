@@ -24,7 +24,8 @@ The Employee Inbox represents pending work. In-app notifications call attention 
 deadlines, decisions and relevant changes. Marking a notification read leaves the business action
 pending. Email is appropriate when someone needs to act, a deadline is approaching, or a decision
 changes what they can do. A single Notifications list shows the newest activity first across
-workflows, with the source on each item. The relevant business record keeps the details.
+workflows, with the source on each item. The relevant business record keeps the details. This
+unified list is the only notification list; reading an item records read state with its source.
 
 The responsible module decides when work is actionable and who may see it. An active notice clears
 and further reminders stop on submission, cancellation, reassignment or loss of access. A newly
