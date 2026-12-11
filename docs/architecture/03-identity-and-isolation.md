@@ -81,7 +81,7 @@ server, timeout and rate-limit failures preserve mounted drafts when no read has
 
 Use native backend OIDC and cookie authentication. Local Keycloak registration has no email verification ceremony. Local/E2E hosts explicitly select Development-only trust of the configured issuer's single email claim for invitation proof; production rejects that option and still requires verified proof. Entra claim mapping and the managed/federated registration rehearsal remain deferred. See [invitation policy](implementation/03-invitations-implementation.md#local-identity-policy). Organization permissions remain application policy; native claim mapping can expose workforce Operator app roles.
 
-Require host-only Secure/HttpOnly cookies and antiforgery protection. Server-side authentication ticket storage is a candidate; the choice between database and Redis is open. Data Protection keys are separate: use private Blob storage with managed-identity access in Azure and persistent Azurite locally. Replicas share the relevant host's key ring; customer and Operator hosts use separate key storage. The invitation Worker holds only a separate invitation ring with its own discriminator and container, shared with the customer Server for queued invitation content; it never holds the customer web ring. Additional Key Vault wrapping of these protection keys is not an initial requirement.
+Require host-only Secure/HttpOnly cookies and antiforgery protection. Customer authentication tickets are stored server-side in an Access table behind the native cookie session store ([ADR 0014](adr/0014-server-side-customer-sessions.md)); Operator keeps cookie-only tickets with its own directory checks. Data Protection keys are separate: use private Blob storage with managed-identity access in Azure and persistent Azurite locally. Replicas share the relevant host's key ring; customer and Operator hosts use separate key storage. The invitation Worker holds only a separate invitation ring with its own discriminator and container, shared with the customer Server for queued invitation content; it never holds the customer web ring. Additional Key Vault wrapping of these protection keys is not an initial requirement.
 
 For OIDC client authentication, prefer supported Microsoft.Identity.Web credential sources over custom certificate or assertion code. Managed-identity federation is a candidate for the Operator registration where its same-directory requirements are met. For the customer registration, the working production baseline is a Key Vault certificate loaded through the native credential source, accepting that the private key enters backend memory. Public-certificate registration and rotation still need coordination. This is distinct from the Blob Data Protection key ring. A Key Vault-referenced client secret is a simpler alternative to evaluate, rather than a custom signing layer.
 
@@ -99,26 +99,38 @@ A customer application session ends no later than 12 hours after sign-in by defa
 while active. Set `Authentication:SessionLifetime` on the customer Server to a positive .NET
 `TimeSpan` to choose a different maximum (for example, `Authentication__SessionLifetime=08:00:00`).
 An empty setting uses the default; malformed or nonpositive durations prevent startup. Use a
-practical duration that can be added to the current UTC time. This limit does not immediately
-revoke sessions when an identity-provider account is disabled, or invalidate copies of a ticket
-at logout. A new OIDC sign-in can still reuse a valid provider session. After upgrading from
-sliding sessions, previously issued tickets are capped from their last recorded renewal;
-new tickets are capped from sign-in. Signing out with an expired ticket clears the stale
-cookie the request carried; it never challenges, so a stale account menu cannot start a new
-sign-in. A request carrying no auth cookie changes nothing, because the Lax cookie is absent
-from cross-site POSTs and a clearing response would still end the user's live session. A live
-ticket still requires the CSRF token and ends the provider session too.
+practical duration that can be added to the current UTC time. A new OIDC sign-in can still reuse
+a valid provider session.
+
+The Server keeps each session's ticket in Access ([ADR 0014](adr/0014-server-side-customer-sessions.md));
+the cookie carries only a random session key. Every authenticated request looks the session up,
+so signing out removes it and any retained copy of that cookie is rejected on every replica. The
+stored ticket, including the ID token for provider logout, is protected with the customer web
+ring; the table keeps only a hash of the key. Signing out with an expired ticket clears the stale
+cookie the request carried and removes its stored session if one remains; it never challenges,
+so a stale account menu cannot start a new sign-in. A request carrying no auth cookie changes
+nothing, because the Lax cookie is absent from cross-site POSTs and a clearing response would
+still end the user's live session. A live ticket still requires the CSRF token and ends the
+provider session too.
+
+Disabling an account only at the identity provider does not yet end existing application
+sessions; they last until logout, the session lifetime or membership suspension. Whether
+sessions should follow provider disablement through refresh-token revalidation, back-channel
+logout or an accepted limitation is a pending owner decision. Suspending the membership or
+organization denies organization access immediately.
 
 The isolated SSO journey removes Umbrine cookies while retaining Keycloak's session, then
 performs a fresh authorization-code/PKCE challenge and callback through each portal. The same
 immutable account is restored without another credential prompt. Native RP-initiated logout
 ends that provider session; a subsequent fresh challenge asks for credentials. This proves the
-local provider flow, not Entra/federation or production ingress.
+local provider flow, not Entra/federation or production ingress. The same journey keeps a copy
+of the application cookie from before logout and verifies that it is rejected afterwards.
 
 Separate production hostnames would each receive their own host-only application cookie and
-use the IdP session for SSO. Signing out of one host and the IdP does not automatically revoke
-an already-issued cookie on another host. Cross-host logout/revocation needs a separate session
-strategy and rehearsal before those deployment guarantees can be made.
+session, and use the IdP session for SSO. Signing out of one host ends that host's session and
+the IdP session but not a session already issued on another host. Cross-host logout needs a
+per-account revocation over the stored account ID and a rehearsal before those deployment
+guarantees can be made.
 
 ## Tenant isolation
 

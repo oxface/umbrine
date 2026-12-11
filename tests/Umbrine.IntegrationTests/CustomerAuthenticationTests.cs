@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -7,7 +9,9 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Npgsql;
 
 namespace Umbrine.IntegrationTests;
 
@@ -198,8 +202,15 @@ public sealed class CustomerAuthenticationTests(FoundationFixture fixture)
         Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
     }
 
-    private WebApplicationFactory<Program> ClockedApplication(SessionClock clock) =>
+    private WebApplicationFactory<Program> ClockedApplication(
+        SessionClock clock,
+        string? sessionLifetime = null
+    ) =>
         fixture.Application.WithWebHostBuilder(builder =>
+        {
+            if (sessionLifetime is not null)
+                builder.UseSetting("Authentication:SessionLifetime", sessionLifetime);
+
             builder.ConfigureServices(services =>
             {
                 services.Configure<AuthenticationOptions>(options =>
@@ -219,8 +230,237 @@ public sealed class CustomerAuthenticationTests(FoundationFixture fixture)
                         EndSessionEndpoint = "https://identity.test/end-session",
                     }
                 );
-            })
+            });
+        });
+
+    [Fact]
+    public async Task CustomerLogout_RetainedCookieCopy_IsRejected()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        await using var application = ClockedApplication(clock);
+        using var client = BrowserClient(application);
+        var retained = await SignInAsync(client, cancellationToken);
+        using var beforeLogout = await SendWithCookieAsync(
+            application,
+            retained,
+            cancellationToken
         );
+
+        using var logout = await LogoutAsync(client, cancellationToken);
+        using var afterLogout = await SendWithCookieAsync(application, retained, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, beforeLogout.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+    }
+
+    [Fact]
+    public async Task CustomerSession_SecondServerReplica_AcceptsSessionUntilLogout()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        await using var first = ClockedApplication(clock);
+        await using var second = ClockedApplication(clock);
+        using var client = BrowserClient(first);
+        var cookie = await SignInAsync(client, cancellationToken);
+
+        using var firstRequest = await SendWithCookieAsync(second, cookie, cancellationToken);
+        clock.Advance(TimeSpan.FromHours(1));
+        using var laterRequest = await SendWithCookieAsync(second, cookie, cancellationToken);
+        using var logout = await LogoutAsync(client, cancellationToken);
+        using var afterLogout = await SendWithCookieAsync(second, cookie, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, firstRequest.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, laterRequest.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+    }
+
+    [Fact]
+    public async Task CustomerSession_SignIn_CookieCarriesOnlyKeyAndStoreHoldsProtectedTicket()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var account = await fixture.Account(CustomerCookieSignIn.Subject);
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        await using var application = ClockedApplication(clock);
+        using var client = BrowserClient(application);
+
+        var cookie = await SignInAsync(client, cancellationToken);
+        var carried = CookieTickets(application).Unprotect(cookie);
+        Assert.NotNull(carried);
+        var key = Assert.Single(carried.Principal.Claims);
+        var stored = await FindStoredSessionAsync(key.Value, cancellationToken);
+
+        Assert.Equal("Microsoft.AspNetCore.Authentication.Cookies-SessionId", key.Type);
+        Assert.Null(carried.Properties.GetTokenValue("id_token"));
+        Assert.NotNull(stored);
+        Assert.Equal(account.Id, stored.UserId);
+        Assert.Equal(clock.GetUtcNow(), stored.IssuedAt);
+        Assert.Equal(clock.GetUtcNow().AddHours(12), stored.ExpiresAt);
+        Assert.False(Contains(stored.Payload, CustomerCookieSignIn.IdToken));
+        Assert.False(Contains(stored.Payload, CustomerCookieSignIn.Subject));
+    }
+
+    [Fact]
+    public async Task CustomerLogout_TicketPastLoweredLifetime_RemovesStoredSession()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        await using var original = ClockedApplication(clock);
+        using var client = BrowserClient(original);
+        var cookie = await SignInAsync(client, cancellationToken);
+        var key = Assert.Single(CookieTickets(original).Unprotect(cookie)!.Principal.Claims).Value;
+        clock.Advance(TimeSpan.FromHours(5));
+        await using var lowered = ClockedApplication(clock, "04:00:00");
+
+        using var session = await SendWithCookieAsync(lowered, cookie, cancellationToken);
+        Assert.NotNull(await FindStoredSessionAsync(key, cancellationToken));
+        using var logout = await SendWithCookieAsync(
+            lowered,
+            cookie,
+            cancellationToken,
+            HttpMethod.Post,
+            "/auth/logout"
+        );
+
+        Assert.Equal(HttpStatusCode.Unauthorized, session.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.DoesNotContain("/auth/login", logout.Headers.Location?.ToString());
+        Assert.Null(await FindStoredSessionAsync(key, cancellationToken));
+    }
+
+    [Fact]
+    public async Task CustomerSession_SignIn_DeletesExpiredSessions()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new SessionClock(DateTimeOffset.FromUnixTimeSeconds(1_900_000_000));
+        await using var application = ClockedApplication(clock);
+        List<string> expired = [];
+        for (var i = 0; i < 3; i++)
+        {
+            using var client = BrowserClient(application);
+            var cookie = await SignInAsync(client, cancellationToken);
+            expired.Add(
+                Assert.Single(CookieTickets(application).Unprotect(cookie)!.Principal.Claims).Value
+            );
+        }
+
+        foreach (var key in expired)
+            Assert.NotNull(await FindStoredSessionAsync(key, cancellationToken));
+
+        clock.Advance(TimeSpan.FromHours(12));
+        using var next = BrowserClient(application);
+        await SignInAsync(next, cancellationToken);
+
+        foreach (var key in expired)
+            Assert.Null(await FindStoredSessionAsync(key, cancellationToken));
+    }
+
+    private static HttpClient BrowserClient(
+        WebApplicationFactory<Program> application,
+        bool handleCookies = true
+    ) =>
+        application.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+                HandleCookies = handleCookies,
+            }
+        );
+
+    private static async Task<string> SignInAsync(
+        HttpClient client,
+        CancellationToken cancellationToken
+    )
+    {
+        using var signIn = await client.PostAsync(
+            CustomerCookieSignIn.Path,
+            null,
+            cancellationToken
+        );
+        Assert.Equal(HttpStatusCode.NoContent, signIn.StatusCode);
+
+        return CustomerCookieSignIn.ReadCookie(signIn, "__Host-umbrine")!;
+    }
+
+    private static async Task<HttpResponseMessage> LogoutAsync(
+        HttpClient client,
+        CancellationToken cancellationToken
+    )
+    {
+        var session = await client.GetFromJsonAsync<JsonElement>("/api/session", cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/auth/logout");
+        request.Headers.Add("X-CSRF-TOKEN", session.GetProperty("csrfToken").GetString());
+
+        return await client.SendAsync(request, cancellationToken);
+    }
+
+    // A separate client presents a copy of the cookie, as another browser or a replay would.
+    private static async Task<HttpResponseMessage> SendWithCookieAsync(
+        WebApplicationFactory<Program> application,
+        string cookie,
+        CancellationToken cancellationToken,
+        HttpMethod? method = null,
+        string path = "/api/session"
+    )
+    {
+        using var client = BrowserClient(application, handleCookies: false);
+        using var request = new HttpRequestMessage(method ?? HttpMethod.Get, path);
+        request.Headers.Add("Cookie", $"__Host-umbrine={cookie}");
+
+        return await client.SendAsync(request, cancellationToken);
+    }
+
+    private static ISecureDataFormat<AuthenticationTicket> CookieTickets(
+        WebApplicationFactory<Program> application
+    ) =>
+        application
+            .Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(CookieAuthenticationDefaults.AuthenticationScheme)
+            .TicketDataFormat;
+
+    private async Task<StoredSession?> FindStoredSessionAsync(
+        string key,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT "UserId", "Payload", "IssuedAt", "ExpiresAt"
+            FROM access.customer_sessions
+            WHERE "KeyHash" = @hash
+            """,
+            connection
+        );
+        command.Parameters.AddWithValue(
+            "hash",
+            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))
+        );
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+            return null;
+
+        return new StoredSession(
+            reader.IsDBNull(0) ? null : reader.GetGuid(0),
+            reader.GetFieldValue<byte[]>(1),
+            reader.GetFieldValue<DateTimeOffset>(2),
+            reader.GetFieldValue<DateTimeOffset>(3)
+        );
+    }
+
+    private static bool Contains(byte[] payload, string text) =>
+        payload.AsSpan().IndexOf(Encoding.UTF8.GetBytes(text)) >= 0;
+
+    private sealed record StoredSession(
+        Guid? UserId,
+        byte[] Payload,
+        DateTimeOffset IssuedAt,
+        DateTimeOffset ExpiresAt
+    );
 
     [Theory]
     [InlineData("00:00:00")]

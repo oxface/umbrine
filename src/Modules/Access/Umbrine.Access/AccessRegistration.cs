@@ -64,6 +64,7 @@ public static class AccessRegistration
         services.AddScoped<IBusinessResponsibilityReadiness, BusinessPermissions>();
         services.AddScoped<IBusinessRoles, BusinessRoles>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
+        services.AddSingleton<ICustomerSessions, CustomerSessions>();
         services.AddScoped<INotificationAudience, NotificationAudience>();
         services.AddScoped<IWorkflowNoticeReceipts, WorkflowNoticeReceipts>();
         services.AddScoped<IWorkflowEmailPreferences, WorkflowEmailPreferences>();

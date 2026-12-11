@@ -2,6 +2,7 @@ using Gloaming.ActorIdentity.AspNetCore;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hosting;
 
@@ -125,6 +126,20 @@ internal static class Authentication
                 options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
             });
         builder.Services.AddAuthorization();
+        // Customer tickets live server-side so logout revokes every copy of the cookie (ADR 0014).
+        builder
+            .Services.AddOptions<CookieAuthenticationOptions>(
+                CookieAuthenticationDefaults.AuthenticationScheme
+            )
+            .Configure<ICustomerSessions, IDataProtectionProvider, InvitationRecipientPolicy>(
+                (options, sessions, protection, policy) =>
+                    options.SessionStore = new CustomerSessionStore(
+                        sessions,
+                        protection,
+                        policy,
+                        options
+                    )
+            );
         builder.Services.AddScoped<CurrentAccount>();
         builder.Services.AddScoped<IInvitationRecipient>(services =>
             services.GetRequiredService<CurrentAccount>()

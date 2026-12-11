@@ -15,6 +15,10 @@ internal sealed class CustomerCookieSignIn(TimeProvider clock, bool extendedTick
     : IStartupFilter
 {
     internal const string Path = "/testing/customer-sign-in";
+    internal const string Subject = "customer-session-test";
+
+    // Production keeps the provider's ID token in the ticket for RP-initiated logout.
+    internal const string IdToken = "customer-session-test-id-token";
 
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
         app =>
@@ -29,21 +33,20 @@ internal sealed class CustomerCookieSignIn(TimeProvider clock, bool extendedTick
                     }
 
                     var identity = new ClaimsIdentity(
-                        [
-                            new Claim("iss", "https://identity.test"),
-                            new Claim("sub", "customer-session-test"),
-                        ],
+                        [new Claim("iss", "https://identity.test"), new Claim("sub", Subject)],
                         CookieAuthenticationDefaults.AuthenticationScheme
                     );
+                    var properties = new AuthenticationProperties
+                    {
+                        ExpiresUtc = extendedTicketLifetime ? clock.GetUtcNow().AddDays(14) : null,
+                    };
+                    properties.StoreTokens([
+                        new AuthenticationToken { Name = "id_token", Value = IdToken },
+                    ]);
                     await context.SignInAsync(
                         CookieAuthenticationDefaults.AuthenticationScheme,
                         new ClaimsPrincipal(identity),
-                        new AuthenticationProperties
-                        {
-                            ExpiresUtc = extendedTicketLifetime
-                                ? clock.GetUtcNow().AddDays(14)
-                                : null,
-                        }
+                        properties
                     );
                     context.Response.StatusCode = StatusCodes.Status204NoContent;
                 }

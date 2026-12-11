@@ -61,10 +61,12 @@ and source checks, durable delivery receipts and organization email preferences.
 
 ## Identity, admission and accountable writes
 
-Native ASP.NET Core validates OIDC and issues an encrypted secure HttpOnly cookie. Access
-maps the validated issuer and subject to a global user ID, without email-based identity linking.
-Only the ID token is retained in the encrypted authentication ticket for native RP-initiated
-logout; access and refresh tokens are not retained. The SPA receives a user summary and CSRF
+Native ASP.NET Core validates OIDC and issues a secure HttpOnly cookie that carries only a random
+session key; the authentication ticket is stored server-side in `access.customer_sessions`
+([ADR 0014](../adr/0014-server-side-customer-sessions.md)). Access maps the validated issuer and
+subject to a global user ID, without email-based identity linking. Only the ID token is retained
+in the protected stored ticket for native RP-initiated logout; access and refresh tokens are not
+retained. The SPA receives a user summary and CSRF
 request token, and mutations require the native matching antiforgery cookie/token pair.
 
 Tenancy is selected by the `/api/organizations/{organizationSlug}` route, not an organization
