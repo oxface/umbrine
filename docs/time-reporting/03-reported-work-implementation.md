@@ -84,7 +84,11 @@ Submitted or approved work and accepted mapped absence cover expected hours. Wor
 estimate counts toward submitted coverage. Its provisional subtotal remains visible until the person
 confirms the work. Coverage excludes drafts, returned work, pending leave and rejected leave.
 Pending leave appears separately, and the remaining balance bottoms out at zero. The calculation uses all days in the selected
-week or month. Effective-dated target changes, employment proration, overtime and
+week or month. Each request resolves the working calendar's holidays for that week or month once
+and reuses them for every person it measures, such as a coverage page, the personal report, a month
+closure or an overtime week. Each person still applies the location affiliation effective on each
+date.
+Effective-dated target changes, employment proration, overtime and
 month-closure rules are separate increments.
 
 **Projects → Reviews → Project overview** and **Organization → Reporting coverage → Project

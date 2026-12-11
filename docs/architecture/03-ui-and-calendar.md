@@ -369,6 +369,11 @@ right after the administrator check. It does this before checking dates, observe
 references, and an over-budget save writes no calendar, version or audit change. The save endpoint
 also limits its request body to the size a calendar at that budget can need.
 
+Readers that evaluate several people use `WorkingCalendar.ResolveHolidays(startsOn, endsOn)`. It
+indexes the shared and location holidays inside the requested period once; each person then looks
+up dates with their own dated location, and shared holidays still win over a location holiday on
+the same day. Lookups outside the resolved period fail rather than reporting an ordinary day.
+
 Microsoft distinguishes instants represented by DateTimeOffset from DateOnly business dates, which remain the same date rather than shifting with a time-zone conversion. A numeric UTC offset also does not identify a named zone or capture its daylight-saving rules. These support the proposed distinction without selecting an additional date/time library. [Microsoft: choosing date/time types](https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime)
 
 Microsoft Graph exposes Outlook calendar operations over cloud mailbox data in Exchange Online, including event operations and free/busy scenarios. Microsoft identity-platform permissions and consent separately authorize resource access through delegated or app-only scenarios. Umbrine inference from these contracts: signing in through customer federation does not by itself grant customer calendar access; an Outlook integration needs its own permission/admission design. This is reference context, not an integration implementation commitment. [Microsoft: Outlook calendar API](https://learn.microsoft.com/en-us/graph/outlook-calendar-concept-overview), [Microsoft: permissions and consent](https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview)

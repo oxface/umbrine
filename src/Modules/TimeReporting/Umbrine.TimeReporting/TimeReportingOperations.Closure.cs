@@ -46,6 +46,7 @@ internal sealed partial class TimeReportingOperations
         );
         var workingHours = await ReadWorkingHoursAsync(
             checkpoint.Calendar,
+            checkpoint.Range,
             checkpoint.Settings.Policy,
             [personId],
             cancellationToken

@@ -217,6 +217,7 @@ internal sealed partial class TimeReportingOperations
         var range = week.Range;
         var calendars = await ReadWorkingHoursAsync(
             week.Calendar,
+            range,
             week.Settings.Policy,
             [person.Id],
             cancellationToken

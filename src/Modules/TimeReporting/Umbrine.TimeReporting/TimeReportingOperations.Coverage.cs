@@ -202,6 +202,7 @@ internal sealed partial class TimeReportingOperations
             .ToDictionaryAsync(row => row.PersonId, cancellationToken);
         var calendars = await ReadWorkingHoursAsync(
             checkpoint.Calendar,
+            range,
             checkpoint.Settings.Policy,
             openPersonIds,
             cancellationToken
