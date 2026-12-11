@@ -21,9 +21,17 @@ Customer settings expose a narrow, explicitly admitted organization read/opt-out
 The customer host never registers the workforce funding-administration interface. The separate
 `inference.organization_settings` table stores the enabled flag and optimistic version. Customer
 runtime grants permit reading/inserting the preference and updating its flag/version, and appending
-audit entries without reading the shared workforce history. Workforce runtime grants do not permit
-changing the preference. Accepted changes and their actor, organization and
-reason commit with their audit entry.
+customer-origin audit entries to `inference.organization_setting_history` without reading it.
+Workforce runtime grants do not permit changing the preference or reading or appending its
+history. Accepted changes and their actor, organization and reason commit with their audit entry.
+
+Staff funding history is a separate ledger. `AllowancePolicyDbContext` maps
+`inference.allowance_history` with its own migrations; only the workforce login can read or append
+it, and the customer login has no grant on it. The database therefore keeps customer-origin rows
+out of the staff allowance timeline even for statements run directly as the customer login, so the
+timeline can trust the stored event family, scope and staff attribution. The workforce timeline
+does not show customer opt-out changes; showing them later would read the customer table
+explicitly and label those rows as customer-origin.
 
 Preference edits, staff funding edits and provider-call reservations share the accounting
 transaction lock. A disabled preference rejects the next reservation before usage or provider

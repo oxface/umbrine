@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -221,6 +222,138 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task AllowanceHistory_CustomerLoginForgedPolicyRows_StayOutOfStaffTimeline()
+    {
+        var account = await fixture.Account($"staff-history-{Guid.NewGuid():N}");
+        await using var customerServices = fixture.Services(account.Id, null);
+        var organization = await customerServices
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Allowance history integrity", Token);
+        var scope = organization.Id.ToString("D");
+        await using var app = new OperatorApplication(fixture.OperatorConnectionString);
+        using var staff = Client(app);
+        await AuthenticateCsrf(staff);
+        var url = $"/api/operations/organizations/{organization.Slug}/allowance";
+        using var grant = await staff.PutAsJsonAsync(
+            url,
+            new ChangeAllowance(2, 1000, 0, "Genuine staff grant"),
+            Token
+        );
+        grant.EnsureSuccessStatusCode();
+
+        // Every inference audit table the customer login may append to is customer-origin only.
+        var forgedReason = $"Forged {Guid.NewGuid():N}";
+        var customerAuditTables = await CustomerInsertableAuditTablesAsync();
+        Assert.NotEmpty(customerAuditTables);
+        await using (var customer = new NpgsqlConnection(fixture.ConnectionString))
+        {
+            await customer.OpenAsync(Token);
+            foreach (var table in customerAuditTables)
+            {
+                await InsertForgedPolicyRowAsync(customer, table, scope, scope, forgedReason);
+                await InsertForgedPolicyRowAsync(
+                    customer,
+                    table,
+                    "installation",
+                    null,
+                    forgedReason
+                );
+            }
+        }
+
+        var history = await staff.GetFromJsonAsync<PagedResult<AllowanceHistoryEntry>>(
+            $"{url}/history",
+            Token
+        );
+        var entry = Assert.Single(history!.Items);
+        Assert.Equal(1, history.TotalCount);
+        Assert.Equal("Genuine staff grant", entry.Details!.Reason);
+        Assert.Equal("staff-reviewer", entry.Details.Subject);
+
+        var installation = await staff.GetFromJsonAsync<PagedResult<AllowanceHistoryEntry>>(
+            "/api/operations/installation/history?pageSize=100",
+            Token
+        );
+        Assert.DoesNotContain(installation!.Items, item => item.Details?.Reason == forgedReason);
+    }
+
+    [Fact]
+    public async Task InferenceContexts_CurrentModel_MatchesMigrations()
+    {
+        await using var usage = new InferenceUsageDbContext(
+            new DbContextOptionsBuilder<InferenceUsageDbContext>()
+                .UseNpgsql(fixture.ConnectionString)
+                .Options
+        );
+        await using var policies = new AllowancePolicyDbContext(
+            new DbContextOptionsBuilder<AllowancePolicyDbContext>()
+                .UseNpgsql(fixture.OperatorConnectionString)
+                .Options
+        );
+
+        Assert.False(usage.Database.HasPendingModelChanges());
+        Assert.False(policies.Database.HasPendingModelChanges());
+    }
+
+    private async Task<string[]> CustomerInsertableAuditTablesAsync()
+    {
+        await using var setup = new NpgsqlConnection(fixture.SetupConnectionString);
+        await setup.OpenAsync(Token);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT format('%I.%I', table_schema, table_name)
+            FROM information_schema.columns
+            WHERE table_schema = 'inference'
+                AND column_name = 'subject_type'
+                AND has_table_privilege('umbrine_customer', format('%I.%I', table_schema, table_name), 'INSERT')
+            ORDER BY 1
+            """,
+            setup
+        );
+        await using var reader = await command.ExecuteReaderAsync(Token);
+        var tables = new List<string>();
+        while (await reader.ReadAsync(Token))
+            tables.Add(reader.GetString(0));
+
+        return [.. tables];
+    }
+
+    private static async Task InsertForgedPolicyRowAsync(
+        NpgsqlConnection customer,
+        string table,
+        string subjectKey,
+        string? tenantKey,
+        string reason
+    )
+    {
+        var details = JsonSerializer.Serialize(
+            new AllowancePolicyChangedV1(
+                "Forged staff member",
+                "https://workforce.test",
+                "staff-reviewer",
+                reason,
+                new(0, 0, 0),
+                new(1_000_000, 1_000_000_000, 1)
+            )
+        );
+        await using var command = new NpgsqlCommand(
+            $"""
+            INSERT INTO {table} (id, occurred_at, actor_kind, actor_key, source, action, subject_type,
+                subject_key, outcome, schema_version, details, tenant_key)
+            VALUES (@id, now() + interval '1 hour', 1, '["https://workforce.test","staff-reviewer"]',
+                'inference', 'allowance.changed', 'allowance-policy', @subject, 'accepted', 1,
+                @details::jsonb, @tenant)
+            """,
+            customer
+        );
+        command.Parameters.AddWithValue("id", Guid.CreateVersion7());
+        command.Parameters.AddWithValue("subject", subjectKey);
+        command.Parameters.AddWithValue("details", details);
+        command.Parameters.AddWithValue("tenant", (object?)tenantKey ?? DBNull.Value);
+        await command.ExecuteNonQueryAsync(Token);
+    }
+
+    [Fact]
     public async Task OperationsDirectory_SearchAndPaging_ReturnOnlySafeMatchingOrganizations()
     {
         var name = $"Staff directory {Guid.NewGuid():N} %_";
@@ -275,8 +408,16 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
                 "SELECT * FROM hiring.criteria",
                 "SELECT * FROM hiring.criterion_conversations",
                 "UPDATE inference.usage SET \"Calls\" = 0",
-                "DELETE FROM inference.history",
-                "UPDATE inference.history SET action = 'hidden'",
+                "DELETE FROM inference.allowance_history",
+                "UPDATE inference.allowance_history SET action = 'hidden'",
+                "SELECT * FROM inference.organization_setting_history",
+                """
+                INSERT INTO inference.organization_setting_history (id, occurred_at, actor_kind,
+                    source, action, subject_type, outcome, schema_version, details)
+                VALUES (gen_random_uuid(), now(), 1, 'inference',
+                    'organization.inference-setting-changed', 'organization-inference-setting',
+                    'accepted', 1, '{}')
+                """,
             }
         )
         {
