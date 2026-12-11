@@ -29,11 +29,13 @@ internal sealed class AbsenceRecord
     internal IReadOnlyList<Guid> Approvals => Array.AsReadOnly(ApprovedUserIds);
     internal IReadOnlyList<LeaveApprovalDecision> Decisions => Array.AsReadOnly(ApprovalDecisions);
 
+    // Every account that is or was linked to the person is the requester, never an approver.
     internal static AbsenceRecord RequestLeave(
         Guid organizationId,
         Guid id,
         Guid personId,
         Guid requesterId,
+        IReadOnlySet<Guid> subjectAccountIds,
         AbsenceWindow period,
         bool isPaid,
         IReadOnlyList<Guid>? approverUserIds,
@@ -45,7 +47,7 @@ internal sealed class AbsenceRecord
         if (
             approverUserIds is not { Count: > 0 }
             || approverUserIds.Distinct().Count() != approverUserIds.Count
-            || approverUserIds.Contains(requesterId)
+            || approverUserIds.Any(subjectAccountIds.Contains)
         )
             throw new PersonnelValidationException("personnel.absence.approvers-invalid");
 

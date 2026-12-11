@@ -99,6 +99,15 @@ coordination, the probation HR subject list, HR case reads and decisions, HR pro
 and probation mentor, consolidator or approver assignments. Self-service features keep using
 the current link, so a former account loses the employee view without gaining HR authority.
 
+The same predicate refuses a subject account as a leave approver: request validation rejects it
+(`personnel.absence.approvers-invalid`), approver options and project-manager suggestions omit it,
+`DecideLeaveAsync` refuses it and pending approval work is not projected to it. Other modules use
+the contracts. `IPersonnelResponsibilities` never reports an account as responsible HR for a person
+it is or was linked to, so every consumer of the HR assignment inherits the rule.
+`IPersonnelDirectory.ListSubjectPersonIdsAsync` exposes the predicate as the people an account is
+or was linked to. Growth uses it for performance review roles, mentors and roadmap assessors, and
+Time Reporting for time and overtime approval and for counting pending leave at month closure.
+
 Consumers that bind delegated authority to an account admission ask the Personnel directory when
 that binding became unavailable. The directory reads the full link history: the bound account is
 the one linked when the consumer confirmed the admission, and the binding is available only while

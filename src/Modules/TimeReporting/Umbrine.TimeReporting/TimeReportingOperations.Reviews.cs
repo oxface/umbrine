@@ -65,8 +65,10 @@ internal sealed partial class TimeReportingOperations
     {
         var ids = ReadEntrySelection(request);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var (rows, reviewerId) = await LoadLockedReviewEntriesAsync(ids, cancellationToken);
-        if (rows.Values.Any(row => row.PersonId == reviewerId))
+        var (rows, _) = await LoadLockedReviewEntriesAsync(ids, cancellationToken);
+        // A reviewer never approves time of a person any of their accounts is or was linked to.
+        var ownPeople = await personnel.ListSubjectPersonIdsAsync(UserId, cancellationToken);
+        if (rows.Values.Any(row => ownPeople.Contains(row.PersonId)))
             throw new TimeEntryNotFoundException();
 
         foreach (var entry in request.Entries)

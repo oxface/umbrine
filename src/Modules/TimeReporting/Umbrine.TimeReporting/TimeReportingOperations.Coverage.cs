@@ -67,13 +67,16 @@ internal sealed partial class TimeReportingOperations
             includeReadiness: period == ReportingCoveragePeriod.Month
         );
 
-        // Mirrors CloseAsync: a coordinator never counts pending leave for their own month.
-        var userIds = selectedPeople.ToDictionary(person => person.Id, person => person.UserId);
+        // Mirrors CloseAsync: a coordinator never counts pending leave for their own month, even
+        // through an account that is no longer linked to the person.
+        var ownPeople = (
+            await personnel.ListSubjectPersonIdsAsync(UserId, cancellationToken)
+        ).ToHashSet();
         var people = rows.Select(row =>
                 row with
                 {
                     CanCountPendingLeave =
-                        row.Readiness is not null && userIds[row.PersonId] != UserId,
+                        row.Readiness is not null && !ownPeople.Contains(row.PersonId),
                 }
             )
             .ToArray();

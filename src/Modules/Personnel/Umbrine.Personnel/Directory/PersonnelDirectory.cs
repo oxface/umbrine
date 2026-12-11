@@ -92,6 +92,11 @@ internal sealed class PersonnelDirectory(
             .MaxAsync(entry => (DateTimeOffset?)entry.OccurredAt, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> ListSubjectPersonIdsAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    ) => await PeopleQueries.SubjectPersonIds(db, userId).ToArrayAsync(cancellationToken);
+
     public async Task<
         IReadOnlyDictionary<PersonnelAccountBinding, DateTimeOffset>
     > ListAccountAvailabilityLossesAsync(

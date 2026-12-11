@@ -216,7 +216,10 @@ explicit closure action across the organization. The action recomputes readiness
 The coordinator resolves drafts and returns, obtains all required work approvals and overtime
 decisions, and accounts for expected capacity. Mapped pending leave can count provisionally when
 the coordinator checks that option, except for the coordinator's own month, which never counts
-pending leave.
+pending leave. "Own" covers every person any of the coordinator's accounts is or was linked to,
+read through `IPersonnelDirectory.ListSubjectPersonIdsAsync`; the same list refuses time-entry
+approval and overtime decisions for those people, so unlinking or relinking an account never
+makes a person their own reviewer, approver or closer.
 
 Time Reporting stores the coordinator and timestamp, closure totals, and the absence entries as
 they stood at closure, including their Personnel source identity and revision. Employee Time

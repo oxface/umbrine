@@ -143,7 +143,13 @@ internal sealed class MentoringAssignments(
         if (request.IsAssigned)
         {
             var person = await people.FindByUserAsync(request.UserId, cancellationToken);
-            if (person is null || person.Id == subject.Id)
+            // Any account that is or was linked to the employee is the employee, never a participant.
+            if (
+                person is null
+                || (
+                    await people.ListSubjectPersonIdsAsync(request.UserId, cancellationToken)
+                ).Contains(subject.Id)
+            )
                 throw new GrowthValidationException("growth.mentoring.participant-unavailable");
             if (existing is not null)
             {

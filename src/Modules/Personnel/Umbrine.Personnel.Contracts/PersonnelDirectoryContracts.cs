@@ -30,6 +30,16 @@ public interface IPersonnelDirectory
         CancellationToken cancellationToken
     );
 
+    /// <summary>Lists the people the account is or has ever been linked to.</summary>
+    /// <remarks>For separation-of-duties checks that must refuse a record's subject: Personnel history
+    /// retains every link, so an unlink or relink never removes a person from this list. Self-service
+    /// features keep resolving the current link through <see cref="FindByUserAsync"/>. The list
+    /// covers draft and applied people and does not establish authority.</remarks>
+    Task<IReadOnlyList<Guid>> ListSubjectPersonIdsAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Finds when each binding's current, continuous unavailability began.</summary>
     /// <remarks>A binding follows the account linked to the person at <see cref="PersonnelAccountBinding.BoundAt"/>.
     /// It stays available while that account remains linked and has no effective suspension since then;

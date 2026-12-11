@@ -94,7 +94,9 @@ Use **Unlink account** with a reason, then explicitly establish the intended new
 account and earlier history remain. Existing workflow relationships do not silently transfer to
 a replacement account; their owning workflows check the current identities. An account that was
 linked to the person still counts as that person after unlinking. It cannot act as HR on, or review
-corrections to, that record.
+corrections to, that record. It also cannot coordinate, consolidate, approve or assess the person's
+performance reviews, be their mentor or roadmap assessor, approve their leave, time or overtime,
+or count their pending leave when closing their month.
 
 ## Assign People Partner responsibility {#responsibility}
 

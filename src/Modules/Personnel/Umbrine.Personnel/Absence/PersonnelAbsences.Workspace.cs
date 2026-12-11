@@ -52,7 +52,7 @@ internal sealed partial class PersonnelAbsences
     )
     {
         await permissions.ListMineAsync(cancellationToken);
-        if (await FindLinkedPersonAsync(cancellationToken) is null)
+        if (await FindLinkedPersonAsync(cancellationToken) is not { } person)
             throw new AbsenceNotFoundException();
 
         var userId = UserId;
@@ -63,6 +63,9 @@ internal sealed partial class PersonnelAbsences
         var eligible = (
             await readiness.ListReadyAsync(AbsencePermissions.Approve, cancellationToken)
         ).ToHashSet();
+        eligible.ExceptWith(
+            await PeopleQueries.SubjectAccountIdsAsync(db, person.Id, cancellationToken)
+        );
 
         return new(coverers.Where(member => eligible.Contains(member.UserId)).ToArray(), coverers);
     }
@@ -91,31 +94,37 @@ internal sealed partial class PersonnelAbsences
         Guid userId,
         bool canApprove,
         Guid? absenceId
-    ) =>
-        from row in db.Absences.AsNoTracking()
-        join person in db.People.AsNoTracking()
-            on new { row.OrganizationId, Id = row.PersonId } equals new
+    )
+    {
+        // Matches DecideLeaveAsync: an account that is or was linked to the person never approves.
+        var ownRecords = PeopleQueries.SubjectPersonIds(db, userId);
+
+        return from row in db.Absences.AsNoTracking()
+            join person in db.People.AsNoTracking()
+                on new { row.OrganizationId, Id = row.PersonId } equals new
+                {
+                    person.OrganizationId,
+                    person.Id,
+                }
+            let approval = canApprove
+                && EF.Property<Guid[]>(row, "ApproverUserIds").Contains(userId)
+                && !EF.Property<Guid[]>(row, "ApprovedUserIds").Contains(userId)
+                && !ownRecords.Contains(row.PersonId)
+            let coverage = row.CoveringUserId == userId && row.CoverageDecision == null
+            where
+                (absenceId == null || row.Id == absenceId)
+                && row.Status == AbsenceStatus.Pending
+                && row.Kind == AbsenceKind.Leave
+                && person.RecordedProfile != null
+                && (approval || coverage)
+            select new PendingLeaveAssignment
             {
-                person.OrganizationId,
-                person.Id,
-            }
-        let approval = canApprove
-            && EF.Property<Guid[]>(row, "ApproverUserIds").Contains(userId)
-            && !EF.Property<Guid[]>(row, "ApprovedUserIds").Contains(userId)
-        let coverage = row.CoveringUserId == userId && row.CoverageDecision == null
-        where
-            (absenceId == null || row.Id == absenceId)
-            && row.Status == AbsenceStatus.Pending
-            && row.Kind == AbsenceKind.Leave
-            && person.RecordedProfile != null
-            && (approval || coverage)
-        select new PendingLeaveAssignment
-        {
-            Row = row,
-            PersonName = person.RecordedProfile!.DisplayName,
-            CanApprove = approval,
-            CanCover = coverage,
-        };
+                Row = row,
+                PersonName = person.RecordedProfile!.DisplayName,
+                CanApprove = approval,
+                CanCover = coverage,
+            };
+    }
 
     private sealed class PendingLeaveAssignment
     {

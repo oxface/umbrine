@@ -14,21 +14,27 @@ requiring HR to have their own linked person. The employee uses their current tr
 and own-roadmap permission. Other contributors need `growth.review.contribute` and an explicit
 assignment in this review. Roadmap assessor and mentor relationships grant no formal PPR authority.
 
-The subject, identified by the current account link, never holds responsible-HR authority on their
-own review, even when assigned as their own responsible HR: creation (including supporting/probation
-preparation), preparation, initiation, responsibility changes, participant and scope changes,
-cancellation, attendee planning and the HR review list/subject picker all deny them with the
-ordinary access-denied result. Another assigned HR person acts. Request, schedule and baseline
-handling already excluded the subject.
+The subject never holds responsible-HR authority on their own review, even when assigned as their
+own responsible HR: creation (including supporting/probation preparation), preparation, initiation,
+responsibility changes, participant and scope changes, cancellation, attendee planning and the HR
+review list/subject picker all deny them with the ordinary access-denied result. Another assigned
+HR person acts. Request, schedule and baseline handling already excluded the subject.
+For these separation-of-duties checks the subject is every account that is or has ever been linked
+to the person, not only the current link. `IPersonnelResponsibilities` never reports such an
+account as responsible HR, and Growth's own checks use `IPersonnelDirectory.ListSubjectPersonIdsAsync`,
+so an unlink or relink cannot restore authority over oneself. Only the current link acts as the
+employee for self-service and self-assessment.
 
 Consolidation, approval, stage return, source inclusion and cancellation have separate permissions.
 Consolidator and final approver can be the same independent person with both assignments and grants.
 Assigned HR, designated coordinators and the consolidator can perform scoped stage returns when
 separately permitted; cancellation additionally requires current responsible-HR assignment. The
-subject, identified by the current account link, never receives return authority on their own review.
-Saving preparation rejects the subject as coordinator; initiation and responsibility changes also
-reject them as consolidator or approver (`growth.review.independent-reviewers-required`). A subject
-left as coordinator by a later relink is ignored for returns.
+subject never receives return, consolidation, approval or peer-assessment authority on their own
+review. Saving preparation rejects any subject account as coordinator; initiation and responsibility
+changes also reject one as consolidator or approver (`growth.review.independent-reviewers-required`),
+and initiation, assessor addition and replacement reject one as a non-self participant
+(`growth.review.participant-not-ready`). A subject account left in an assignment by a later relink
+is ignored for those actions, the inbox and notices.
 Membership, account links, assignments and grants are checked on every operation.
 
 Each read assembles a filtered contract. Private drafts are returned only to their author. A stage

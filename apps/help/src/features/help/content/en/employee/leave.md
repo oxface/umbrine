@@ -8,7 +8,8 @@ Open **Employee → Leave → My leave** and choose **Request leave**. To submit
 ask a Personnel maintainer to [link your account](/personnel/people#help-account-links) first.
 
 1. Choose paid or unpaid leave, the dates, and whether it covers full days or hours on one day.
-2. Add at least one eligible approver and a covering colleague.
+2. Add at least one eligible approver and a covering colleague. An account that is or was linked
+   to your Personnel record can't approve your leave.
 3. Include a description if useful and send the request. Your assigned approvers, covering
    colleague and authorized People Partners can read that description.
 

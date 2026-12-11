@@ -27,7 +27,9 @@ internal sealed partial class PersonnelAbsences
         var eligible = (
             await readiness.ListReadyAsync(AbsencePermissions.Approve, cancellationToken)
         ).ToHashSet();
-        eligible.Remove(UserId);
+        eligible.ExceptWith(
+            await PeopleQueries.SubjectAccountIdsAsync(db, person.Id, cancellationToken)
+        );
         var ids = managers.Select(manager => manager.PersonId).Distinct().ToArray();
         var links = await db
             .People.Where(row =>

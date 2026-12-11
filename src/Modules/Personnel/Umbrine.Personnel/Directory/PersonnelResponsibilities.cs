@@ -18,9 +18,14 @@ internal sealed class PersonnelResponsibilities(
     {
         if (await members.FindAsync(userId, cancellationToken) is not { IsActive: true })
             return [];
+        var ownRecords = PeopleQueries.SubjectPersonIds(db, userId);
         return await db
             .People.AsNoTracking()
-            .Where(x => x.RecordedProfile != null && x.ResponsibleHrUserIds.Contains(userId))
+            .Where(x =>
+                x.RecordedProfile != null
+                && x.ResponsibleHrUserIds.Contains(userId)
+                && !ownRecords.Contains(x.Id)
+            )
             .Select(x => x.Id)
             .ToArrayAsync(cancellationToken);
     }
@@ -33,13 +38,15 @@ internal sealed class PersonnelResponsibilities(
     {
         if (await members.FindAsync(userId, cancellationToken) is not { IsActive: true })
             return false;
+        var ownRecords = PeopleQueries.SubjectPersonIds(db, userId);
         return await db
             .People.AsNoTracking()
             .AnyAsync(
                 x =>
                     x.Id == personId
                     && x.RecordedProfile != null
-                    && x.ResponsibleHrUserIds.Contains(userId),
+                    && x.ResponsibleHrUserIds.Contains(userId)
+                    && !ownRecords.Contains(x.Id),
                 cancellationToken
             );
     }
