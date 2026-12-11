@@ -42,7 +42,15 @@ period are rejected. Incomplete records do not contribute to totals or PPR sourc
 
 Each save persists whether the entry is complete (title, context, frequency, responsibilities and at
 least one skill estimate), so totals and source reads filter in SQL. The workspace reads only the
-dates and skill estimates of complete, active entries; it never loads evidence or entry text.
+dates and skill estimates of complete, active entries; it never loads evidence or entry text. Its
+confirmed XP comes from the latest confirmation per skill (by confirmation time, then review ID),
+selected in SQL, so superseded confirmations and their source snapshots are never read.
+
+PPR source inclusion and its new-work availability check pass the review's skill slugs into the
+read. Only complete, active entries with an estimate for one of those skills are loaded, with
+evidence; out-of-scope entries and their evidence are never read. A matching entry still yields one
+source per in-scope skill. Retained confirmations for the review are read the same way, limited to
+its skills, and the XP threshold check reads only the latest confirmations of skills being confirmed.
 
 PPR pins the applied policy, snapshots permitted experience, and includes previous approved work
 as reusable sources. Source inclusion uses existing source/version freshness rules. Consolidation
@@ -68,8 +76,9 @@ consolidation alongside its existing private reviewed-draft assistants.
 
 Unit checks cover calendar fractions against a per-month reference, overlapping rates against a
 per-boundary reference, distinct skills and source revisions. Disposable integration checks
-exercise ownership, policy versioning, source retention, the workspace's narrow reads, PPR
-confirmation and XP-dependent level confirmation. A targeted browser recording covers employee
+exercise ownership, policy versioning, source retention, the workspace's narrow reads, latest-only
+confirmation reads, skill-scoped PPR source reads, PPR confirmation and XP-dependent level
+confirmation. A targeted browser recording covers employee
 entry, mentor assessment, manual consolidation, final PPR approval and the employee's confirmed XP.
 Real-company acceptance and live-provider usefulness remain deferred.
 

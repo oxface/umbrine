@@ -24,13 +24,13 @@ internal sealed partial class PerformanceReviews
             var access = await AdmitAsync(row, cancellationToken);
             var records = await practicalExperience.SourceKeysAsync(
                 access.Employee ? null : row.PersonSlug,
+                review.Skills.Select(x => x.SkillSlug).ToArray(),
                 cancellationToken
             );
             return result with
             {
                 NewExperienceAvailable = records.Any(record =>
-                    review.Skills.Any(scope => scope.SkillSlug == record.SkillSlug)
-                    && !review.Sources.Any(source =>
+                    !review.Sources.Any(source =>
                         source.OriginKey
                         == $"experience:{record.EntryId:D}:{record.Version}:{record.SkillSlug}"
                     )
