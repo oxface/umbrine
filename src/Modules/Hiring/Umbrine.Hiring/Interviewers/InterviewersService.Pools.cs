@@ -125,7 +125,7 @@ internal sealed partial class InterviewersService
         StageHistory(
             "opening",
             opening.Id,
-            "opening.interviewer-pool-saved",
+            InterviewerAuthorization.PoolHistoryAction,
             new
             {
                 Pool = new

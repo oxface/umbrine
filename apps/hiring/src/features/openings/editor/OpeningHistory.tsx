@@ -44,12 +44,15 @@ export function OpeningHistory({
               ? (titles[entry.action] ?? t(($) => $['openings.history.unknown']))
               : t(($) => $['openings.history.unknown']),
           details:
-            Number(entry.schemaVersion) === 1 ? (
+            Number(entry.schemaVersion) !== 1 ? undefined : entry.details == null ? (
+              // The server withholds snapshots guarded by permissions this viewer lacks.
+              <p className="m-0 italic">{t(($) => $['history.detailsWithheld'])}</p>
+            ) : (
               <div className="grid gap-4">
                 <OpeningPreparationHistory payload={entry.details} />
                 <OpeningSnapshot payload={entry.details} />
               </div>
-            ) : undefined,
+            ),
         })}
       />
       <CollectionPagination

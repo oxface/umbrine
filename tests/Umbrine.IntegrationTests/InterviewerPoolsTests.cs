@@ -216,7 +216,7 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task OpeningHistory_SavedPool_RecordsMembershipWithoutInterviewerProfiles()
+    public async Task OpeningHistory_SavedPool_ShowsMembershipOnlyToRegistryViewers()
     {
         var data = await PrepareAsync();
         var person = await RegisterAsync(data, "Pool interviewer");
@@ -246,48 +246,68 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
                 new(person.Version, true, [qualification], [], "Edited registry note"),
                 Token
             );
-            await scope
+        }
+
+        // Registry viewers see the saved membership and coverage, never profile content.
+        await using (var viewer = fixture.Services(data.Owner, data.Organization))
+        {
+            var history = await viewer
+                .GetRequiredService<IOpeningsService>()
+                .GetHistoryAsync(data.Opening.Slug, new(), Token);
+            JsonElement? details = Assert
+                .Single(history.Items, x => x.Action == "opening.interviewer-pool-saved")
+                .Details;
+            Assert.True(details.HasValue);
+            var raw = details.Value.GetRawText();
+            foreach (
+                var restricted in new[]
+                {
+                    "Private registry note",
+                    "Edited registry note",
+                    "Private technology label",
+                    "Private qualification context",
+                    "Expertise",
+                    "Notes",
+                    "Technologies",
+                    "TechnologyContext",
+                }
+            )
+                Assert.DoesNotContain(restricted, raw, StringComparison.Ordinal);
+
+            var pool = details.Value.GetProperty("Pool");
+            var member = Assert.Single(pool.GetProperty("Members").EnumerateArray());
+            Assert.Equal(person.PersonId, member.GetProperty("PersonId").GetGuid());
+            Assert.Equal(person.PersonSlug, member.GetProperty("PersonSlug").GetString());
+            Assert.Equal("Pool interviewer", member.GetProperty("DisplayName").GetString());
+            Assert.True(member.GetProperty("IsActive").GetBoolean());
+            var covered = Assert.Single(pool.GetProperty("Coverage").EnumerateArray(), x =>
+                x.GetProperty("CriterionSlug").GetString() == data.Testing
+            );
+            Assert.Equal(
+                person.PersonId,
+                Assert.Single(covered.GetProperty("InterviewerIds").EnumerateArray()).GetGuid()
+            );
+            await viewer
                 .GetRequiredService<IBusinessPermissions>()
                 .ChangeAsync(data.Owner, new(InterviewerPermissions.Maintain, false, 1), Token);
         }
 
+        // Without registry viewing the live pool is denied, so its history keeps only the event.
         await using var reader = fixture.Services(data.Owner, data.Organization);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             reader.GetRequiredService<IInterviewersService>().GetPoolAsync(data.Opening.Slug, Token)
         );
-        var history = await reader
+        var withheld = await reader
             .GetRequiredService<IOpeningsService>()
             .GetHistoryAsync(data.Opening.Slug, new(), Token);
-        var saved = Assert.Single(history.Items, x => x.Action == "opening.interviewer-pool-saved");
-        var raw = saved.Details.GetRawText();
-        foreach (
-            var restricted in new[]
-            {
-                "Private registry note",
-                "Edited registry note",
-                "Private technology label",
-                "Private qualification context",
-                "Expertise",
-                "Notes",
-                "Technologies",
-                "TechnologyContext",
-            }
-        )
-            Assert.DoesNotContain(restricted, raw, StringComparison.Ordinal);
-
-        var pool = saved.Details.GetProperty("Pool");
-        var member = Assert.Single(pool.GetProperty("Members").EnumerateArray());
-        Assert.Equal(person.PersonId, member.GetProperty("PersonId").GetGuid());
-        Assert.Equal(person.PersonSlug, member.GetProperty("PersonSlug").GetString());
-        Assert.Equal("Pool interviewer", member.GetProperty("DisplayName").GetString());
-        Assert.True(member.GetProperty("IsActive").GetBoolean());
-        var covered = Assert.Single(pool.GetProperty("Coverage").EnumerateArray(), x =>
-            x.GetProperty("CriterionSlug").GetString() == data.Testing
+        var saved = Assert.Single(withheld.Items, x =>
+            x.Action == "opening.interviewer-pool-saved"
         );
-        Assert.Equal(
-            person.PersonId,
-            Assert.Single(covered.GetProperty("InterviewerIds").EnumerateArray()).GetGuid()
-        );
+        Assert.Equal(data.Owner.ToString("D"), saved.ActorId);
+        JsonElement? hidden = saved.Details;
+        Assert.Null(hidden);
+        JsonElement? draft = withheld.Items.First(x => x.Action == "opening.draft-saved").Details;
+        Assert.True(draft.HasValue);
     }
 
     [Fact]

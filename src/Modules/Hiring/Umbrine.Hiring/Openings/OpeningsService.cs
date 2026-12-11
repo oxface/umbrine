@@ -7,6 +7,7 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings.Authoring;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.Persistence;
@@ -19,6 +20,7 @@ internal sealed class OpeningsService(
     OpeningSources sources,
     CriterionAuthorization criterionAuthorization,
     OpeningTypeAuthorization typeAuthorization,
+    InterviewerAuthorization interviewerAuthorization,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : IOpeningsService, IOpeningAuthoring
@@ -137,6 +139,9 @@ internal sealed class OpeningsService(
             .Skip(offset)
             .Take(page.PageSize)
             .ToArrayAsync(cancellationToken);
+
+        // Pool snapshots follow the live pool read's audience, not the broader Opening-history one.
+        var withholdsPool = !await interviewerAuthorization.CanViewAsync(cancellationToken);
         return new(
             rows.Select(x => new OpeningHistoryEntry(
                     x.Id,
@@ -144,7 +149,9 @@ internal sealed class OpeningsService(
                     x.ActorKey!,
                     x.Action,
                     x.SchemaVersion,
-                    x.Details
+                    withholdsPool && x.Action == InterviewerAuthorization.PoolHistoryAction
+                        ? null
+                        : x.Details
                 ))
                 .ToArray(),
             page.PageIndex,

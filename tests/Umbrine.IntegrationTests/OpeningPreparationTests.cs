@@ -159,8 +159,10 @@ public sealed class OpeningPreparationTests(FoundationFixture fixture)
             .ToArray();
         Assert.Equal(2, reviews.Length);
         Assert.Contains(reviews, item =>
-            item.Details.GetProperty("Opening").GetProperty("Draft").GetProperty("Name").GetString()
-            == "Engineer"
+            item.Details!.Value.GetProperty("Opening")
+                .GetProperty("Draft")
+                .GetProperty("Name")
+                .GetString() == "Engineer"
         );
     }
 

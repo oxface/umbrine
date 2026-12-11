@@ -5,6 +5,10 @@ namespace Umbrine.Hiring.Interviewers;
 
 internal sealed class InterviewerAuthorization(IBusinessPermissions permissions)
 {
+    /// <summary>The Opening-history action whose snapshot records pool membership and registry-derived coverage.</summary>
+    /// <remarks>Its details follow the live pool read's audience and require registry viewing.</remarks>
+    internal const string PoolHistoryAction = "opening.interviewer-pool-saved";
+
     internal async Task EnsureCanViewAsync(CancellationToken cancellationToken)
     {
         if (!await CanViewAsync(cancellationToken))
