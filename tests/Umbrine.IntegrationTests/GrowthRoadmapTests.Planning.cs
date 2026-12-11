@@ -909,40 +909,97 @@ public sealed partial class GrowthRoadmapTests
         Assert.Null(await assistant.LatestAsync(target, Token));
     }
 
+    private async Task<RoadmapDetail> SelectTargetProfileAsync(PlanningSetup s, string guidance)
+    {
+        await using var setup = fixture.Services(s.Owner, s.Organization);
+        var profiles = setup.GetRequiredService<ITargetProfiles>();
+        var profile = await profiles.CreateAsync(Token);
+        profile = await profiles.SaveDraftAsync(
+            profile.Slug,
+            new(new("Platform lead", guidance, [new(s.Skill.Slug, 1, "basic")]), profile.Version),
+            Token
+        );
+        profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+
+        return await setup
+            .GetRequiredService<IMyRoadmap>()
+            .SaveAsync(
+                s.Roadmap.Id,
+                new(
+                    s.Roadmap.Content with
+                    {
+                        TargetProfile = new(profile.Slug, 1),
+                    },
+                    s.Roadmap.Version,
+                    s.Roadmap.Title
+                ),
+                Token
+            );
+    }
+
+    [Fact]
+    public async Task PlanningRefinement_SourceChangeOnEarlierWorkflowVersion_Conflicts()
+    {
+        var s = await PlanningSetupAsync();
+        var roadmap = await SelectTargetProfileAsync(s, "Retired-workflow-guidance-41d7");
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var conversation = await assistant.GenerateAsync(
+            new(
+                new(GrowthDraftKind.Baseline, roadmap.Id, null),
+                roadmap.Version,
+                "Previous assessment: Basic yesterday, for the selected profile.",
+                []
+            ),
+            Token
+        );
+        await using (var connection = new NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await connection.OpenAsync(Token);
+            await using var retire = new NpgsqlCommand(
+                """
+                UPDATE growth.planning_draft_conversations SET "WorkflowVersion" = 'retired-workflow'
+                WHERE "OrganizationId" = @organization AND "Id" = @id
+                """,
+                connection
+            );
+            retire.Parameters.AddWithValue("organization", s.Organization);
+            retire.Parameters.AddWithValue("id", conversation.Id);
+            Assert.Equal(1, await retire.ExecuteNonQueryAsync(Token));
+        }
+
+        // A source change would restart the session, but the conversation belongs to a retired workflow.
+        await scope
+            .GetRequiredService<IMyRoadmap>()
+            .SaveAsync(
+                roadmap.Id,
+                new(roadmap.Content with { TargetProfile = null }, roadmap.Version, roadmap.Title),
+                Token
+            );
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var before = fixture.InferenceClients.Calls;
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            fresh
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .RefineAsync(
+                    conversation.Id,
+                    new(
+                        conversation.Version,
+                        "Previous assessment: plan from the current roadmap."
+                    ),
+                    Token
+                )
+        );
+        Assert.Equal(before, fixture.InferenceClients.Calls);
+    }
+
     [Fact]
     public async Task PlanningRefinement_DeselectedTargetProfile_StartsFreshWorkingHistory()
     {
         var s = await PlanningSetupAsync();
         const string removed = "Deselected-profile-guidance-5c1e";
-        RoadmapDetail roadmap;
-        await using (var setup = fixture.Services(s.Owner, s.Organization))
-        {
-            var profiles = setup.GetRequiredService<ITargetProfiles>();
-            var profile = await profiles.CreateAsync(Token);
-            profile = await profiles.SaveDraftAsync(
-                profile.Slug,
-                new(
-                    new("Platform lead", removed, [new(s.Skill.Slug, 1, "basic")]),
-                    profile.Version
-                ),
-                Token
-            );
-            profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
-            roadmap = await setup
-                .GetRequiredService<IMyRoadmap>()
-                .SaveAsync(
-                    s.Roadmap.Id,
-                    new(
-                        s.Roadmap.Content with
-                        {
-                            TargetProfile = new(profile.Slug, 1),
-                        },
-                        s.Roadmap.Version,
-                        s.Roadmap.Title
-                    ),
-                    Token
-                );
-        }
+        var roadmap = await SelectTargetProfileAsync(s, removed);
 
         const string firstInstruction =
             "Previous assessment: Basic yesterday, for the selected profile.";

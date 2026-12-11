@@ -80,7 +80,10 @@ internal sealed class GrowthDraftRuntime(
     /// </param>
     /// <param name="definition">The flow's graph, history scope and decision mapping.</param>
     /// <param name="cancellationToken">Cancels the turn.</param>
-    /// <remarks>A restart keeps the conversation's captured deployment and replaces its selected checkpoint.</remarks>
+    /// <remarks>
+    /// A restart keeps the conversation's captured deployment, requires its workflow version to be
+    /// current and replaces its selected checkpoint.
+    /// </remarks>
     internal async Task<TReview?> RunAsync<TInput, TReview, TResponse, TOutcome>(
         IGrowthDraftState row,
         TInput? input,
@@ -93,6 +96,11 @@ internal sealed class GrowthDraftRuntime(
         where TResponse : class
         where TOutcome : class
     {
+        // A restart after a source change continues an existing conversation, so like a resume it
+        // requires the conversation's workflow version to be current.
+        if (action == null && row.CheckpointId != null && row.WorkflowVersion != definition.Version)
+            throw new GrowthConflictException();
+
         using IChatClient client = action is GrowthDraftAction.Adopt or GrowthDraftAction.Discard
             ? new ReviewOnlyClient()
             : clients.CreateMetered(row.Model, allowance, db.RequiredOrganization);

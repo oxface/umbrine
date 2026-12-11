@@ -53,7 +53,8 @@ removed sources therefore cannot return to the provider through history or a car
 proposal: for example progress removed from a completion claim, a deselected target profile, an
 assessor removed from a review or a definition, assessment or record that left the selection.
 Size reduction is not an authorization filter. The visible transcript keeps every turn and is
-never replayed to the model; a restart keeps the conversation's captured deployment.
+never replayed to the model; a restart keeps the conversation's captured deployment and, like a
+resume, conflicts when the conversation's workflow version is no longer current.
 
 Adoption creates editable content or explicitly shares an advisory report. It never requests agreement,
 submits an assessment/claim, creates a human finding, confirms XP/levels, publishes a definition,
