@@ -55,9 +55,11 @@ jobs:
           path: .artifacts/ci/browser-results/
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: playwright-diagnostics-${{ matrix.id }}
           if-no-files-found: ignore
           path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/browser/
+          retention-days: 7

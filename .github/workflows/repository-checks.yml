@@ -71,3 +71,4 @@ jobs:
           path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/evaluation*/
           include-hidden-files: true
           if-no-files-found: ignore
+          retention-days: 7

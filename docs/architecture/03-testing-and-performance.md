@@ -75,19 +75,26 @@ Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
 Local base comparisons also include staged, unstaged and untracked inputs without changing them.
 
 Ordinary pull requests and pushes select repository checks, affected frontend checks, and Debug
-module-boundary smoke tests for backend changes. Ready same-repository Release Please PRs into
-`main` instead select the full suite under the same `Repository integrity` check. Merging that
-PR publishes the release without retesting the merge; see
+module-boundary smoke tests for backend changes. Release Please opens its release PR as a draft,
+so refreshes after each `main` push defer validation like any draft. Marking the same-repository
+release PR into `main` ready selects the full suite under the same `Repository integrity` check.
+Merging it publishes the release without retesting the merge; the Release workflow refuses to
+publish unless the merged release PR's head has that successful ready-PR run. See
 [publish a numbered release](03-release-rehearsal.md#publish-a-numbered-release).
 
 The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
 runs `full` nightly at 04:23 UTC and accepts `full`, `smoke` or `affected`
-through **Actions → Full validation (nightly and manual) → Run workflow**. Both workflows call the
+through **Actions → Full validation (nightly and manual) → Run workflow**. A scheduled run first
+looks up, through the Actions API alone, whether an earlier scheduled run of the same `main`
+commit passed `Extended validation`. If one did, that night allocates only the lookup job and
+reports `Extended validation` as skipped; a new commit, a failed or cancelled earlier night, or an
+unavailable lookup runs the full validation. Manual dispatch always validates. Both workflows call the
 [shared validation graph](../../.github/workflows/validation.yml): selection, Release build,
 repository checks, repository tests, browser batches and a final coverage verification. Each
 caller keeps its own concurrency group and reports its gate from its own job, because checks from
 inside a reusable workflow carry the caller job's prefix. The extended run reports
 `Extended validation` and cannot cancel or satisfy the PR gate. Performance stays on demand.
+Every uploaded CI artifact keeps at most 7 days; the Release build archive keeps 1 day.
 
 | Changed input | Selected verification |
 | --- | --- |

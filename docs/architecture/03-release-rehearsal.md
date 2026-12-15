@@ -2,27 +2,32 @@
 
 ## Publish a numbered release
 
-Ordinary PRs run scoped CI. The rolling release PR runs the full suite once, before merge.
-Squash-merging a green release PR is the publication decision; nothing reruns the suite
-afterwards and there is no separate publish approval or manual tag.
+Ordinary PRs run scoped CI. The rolling release PR opens as a draft and runs the full suite when
+you mark it ready, before merge. Squash-merging a green release PR is the publication decision;
+nothing reruns the suite afterwards and there is no separate publish approval or manual tag.
 
 1. On each `main` push, [Release](../../.github/workflows/release.yml) runs Release Please, which
-   opens or refreshes the release PR. If GitHub holds the bot's CI, use **Approve workflows to
-   run** when you intend to release. On the ready release PR into `main`, require a fresh
-   `Repository integrity` pass for its current head. Confirm the run included the Release build,
-   backend and offline evaluations, frontend checks and builds, and every planned browser batch.
+   opens or refreshes the draft release PR; draft refreshes defer validation. When you intend to
+   release, mark it **Ready for review**. If GitHub holds the bot's CI, use **Approve workflows
+   to run**. Require a fresh `Repository integrity` pass for its current head. Confirm the run
+   included the Release build, backend and offline evaluations, frontend checks and builds, and
+   every planned browser batch. Later `main` pushes refresh the ready PR and rerun the full suite.
 2. Squash-merge the release PR. The **Release** run for that merge tags `v<version>` at the merge
    commit, creates a draft GitHub Release with the changelog notes and marks the PR
-   `autorelease: tagged`. It then publishes the draft. This publishes a source release, not
-   packages or a deployment. Future artifact publishers (images, charts) run from the tag
-   before the draft is published, so a public release means its artifacts were accepted.
+   `autorelease: tagged`. Before publishing the draft, it requires a successful
+   `Repository integrity` job from a ready-PR (`pull_request`) run on the merged release PR's
+   head and names that run in its summary; otherwise the GitHub Release stays a draft. This
+   publishes a source release, not packages or a deployment. Future artifact publishers (images,
+   charts) run from the tag before the draft is published, so a public release means its
+   artifacts were accepted.
 
 ### Retry a release
 
 - Use **Re-run failed jobs** on the original **Release** run. The tag already exists, so Release
   Please stays consistent and keeps proposing releases.
 - If that run can no longer be rerun, open **Actions → Release → Run workflow** on `main` with
-  the existing tag, such as `v0.4.0`. It accepts only a lightweight tag of a commit on `main`.
+  the existing tag, such as `v0.4.0`. It accepts only a lightweight tag of a commit on `main`
+  that merged a release PR whose head passed the full validation.
 - Fix source problems forward with a new version. Never move or delete a published tag.
 
 ## Rehearse a deployment when deployment is in scope
