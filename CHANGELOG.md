@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.6.0](https://github.com/oxface/umbrine/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+
+### Features
+
+* **inference:** chain per-user, per-organization and per-server inference limits ([232af53](https://github.com/oxface/umbrine/commit/232af5385799cb125b52bbdd1deed4d318507fab))
+* **time-reporting:** flag submissions awaiting reviewer designation ([a697c1d](https://github.com/oxface/umbrine/commit/a697c1d428f60c9c08930e9c25ea86238ef80bc1))
+
+
+### Bug Fixes
+
+* **access:** clear the auth cookie at logout only when the request carried it ([a6e5a2c](https://github.com/oxface/umbrine/commit/a6e5a2c8856d2f023d666b3dc262dc6182bcc19e))
+* **access:** never start a sign-in from a logout with an expired ticket ([132740f](https://github.com/oxface/umbrine/commit/132740f584446baf28c63f204e55eb6fbc26f11a))
+* **access:** page the organization invitation history ([339ef13](https://github.com/oxface/umbrine/commit/339ef1349ff27b8be7cfd1cd5e66666ade811b27))
+* **access:** send the organization name in invitation email as one line ([9e0c640](https://github.com/oxface/umbrine/commit/9e0c640df76697e3458e1e3be3276c8013df1507))
+* **deps:** apply .NET 10.0.16 security servicing ([a322811](https://github.com/oxface/umbrine/commit/a322811a4ddf33006e79b303dfcf49db6514a2b2))
+* **growth:** deny the review subject responsible-HR authority on their own review ([850bfc5](https://github.com/oxface/umbrine/commit/850bfc59718b65cde8325e71692ff78e8ea9288f))
+* **growth:** keep the last usable draft visible after a denied generation ([7daaf2f](https://github.com/oxface/umbrine/commit/7daaf2f0a3c83cf82005560687b698154cab6760))
+* **growth:** keep unsent completion claim drafts private to the employee ([58ac5ab](https://github.com/oxface/umbrine/commit/58ac5ab19653e85d580f960caaf64e566185aece))
+* **growth:** link the review-preparation reminder email by opaque person id ([806864e](https://github.com/oxface/umbrine/commit/806864ea9dec0a7ec32f7c10d46219aa0148359a))
+* **growth:** recheck authority before retaining failed drafts ([8773c73](https://github.com/oxface/umbrine/commit/8773c73118c42a3175711a45f258caa0e6391560))
+* **growth:** record a failed turn when a refinement is denied or fails ([1e2135b](https://github.com/oxface/umbrine/commit/1e2135b36ed3bb518402a7b94f62023d5129e5ed))
+* **growth:** recover empty worklist pages after refresh ([8026491](https://github.com/oxface/umbrine/commit/802649151766fbaef502dee64a47a70bf014f24e))
+* **growth:** refuse coverage citations of empty progress notes ([8682b84](https://github.com/oxface/umbrine/commit/8682b8445e2b625e024fad70897b0f9ce1ee35f3))
+* **growth:** retain proposal prompt revision on coverage attachment ([4bed50a](https://github.com/oxface/umbrine/commit/4bed50adc5f61d1a71dc59b33494eb073f3ed3da))
+* **growth:** reuse the open draft when preparing a requested review ([6057e70](https://github.com/oxface/umbrine/commit/6057e70c3a847fd66322a84063823d42e1b53ec5))
+* **growth:** supersede earlier failed draft attempts ([1a32631](https://github.com/oxface/umbrine/commit/1a32631923028903c36fe1ba8fba2fc16ae3c209))
+* **handbook:** resolve draft assistant owners as human actors only ([d59a2dd](https://github.com/oxface/umbrine/commit/d59a2dd35868f34c3d543fa40c06e87a2d744c72))
+* **help:** link the onboarding probation guidance to the existing section id ([db11575](https://github.com/oxface/umbrine/commit/db115750f2ebd4fb99ba9c5377ebdc437f135773))
+* **hiring:** cap specialist drafts at 20 per Opening and Opening type request ([a69c334](https://github.com/oxface/umbrine/commit/a69c334d30ad5c6063548139a112ed2cb159e61d))
+* **hiring:** discard earlier failed conversations without a version conflict ([ea68bab](https://github.com/oxface/umbrine/commit/ea68bab8215942eb32823e10b41a1ac102708835))
+* **hiring:** keep a coordinator's pipeline read and notices after view-all is lost ([373271a](https://github.com/oxface/umbrine/commit/373271a41b12a0353a01ebdc740b6e88e594711f))
+* **hiring:** keep one failed initial conversation per owner and session ([c007d47](https://github.com/oxface/umbrine/commit/c007d47a928ed03d890ab351eb056f189684be7c))
+* **hiring:** keep planner guidance out of the criterion specialist's human feedback ([ad08055](https://github.com/oxface/umbrine/commit/ad080558a2daf3e0c09f3b8cb0534bfea62141cf))
+* **inference:** key admission by authorized organization ([f26e482](https://github.com/oxface/umbrine/commit/f26e48295c0c5ae34adc12627810111f68f2962c))
+* **inference:** meter module chat clients through CreateMetered ([629ae15](https://github.com/oxface/umbrine/commit/629ae15109031cd6af76037a27a96787e6f5b527))
+* **notifications:** recheck the email target before each reminder send ([56cb76d](https://github.com/oxface/umbrine/commit/56cb76d0e5db3c9f63c64db8ccbc421cc659014f))
+* **notifications:** skip only the workflow notice that has no email subject ([03bfe57](https://github.com/oxface/umbrine/commit/03bfe571850144359ec73800184b4f3c805b5e97))
+* **notifications:** skip uncovered notices before claiming email receipts ([e616601](https://github.com/oxface/umbrine/commit/e61660168e22d3d630f001569f8c18a74eee6c8e))
+* **organization:** preserve coverage on canonical address navigation ([bce79f5](https://github.com/oxface/umbrine/commit/bce79f5c82f3cc384c8d03caa2d6422ad565b14f))
+* **organization:** retain settings drafts on transient read failure ([e4e20ac](https://github.com/oxface/umbrine/commit/e4e20ac20ec9f16f286f1f86cc583e20d600fb92))
+* **personnel:** propose onboarding deadlines after manager recheck ([ec19e30](https://github.com/oxface/umbrine/commit/ec19e302460be2e9cc12b614294013d3877d7866))
+* **personnel:** release a cancelled probation's period and warn when joining moves ([9aa38fd](https://github.com/oxface/umbrine/commit/9aa38fd96915c51c6d45b45ccec1d0e4a6b190ca))
+* **personnel:** submit checklist edits against the displayed case version ([3444f65](https://github.com/oxface/umbrine/commit/3444f650487acec9d6f2c4b0a408d3c9782b247e))
+* **projects:** bound pending assignment requests per person and by work date ([39bfcfd](https://github.com/oxface/umbrine/commit/39bfcfd11c8ecbb36230839c874342d319b9d30a))
+* **projects:** hide pending expert invitations after the request window ends ([98a079c](https://github.com/oxface/umbrine/commit/98a079c9fa370f5a94810df8c269d43c84b4c86e))
+* **projects:** refuse assignment request dates inside closed months ([2c2e7e4](https://github.com/oxface/umbrine/commit/2c2e7e46246d876dc2bc42c7b1df302d9cbc6166))
+* **projects:** require reselection of changed time entries ([6bd7be3](https://github.com/oxface/umbrine/commit/6bd7be3bbf2fc10516b5c457c5e863918f7f97ca))
+* **projects:** retain invalidation during pending approvals ([4b0d51a](https://github.com/oxface/umbrine/commit/4b0d51a4e8e2c99316178fd3789c6ff7c4769978))
+* **testing:** isolate performance evidence and bound migration startup ([3fc6a12](https://github.com/oxface/umbrine/commit/3fc6a129501b18ff9dc5263e69817d245705b79e))
+* **testing:** reserve k6 evidence before certificate preflight ([f9cc041](https://github.com/oxface/umbrine/commit/f9cc04167bbb980288f148f0bceef85588aeb499))
+* **time-reporting:** date designation notices by their blocking episode ([4ddf4f5](https://github.com/oxface/umbrine/commit/4ddf4f5b4d69eee2a1d40d39364d9af819ed3a22))
+* **time-reporting:** flag overtime whose approver left as awaiting reassignment ([3e948d0](https://github.com/oxface/umbrine/commit/3e948d0956a7ea144d2426cf2027e291eba94960))
+* **time-reporting:** keep blocked notices stable through account relink ([4277f89](https://github.com/oxface/umbrine/commit/4277f89a6cf42f1988626d56f6ff2f0b23671e4b))
+* **time-reporting:** use effective suspension dates for blocking notices ([effb49c](https://github.com/oxface/umbrine/commit/effb49c3a3f581d231b5cb2faf0df4828b9476c7))
+* **tools:** stage baseline import batches with owner-only permissions ([fc34a84](https://github.com/oxface/umbrine/commit/fc34a843dd547f51edb2aa7ee3873a25aab29ef5))
+
 ## [0.5.0](https://github.com/oxface/umbrine/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
