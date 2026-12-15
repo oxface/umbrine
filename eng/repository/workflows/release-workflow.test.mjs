@@ -71,6 +71,12 @@ void test('release selection accepts only a created or requested stable tag on m
   });
   assert.match(select.if, /needs\.release-please\.result == 'skipped'/);
   const script = select.steps.find(({ id }) => id === 'select').run;
+  // A fork PR can reuse the release branch name and head commit but runs only the affected
+  // suite, so the run lookup keeps runs from this repository alone.
+  assert.match(
+    script,
+    /--jq '\.workflow_runs\[\] \| select\(\.head_repository\.full_name == "oxface\/umbrine"\) \| \.id'/,
+  );
   // The stub answers each lookup with its already filtered `--jq` result.
   const gh = `gh() {
   [[ "$1" == api ]] || return 99

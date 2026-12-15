@@ -93,7 +93,9 @@ jobs:
           fi
 
           # A ready release PR's pull_request run always selects the full suite; a draft run reports
-          # only `Repository integrity (deferred)`. Any lookup failure refuses publication.
+          # only `Repository integrity (deferred)`. A fork PR reusing the branch name and commit gets
+          # the affected suite, so only runs from this repository count. Any lookup failure refuses
+          # publication.
           release_branch=release-please--branches--main--components--umbrine
           pull=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" \
             --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .head.repo.full_name == "oxface/umbrine" and .head.ref == "release-please--branches--main--components--umbrine")] | first | select(. != null) | "\(.number) \(.head.sha)"')
@@ -104,7 +106,7 @@ jobs:
             exit 1
           fi
           runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&branch=$release_branch&head_sha=$head&status=success&per_page=100" \
-            --jq '.workflow_runs[].id')
+            --jq '.workflow_runs[] | select(.head_repository.full_name == "oxface/umbrine") | .id')
           validated=''
           for run in $runs; do
             conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
