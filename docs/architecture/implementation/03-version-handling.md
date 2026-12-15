@@ -10,9 +10,10 @@ development version is `0.1.0-dev`; Release Please selects numbered versions. Gl
 versions and private pnpm workspace versions have independent purposes.
 
 Release Please follows Conventional Commits on `main`. Its release PR updates the product
-version, changelog and root release manifest. The release PR's CI runs the full suite; merging
-it publishes the release. The **Release** workflow then creates the `v<version>` tag at the merge
-commit and publishes the GitHub Release. The optional Actions secret
+version, changelog and root release manifest. The release PR opens as a draft; marking it ready
+runs the full suite, and merging it publishes the release. The **Release** workflow then creates
+the `v<version>` tag at the merge commit and publishes the GitHub Release once it finds that
+passing run for the merged head. The optional Actions secret
 `RELEASE_PLEASE_TOKEN` is used if configured; otherwise the bot uses the repository token and
 GitHub may require workflow approval on the generated PR. Follow the
 [release and recovery runbook](../03-release-rehearsal.md#publish-a-numbered-release).

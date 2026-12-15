@@ -15,8 +15,52 @@ concurrency:
   group: ci-extended-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  coverage:
+    # A night without new commits on main allocates only this job. The lookup uses the API alone,
+    # without a checkout or toolchain; any lookup failure validates the commit.
+    name: Find a verified nightly run of this commit
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      validate: ${{ steps.coverage.outputs.validate }}
+    steps:
+      - name: Look up successful scheduled runs
+        id: coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          validate=true
+          # Oldest first: a skipped night always follows the verified run it relied on.
+          if runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/extended-validation.yml/runs?event=schedule&status=success&head_sha=$HEAD_SHA&per_page=100" \
+              --jq '.workflow_runs | reverse | .[].id'); then
+            for run in $runs; do
+              conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name == "Extended validation") | .conclusion] | first // ""') || continue
+              if [[ "$conclusion" == success ]]; then
+                validate=false
+                printf 'Skipped: nightly run %s/%s/actions/runs/%s already verified `%s`.\n' \
+                  "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$run" "$HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+            done
+          else
+            echo '::warning::The nightly coverage lookup failed; validating this commit.'
+          fi
+          if [[ "$validate" == true ]]; then
+            printf 'No verified nightly run of `%s`; running the full validation.\n' "$HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf 'validate=%s\n' "$validate" >> "$GITHUB_OUTPUT"
+
   validation:
     name: Validate extended
+    needs: coverage
+    # Manual dispatch skips the coverage lookup and always validates.
+    if: ${{ !cancelled() && needs.coverage.outputs.validate != 'false' }}
     permissions:
       contents: read
       actions: read
@@ -27,9 +71,10 @@ jobs:
 
   extended:
     # A separate check and concurrency group: this run cannot satisfy or cancel the PR gate.
+    # A night skipped for an already verified commit reports this check as skipped, not passed.
     name: Extended validation
-    needs: validation
-    if: always()
+    needs: [coverage, validation]
+    if: always() && needs.coverage.outputs.validate != 'false'
     runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:

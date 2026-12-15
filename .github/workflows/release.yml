@@ -1,9 +1,11 @@
 name: Release
 
-# Release Please keeps the rolling release PR current. Merging that PR is the publication
-# decision: its full validation already ran on the PR head, so this workflow only tags the
-# merge and publishes the release. Add artifact publishers (images, charts) between the tag
-# selection and announcement; the GitHub Release stays a draft until they succeed.
+# Release Please keeps the rolling release PR current as a draft. Marking it ready runs the full
+# validation on its head, and merging it is the publication decision. This workflow tags the
+# merge and publishes the release only when the merged release PR's head has a successful
+# `Repository integrity` run from a ready pull_request event, which always selects the full suite.
+# Add artifact publishers (images, charts) between the tag selection and announcement; the
+# GitHub Release stays a draft until they succeed.
 on:
   push:
     branches: [main]
@@ -54,13 +56,15 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
+      pull-requests: read
     outputs:
       tag: ${{ steps.select.outputs.tag }}
       version: ${{ steps.select.outputs.version }}
       sha: ${{ steps.select.outputs.sha }}
     steps:
-      - name: Require a tag of a commit on main
+      - name: Require a validated release tag of a commit on main
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,8 +91,33 @@ jobs:
             printf '::error::%s does not point to a commit on main.\n' "$tag"
             exit 1
           fi
+
+          # A ready release PR's pull_request run always selects the full suite; a draft run reports
+          # only `Repository integrity (deferred)`. Any lookup failure refuses publication.
+          release_branch=release-please--branches--main--components--umbrine
+          pull=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .head.repo.full_name == "oxface/umbrine" and .head.ref == "release-please--branches--main--components--umbrine")] | first | select(. != null) | "\(.number) \(.head.sha)"')
+          number="${pull%% *}"
+          head="${pull#* }"
+          if [[ ! "$number" =~ ^[0-9]+$ || ! "$head" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '::error::%s is not the merge of a release PR.\n' "$tag"
+            exit 1
+          fi
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&branch=$release_branch&head_sha=$head&status=success&per_page=100" \
+            --jq '.workflow_runs[].id')
+          validated=''
+          for run in $runs; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name == "Repository integrity") | .conclusion] | first // ""')
+            if [[ "$conclusion" == success ]]; then validated="$run"; break; fi
+          done
+          if [[ -z "$validated" ]]; then
+            printf '::error::Release PR #%s head %s has no successful full validation.\n' "$number" "$head"
+            exit 1
+          fi
           printf 'tag=%s\nversion=%s\nsha=%s\n' "$tag" "$version" "$sha" >> "$GITHUB_OUTPUT"
-          printf -- '- %s at `%s`\n' "$tag" "$sha" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- %s at `%s`: release PR #%s head `%s` passed full validation in %s/%s/actions/runs/%s\n' \
+            "$tag" "$sha" "$number" "$head" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$validated" >> "$GITHUB_STEP_SUMMARY"
 
   announce:
     name: Publish the GitHub release

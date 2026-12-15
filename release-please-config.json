@@ -2,8 +2,9 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.6.0/schemas/config.json",
   "bump-minor-pre-major": true,
   "draft": true,
+  "draft-pull-request": true,
   "force-tag-creation": true,
-  "pull-request-header": "Merging this PR publishes the release. Its full validation runs on this PR; after the merge, the Release workflow tags the merge commit and publishes its draft GitHub Release.",
+  "pull-request-header": "Merging this PR publishes the release. It opens as a draft, so refreshes skip validation; mark it ready for review when you intend to release, which runs the full validation on its head. After the merge, the Release workflow tags the merge commit and publishes its draft GitHub Release only if that head passed the full validation.",
   "packages": {
     ".": {
       "release-type": "go",
