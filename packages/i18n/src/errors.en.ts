@@ -552,6 +552,10 @@ export default {
     'Use a holiday name of 200 characters or fewer.',
   'organization.working-calendar.observed-date-invalid':
     'An observed date must be an unused working day after a holiday that falls on a regular day off.',
+  'organization.working-calendar.holiday-limit':
+    'This calendar has more holidays than the organization can keep across the shared list and all locations. Remove holidays you no longer need, then save again.',
+  'organization.working-calendar.list-holiday-limit':
+    'The shared holidays or one location have more holidays than a single list can keep. Remove holidays you no longer need from that list, then save again.',
   'organization.slug.invalid':
     'Use 1–63 lowercase letters, numbers and single hyphens for the organization address. New, create and settings are reserved.',
   'identity.unsupported': 'The external identity is not supported.',

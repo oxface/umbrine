@@ -46,6 +46,7 @@ internal sealed partial class TimeReportingOperations
         );
         var workingHours = await ReadWorkingHoursAsync(
             checkpoint.Calendar,
+            checkpoint.Range,
             checkpoint.Settings.Policy,
             [personId],
             cancellationToken
@@ -89,7 +90,12 @@ internal sealed partial class TimeReportingOperations
             )
         );
         var actor = CurrentActor();
-        var countPendingLeave = request.CountPendingLeave && person.UserId != actor.UserId;
+        // A coordinator never counts pending leave for a person any of their accounts is or was linked to.
+        var countPendingLeave =
+            request.CountPendingLeave
+            && !(
+                await personnel.ListSubjectPersonIdsAsync(actor.UserId, cancellationToken)
+            ).Contains(person.Id);
         ReportingMonthClosure closing;
         try
         {

@@ -321,7 +321,7 @@ internal sealed partial class People
         if (
             actor.Kind != ActorKind.Human
             || !Guid.TryParse(actor.Id!.Value, out var id)
-            || person.LinkedUserId == id
+            || await PeopleQueries.IsSubjectAccountAsync(db, person.Id, id, cancellationToken)
         )
             return default;
 

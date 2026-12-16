@@ -36,6 +36,8 @@ When the planned joining date changes after onboarding has started, propose reca
 
 In the active checklist, assigned HR selects **Change joining date**, saves the new date, and reviews **Proposed deadline changes**. **Apply proposed deadlines** applies the reviewed dates. Existing deadlines remain effective until that application. HR can still deliberately edit an individual unfinished deadline through the ordinary adjustment flow; a date-change proposal does not silently overwrite a manual exception.
 
+A typed joining date, last day of employment or deadline override applies to the checklist HR reviewed when starting the edit. If the checklist changes before HR saves, the typed date is kept but not saved. HR sees the date when the edit started, the current date and the proposed one, and must explicitly continue before saving over the current checklist. A newer date is never replaced without that confirmation. **Apply proposed deadlines** applies the proposal set shown when HR selects it.
+
 This recalculation concerns onboarding activity deadlines. Probation, scheduled access changes and other business records retain their owning workflows and authority. A joining-date change leaves probation dates alone, but while an active probation case still starts on the earlier date, the checklist shows [a warning](02-probation.md#employment-start-changes) to HR who can work probation cases. Preserve the joining-date change, proposed/applied deadline changes and their attribution under the [business-audit rules](../platform/02-shared-conventions.md#business-audit).
 
 ### Result changes before closure
@@ -53,6 +55,8 @@ Personnel coordinates offboarding when a person's relationship with the company 
 Use reusable organization-configured offboarding presets, tailored for the person by assigned HR staff with permission to manage offboarding. The departing person cannot coordinate their own case or record their own employment end, even if assigned to their own record with that permission. They can still complete activities assigned to them. Coordinators prepare the case as a draft, explicitly start it and explicitly close it when its individually assigned activities are complete. Multiple assigned HR people can coordinate it without a mandatory primary coordinator. Activities progress independently and use the same [recorded-result or assignee-confirmation completion rules as onboarding](#onboarding).
 
 In either active checklist, assigned HR with the corresponding manage permission can reassign an unfinished activity to another active organization member. The deadline and completion rule stay the same. Reassignment moves outstanding work to the new assignee and records the change in case history; it does not confirm work on the previous assignee’s behalf.
+
+A reassignment applies to the checklist HR reviewed when choosing the activity. If the checklist changes before HR saves, for example because another coordinator reassigned the same activity, the selection is kept but not saved. HR sees the assignee when the activity was chosen, the current assignee and the proposed one, and must explicitly continue before saving over the current checklist. A newer assignment is never replaced without that confirmation.
 
 Example activities cover handover, ending project assignments, removing access and confirming returned equipment. These illustrate a tailored checklist rather than mandatory activities for every departure. Equipment return can be confirmed as external work; this does not select an asset-management application.
 
@@ -81,7 +85,10 @@ propose a new first day or verification source for a verified existing employmen
 a reference to the authoritative Personnel record, such as an agreement or HR-system record
 identifier, and explain the discrepancy. A different active member with **Approve employment
 corrections** and people access reviews the evidence and explicitly confirms the change. The person
-whose employment is being corrected cannot act on their own record.
+whose employment is being corrected cannot act on their own record. Every account that is or has
+ever been linked to the record counts as that person, so unlinking or relinking an account never
+makes them an independent proposer or reviewer. A reviewer who was never linked to the record can
+still review an eligible correction while the record has no linked account.
 
 Personnel retains who recorded the original date and source, who proposed the correction, and who
 applied it. Personnel viewers can see the dates, sources and attribution in History. Evidence and
@@ -122,7 +129,7 @@ For example, handover can be due before departure, assignment-ending work on the
 
 When the recorded relationship end changes during active offboarding, propose recalculated deadlines for unfinished activities that still use their preset offsets. Use the organization's working calendar for working-day offsets. Preserve HR-adjusted deadlines, completed work and history. Assigned HR with permission to manage offboarding reviews and explicitly applies the proposal; existing deadlines remain effective until then. This rule was confirmed on 22 October 2026.
 
-In active offboarding, **Change last day of employment** creates the proposal. The access panel flags an existing scheduled cutoff for separate review by an authorized organization administrator while the flagged cutoff remains scheduled. The existing cutoff remains effective until a separately authorized access change is applied. HR can continue permitted offboarding work without waiting for that review. Changing the relationship end or applying activity deadlines does not itself reschedule suspension or restore access.
+In active offboarding, **Change last day of employment** creates the proposal. The access panel flags an existing scheduled cutoff for separate review by an authorized organization administrator while the flagged cutoff remains scheduled. The existing cutoff remains effective until a separately authorized access change is applied. HR can continue permitted offboarding work without waiting for that review. Changing the relationship end or applying activity deadlines does not itself reschedule suspension or restore access. A date edit open while the checklist changes follows the same [explicit re-confirmation](#joining-date-changes) as onboarding.
 
 Retain the relationship-end change, deadline proposal/application and access follow-up under the [business-audit rules](../platform/02-shared-conventions.md#business-audit). This rule covers scheduling during active offboarding; corrections to historical relationship periods or closed cases remain focused design.
 
@@ -198,7 +205,7 @@ Repeat selected AI-assisted authoring with complete manual input while inference
 
 ## Open questions
 
-Cleanup beyond retiring pending onboarding activities, corrections to closed cases or external completion confirmations, and additional completion sources remain open. Activities automatically completed from recorded results follow the agreed [pre-closure validity rules](#result-changes-before-closure) while onboarding is active. Joining-date changes use the agreed [reviewed deadline proposal](#joining-date-changes); precise recalculation/presentation and concurrent-change handling remain focused design. Trusted linking automation, conflicting existing associations and detailed confirmation permissions also require design; [identity design](../architecture/03-identity-and-isolation.md#identity-and-admission) owns the technical trust and linking mechanisms.
+Cleanup beyond retiring pending onboarding activities, corrections to closed cases or external completion confirmations, and additional completion sources remain open. Activities automatically completed from recorded results follow the agreed [pre-closure validity rules](#result-changes-before-closure) while onboarding is active. Joining-date changes use the agreed [reviewed deadline proposal](#joining-date-changes), and an open date edit needs explicit re-confirmation after the checklist changes; precise recalculation/presentation remains focused design. Trusted linking automation, conflicting existing associations and detailed confirmation permissions also require design; [identity design](../architecture/03-identity-and-isolation.md#identity-and-admission) owns the technical trust and linking mechanisms.
 
 Offboarding uses the agreed [relationship-end deadline anchor and HR overrides](#offboarding-activity-deadlines), with [reviewed proposals and separate access follow-up for later end-date changes](#relationship-end-date-changes) while active. Detailed cancellation cleanup, changes to completed activity results, corrections to historical relationship periods or closed cases, configuration and automation remain focused design. Access rescheduling and readmission remain with the [owning access rules](../platform/02-organizations-and-access.md#membership-suspension).
 

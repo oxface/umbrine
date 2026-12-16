@@ -337,6 +337,69 @@ public sealed partial class WorkingCalendarAndAbsenceTests(FoundationFixture fix
     }
 
     [Fact]
+    public async Task Leave_AccountEverLinkedToRequester_IsRefusedAsApprover()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        var former = await AdmitMemberAsync(owner, organization);
+        var employee = await AdmitMemberAsync(owner, organization);
+        var independent = await AdmitMemberAsync(owner, organization);
+        var relinked = await AdmitMemberAsync(owner, organization);
+        var coverer = await AdmitMemberAsync(owner, organization);
+        var person = await LinkPersonAsync(owner, organization, former);
+        await using var admin = fixture.Services(owner, organization);
+        var grants = admin.GetRequiredService<IBusinessPermissions>();
+        foreach (var approver in new[] { former, independent, relinked })
+            await grants.ChangeAsync(approver, new(AbsencePermissions.Approve, true, 0), Token);
+        var people = admin.GetRequiredService<IPeople>();
+        person = await RelinkAsync(people, person, employee);
+
+        await using var employeeScope = fixture.Services(employee, organization);
+        var absences = employeeScope.GetRequiredService<IPersonnelAbsences>();
+        var options = await absences.GetRequestOptionsAsync(Token);
+        Assert.DoesNotContain(options.Approvers, option => option.UserId == former);
+        Assert.Contains(options.Approvers, option => option.UserId == independent);
+        var request = new RequestLeave(
+            new AbsencePeriod(new(2035, 4, 3), new(2035, 4, 4), null),
+            true,
+            [former],
+            coverer,
+            null
+        );
+        var refused = await Assert.ThrowsAsync<PersonnelValidationException>(() =>
+            absences.RequestLeaveAsync(person.Slug, request, Token)
+        );
+        Assert.Equal("personnel.absence.approvers-invalid", refused.Code);
+
+        // An approver whose account is later linked to the requester's record cannot decide it.
+        var leave = await absences.RequestLeaveAsync(
+            person.Slug,
+            request with
+            {
+                ApproverUserIds = [independent, relinked],
+            },
+            Token
+        );
+        await RelinkAsync(people, person, relinked);
+        await using var relinkedScope = fixture.Services(relinked, organization);
+        var relinkedAbsences = relinkedScope.GetRequiredService<IPersonnelAbsences>();
+        Assert.Empty((await relinkedAbsences.GetWorkspaceAsync(Token)).Assigned);
+        await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>
+            relinkedAbsences.DecideLeaveAsync(
+                leave.Id,
+                new(AbsenceDecision.Accepted, leave.Version),
+                Token
+            )
+        );
+
+        await using var independentScope = fixture.Services(independent, organization);
+        var approved = await independentScope
+            .GetRequiredService<IPersonnelAbsences>()
+            .DecideLeaveAsync(leave.Id, new(AbsenceDecision.Accepted, leave.Version), Token);
+        Assert.Equal(AbsenceStatus.Pending, approved.Status);
+        Assert.Equal([independent], approved.ApprovedUserIds);
+    }
+
+    [Fact]
     public async Task Sickness_EmployeeCanCorrectOpenReport_DatesHoursAndAuditAreRetained()
     {
         var (owner, organization) = await CreateOrganizationAsync();
@@ -442,5 +505,21 @@ public sealed partial class WorkingCalendarAndAbsenceTests(FoundationFixture fix
         var person = await people.ApplyAsync(draft.Slug, draft.Version, Token);
 
         return await people.LinkAccountAsync(person.Slug, new(employee, person.Version), Token);
+    }
+
+    private static async Task<PersonDetail> RelinkAsync(
+        IPeople people,
+        PersonDetail person,
+        Guid account
+    )
+    {
+        var current = await people.GetAsync(person.Slug, Token);
+        var unlinked = await people.UnlinkAccountAsync(
+            current.Slug,
+            new("Linked to the wrong account", current.Version),
+            Token
+        );
+
+        return await people.LinkAccountAsync(unlinked.Slug, new(account, unlinked.Version), Token);
     }
 }

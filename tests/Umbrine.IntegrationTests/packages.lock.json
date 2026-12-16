@@ -1483,6 +1483,15 @@
           "Umbrine.Contracts": "[0.5.0, )"
         }
       },
+      "umbrine.worker": {
+        "type": "Project",
+        "dependencies": {
+          "Gloaming.Messaging.EntityFrameworkCore.Hosting": "[0.3.0, 0.3.0]",
+          "Umbrine.Access": "[0.5.0, )",
+          "Umbrine.Hosting": "[0.5.0, )",
+          "Umbrine.ServiceDefaults": "[0.5.0, )"
+        }
+      },
       "Aspire.Hosting.AppHost": {
         "type": "CentralTransitive",
         "requested": "[13.6.5, )",
@@ -1679,6 +1688,19 @@
         "contentHash": "DcCG3C+luekx2oFUb3oAMqoZZpnu3SLITDCFpACwpuAFL1Zres8kWYruo2y6E9tLi0cghmykhD4EHqNA/nY1Tw==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
+        }
+      },
+      "Gloaming.Messaging.EntityFrameworkCore.Hosting": {
+        "type": "CentralTransitive",
+        "requested": "[0.3.0, 0.3.0]",
+        "resolved": "0.3.0",
+        "contentHash": "bzEKLlzLV798P8doVYwV54jlvQt8+v1Llrtw/NM0/d1O8/fwxurzuNglJeXF2ydeEViQhU4WtPwHWM+pkyVz2w==",
+        "dependencies": {
+          "Gloaming.Messaging.EntityFrameworkCore": "0.3.0",
+          "Microsoft.EntityFrameworkCore": "10.0.15",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.15",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
         }
       },
       "Gloaming.Messaging.EntityFrameworkCore.Postgres": {

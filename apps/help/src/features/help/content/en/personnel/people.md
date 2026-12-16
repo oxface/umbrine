@@ -92,7 +92,11 @@ eligible person from **Add an approver**.
 
 Use **Unlink account** with a reason, then explicitly establish the intended new link. The person,
 account and earlier history remain. Existing workflow relationships do not silently transfer to
-a replacement account; their owning workflows check the current identities.
+a replacement account; their owning workflows check the current identities. An account that was
+linked to the person still counts as that person after unlinking. It cannot act as HR on, or review
+corrections to, that record. It also cannot coordinate, consolidate, approve or assess the person's
+performance reviews, be their mentor or roadmap assessor, approve their leave, time or overtime,
+or count their pending leave when closing their month.
 
 ## Assign People Partner responsibility {#responsibility}
 
@@ -126,7 +130,8 @@ If the verified first day or source is wrong, assigned HR with **Manage people**
 **Propose employment correction**. Enter the corrected details, a reference to the agreement or
 Personnel record you checked, and the reason for the change. A separate member with people
 access and **Approve employment corrections** opens **Review employment correction** and chooses
-**Confirm and apply correction** after checking the evidence.
+**Confirm and apply correction** after checking the evidence. Neither can be the person being
+corrected. Any account that is or was linked to the record counts as that person.
 
 An existing departure, checklist or probation record freezes the employment start for this
 workflow. Ask the case owner to review the discrepancy before acting on it. Assigned HR can

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
+using Umbrine.Access.Organizations;
 using Umbrine.Access.Persistence;
 using Umbrine.Access.Structure;
 
@@ -52,11 +53,14 @@ internal sealed partial class OrganizationAccess
             row => row.Id == administrator.OrganizationId,
             cancellationToken
         );
+        if (request.Holidays is null)
+            throw new AccessValidationException("organization.working-calendar.holidays-invalid");
+
         var locationHolidays = request.LocationHolidays
             ?? organization.GetLocationHolidays().ToArray();
+        WorkingCalendarBudget.Require(calendarLimits.Value, request.Holidays, locationHolidays);
         if (
-            request.Holidays is null
-            || request.Holidays.Any(holiday => holiday is null || holiday.LocationId.HasValue)
+            request.Holidays.Any(holiday => holiday is null || holiday.LocationId.HasValue)
             || locationHolidays.Any(holiday => holiday?.LocationId is null)
         )
             throw new AccessValidationException("organization.working-calendar.holidays-invalid");

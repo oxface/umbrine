@@ -30,13 +30,32 @@ public interface IPersonnelDirectory
         CancellationToken cancellationToken
     );
 
-    /// <summary>Lists account-unlink and effective membership suspension times for the supplied people.</summary>
-    /// <remarks>Only the latest account's uninterrupted sequence of link/unlink records contributes.
-    /// A past unlink contributes only if suspension kept the designation unavailable through relink.
-    /// This history read does not establish authority or current designation availability.</remarks>
-    Task<ILookup<Guid, DateTimeOffset>> ListAccountAvailabilityLossesAsync(
-        Guid[] personIds,
-        DateTimeOffset notBefore,
+    /// <summary>Lists the people the account is or has ever been linked to.</summary>
+    /// <remarks>For separation-of-duties checks that must refuse a record's subject: Personnel history
+    /// retains every link, so an unlink or relink never removes a person from this list. Self-service
+    /// features keep resolving the current link through <see cref="FindByUserAsync"/>. The list
+    /// covers draft and applied people and does not establish authority.</remarks>
+    Task<IReadOnlyList<Guid>> ListSubjectPersonIdsAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Finds when each binding's current, continuous unavailability began.</summary>
+    /// <remarks>A binding follows the account linked to the person at <see cref="PersonnelAccountBinding.BoundAt"/>.
+    /// It stays available while that account remains linked and has no effective suspension since then;
+    /// readmission and links to other accounts never restore it. Relinking during continuous
+    /// unavailability therefore keeps the original start, while relinking the bound account before any
+    /// suspension ends the episode. Bindings that are currently available are omitted. This history
+    /// read does not establish authority.</remarks>
+    Task<
+        IReadOnlyDictionary<PersonnelAccountBinding, DateTimeOffset>
+    > ListAccountAvailabilityLossesAsync(
+        IReadOnlyCollection<PersonnelAccountBinding> bindings,
         CancellationToken cancellationToken
     );
 }
+
+/// <summary>A consumer's binding to the account that was linked to a person when it was confirmed.</summary>
+/// <param name="PersonId">The bound person.</param>
+/// <param name="BoundAt">When the consumer took the admission identity from the person's linked account.</param>
+public sealed record PersonnelAccountBinding(Guid PersonId, DateTimeOffset BoundAt);

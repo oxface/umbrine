@@ -7,7 +7,7 @@ using Umbrine.Contracts;
 
 namespace Umbrine.Inference.Allowance;
 
-internal sealed class AllowanceAdministration(InferenceUsageDbContext db, TimeProvider clock)
+internal sealed class AllowanceAdministration(AllowancePolicyDbContext db, TimeProvider clock)
     : IAllowanceAdministration
 {
     public async Task<AllowanceOverview> GetAsync(string scope, CancellationToken token)
@@ -60,7 +60,7 @@ internal sealed class AllowanceAdministration(InferenceUsageDbContext db, TimePr
             var actorKey = JsonSerializer.Serialize(
                 new[] { administrator.Issuer, administrator.Subject }
             );
-            new EfAudit<InferenceUsageDbContext>(db).Stage(
+            new EfAudit<AllowancePolicyDbContext>(db).Stage(
                 new AuditEntry(
                     Guid.CreateVersion7(now),
                     now,
@@ -104,6 +104,7 @@ internal sealed class AllowanceAdministration(InferenceUsageDbContext db, TimePr
     {
         ValidateScope(scope);
         var offset = page.Offset;
+        // Only the workforce login can append to this staff ledger; customer preference audit is separate.
         var query = db.Set<AuditRecord>()
             .AsNoTracking()
             .Where(x =>

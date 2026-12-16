@@ -19,7 +19,7 @@ namespace Umbrine.Inference.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Gloaming:Requires:audit", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -93,9 +93,9 @@ namespace Umbrine.Inference.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantKey", "SubjectType", "SubjectKey", "OccurredAt", "Id")
-                        .HasDatabaseName("ix_audit_subject_timeline");
+                        .HasDatabaseName("ix_organization_setting_history_timeline");
 
-                    b.ToTable("history", "inference");
+                    b.ToTable("organization_setting_history", "inference");
 
                     b.HasAnnotation("Gloaming:Audit", true);
                 });

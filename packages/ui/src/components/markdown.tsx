@@ -33,14 +33,32 @@ const allowedElements = [
   'h6',
 ];
 
+// How rendered links behave. `navigable` keeps ordinary anchors. `destination-text` renders
+// each link as its text followed by its destination, without navigation, for readers outside
+// the author's trust boundary (for example workforce staff reading tenant-authored content).
+export type MarkdownLinks = 'navigable' | 'destination-text';
+
+function LinkDestinationText({ href, children }: { href?: string; children?: ReactNode }) {
+  // Autolinked URLs already show their destination as their text.
+  const repeated = typeof children === 'string' && children === href;
+  return (
+    <span data-slot="markdown-link">
+      {children}
+      {href && !repeated && <span className="break-all text-muted-foreground"> ({href})</span>}
+    </span>
+  );
+}
+
 // Source text never becomes raw HTML; the library retains its safe URL transformation.
 export function Markdown({
   children,
   className,
+  links = 'navigable',
   remarkPlugins = [],
 }: {
   children: string;
   className?: string;
+  links?: MarkdownLinks;
   remarkPlugins?: NonNullable<Options['remarkPlugins']>;
 }) {
   return (
@@ -52,6 +70,7 @@ export function Markdown({
         allowedElements={allowedElements}
         remarkPlugins={[remarkGfm, ...remarkPlugins]}
         components={{
+          ...(links === 'destination-text' && { a: LinkDestinationText }),
           pre: ({ children }) => {
             const child = isValidElement<{ className?: string; children?: ReactNode }>(children)
               ? children

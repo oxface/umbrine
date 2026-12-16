@@ -28,9 +28,10 @@ internal static class AccountEndpoints
             .ExcludeFromDescription();
 
         // An expired ticket must not challenge: that would start a new sign-in at the provider.
-        // Signing out is then only clearing the stale cookie the request carried. A request with
-        // no auth cookie changes nothing: the Lax cookie is absent from cross-site POSTs, and a
-        // clearing response would end the user's live session without the CSRF token.
+        // Signing out is then only clearing the stale cookie the request carried and removing its
+        // stored session, if any. A request with no auth cookie changes nothing: the Lax cookie is
+        // absent from cross-site POSTs, and a clearing response would end the user's live session
+        // without the CSRF token.
         app.MapPost(
                 "/auth/logout",
                 async (

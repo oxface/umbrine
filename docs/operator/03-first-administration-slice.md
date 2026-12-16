@@ -25,9 +25,12 @@ antiforgery cookie and Data Protection application/container are distinct from c
 Issuer/subject and the display-name snapshot identify the actual staff actor in history.
 
 The `umbrine_operator` database login can read `access.organizations`; it can read/insert/update
-`inference.limits`, read `inference.usage`, and read/append `inference.history`. It cannot read
+`inference.limits`, read `inference.usage`, and read/append the staff-only
+`inference.allowance_history`. It cannot read
 customer accounts, memberships, Personnel or Hiring content, working agent history, checkpoints
-or conversations, change reservations, or rewrite history. The login can read and update the separate
+or conversations, change reservations, or rewrite history. It has no access to the customer-origin
+`inference.organization_setting_history`, and the customer login has no grant on the staff
+allowance history, so neither login can write the other's audit. The login can read and update the separate
 `access.organization_availability` state and read/append its operational history. It cannot change
 organization registry fields or read the customer Access audit history. The customer Server cannot grant
 allowance or read workforce history. Module setup owns grants; the finite Migrator owns role

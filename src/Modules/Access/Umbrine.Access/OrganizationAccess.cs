@@ -14,6 +14,7 @@ internal sealed partial class OrganizationAccess(
     IActorContextAccessor actors,
     AccessAuthorization authorization,
     IOptions<AccessWriteLimits> limits,
+    IOptions<WorkingCalendarLimits> calendarLimits,
     TimeProvider clock
 ) : IOrganizationAccess
 {

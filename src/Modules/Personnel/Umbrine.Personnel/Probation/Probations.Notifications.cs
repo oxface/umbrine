@@ -43,11 +43,12 @@ internal sealed partial class Probations
         if (!canDecide && !actor.Has(ProbationPermissions.Prepare))
             return (actor.Id, notices);
 
+        var ownRecords = PeopleQueries.SubjectPersonIds(db, actor.Id);
         var assigned = await cases
             .Where(item =>
                 item.Row.State == ProbationState.Active
-                && item.Person.LinkedUserId != actor.Id
                 && item.Person.ResponsibleHrUserIds.Contains(actor.Id)
+                && !ownRecords.Contains(item.Person.Id)
             )
             .Select(item => new { item.Row, item.Person.RecordedProfile!.DisplayName })
             .ToArrayAsync(cancellationToken);

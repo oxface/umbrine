@@ -280,16 +280,16 @@ internal sealed partial class ChecklistCases(
         var userId = CurrentUserId();
         var person = await db
             .People.Where(person => person.Slug == personSlug && person.RecordedProfile != null)
-            .Select(person => new { person.Id, person.LinkedUserId })
+            .Select(person => (Guid?)person.Id)
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PersonNotFoundException();
         if (
-            person.LinkedUserId == userId
-            || !await responsibilities.IsResponsibleHrAsync(person.Id, userId, cancellationToken)
+            await PeopleQueries.IsSubjectAccountAsync(db, person, userId, cancellationToken)
+            || !await responsibilities.IsResponsibleHrAsync(person, userId, cancellationToken)
         )
             throw new AccessDeniedException();
 
-        return person.Id;
+        return person;
     }
 
     private Guid CurrentUserId()

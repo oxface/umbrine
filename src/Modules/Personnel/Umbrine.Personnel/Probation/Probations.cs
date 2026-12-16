@@ -40,13 +40,19 @@ internal sealed partial class Probations(
         }
     }
 
+    // AccountIds holds every account that is or was linked to the person. UserId is the current
+    // link for self-service; separation-of-duties checks use the complete set.
     private sealed record Subject(
         Guid Id,
         string Slug,
         string Name,
         Guid? UserId,
-        Guid[] HrUserIds
-    );
+        Guid[] HrUserIds,
+        IReadOnlySet<Guid> AccountIds
+    )
+    {
+        public bool IsRepresentedBy(Guid userId) => AccountIds.Contains(userId);
+    }
 
     private sealed record HistoryData(
         string ActorName,
@@ -71,12 +77,15 @@ internal sealed partial class Probations(
     )
     {
         var actor = await GetActorAsync(cancellationToken);
+        var ownRecords = PeopleQueries.SubjectPersonIds(db, actor.Id);
         return await (
             from item in db.ProbationCases.AsNoTracking()
             join person in RecordedPeople on item.PersonId equals person.Id
             where
                 person.LinkedUserId == actor.Id
-                || actor.CanWorkCases && person.ResponsibleHrUserIds.Contains(actor.Id)
+                || actor.CanWorkCases
+                    && person.ResponsibleHrUserIds.Contains(actor.Id)
+                    && !ownRecords.Contains(person.Id)
             orderby item.StartOn descending, item.Id descending
             select new ProbationCaseSummary(
                 item.Id,
@@ -252,23 +261,40 @@ internal sealed partial class Probations(
         );
     }
 
-    private Task<Subject> GetSubjectAsync(Guid id, CancellationToken cancellationToken) =>
-        RecordedPeople
+    private async Task<Subject> GetSubjectAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var subject = await RecordedPeople
             .Where(x => x.Id == id)
-            .Select(x => new Subject(
+            .Select(x => new
+            {
                 x.Id,
                 x.Slug,
                 x.RecordedProfile!.DisplayName,
                 x.LinkedUserId,
-                x.ResponsibleHrUserIds
-            ))
+                x.ResponsibleHrUserIds,
+            })
             .SingleAsync(cancellationToken);
+        var accounts = await PeopleQueries.SubjectAccountIdsAsync(db, id, cancellationToken);
+
+        return new(
+            subject.Id,
+            subject.Slug,
+            subject.DisplayName,
+            subject.LinkedUserId,
+            subject.ResponsibleHrUserIds,
+            accounts
+        );
+    }
 
     private static void EnsureCanReadCase(Actor actor, Subject subject)
     {
         if (
             subject.UserId != actor.Id
-            && !(actor.CanWorkCases && subject.HrUserIds.Contains(actor.Id))
+            && !(
+                actor.CanWorkCases
+                && subject.HrUserIds.Contains(actor.Id)
+                && !subject.IsRepresentedBy(actor.Id)
+            )
         )
             throw new ProbationNotFoundException();
     }
@@ -276,7 +302,7 @@ internal sealed partial class Probations(
     private static void EnsureAssignedHr(Actor actor, Subject subject, string permission)
     {
         actor.Require(permission);
-        if (subject.UserId == actor.Id || !subject.HrUserIds.Contains(actor.Id))
+        if (subject.IsRepresentedBy(actor.Id) || !subject.HrUserIds.Contains(actor.Id))
             throw new AccessDeniedException();
     }
 

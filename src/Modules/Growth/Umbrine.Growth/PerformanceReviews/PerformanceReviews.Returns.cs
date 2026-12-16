@@ -146,7 +146,7 @@ internal sealed partial class PerformanceReviews
         var subject = (await people.ListAsync(cancellationToken)).Single(x => x.Id == row.PersonId);
         if (
             previous.UserId == subject.UserId
-            || request.UserId == subject.UserId
+            || await IsSubjectAccountAsync(row.PersonId, request.UserId, cancellationToken)
             || !await readiness.IsReadyAsync(
                 request.UserId,
                 PerformanceReviewPermissions.Contribute,

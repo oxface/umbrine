@@ -84,7 +84,11 @@ Submitted or approved work and accepted mapped absence cover expected hours. Wor
 estimate counts toward submitted coverage. Its provisional subtotal remains visible until the person
 confirms the work. Coverage excludes drafts, returned work, pending leave and rejected leave.
 Pending leave appears separately, and the remaining balance bottoms out at zero. The calculation uses all days in the selected
-week or month. Effective-dated target changes, employment proration, overtime and
+week or month. Each request resolves the working calendar's holidays for that week or month once
+and reuses them for every person it measures, such as a coverage page, the personal report, a month
+closure or an overtime week. Each person still applies the location affiliation effective on each
+date.
+Effective-dated target changes, employment proration, overtime and
 month-closure rules are separate increments.
 
 **Projects → Reviews → Project overview** and **Organization → Reporting coverage → Project
@@ -163,8 +167,12 @@ the activity date for a missing approver, or the occurrence and request identity
 An effective scheduled cutoff starts the episode at the cutoff, not when it was scheduled.
 Readmission and same-account relink keep the existing notice and receipts when the approver still
 needs separate confirmation. A relink that restores availability ends the block; a later loss can
-raise a new notice. The date is still projected from current designations and the latest account's
-link and suspension history, not from a stored timeline of designation availability.
+raise a new notice. Personnel dates the loss as the start of the designation's current continuous
+unavailability. Projects finds the configuration that took the admission from the person's linked
+account; Personnel follows that account's link intervals in the full link history until its first
+suspension after that configuration. A link to another account never restores the designation, so
+linking and unlinking other accounts keeps the loss date and receipts. Relinking the confirmed
+account before any suspension ends the episode. Reviewer designation notices use the same dating.
 The queue uses the month of the recorded work date. A decision records the actor, time and
 optional note. Refusal requires a reason. Overtime stores the reported work context at the time
 of request and leaves the original entry and ordinary project approval intact. This implements
@@ -208,7 +216,10 @@ explicit closure action across the organization. The action recomputes readiness
 The coordinator resolves drafts and returns, obtains all required work approvals and overtime
 decisions, and accounts for expected capacity. Mapped pending leave can count provisionally when
 the coordinator checks that option, except for the coordinator's own month, which never counts
-pending leave.
+pending leave. "Own" covers every person any of the coordinator's accounts is or was linked to,
+read through `IPersonnelDirectory.ListSubjectPersonIdsAsync`; the same list refuses time-entry
+approval and overtime decisions for those people, so unlinking or relinking an account never
+makes a person their own reviewer, approver or closer.
 
 Time Reporting stores the coordinator and timestamp, closure totals, and the absence entries as
 they stood at closure, including their Personnel source identity and revision. Employee Time

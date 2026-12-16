@@ -338,7 +338,8 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await pick(reassignment.getByRole('combobox', { name: 'Assignee', exact: true }), itName);
 
     // Another coordinator moves the case while this panel is open: the first save conflicts, and
-    // the retry must use the refreshed version instead of the one seen when the panel opened.
+    // the retained selection waits for the coordinator to review the refreshed case before it can
+    // be saved against the newer version.
     const beforeAdjustment = await read<Schema['ChecklistWorkspace']>(
       await hr.request.get(`${personPath}/onboarding`),
     );
@@ -374,6 +375,16 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     expect((await staleAssignment).status()).toBe(409);
     await refreshedWorkspace;
     await expect(reassignment).toBeVisible();
+    const changedCase = reassignment
+      .getByRole('alert')
+      .filter({ hasText: 'This checklist changed while you were editing' });
+    await expect(changedCase).toContainText('Current assignee');
+    await expect(changedCase).toContainText(hrName);
+    await expect(changedCase).toContainText('Your new assignee');
+    await expect(changedCase).toContainText(itName);
+    await expect(saveAssignment).toBeDisabled();
+    await changedCase.getByRole('button', { name: 'Continue with my change', exact: true }).click();
+    await expect(changedCase).toBeHidden();
     await expect(saveAssignment).toBeEnabled();
     await saveAssignment.click();
     await expect(reassignment).toBeHidden();
@@ -386,7 +397,53 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await change
       .getByLabel('New date', { exact: true })
       .fill(revisedJoining.toISOString().slice(0, 10));
-    await change.getByRole('button', { name: 'Save date change', exact: true }).click();
+
+    // A peer's deadline override lands while the typed joining date is open: the stale save is
+    // refused, and the typed date is saved only after the coordinator reviews the newer case.
+    const beforeDateChange = await read<Schema['ChecklistWorkspace']>(
+      await hr.request.get(`${personPath}/onboarding`),
+    );
+    const peerAdjusted = beforeDateChange.case!.activities.find(
+      (activity) => activity.title === adopted,
+    )!;
+    const peerDue = new Date(`${peerAdjusted.dueOn}T00:00:00Z`);
+    peerDue.setUTCDate(peerDue.getUTCDate() + 1);
+    await read<Schema['ChecklistWorkspace']>(
+      await hr.request.post(`${personPath}/onboarding/deadlines/adjust`, {
+        headers: { 'X-CSRF-TOKEN': session.csrfToken },
+        data: {
+          expectedVersion: beforeDateChange.case!.version,
+          activityId: peerAdjusted.id,
+          dueOn: peerDue.toISOString().slice(0, 10),
+        },
+      }),
+    );
+    const saveDate = change.getByRole('button', { name: 'Save date change', exact: true });
+    const staleDate = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' && response.url().includes('/onboarding/date'),
+    );
+    const refreshedDates = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        response.url().includes(`/people/${personSlug}/onboarding?periodId=`),
+    );
+    await saveDate.click();
+    expect((await staleDate).status()).toBe(409);
+    await refreshedDates;
+    const changedDates = change
+      .getByRole('alert')
+      .filter({ hasText: 'This checklist changed while you were editing' });
+    await expect(changedDates).toContainText('Your new date');
+    await expect(saveDate).toBeDisabled();
+    await expect(change.getByLabel('New date', { exact: true })).toHaveValue(
+      revisedJoining.toISOString().slice(0, 10),
+    );
+    await changedDates
+      .getByRole('button', { name: 'Continue with my change', exact: true })
+      .click();
+    await expect(changedDates).toBeHidden();
+    await saveDate.click();
     await expect(change).toBeHidden();
     const dates = tab.getByRole('region', { name: 'Proposed deadline changes', exact: true });
     await expect(

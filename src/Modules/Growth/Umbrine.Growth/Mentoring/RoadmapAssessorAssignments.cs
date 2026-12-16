@@ -97,7 +97,13 @@ internal sealed class RoadmapAssessorAssignments(
         if (request.IsAssigned)
         {
             var candidate = await people.FindByUserAsync(request.UserId, cancellationToken);
-            if (candidate is null || candidate.Id == roadmap.PersonId)
+            // Any account that is or was linked to the roadmap owner is the owner, never an assessor.
+            if (
+                candidate is null
+                || (
+                    await people.ListSubjectPersonIdsAsync(request.UserId, cancellationToken)
+                ).Contains(roadmap.PersonId)
+            )
                 throw new GrowthValidationException("growth.review.assessor-unavailable");
             if (
                 !await readiness.IsReadyAsync(

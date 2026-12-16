@@ -53,7 +53,7 @@ internal static class Infrastructure
             )
         );
 
-        var blobs = builder
+        var storage = builder
             .AddAzureStorage("storage")
             .RunAsEmulator(emulator =>
             {
@@ -68,8 +68,12 @@ internal static class Infrastructure
 
                 if (profile.StorageTablePort is { } tablePort)
                     emulator.WithTablePort(tablePort);
-            })
-            .AddBlobs("data-protection");
+            });
+
+        // Separate key stores: the customer web ring (Server only) and the invitation ring
+        // (Server and Worker). Deployment must grant each workload only its own container.
+        var dataProtection = storage.AddBlobs("data-protection");
+        var invitationProtection = storage.AddBlobs("invitation-protection");
 
         return new(
             database,
@@ -79,7 +83,8 @@ internal static class Infrastructure
             workerPassword,
             operations,
             operatorPassword,
-            blobs
+            dataProtection,
+            invitationProtection
         );
     }
 
@@ -104,5 +109,6 @@ internal sealed record DataResources(
     IResourceBuilder<ParameterResource> WorkerPassword,
     IResourceBuilder<ConnectionStringResource> OperatorConnection,
     IResourceBuilder<ParameterResource> OperatorPassword,
-    IResourceBuilder<AzureBlobStorageResource> DataProtection
+    IResourceBuilder<AzureBlobStorageResource> DataProtection,
+    IResourceBuilder<AzureBlobStorageResource> InvitationProtection
 );

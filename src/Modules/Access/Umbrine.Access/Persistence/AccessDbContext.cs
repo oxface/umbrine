@@ -20,6 +20,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
     internal DbSet<OrganizationAddressRow> OrganizationAddresses => Set<OrganizationAddressRow>();
     internal DbSet<InvitationRow> Invitations => Set<InvitationRow>();
     internal DbSet<MembershipRow> Memberships => Set<MembershipRow>();
+    internal DbSet<CustomerSessionRow> CustomerSessions => Set<CustomerSessionRow>();
 
     /// <summary>
     /// Translates to the worker's invitation-scoped readmission check; only valid in EF queries.
@@ -74,6 +75,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         modelBuilder.ApplyConfiguration(new WorkflowNoticeReceiptConfiguration());
         modelBuilder.ApplyConfiguration(new WorkflowEmailPreferenceConfiguration());
         modelBuilder.ApplyConfiguration(new DailyWriteUsageConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomerSessionConfiguration());
     }
 }
 

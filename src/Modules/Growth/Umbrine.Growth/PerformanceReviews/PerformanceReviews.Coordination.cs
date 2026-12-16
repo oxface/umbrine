@@ -21,12 +21,17 @@ internal sealed partial class PerformanceReviews
         row.EnsureVersion(request.ExpectedVersion);
         row.RequireOpen();
         RequireReason(request.Reason);
-        var subject = (await people.ListAsync(cancellationToken)).Single(x => x.Id == row.PersonId);
         if (
             request.CoordinatorUserIds.Count > 100
-            || request.ConsolidatorUserId == subject.UserId
-            || request.ApproverUserId == subject.UserId
-            || request.CoordinatorUserIds.Any(x => x == subject.UserId)
+            || await AnySubjectAccountAsync(
+                row.PersonId,
+                [
+                    request.ConsolidatorUserId,
+                    request.ApproverUserId,
+                    .. request.CoordinatorUserIds.Select(x => (Guid?)x),
+                ],
+                cancellationToken
+            )
             || !await readiness.IsReadyAsync(
                 request.ConsolidatorUserId,
                 PerformanceReviewPermissions.Consolidate,
@@ -77,11 +82,10 @@ internal sealed partial class PerformanceReviews
         row.EnsureVersion(request.ExpectedVersion);
         row.RequireOpen();
         RequireReason(request.Reason);
-        var subject = (await people.ListAsync(cancellationToken)).Single(x => x.Id == row.PersonId);
         var stage = row.Stages.SingleOrDefault(x => x.Key == request.StageKey)
             ?? throw new GrowthNotFoundException();
         if (
-            request.UserId == subject.UserId
+            await IsSubjectAccountAsync(row.PersonId, request.UserId, cancellationToken)
             || row.Participants.Any(x =>
                 x.IsActive
                 && x.StageKey == stage.Key

@@ -157,7 +157,7 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
         );
         var history = await auditDb
             .Database.SqlQuery<SettingAudit>(
-                $"SELECT actor_key AS \"ActorKey\", tenant_key AS \"TenantKey\", details->>'Reason' AS \"Reason\" FROM inference.history WHERE action = 'organization.inference-setting-changed' AND tenant_key = {organization.Id.ToString("D")}"
+                $"SELECT actor_key AS \"ActorKey\", tenant_key AS \"TenantKey\", details->>'Reason' AS \"Reason\" FROM inference.organization_setting_history WHERE action = 'organization.inference-setting-changed' AND tenant_key = {organization.Id.ToString("D")}"
             )
             .ToArrayAsync(Token);
         Assert.Equal(2, history.Length);
@@ -171,12 +171,21 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
     }
 
     [Theory]
-    [InlineData("SELECT * FROM inference.history LIMIT 0")]
-    [InlineData("UPDATE inference.history SET action = 'hidden' WHERE false")]
-    [InlineData("DELETE FROM inference.history WHERE false")]
-    public async Task CustomerAllowance_CustomerLogin_CannotReadOrRewriteWorkforceHistory(
-        string sql
-    )
+    [InlineData("SELECT * FROM inference.allowance_history LIMIT 0")]
+    [InlineData(
+        """
+        INSERT INTO inference.allowance_history (id, occurred_at, actor_kind, source, action,
+            subject_type, subject_key, outcome, schema_version, details)
+        VALUES (gen_random_uuid(), now(), 1, 'inference', 'allowance.changed',
+            'allowance-policy', 'installation', 'accepted', 1, '{}')
+        """
+    )]
+    [InlineData("UPDATE inference.allowance_history SET action = 'hidden' WHERE false")]
+    [InlineData("DELETE FROM inference.allowance_history WHERE false")]
+    [InlineData("SELECT * FROM inference.organization_setting_history LIMIT 0")]
+    [InlineData("UPDATE inference.organization_setting_history SET action = 'hidden' WHERE false")]
+    [InlineData("DELETE FROM inference.organization_setting_history WHERE false")]
+    public async Task CustomerAllowance_CustomerLogin_CannotReadOrWriteWorkforceHistory(string sql)
     {
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(Token);

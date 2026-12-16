@@ -59,7 +59,7 @@ internal sealed partial class PerformanceReviews
             var member = await members.FindAsync(user, cancellationToken);
             if (
                 member is not { IsActive: true }
-                || (await people.FindByUserAsync(user, cancellationToken))?.Id == row.PersonId
+                || await IsSubjectAccountAsync(row.PersonId, user, cancellationToken)
             )
                 continue;
             candidates.Add(

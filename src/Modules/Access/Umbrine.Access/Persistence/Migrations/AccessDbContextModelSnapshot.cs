@@ -21,7 +21,7 @@ namespace Umbrine.Access.Persistence.Migrations
                 .HasDefaultSchema("access")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:outbox", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -362,6 +362,35 @@ namespace Umbrine.Access.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("business_roles", "access");
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Persistence.CustomerSessionRow", b =>
+                {
+                    b.Property<string>("KeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("C");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("Payload")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("KeyHash");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("customer_sessions", "access");
                 });
 
             modelBuilder.Entity("Umbrine.Access.Persistence.DailyWriteUsageRow", b =>
@@ -767,6 +796,14 @@ namespace Umbrine.Access.Persistence.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Persistence.CustomerSessionRow", b =>
+                {
+                    b.HasOne("Umbrine.Access.Persistence.AccountRow", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Umbrine.Access.Persistence.ExternalIdentityRow", b =>

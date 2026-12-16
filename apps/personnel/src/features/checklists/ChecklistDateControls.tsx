@@ -22,11 +22,19 @@ import {
   type ChecklistCase,
   type ChecklistWorkspace,
 } from './api';
+import { ChecklistChangeReview } from './ChecklistChangeReview';
 
+type Version = ChecklistCase['version'];
+// A typed date stays bound to the case version and date the coordinator reviewed when the edit
+// began or the activity was chosen, so a newer value is never replaced without a fresh confirmation.
+type Reviewed = { reviewedVersion: Version; reviewedDate: string };
 type Edit =
-  | { kind: 'changeDate'; date: string }
-  | { kind: 'adjustDeadline'; date: string; activityId: string };
-type Action = Edit | { kind: 'applyDeadlines' };
+  | ({ kind: 'changeDate'; date: string } & Reviewed)
+  | ({ kind: 'adjustDeadline'; date: string; activityId: string } & Reviewed);
+type Action =
+  | { kind: 'changeDate'; expectedVersion: Version; date: string }
+  | { kind: 'adjustDeadline'; expectedVersion: Version; date: string; activityId: string }
+  | { kind: 'applyDeadlines'; expectedVersion: Version };
 
 export function ChecklistDateControls({
   address,
@@ -44,14 +52,15 @@ export function ChecklistDateControls({
   const { t } = useTranslation('personnel');
   const locale = useLocale();
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  const showDate = (date: string) => dates.format(new Date(`${date}T00:00:00Z`));
+  const showDate = (date: string) => {
+    const value = new Date(`${date}T00:00:00Z`);
+    return Number.isNaN(value.getTime()) ? date : dates.format(value);
+  };
   const [edit, setEdit] = useState<Edit>();
   const api = checklistApi(address);
   const mutation = useMutation({
     mutationFn: (action: Action) => {
-      // Submit against the case as currently displayed, so a retry after a conflicting refetch
-      // is checked against the refreshed version, not the one seen when the edit opened.
-      const expectedVersion = item.version;
+      const { expectedVersion } = action;
       if (action.kind === 'changeDate')
         return api.changeDate({ expectedVersion, date: action.date });
       if (action.kind === 'adjustDeadline')
@@ -72,6 +81,7 @@ export function ChecklistDateControls({
     },
     meta: { errorDisplay: 'inline' },
   });
+
   const outstanding = item.activities.filter((row) => !row.completedAt);
   const proposed = outstanding.filter((row) => row.proposedDueOn);
   const current =
@@ -79,7 +89,12 @@ export function ChecklistDateControls({
       ? outstanding.find((row) => row.id === edit.activityId)?.dueOn
       : item.anchorOn;
   const changed = Boolean(edit?.date && current && edit.date !== current);
-  useUnsavedChanges(changed || mutation.isPending);
+  const stale = Boolean(
+    edit &&
+    (edit.kind === 'changeDate' || edit.activityId) &&
+    String(edit.reviewedVersion) !== String(item.version),
+  );
+  useUnsavedChanges(Boolean(edit?.date && edit.date !== edit.reviewedDate) || mutation.isPending);
   const disabled = busy || mutation.isPending;
   const anchorLabel = t(
     ($) => $[address.process === 'offboarding' ? 'checklistDates.end' : 'checklistDates.joining'],
@@ -94,7 +109,12 @@ export function ChecklistDateControls({
           disabled={disabled}
           onClick={() => {
             mutation.reset();
-            setEdit({ kind: 'changeDate', date: item.anchorOn });
+            setEdit({
+              kind: 'changeDate',
+              date: item.anchorOn,
+              reviewedVersion: item.version,
+              reviewedDate: item.anchorOn,
+            });
           }}
         >
           {anchorLabel}
@@ -106,7 +126,13 @@ export function ChecklistDateControls({
             disabled={disabled}
             onClick={() => {
               mutation.reset();
-              setEdit({ kind: 'adjustDeadline', activityId: '', date: '' });
+              setEdit({
+                kind: 'adjustDeadline',
+                activityId: '',
+                date: '',
+                reviewedVersion: item.version,
+                reviewedDate: '',
+              });
             }}
           >
             {t(($) => $['checklistDates.adjust'])}
@@ -144,7 +170,10 @@ export function ChecklistDateControls({
             size="sm"
             className="w-fit"
             disabled={disabled}
-            onClick={() => mutation.mutate({ kind: 'applyDeadlines' })}
+            onClick={() =>
+              // The click applies the proposal set displayed at this moment.
+              mutation.mutate({ kind: 'applyDeadlines', expectedVersion: item.version })
+            }
           >
             {t(($) => $['checklistDates.apply'])}
           </Button>
@@ -167,7 +196,19 @@ export function ChecklistDateControls({
             className="grid gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              if (changed && !disabled) mutation.mutate(edit);
+              if (!changed || stale || disabled) return;
+
+              const expectedVersion = edit.reviewedVersion;
+              mutation.mutate(
+                edit.kind === 'changeDate'
+                  ? { kind: 'changeDate', expectedVersion, date: edit.date }
+                  : {
+                      kind: 'adjustDeadline',
+                      expectedVersion,
+                      date: edit.date,
+                      activityId: edit.activityId,
+                    },
+              );
             }}
           >
             {edit.kind === 'adjustDeadline' && (
@@ -176,13 +217,16 @@ export function ChecklistDateControls({
                 value={edit.activityId}
                 disabled={disabled}
                 options={outstanding.map((row) => ({ value: row.id, label: row.title }))}
-                onChange={(activityId) =>
+                onChange={(activityId) => {
+                  const dueOn = outstanding.find((row) => row.id === activityId)?.dueOn ?? '';
                   setEdit({
-                    ...edit,
+                    kind: 'adjustDeadline',
                     activityId,
-                    date: outstanding.find((row) => row.id === activityId)?.dueOn ?? '',
-                  })
-                }
+                    date: dueOn,
+                    reviewedVersion: item.version,
+                    reviewedDate: dueOn,
+                  });
+                }}
               />
             )}
             <TextField
@@ -196,8 +240,43 @@ export function ChecklistDateControls({
               disabled={disabled || !current}
               onChange={(date) => setEdit({ ...edit, date })}
             />
-            <ErrorMessage error={mutation.error} />
-            <Button type="submit" className="w-fit" disabled={disabled || !changed}>
+            {stale && (
+              <ChecklistChangeReview
+                disabled={disabled}
+                rows={[
+                  {
+                    label: t(($) => $['checklistDates.reviewedDate']),
+                    value: showDate(edit.reviewedDate),
+                  },
+                  {
+                    label: t(($) => $['checklistDates.currentDate']),
+                    value: current ? showDate(current) : t(($) => $['onboarding.completed']),
+                  },
+                  ...(edit.date
+                    ? [
+                        {
+                          label: t(($) => $['checklistDates.proposedDate']),
+                          value: showDate(edit.date),
+                        },
+                      ]
+                    : []),
+                ]}
+                onConfirm={() => {
+                  // Rebase onto the case just reviewed. Typed input is kept; an untouched draft
+                  // follows the current value, and a completed activity can no longer be adjusted.
+                  mutation.reset();
+                  const reviewed = { reviewedVersion: item.version, reviewedDate: current ?? '' };
+                  const untouched = edit.date === edit.reviewedDate;
+                  setEdit(
+                    edit.kind === 'adjustDeadline' && !current
+                      ? { ...edit, ...reviewed, activityId: '', date: '' }
+                      : { ...edit, ...reviewed, date: untouched ? (current ?? '') : edit.date },
+                  );
+                }}
+              />
+            )}
+            {!stale && <ErrorMessage error={mutation.error} />}
+            <Button type="submit" className="w-fit" disabled={disabled || stale || !changed}>
               {t(
                 ($) =>
                   $[

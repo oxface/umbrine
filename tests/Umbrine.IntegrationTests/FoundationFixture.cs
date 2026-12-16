@@ -42,6 +42,8 @@ public sealed class FoundationFixture : IAsyncLifetime
     private IDistributedApplicationTestingBuilder? postgresBuilder;
     private DistributedApplication? postgresApp;
     private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
+    private readonly IDataProtectionProvider invitationProtection =
+        new EphemeralDataProtectionProvider();
     public InferenceTestClients InferenceClients { get; } = new();
     public RecordingInvitationEmailSender Emails { get; } = new();
     public string OperatorConnectionString { get; private set; } = null!;
@@ -115,7 +117,11 @@ public sealed class FoundationFixture : IAsyncLifetime
         }.ConnectionString;
         await SetInferenceLimitAsync("installation", 100000, 10000000000, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        Application = new FoundationApplication(ConnectionString, protection);
+        Application = new FoundationApplication(
+            ConnectionString,
+            protection,
+            invitationProtection: invitationProtection
+        );
     }
 
     internal static Task RunMigratorAsync(string setupConnectionString, TimeSpan? timeout = null) =>
@@ -367,8 +373,9 @@ public sealed class FoundationFixture : IAsyncLifetime
 
     private void AddProtection(IServiceCollection services)
     {
+        // Server and worker share only the invitation ring, never the customer web ring.
         services.AddInvitationEmailProtection();
-        services.AddSingleton(protection);
+        services.AddKeyedSingleton(InvitationProtection.Name, invitationProtection);
     }
 
     public ServiceProvider DeliveryServices()
@@ -414,9 +421,10 @@ public sealed class FoundationFixture : IAsyncLifetime
 
 public sealed class FoundationApplication(
     string connectionString,
-    IDataProtectionProvider protection,
+    IDataProtectionProvider? protection,
     string environment = "Testing",
-    bool trustLocalEmail = false
+    bool trustLocalEmail = false,
+    IDataProtectionProvider? invitationProtection = null
 ) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -428,15 +436,29 @@ public sealed class FoundationApplication(
         builder.UseSetting("Oidc:ClientId", "test");
         // The test provider overrides storage; Development still exercises production registration guards.
         builder.UseSetting("ConnectionStrings:DataProtection", "UseDevelopmentStorage=true");
+        builder.UseSetting("ConnectionStrings:InvitationProtection", "UseDevelopmentStorage=true");
         builder.UseSetting("Email:SmtpHost", "localhost");
         builder.UseSetting("Email:FromAddress", "invitations@example.test");
         builder.UseSetting("Email:PublicOrigin", "https://localhost");
         builder.ConfigureServices(services =>
         {
-            services.AddSingleton(protection);
+            // Without a supplied provider the host keeps its native ring on the test repository.
+            if (protection is not null)
+                services.AddSingleton(protection);
+
+            if (invitationProtection is not null)
+                services.AddKeyedSingleton(InvitationProtection.Name, invitationProtection);
+
             // Native key-ring startup must stay isolated too, including the Development-policy test host.
             services.Configure<KeyManagementOptions>(options =>
                 options.XmlRepository = new TestKeyRepository()
+            );
+            services.AddSingleton(
+                new InvitationKeyStorage(invitations =>
+                    invitations.Services.Configure<KeyManagementOptions>(options =>
+                        options.XmlRepository = new TestKeyRepository()
+                    )
+                )
             );
         });
         builder.ConfigureServices(services =>
