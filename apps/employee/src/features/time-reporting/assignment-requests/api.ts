@@ -8,7 +8,15 @@ export type RequestAssignment = Schema['RequestProjectAssignment'];
 const root = '/api/organizations/{organizationSlug}/employee/project-assignment-requests';
 
 export const myAssignmentRequestsApi = {
-  list: (organizationSlug: string) => client.GET(root, { params: parameters(organizationSlug) }),
+  listPending: (organizationSlug: string) =>
+    client.GET(`${root}/pending`, { params: parameters(organizationSlug) }),
+  history: (organizationSlug: string, page: { pageIndex: number; pageSize: number }) =>
+    client.GET(`${root}/history`, {
+      params: {
+        path: { organizationSlug },
+        query: { PageIndex: page.pageIndex, PageSize: page.pageSize },
+      },
+    }),
   request: (organizationSlug: string, body: RequestAssignment) =>
     client.POST(root, { params: parameters(organizationSlug), body }),
   withdraw: (organizationSlug: string, id: string) =>

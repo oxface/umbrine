@@ -224,7 +224,11 @@ test('team and requested assignments remain reportable through independent proje
     await decisionLink.click();
     await expectScreen(employee, /\/time-reporting/, requests);
     await expect(requests).toHaveAttribute('aria-selected', 'true');
-    await expect(employee.getByText('Assigned', { exact: true })).toBeVisible();
+    await expect(
+      employee
+        .getByRole('table', { name: 'Request history', exact: true })
+        .getByText('Assigned', { exact: true }),
+    ).toBeVisible();
     await employee.getByRole('tab', { name: 'My time', exact: true }).click();
     await employee.getByRole('button', { name: 'New time entry', exact: true }).click();
     const entry = employee.getByRole('dialog', { name: 'New time entry', exact: true });

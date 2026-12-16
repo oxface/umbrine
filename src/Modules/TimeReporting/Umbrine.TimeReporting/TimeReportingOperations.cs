@@ -1,5 +1,6 @@
 using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -21,6 +22,7 @@ internal sealed partial class TimeReportingOperations(
     AbsenceReporting absenceReporting,
     IAbsenceReportingSource absenceSource,
     IActorContextAccessor actors,
+    IOptions<OvertimeRequestLimits> overtimeLimits,
     TimeProvider clock
 )
     : ITimeReporting,

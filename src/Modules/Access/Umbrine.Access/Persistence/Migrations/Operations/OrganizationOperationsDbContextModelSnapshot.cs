@@ -20,7 +20,7 @@ namespace Umbrine.Access.Persistence.Migrations.Operations
             modelBuilder
                 .HasDefaultSchema("access")
                 .HasAnnotation("Gloaming:Requires:audit", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -131,10 +131,10 @@ namespace Umbrine.Access.Persistence.Migrations.Operations
                     b.Property<Guid?>("ApprovedBy")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("ApproverReadmissionId")
+                    b.Property<Guid?>("ApproverAdmissionId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("EffectiveReadmissionId")
+                    b.Property<Guid?>("EffectiveAdmissionId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("EffectiveUserId")
@@ -210,6 +210,12 @@ namespace Umbrine.Access.Persistence.Migrations.Operations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
+
+                    b.Property<string>("LocationHolidays")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<string>("Name")
                         .IsRequired()

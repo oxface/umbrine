@@ -53,7 +53,9 @@ reporting month to their month for editing, submission, and provisional confirma
   invalidating an existing provisional confirmation. A separate history event records each saved
   note with the reporter and selected project. Explicit resubmission copies the latest note saved
   for that project since the return to the submitted revision. Reviewer history excludes private
-  draft events and remains filtered to entries attributed to the reviewer's projects.
+  draft events and remains filtered to entries attributed to the reviewer's projects. The review
+  queue applies that filter in the database, so it never loads private draft or clarification
+  saves or other projects' snapshots, however many revisions the reporter saved.
 - Entry versions protect writes, and a selected batch saves its entry changes and history together.
   Confirmation retains the original estimate and current approval, and records the actual
   confirmation separately.
@@ -118,7 +120,9 @@ or the entries are decided. The notice belongs to the current blocking episode. 
 is the latest of the pending submission, the reviewer configuration, and any effective suspension
 or unlink that made the other reviewer unavailable. Its key includes the configuration occurrence
 and activity date so a new block with the same pending entries raises an unread notice. Readmission
-and relinking the same account do not reapprove an old designation. If the work stays blocked,
+and relinking the same account do not reapprove an old designation. Designations are bound to the
+admission identifier of the account Projects confirmed, so a relink to a different account also
+leaves the reviewer unavailable until a catalogue manager reapproves it. If the work stays blocked,
 its notice keeps the original activity date, read marker and email receipt. A manager whose email
 start falls between submission and the new block is still eligible for email.
 A sole reviewer's own submissions never raise a `time.review` notice for that reviewer.
@@ -162,7 +166,9 @@ loss of the designated approver's availability. The key combines the configurati
 the activity date for a missing approver, or the occurrence and request identity for self-approval.
 An effective scheduled cutoff starts the episode at the cutoff, not when it was scheduled.
 Readmission and same-account relink keep the existing notice and receipts when the approver still
-needs separate confirmation. A relink that restores availability ends the block; a later loss can
+needs separate confirmation. A relink that restores the confirmed admission ends the block; a relink
+to a different account does not, because the designation stays bound to the confirmed admission
+until a catalogue manager reapproves it. A later loss can
 raise a new notice. The date is still projected from current designations and the latest account's
 link and suspension history, not from a stored timeline of designation availability.
 The queue uses the month of the recorded work date. A decision records the actor, time and
@@ -170,12 +176,38 @@ optional note. Refusal requires a reason. Overtime stores the reported work cont
 of request and leaves the original entry and ordinary project approval intact. This implements
 TIM-06 through TIM-08 for actual overtime.
 
+Submitting returned work applies the [resubmitted-work rule](02-behavior.md#overtime-after-resubmitted-work)
+in the same transaction, under the person's reporting lock. `OvertimeRequest.ReconcileWithResubmittedWork`
+compares each live request for an ordinary entry with the submitted details. A different project
+sets `VoidedAt` and `VoidedByUserId` and keeps the stored status, decision and work context as
+history. The same project replaces the stored work context with the submitted one and moves
+`WeekStart` to the week of the new date. Either change increments the request version, so a
+concurrent decision based on the earlier request fails with `409`, and deciding a voided request
+also returns `409`. Weekly excess, the approval queue order, closure readiness and overtime notices
+ignore voided requests. Advance approvals subtract applied hours from every live linked request,
+whichever week its work now falls in. `CK_overtime_requests_voided_work` allows voiding only
+ordinary reported-work requests.
+
 In the same Employee tab, **Request planned overtime** takes a date, a project with an active
 assignment on that date, and hours. The project approver sees planned requests in the same queue
 as actual requests. An approved plan can be selected when attributing an actual overtime
 request on the same project and date. Time Reporting locks the person's reporting scope while
 recording the link and checks the unused authorized hours. Planned requests do not contribute to
 worked hours or consume actual excess. This implements TIM-09.
+
+A person can hold at most `MaxPendingAdvancePerPerson` undecided planned requests across all
+projects; the next one fails with `422 time-reporting.overtime.too-many-pending`. The count and
+the insert run in the same transaction under the person's reporting lock, so concurrent requests
+cannot exceed the limit. Retrying a stored request with the same identity and contents still
+returns it at the limit. Approval or refusal frees a slot. Actual and adjustment requests are not
+counted, because the person's reported excess hours already bound them. `OvertimeRequestLimits`
+holds the documented default; a host binds another positive value from the
+`TimeReporting:OvertimeRequestLimits` section next to the module registration, and startup
+validation rejects zero or negative values. There is no per-organization override.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `TimeReporting:OvertimeRequestLimits:MaxPendingAdvancePerPerson` | 10 | Undecided planned requests one person can hold |
 
 ## Reporting deadlines
 

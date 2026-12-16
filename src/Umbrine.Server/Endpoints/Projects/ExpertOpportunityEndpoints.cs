@@ -30,6 +30,7 @@ internal static class ExpertOpportunityEndpoints
                     CancellationToken cancellationToken
                 ) => service.SelectAsync(id, interestId, cancellationToken)
             )
+            .ProducesProblem(429)
             .WithName("SelectExpertInterest");
         opportunities
             .MapPost(

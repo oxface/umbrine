@@ -48,7 +48,7 @@ export function ProjectReviewer({
                           {settings.personId
                             ? reviewerName(settings.personId)
                             : t(($) => $.noPrimaryReviewer)}
-                          {settings.primaryReadmissionToApprove && (
+                          {settings.primaryAdmissionToApprove && (
                             <p className="m-0 text-sm font-normal text-muted-foreground">
                               {t(($) => $.designationRequiresReapproval)}
                             </p>
@@ -63,7 +63,7 @@ export function ProjectReviewer({
                           {settings.substitutePersonId
                             ? reviewerName(settings.substitutePersonId)
                             : t(($) => $.noSubstituteReviewer)}
-                          {settings.substituteReadmissionToApprove && (
+                          {settings.substituteAdmissionToApprove && (
                             <p className="m-0 text-sm font-normal text-muted-foreground">
                               {t(($) => $.designationRequiresReapproval)}
                             </p>

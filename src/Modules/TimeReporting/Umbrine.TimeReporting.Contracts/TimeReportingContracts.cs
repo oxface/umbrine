@@ -217,7 +217,9 @@ public interface ITimeReporting
     );
 
     /// <summary>Requests approval for extra work on a dated project assignment before reporting that work.</summary>
-    /// <remarks>Replaying the same request identity and contents returns the existing request.</remarks>
+    /// <remarks>Replaying the same request identity and contents returns the existing request. A
+    /// person holding the host-configured number of undecided planned requests receives
+    /// <c>time-reporting.overtime.too-many-pending</c> until one is decided.</remarks>
     Task<ReportedOvertimeRequest> RequestAdvanceOvertimeAsync(
         Guid requestId,
         RequestAdvanceOvertime request,

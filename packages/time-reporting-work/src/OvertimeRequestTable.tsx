@@ -12,6 +12,11 @@ const statuses = {
   Refused: { label: 'overtimeRefused', variant: 'destructive' },
 } as const;
 
+/** Only a live pending request awaits a decision; a voided one stays as history. */
+export function isOvertimeDecidable(request: OvertimeRequest) {
+  return request.status === 'Pending' && !request.voidedAt;
+}
+
 export function overtimeRequestKind(request: OvertimeRequest) {
   if (!request.entryId) return 'plannedOvertime';
   return request.advanceRequestId ? 'actualOvertimeFromAdvance' : 'actualOvertime';
@@ -24,8 +29,17 @@ export function OvertimeRequestStatus({ request }: { request: OvertimeRequest })
   const { label, variant } = statuses[request.status];
   return (
     <div className="grid min-w-0 justify-items-start gap-1">
-      <Badge variant={variant}>{t(($) => $[label])}</Badge>
-      {request.status === 'Pending' && request.awaitsApproverReassignment && (
+      {request.voidedAt ? (
+        <>
+          <Badge variant="outline">{t(($) => $.overtimeVoided)}</Badge>
+          <p className="m-0 text-xs wrap-break-word text-muted-foreground">
+            {t(($) => $.overtimeVoidedHelp, { status: t(($) => $[label]) })}
+          </p>
+        </>
+      ) : (
+        <Badge variant={variant}>{t(($) => $[label])}</Badge>
+      )}
+      {isOvertimeDecidable(request) && request.awaitsApproverReassignment && (
         <p className="m-0 text-xs wrap-break-word text-muted-foreground">
           {t(($) => $.overtimeAwaitingReassignment)}
         </p>

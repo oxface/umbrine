@@ -13,8 +13,8 @@ internal sealed class SupportSessionRecord
     public DateTimeOffset RequestedAt { get; init; }
     public Guid? ApprovedBy { get; private set; }
     public Guid? EffectiveUserId { get; private set; }
-    public Guid? ApproverReadmissionId { get; private set; }
-    public Guid? EffectiveReadmissionId { get; private set; }
+    public Guid? ApproverAdmissionId { get; private set; }
+    public Guid? EffectiveAdmissionId { get; private set; }
     public string? PageSlug { get; private set; }
     public long? PublishedVersion { get; private set; }
     public DateTimeOffset? ExpiresAt { get; private set; }
@@ -36,8 +36,8 @@ internal sealed class SupportSessionRecord
         ApproveSupportSession request,
         long publishedVersion,
         Guid approver,
-        Guid? approverReadmissionId,
-        Guid? effectiveReadmissionId,
+        Guid approverAdmissionId,
+        Guid effectiveAdmissionId,
         DateTimeOffset now
     )
     {
@@ -49,8 +49,8 @@ internal sealed class SupportSessionRecord
 
         ApprovedBy = approver;
         EffectiveUserId = request.EffectiveUserId;
-        ApproverReadmissionId = approverReadmissionId;
-        EffectiveReadmissionId = effectiveReadmissionId;
+        ApproverAdmissionId = approverAdmissionId;
+        EffectiveAdmissionId = effectiveAdmissionId;
         PageSlug = request.PageSlug;
         PublishedVersion = publishedVersion;
         ExpiresAt = now.AddMinutes(request.DurationMinutes);

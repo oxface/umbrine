@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Umbrine.TimeReporting.Contracts;
 
 namespace Umbrine.TimeReporting;
@@ -45,6 +46,17 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         await RequireAvailableOvertimeApproverAsync(project.Id, cancellationToken);
+
+        // The person's reporting lock serializes this count with concurrent requests.
+        var pending = await db.OvertimeRequests.CountAsync(
+            item =>
+                item.PersonId == person.Id
+                && item.EntryId == null
+                && item.Status == OvertimeStatus.Pending,
+            cancellationToken
+        );
+        if (pending >= overtimeLimits.Value.MaxPendingAdvancePerPerson)
+            throw new TimeReportingValidationException("time-reporting.overtime.too-many-pending");
 
         var week = ReportingDateRange.For(ReportingCoveragePeriod.Week, request.WorkDate);
         var overtime = OvertimeRequest.CreateAdvance(

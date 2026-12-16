@@ -560,7 +560,7 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
             await using var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString);
             await connection.OpenAsync(Token);
             await using var command = new Npgsql.NpgsqlCommand(
-                "INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\") VALUES (@org, @user, true, false, false, 1, now())",
+                "INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\", \"AdmissionId\") VALUES (@org, @user, true, false, false, 1, now(), uuidv7())",
                 connection
             );
             command.Parameters.AddWithValue("org", org);

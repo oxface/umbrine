@@ -13,12 +13,12 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     public Guid? CustomerAccountId { get; private init; }
     public Guid? TimeReportReviewerPersonId { get; private set; }
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
-    public Guid? TimeReportReviewerReadmissionId { get; private set; }
-    public Guid? TimeReportSubstituteReviewerReadmissionId { get; private set; }
+    public Guid? TimeReportReviewerAdmissionId { get; private set; }
+    public Guid? TimeReportSubstituteReviewerAdmissionId { get; private set; }
     public Guid? TimeReportReviewerDesignationId { get; private set; }
     public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
-    public Guid? OvertimeApproverReadmissionId { get; private set; }
+    public Guid? OvertimeApproverAdmissionId { get; private set; }
     public Guid? OvertimeApproverDesignationId { get; private set; }
     public ProjectStatus Status { get; private set; } = ProjectStatus.Active;
     public DateOnly? EndedOn { get; private set; }
@@ -151,8 +151,8 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     internal bool ConfigureTimeReportReviewers(
         ProjectTimeReportReviewer next,
         ProjectTimeReportReviewer expected,
-        Guid? reviewerReadmissionId,
-        Guid? substituteReadmissionId,
+        Guid? reviewerAdmissionId,
+        Guid? substituteAdmissionId,
         Guid designationId
     )
     {
@@ -161,16 +161,16 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         var current = Reviewers();
         if (
             current == next
-            && TimeReportReviewerReadmissionId == reviewerReadmissionId
-            && TimeReportSubstituteReviewerReadmissionId == substituteReadmissionId
+            && TimeReportReviewerAdmissionId == reviewerAdmissionId
+            && TimeReportSubstituteReviewerAdmissionId == substituteAdmissionId
         )
             return false;
 
         if (current != expected)
             throw new ProjectReviewerConflictException();
 
-        TimeReportReviewerReadmissionId = reviewerReadmissionId;
-        TimeReportSubstituteReviewerReadmissionId = substituteReadmissionId;
+        TimeReportReviewerAdmissionId = reviewerAdmissionId;
+        TimeReportSubstituteReviewerAdmissionId = substituteAdmissionId;
         TimeReportReviewerPersonId = next.PersonId;
         TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
         TimeReportReviewerDesignationId = designationId;
@@ -191,18 +191,18 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     internal bool ConfigureOvertimeApprover(
         Guid? next,
         Guid? expected,
-        Guid? readmissionId,
+        Guid? admissionId,
         Guid designationId
     )
     {
-        if (OvertimeApproverPersonId == next && OvertimeApproverReadmissionId == readmissionId)
+        if (OvertimeApproverPersonId == next && OvertimeApproverAdmissionId == admissionId)
             return false;
 
         if (OvertimeApproverPersonId != expected)
             throw new ProjectOvertimeApproverConflictException();
 
         OvertimeApproverPersonId = next;
-        OvertimeApproverReadmissionId = readmissionId;
+        OvertimeApproverAdmissionId = admissionId;
         OvertimeApproverDesignationId = designationId;
         return true;
     }

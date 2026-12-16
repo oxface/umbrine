@@ -29,3 +29,10 @@ The [access product rules](../02-organizations-and-access.md#membership-readmiss
 scope of restoration. Current HR, leave, Hiring and Growth approval operations still require
 their business grants. Named personal work continues to use the owning workflow's assignee and
 state checks.
+
+Clarification (2026-12-10): the identifier Projects captures is the membership's admission
+identifier (`AdmissionId`). Access issues it when a membership is created and replaces it on
+readmission, so an initial admission never shares an empty value with another account. A Personnel
+relink to a different account therefore needs the same explicit Projects reapproval. A relink to the
+same account keeps the same membership and its admission identifier, so its designations remain in
+effect. The decision above is unchanged.

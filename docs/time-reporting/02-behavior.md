@@ -68,9 +68,12 @@ outages, and all adopted entries use the regular review, overtime and closed-per
 
 A [readmitted member](../platform/02-organizations-and-access.md#membership-readmission) can
 report their own eligible work. A project reviewer or overtime approver designation from a
-prior admission remains in Projects for review and confers no approval authority. A Projects
-catalogue manager can explicitly reapprove the affected designation in its project settings.
-Changing another designation leaves this decision outstanding.
+prior admission remains in Projects for review and confers no approval authority. The same
+applies when the designated person's Personnel record is linked to a different account: the
+designation is bound to the admission of the account Projects confirmed, so the new account gains
+no review data or decision authority from it. Relinking the same account keeps the designation. A
+Projects catalogue manager can explicitly reapprove the affected designation in its project
+settings. Changing another designation leaves this decision outstanding.
 
 People explicitly submit their reported time for review by a designated responsible person. Saving a draft records work; submission declares it ready for review, following the [shared draft conventions](../platform/02-shared-conventions.md#drafts-and-validation). [Absence-derived entries](#absence-derived-reporting) are accepted automatically from their authoritative Personnel source and do not require a second employee submission or reporting approval.
 
@@ -114,7 +117,7 @@ While the reporting period remains open, use the same Return for correction flow
 
 The reporter can request a correction. The project's designated reviewer decides whether to return the approved time, either following that request or after spotting an issue themselves.
 
-Preserve the previously approved content and approval decision in history, along with the return reason, revisions and subsequent review decisions. A [closed period](#closed-periods-and-later-adjustments) uses the later-adjustment rule below. Effects on overtime authorization remain open.
+Preserve the previously approved content and approval decision in history, along with the return reason, revisions and subsequent review decisions. A [closed period](#closed-periods-and-later-adjustments) uses the later-adjustment rule below. Overtime requests for the corrected work follow the [rule for resubmitted work](#overtime-after-resubmitted-work).
 
 ### Closed periods and later adjustments
 
@@ -199,11 +202,17 @@ People can record all hours actually worked while overtime approval is pending. 
 
 If overtime authorization is refused after the work has happened, retain the hours actually worked in the report and clearly show the refusal and its reason. Refusal does not erase or reclassify those hours as authorized work.
 
-Each planned overtime request covers up to 24 hours for one assigned project on a current or future date. The project's designated overtime approver decides both advance and actual requests. An advance request and its decision leave reported hours unchanged. When the work happens, the employee reports actual time and can apply an approved request to eligible overtime on the same project and date, up to the approved hours still available. That keeps the original authorization and leaves the ordinary project review in place. Any additional overtime can be sent for a separate decision. [Period closure](#closed-periods-and-later-adjustments) considers requests linked to reported work.
+Each planned overtime request covers up to 24 hours for one assigned project on a current or future date. A person can hold at most a configured number (by default 10) of undecided planned requests across all projects; an approval or refusal frees a slot. The project's designated overtime approver decides both advance and actual requests. An advance request and its decision leave reported hours unchanged. When the work happens, the employee reports actual time and can apply an approved request to eligible overtime on the same project and date, up to the approved hours still available. That keeps the original authorization and leaves the ordinary project review in place. Any additional overtime can be sent for a separate decision. [Period closure](#closed-periods-and-later-adjustments) considers requests linked to reported work.
 
 When a prior-period adjustment changes worked hours, determine whether overtime approval is needed using the week in which the work actually happened and that week's applicable target. Show the overtime approver the actual work date/original week, the extra hours, the correction reason and the later adjustment period. Recording the correction does not authorize the overtime or reopen the closed report.
 
 Weekly target configuration does not itself select the reporting submission schedule.
+
+### Overtime after resubmitted work
+
+An overtime request stays bound to the reported work it identifies. When returned work is resubmitted on another project, every request for that work is voided, whether it was pending, approved directly, covered by an applied advance approval or refused. The earlier decision no longer applies to the work and stays visible as history with the original project. The original project's approver can no longer decide a voided request, and it no longer counts for [period closure](#closed-periods-and-later-adjustments). Its hours become overtime still to request; the reporter requests them again, and the new project's overtime approver decides. An applied advance approval regains the voided hours for its own project and date.
+
+When resubmitted work stays on the same project, each request keeps its status and decision. A changed date or article, or fewer hours, keeps the approval, and the request follows the work into the week of its new date. More hours than before can add overtime, which needs its own request. Only the resubmitted work counts; private draft changes before the resubmission have no effect. [Reallocation](#reallocation-corrections) of closed-period work is a later adjustment and keeps the open closed-period question below.
 
 ## Reporting deadlines
 
@@ -277,10 +286,10 @@ Detailed source-change handling, reconciliation timing and mapping administratio
 
 - [Completeness rules](#reporting-coverage-and-completeness) for target changes within a period and work on holidays.
 - Authority for configuring weekly targets and when target changes take effect.
-- [Overtime](#weekly-expectation-and-overtime) approver assignment, request grouping, detailed advance/retrospective handling and follow-up after refusal; reconciliation of attributed overtime with calculated weekly excess and effects of attribution changes.
+- [Overtime](#weekly-expectation-and-overtime) approver assignment, request grouping, detailed advance/retrospective handling and follow-up after refusal; reconciliation of attributed overtime with calculated weekly excess. [Resubmitted work](#overtime-after-resubmitted-work) settles attribution changes in an open period.
 - Detailed employee/management/coordinator views, readership and additional coordination responsibilities.
 - Timing and reminders for [provisional-work confirmation](#early-submissions) and [Personnel-derived absence reconciliation](#absence-derived-reporting).
-- [Closure and adjustments](#closed-periods-and-later-adjustments): detailed readiness rules and authority administration, adjustment review, reassessment of original-period completeness and effects on existing overtime approvals. This includes later overtime decisions affecting already closed entries in a [week spanning months](#weeks-spanning-months). Exceptional reopening is deferred beyond v1.
+- [Closure and adjustments](#closed-periods-and-later-adjustments): detailed readiness rules and authority administration, adjustment review, reassessment of original-period completeness and effects on existing overtime approvals, including a reallocation that moves overtime-bearing work to another project. This includes later overtime decisions affecting already closed entries in a [week spanning months](#weeks-spanning-months). Exceptional reopening is deferred beyond v1.
 - Withdrawal of pending [linked reallocations](#reallocation-corrections) and changes to already effective corrections.
 - Editing while review is pending.
 - Administration of project-specific articles, possible project-creation defaults/templates, and reporting eligibility after project or assignment changes and for absence-derived entries.

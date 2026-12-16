@@ -35,11 +35,11 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProjectDef
         builder.Property(project => project.OwnershipVersion).IsConcurrencyToken();
         builder.HasIndex(project => new { project.OrganizationId, project.OwningDepartmentId });
         builder.Property(project => project.TimeReportReviewerPersonId).IsConcurrencyToken();
-        builder.Property(project => project.TimeReportReviewerReadmissionId).IsConcurrencyToken();
+        builder.Property(project => project.TimeReportReviewerAdmissionId).IsConcurrencyToken();
         builder
-            .Property(project => project.TimeReportSubstituteReviewerReadmissionId)
+            .Property(project => project.TimeReportSubstituteReviewerAdmissionId)
             .IsConcurrencyToken();
-        builder.Property(project => project.OvertimeApproverReadmissionId).IsConcurrencyToken();
+        builder.Property(project => project.OvertimeApproverAdmissionId).IsConcurrencyToken();
         builder.Property(project => project.OvertimeApproverDesignationId).IsConcurrencyToken();
         builder.Property(project => project.TimeReportReviewerDesignationId).IsConcurrencyToken();
         builder.Property(project => project.ManagerPersonId).IsConcurrencyToken();

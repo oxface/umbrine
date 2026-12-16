@@ -64,11 +64,16 @@ controls and frontend translations. A confirmation captures the operation, accou
 version, so later refreshes cannot silently retarget an accepted action.
 
 Access supplies `IOrganizationMemberDirectory`, an admitted-organization contract exposing
-account IDs, display names and membership activity. Its active-member role projection adds
+account IDs, display names, membership activity and the membership's admission identifier.
+Access issues that identifier when a membership is created and replaces it on readmission. Its active-member role projection adds
 assigned active business role IDs/names, without permission sets or administrative flags.
 It has no global account search, contact-email claims or technical grants. Personnel checks View/Manage plus LinkAccounts before listing candidates
 or changing a link. The module reads no Access tables. Linking grants no self-service or other
 permissions; future person-scoped authorization must apply its own current access rules.
+Linking a different account never transfers delegated Projects authority. The Personnel directory
+reports the linked account's admission identifier, and Projects reviewer and overtime-approver
+designations stay bound to the admission that a catalogue manager confirmed. Relinking the same
+account keeps that admission.
 
 Personnel stores a nullable `LinkedUserId` on its versioned person aggregate. The `Init`
 migration creates this column without inferring links, plus a database unique

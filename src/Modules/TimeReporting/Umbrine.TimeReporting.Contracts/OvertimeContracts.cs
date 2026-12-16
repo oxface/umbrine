@@ -57,7 +57,8 @@ public sealed record ReportedOvertimeRequest(
     long Version,
     DateOnly? AdjustmentMonth = null,
     Guid? AdvanceRequestId = null,
-    bool AwaitsApproverReassignment = false
+    bool AwaitsApproverReassignment = false,
+    DateTimeOffset? VoidedAt = null
 );
 
 public sealed record RequestActualOvertime(

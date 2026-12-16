@@ -75,7 +75,9 @@ the earlier period's corrected end date when an imported transfer needs to close
 3. Choose **Link account**, select that person's organization account and confirm.
 
 Account-link management requires its own permission. Linking does not grant business permissions
-or change membership. If the member is not available in the selector, check active membership and
+or change membership. Linking a different account does not transfer project reviewer or overtime
+approver responsibilities; a Projects catalogue manager must
+[reapprove them](/projects/setup#help-reviewer-readmission). If the member is not available in the selector, check active membership and
 whether their account is already linked.
 
 ## Suggest a project manager for leave approval {#leave-approvers}

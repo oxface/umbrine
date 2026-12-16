@@ -395,20 +395,20 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         Assert.Empty((await substituteClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!);
         var reviewerSettings = await catalogue.GetTimeReportReviewerAsync(atlas.Id, Token);
         Assert.Equal(reviewerPerson.Id, reviewerSettings.PersonId);
-        Assert.NotNull(reviewerSettings.SubstituteReadmissionToApprove);
+        Assert.NotNull(reviewerSettings.SubstituteAdmissionToApprove);
         var reapproveSubstitute = new ConfigureProjectTimeReportReviewer(
             reviewerPerson.Id,
             reviewerPerson.Id,
             substitutePerson.Id,
             substitutePerson.Id,
-            ConfirmSubstituteReadmissionId: reviewerSettings.SubstituteReadmissionToApprove
+            ConfirmSubstituteAdmissionId: reviewerSettings.SubstituteAdmissionToApprove
         );
         await Assert.ThrowsAsync<ProjectReviewerConflictException>(() =>
             catalogue.ConfigureTimeReportReviewerAsync(
                 atlas.Id,
                 reapproveSubstitute with
                 {
-                    ConfirmSubstituteReadmissionId = Guid.NewGuid(),
+                    ConfirmSubstituteAdmissionId = Guid.NewGuid(),
                 },
                 Token
             )

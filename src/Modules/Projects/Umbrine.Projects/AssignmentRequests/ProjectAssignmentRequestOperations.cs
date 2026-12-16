@@ -29,7 +29,7 @@ internal sealed class ProjectAssignmentRequestOperations(
     private const string DateOutOfRange = "projects.assignment-request.date-out-of-range";
     private const string TooManyPending = "projects.assignment-request.too-many-pending";
 
-    public async Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListMineAsync(
+    public async Task<IReadOnlyList<ProjectAssignmentRequestItem>> ListMyPendingAsync(
         CancellationToken cancellationToken
     )
     {
@@ -37,8 +37,29 @@ internal sealed class ProjectAssignmentRequestOperations(
         if (person is null)
             return [];
 
+        // The pending cap per person bounds this read; decided requests are paged as history.
         return await ListAsync(
+            db.AssignmentRequests.Where(item =>
+                item.PersonId == person.Id && item.Status == AssignmentRequestStatus.Pending
+            ),
+            cancellationToken
+        );
+    }
+
+    public async Task<PagedResult<ProjectAssignmentRequestItem>> ListMyHistoryAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        var offset = page.Offset;
+        var person = await FindRequesterAsync(cancellationToken);
+        if (person is null)
+            return new([], page.PageIndex, page.PageSize, 0);
+
+        return await ListHistoryPageAsync(
             db.AssignmentRequests.Where(item => item.PersonId == person.Id),
+            page,
+            offset,
             cancellationToken
         );
     }
@@ -117,18 +138,7 @@ internal sealed class ProjectAssignmentRequestOperations(
     {
         await EnsureCanManageAsync(cancellationToken);
         var offset = page.Offset;
-        var query = db
-            .AssignmentRequests.AsNoTracking()
-            .Where(item => item.Status != AssignmentRequestStatus.Pending);
-
-        var total = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderByDescending(item => item.RequestedAt)
-            .ThenByDescending(item => item.Id)
-            .Skip(offset)
-            .Take(page.PageSize)
-            .ToArrayAsync(cancellationToken);
-        return new(rows.Select(ToItem).ToArray(), page.PageIndex, page.PageSize, total);
+        return await ListHistoryPageAsync(db.AssignmentRequests, page, offset, cancellationToken);
     }
 
     public async Task<ProjectAssignmentRequestItem> ApproveAsync(
@@ -284,6 +294,28 @@ internal sealed class ProjectAssignmentRequestOperations(
         )
             .Select(ToItem)
             .ToArray();
+
+    // Decided requests are retained indefinitely, so history is always read one page at a time.
+    private static async Task<PagedResult<ProjectAssignmentRequestItem>> ListHistoryPageAsync(
+        IQueryable<ProjectAssignmentRequest> requests,
+        PageRequest page,
+        int offset,
+        CancellationToken cancellationToken
+    )
+    {
+        var query = requests
+            .AsNoTracking()
+            .Where(item => item.Status != AssignmentRequestStatus.Pending);
+
+        var total = await query.CountAsync(cancellationToken);
+        var rows = await query
+            .OrderByDescending(item => item.RequestedAt)
+            .ThenByDescending(item => item.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .ToArrayAsync(cancellationToken);
+        return new(rows.Select(ToItem).ToArray(), page.PageIndex, page.PageSize, total);
+    }
 
     private static ProjectAssignmentRequestItem ToItem(ProjectAssignmentRequest item) =>
         new(
