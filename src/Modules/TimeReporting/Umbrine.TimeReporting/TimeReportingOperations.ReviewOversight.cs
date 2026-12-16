@@ -47,7 +47,11 @@ internal sealed partial class TimeReportingOperations
                 group.Key.PersonId,
                 Count = group.Count(),
             })
-            .ToArrayAsync(cancellationToken);
+            .ToDictionaryAsync(
+                row => (row.ProjectId, row.PersonId),
+                row => row.Count,
+                cancellationToken
+            );
 
         var exceptions = designations
             .Select(project =>
@@ -65,9 +69,7 @@ internal sealed partial class TimeReportingOperations
                         : null,
                     backlog?.Count ?? 0,
                     backlog?.OldestSubmission,
-                    submitters
-                        .Where(row => row.ProjectId == project.Id && row.PersonId == soleReviewer)
-                        .Sum(row => row.Count)
+                    soleReviewer is { } sole ? submitters.GetValueOrDefault((project.Id, sole)) : 0
                 );
             })
             .Where(project => project.MissingReviewer || project.PendingEntries > 0)

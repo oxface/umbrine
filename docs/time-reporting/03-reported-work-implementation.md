@@ -122,6 +122,10 @@ and relinking the same account do not reapprove an old designation. If the work 
 its notice keeps the original activity date, read marker and email receipt. A manager whose email
 start falls between submission and the new block is still eligible for email.
 A sole reviewer's own submissions never raise a `time.review` notice for that reviewer.
+Listing these notices reads submitted work only for projects with a sole reviewer and only that
+reviewer's own entries, never the whole organization's submitted backlog. After delivery claims
+the email lease, the live recheck of a `time.review-designation` notice reads just its project and
+compares the whole key, so a changed blocking episode or revoked eligibility is not sent.
 
 ## AI-assisted drafting
 

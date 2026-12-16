@@ -79,6 +79,102 @@ public sealed class WorkflowNoticeEmailTests(FoundationFixture fixture)
         Assert.DoesNotContain("workflow-email@example.test", warning);
     }
 
+    [Fact]
+    public async Task Unit_WorkflowEmail_ClaimedNotice_RechecksOnlyItsKeyThroughTheSourceSeam()
+    {
+        var recipient = await fixture.Account(Guid.NewGuid().ToString());
+        await using var global = fixture.Services(recipient.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Workflow keyed recheck", Token);
+        await using var scope = fixture.Services(recipient.Id, organization.Id);
+        var receipts = scope.GetRequiredService<IWorkflowNoticeReceipts>();
+
+        var kept = Notice(HandbookNoticeKinds.Published, 1);
+        var withdrawn = Notice(ExpertNoticeKinds.Invited, 2);
+        var replaced = Notice(ExpertNoticeKinds.Accepted, 3);
+        var moved = Notice(ExpertNoticeKinds.Declined, 4);
+        var source = new KeyedSource(kept, withdrawn, replaced, moved)
+        {
+            // Another occurrence of the subject is not a match.
+            Current =
+            {
+                [replaced.Key] = replaced with { Key = replaced.Key with { Occurrence = 9 } },
+                // Activity before the email start stays in-app after the recheck.
+                [moved.Key] = moved with
+                {
+                    ActivityAt = DateTimeOffset.UnixEpoch.AddDays(-1),
+                },
+            },
+        };
+        source.Current.Remove(withdrawn.Key);
+        var sent = new List<string>();
+
+        await new WorkflowNotices([source], receipts, new CapturingLogger()).DeliverAsync(
+            (_, _, subject, _, _) =>
+            {
+                sent.Add(subject);
+
+                return Task.FromResult(true);
+            },
+            Options(),
+            new(organization.Id, organization.Slug, organization.Name),
+            recipient.Id,
+            new FixedAudience(new("workflow-keyed@example.test", DateTimeOffset.UnixEpoch)),
+            Token
+        );
+
+        Assert.Equal([WorkflowNotices.SubjectFor(kept.Key.Kind)!], sent);
+        Assert.Equal(1, source.Lists);
+        Assert.Equal(
+            [kept.Key, withdrawn.Key, replaced.Key, moved.Key],
+            source.Rechecked.ToArray()
+        );
+        var stored = await receipts.ListCurrentAsync(
+            [
+                kept.Key.SubjectId,
+                withdrawn.Key.SubjectId,
+                replaced.Key.SubjectId,
+                moved.Key.SubjectId,
+            ],
+            Token
+        );
+        Assert.Equal(kept.Key, Assert.Single(stored, receipt => receipt.WasEmailed).Key);
+    }
+
+    [Fact]
+    public async Task Unit_WorkflowEmail_SourceWithoutKeyedRecheck_ListsAgainForEachClaim()
+    {
+        var recipient = await fixture.Account(Guid.NewGuid().ToString());
+        await using var global = fixture.Services(recipient.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Workflow fallback recheck", Token);
+        await using var scope = fixture.Services(recipient.Id, organization.Id);
+        var receipts = scope.GetRequiredService<IWorkflowNoticeReceipts>();
+        var first = Notice(HandbookNoticeKinds.Published, 1);
+        var second = Notice(ExpertNoticeKinds.Invited, 2);
+        var source = new FixedSource(first, second);
+        var sent = new List<string>();
+
+        await new WorkflowNotices([source], receipts, new CapturingLogger()).DeliverAsync(
+            (_, _, subject, _, _) =>
+            {
+                sent.Add(subject);
+
+                return Task.FromResult(true);
+            },
+            Options(),
+            new(organization.Id, organization.Slug, organization.Name),
+            recipient.Id,
+            new FixedAudience(new("workflow-fallback@example.test", DateTimeOffset.UnixEpoch)),
+            Token
+        );
+
+        Assert.Equal(2, sent.Count);
+        Assert.Equal(3, source.Lists);
+    }
+
     private static WorkflowNotice Notice(string kind, int ordinal) =>
         new(
             new(kind, Guid.NewGuid()),
@@ -93,9 +189,47 @@ public sealed class WorkflowNoticeEmailTests(FoundationFixture fixture)
 
     private sealed class FixedSource(params WorkflowNotice[] notices) : IWorkflowNoticeSource
     {
+        public int Lists { get; private set; }
+
         public Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(
             CancellationToken cancellationToken
-        ) => Task.FromResult<IReadOnlyList<WorkflowNotice>>(notices);
+        )
+        {
+            Lists++;
+
+            return Task.FromResult<IReadOnlyList<WorkflowNotice>>(notices);
+        }
+    }
+
+    private sealed class KeyedSource(params WorkflowNotice[] notices) : IWorkflowNoticeSource
+    {
+        public Dictionary<WorkflowNoticeKey, WorkflowNotice> Current { get; } =
+            notices.ToDictionary(notice => notice.Key);
+
+        public int Lists { get; private set; }
+
+        public List<WorkflowNoticeKey> Rechecked { get; } = [];
+
+        private readonly WorkflowNotice[] listed = notices;
+
+        public Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            Lists++;
+
+            return Task.FromResult<IReadOnlyList<WorkflowNotice>>(listed);
+        }
+
+        public Task<WorkflowNotice?> FindCurrentAsync(
+            WorkflowNoticeKey key,
+            CancellationToken cancellationToken
+        )
+        {
+            Rechecked.Add(key);
+
+            return Task.FromResult(Current.GetValueOrDefault(key));
+        }
     }
 
     private sealed class FixedAudience(NotificationEmailTarget target) : INotificationAudience

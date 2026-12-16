@@ -177,10 +177,10 @@ internal sealed partial class WorkflowNotices(
             if (lease is null)
                 continue;
 
-            var current = (await source.ListCurrentAsync(cancellationToken)).SingleOrDefault(
-                notice => notice.Key == item.Key
-            );
-            if (current is null)
+            // Recheck only the claimed key; a source can answer it without a full listing, and a
+            // different occurrence of the same subject is not this notice.
+            var current = await source.FindCurrentAsync(item.Key, cancellationToken);
+            if (current is null || current.Key != item.Key)
                 continue;
 
             target = await audience.FindEmailTargetAsync(

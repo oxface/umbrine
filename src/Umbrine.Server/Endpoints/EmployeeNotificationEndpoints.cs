@@ -134,23 +134,6 @@ internal static class EmployeeNotificationEndpoints
     private static void MapGrowth(RouteGroupBuilder notifications)
     {
         notifications
-            .MapGet(
-                "",
-                (
-                    string organizationSlug,
-                    int? pageIndex,
-                    int? pageSize,
-                    IMyGrowthNotifications service,
-                    CancellationToken cancellationToken
-                ) =>
-                    service.ListAsync(
-                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
-                        cancellationToken
-                    )
-            )
-            .WithName("ListMyGrowthNotifications");
-
-        notifications
             .MapPut(
                 "/read",
                 async (
@@ -171,23 +154,6 @@ internal static class EmployeeNotificationEndpoints
 
     private static void MapLeave(RouteGroupBuilder notifications)
     {
-        notifications
-            .MapGet(
-                "",
-                (
-                    string organizationSlug,
-                    int? pageIndex,
-                    int? pageSize,
-                    IMyLeaveNotifications service,
-                    CancellationToken cancellationToken
-                ) =>
-                    service.ListAsync(
-                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
-                        cancellationToken
-                    )
-            )
-            .WithName("ListMyLeaveNotifications");
-
         notifications
             .MapPut(
                 "/read",
