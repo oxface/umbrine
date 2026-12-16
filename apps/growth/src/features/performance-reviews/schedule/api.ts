@@ -13,6 +13,32 @@ export type ReviewMeetingWindow = Schema['ReviewMeetingWindow'];
 
 const root = '/api/organizations/{organizationSlug}/growth/performance-reviews/recurrence' as const;
 
+const scheduleKey = (userId: string, organizationSlug: string) =>
+  ['performance-review-schedule', userId, organizationSlug] as const;
+
+/**
+ * Schedule cache keys. A fixed kind always follows the organization, and caller-supplied values
+ * (person slugs from links, months, pages) only follow their own kind, so a value such as
+ * `settings` can never alias or prefix another entry.
+ */
+export const reviewScheduleKeys = {
+  all: scheduleKey,
+  settings: (userId: string, organizationSlug: string) =>
+    [...scheduleKey(userId, organizationSlug), 'settings'] as const,
+  assigned: (userId: string, organizationSlug: string) =>
+    [...scheduleKey(userId, organizationSlug), 'assigned'] as const,
+  assignedPage: (
+    userId: string,
+    organizationSlug: string,
+    page: { pageIndex: number; pageSize: number },
+  ) => [...scheduleKey(userId, organizationSlug), 'assigned', 'page', page] as const,
+  person: (userId: string, organizationSlug: string, personSlug: string) =>
+    [...scheduleKey(userId, organizationSlug), 'person', personSlug] as const,
+  // The planner and the default calendar view read the same current-month entry.
+  calendar: (userId: string, organizationSlug: string, month?: string) =>
+    [...scheduleKey(userId, organizationSlug), 'calendar', month ?? null] as const,
+};
+
 export const reviewScheduleApi = {
   settings: (organizationSlug: string) =>
     client.GET(`${root}/settings`, { params: { path: { organizationSlug } } }),

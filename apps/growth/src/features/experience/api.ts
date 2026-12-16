@@ -6,8 +6,6 @@ export type ExperienceContent = Schema['ExperienceDraft'];
 export type ExperienceWorkspace = Schema['ExperienceWorkspace'];
 const root = '/api/organizations/{organizationSlug}/growth/me/experience' as const;
 const policyRoot = '/api/organizations/{organizationSlug}/growth/experience-policy' as const;
-export const experienceKey = (userId: string, organizationSlug: string) =>
-  ['growth-experience', userId, organizationSlug] as const;
 export const experienceApi = {
   workspace: (organizationSlug: string, personSlug?: string) =>
     personSlug
@@ -75,6 +73,15 @@ export const experienceApi = {
         )
       : client.GET(`${root}/{id}/history`, {
           params: { path: { organizationSlug, id }, query: { pageIndex, pageSize } },
+        }),
+  historyEntry: (organizationSlug: string, id: string, entryId: string, personSlug?: string) =>
+    personSlug
+      ? client.GET(
+          '/api/organizations/{organizationSlug}/growth/shared-experience/{personSlug}/{id}/history/{entryId}',
+          { params: { path: { organizationSlug, personSlug, id, entryId } } },
+        )
+      : client.GET(`${root}/{id}/history/{entryId}`, {
+          params: { path: { organizationSlug, id, entryId } },
         }),
   policy: async (organizationSlug: string) =>
     (await client.GET(policyRoot, { params: { path: { organizationSlug } } })).policy,

@@ -70,6 +70,9 @@ internal sealed class JobProfileDirectory(GrowthDbContext db, IBusinessPermissio
             where profile.Slug == slug && definition.Number == revision && definition.IsPublished
             select definition
         ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
-        return new(new(slug, revision, row.Name), row.ToDetail().Content);
+        var detail = (await ProfileRequirementLabels.ResolveAsync(db, [row], cancellationToken))[
+            row.Number
+        ];
+        return new(new(slug, revision, row.Name), detail.Content, detail.Requirements);
     }
 }

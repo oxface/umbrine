@@ -86,6 +86,8 @@ Removing or replacing an assessor preserves valid agreements, pending submission
 
 Assessor access covers the explicitly assigned roadmap and its ordinary saved objectives, notes, evidence, review records and referenced definitions. It does not extend to another roadmap, private assistant conversations, unapplied proposals, external historical assessment source documents or private HR/formal-review feedback. Closed roadmaps remain read-only. New roadmaps need new explicit assignments; prior objective-specific designations are not converted into broader authority.
 
+An assessor sees only the participants of their own assigned roadmap: the employee and that roadmap's assessors. The employee's person-wide mentor and reader roster is not part of a plan's participants, so a plan-only assessor does not see it. Mentors and readers with the Growth read permission see that roster through their own person-wide relationship; a person who is both an assessor and such a mentor or reader keeps it.
+
 ### Mentor access
 
 An assigned mentor or reader with the Growth read permission can follow the employee's active and retained roadmaps. This person-wide relationship continues across roadmap changes. Decision authority additionally requires an assessor assignment for the particular roadmap and approval permission.
@@ -225,6 +227,8 @@ AI support for reviewing completion claims is also required for the first releas
 Run coverage review on explicit request in v1, with a prominent action offered before completion submission. People can request it early and refine their work. Changed notes, evidence or rubric inputs mark the previous AI result outdated. AI coverage findings, employee submission, human objective acceptance and formal skill-level confirmation remain separate meanings. A positive AI finding confirms none of the business outcomes; submission and human decisions remain available without inference. Automatic triggers are deferred until actual use justifies them.
 
 [Performance reviews](02-reviews.md#ai-and-historical-inputs) also require AI-assisted contribution and consolidation drafting. [Shared AI rules](../platform/02-ai-assistance.md) govern context selection, provenance, changed inputs and human authority across these workflows.
+
+Removing a source from a Growth assistant conversation means it is never sent to inference again in that conversation. This applies to roadmap, objective, skill, job-profile and skill-tag drafting, completion and submitted-claim coverage, and performance-review drafting and coverage. When the selected or admitted sources change (for example, progress deselected from a completion claim, a target profile removed from the roadmap or an assessor removed from a review), the next refinement drops the earlier proposal and every earlier turn and continues from the current selection only. The author still sees the full conversation history; it is not resent to the model ([implementation](03-assistance-implementation.md#runtime-privacy-and-adoption)).
 
 PPR offers an optional, prominent **Check coverage** before self-assessment submission and during consolidation. It checks every applicable selected rubric requirement, including inherited requirements, for written support, partial support, missing support, conflicts or unclear information, with exact source quotations and concrete follow-up questions. XP sufficiency comes from native policy calculations and remains distinct from practical depth. A check makes no assessment edit or confirmation and never blocks submission.
 

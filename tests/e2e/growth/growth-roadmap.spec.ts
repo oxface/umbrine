@@ -66,7 +66,6 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
             content: {
               name: 'Deployment rollback',
               description: 'Prepare, perform and verify safe rollbacks.',
-              sourceText: 'Exact original rollback expectations.',
               levels: [
                 {
                   key: 'basic',
@@ -114,7 +113,6 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
             content: {
               name: 'Senior Backend Engineer',
               description: '',
-              sourceText: '',
               requirements: [{ skillSlug: skill.slug, revision: 1, levelKey: 'expert' }],
             },
           },
@@ -180,11 +178,12 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         'Previous company PPR, signed summary.',
       );
       await page.getByRole('button', { name: 'Record level', exact: true }).click();
+      const startingLevels = page.getByRole('table', { name: 'Starting levels', exact: true });
       await expect(
-        page
-          .getByRole('table', { name: 'Starting levels', exact: true })
-          .getByText('Provisional · self-reported', { exact: true }),
+        startingLevels.getByText('Provisional · self-reported', { exact: true }),
       ).toBeVisible();
+      await expect(startingLevels.getByText('Self-reported:', { exact: true })).toBeVisible();
+      await expect(startingLevels.getByText('Previous company PPR, signed summary.')).toBeVisible();
       await expect
         .poll(
           async () =>
@@ -343,10 +342,16 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         .toBe('Corrected later notes.');
       await panel.getByRole('tab', { name: 'Change history', exact: true }).click();
       await panel.locator('summary').filter({ hasText: 'Retained changes' }).click();
+      // Change history rows are summaries; expanding one reads its retained snapshot.
+      const snapshotRead = page.waitForResponse(
+        (response) =>
+          /\/history\/[0-9a-f-]{36}$/.test(new URL(response.url()).pathname) && response.ok(),
+      );
       await page
         .locator('summary')
         .filter({ hasText: 'Self-reported completion recorded' })
         .click();
+      await snapshotRead;
       await expect(
         page.getByText('My rollback notes Followed the runbook.', { exact: true }),
       ).toBeVisible();

@@ -165,7 +165,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       const first = await body<Schema['SkillDetail']>(
         await context.request.get(`${growthOrigin}${prefix}/skills/${skillSlug}`),
       );
-      expect(first.published!.content.sourceText).toBe('');
+      expect(first.published!.content).not.toHaveProperty('sourceText');
       expect(first.published!.content.levels.at(-1)!.points[0].requiredXp).toBe(2);
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: info.outputPath('growth-skill-desktop.png'), fullPage: true });
@@ -216,6 +216,32 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         await context.request.get(`${growthOrigin}${prefix}/target-profiles/${profileSlug}`),
       );
       expect(profile.published!.content.requirements[0].revision).toBe(1);
+      expect(profile.published!.requirements).toEqual([
+        expect.objectContaining({ revision: 1, skillName: '.NET platform', levelLabel: 'Expert' }),
+      ]);
+      // Pinned names and labels come from the profile read and snapshots, not per-row skill reads.
+      const skillRevisionReads: string[] = [];
+      const recordSkillRevisionRead = (request: { url(): string }) => {
+        if (/\/growth\/skills\/[^/]+\/revisions\/\d+$/.test(new URL(request.url()).pathname))
+          skillRevisionReads.push(request.url());
+      };
+      page.on('request', recordSkillRevisionRead);
+      const pinnedLabel = '.NET platform · revision 1 · Expert';
+      await page.goto(growthOrigin + root + '/target-profiles/' + profileSlug);
+      await page.getByRole('tab', { name: 'Revisions', exact: true }).click();
+      await expect(page.getByText(pinnedLabel, { exact: true })).toBeVisible();
+      await page.getByRole('tab', { name: 'Change history', exact: true }).click();
+      const profileSnapshot = page.waitForResponse(
+        (response) =>
+          /\/history\/[0-9a-f-]{36}$/.test(new URL(response.url()).pathname) && response.ok(),
+      );
+      await page.locator('summary').filter({ hasText: 'View saved definition' }).first().click();
+      await profileSnapshot;
+      await expect(
+        page.locator('details[open]').getByText(pinnedLabel, { exact: true }),
+      ).toBeVisible();
+      page.off('request', recordSkillRevisionRead);
+      expect(skillRevisionReads).toEqual([]);
       await page.goto(growthOrigin + root + '/tags');
       await page.getByLabel('Search tags by name or group', { exact: true }).fill('Skill kind');
       await page.getByRole('button', { name: 'More actions for Hard', exact: true }).click();
@@ -332,7 +358,6 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
               content: {
                 name: `Paging ${String(index).padStart(2, '0')}`,
                 description: 'Paged selection fixture',
-                sourceText: '',
                 levels: [
                   {
                     key: 'basic',
@@ -369,7 +394,6 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
               content: {
                 name: 'Paged requirement profile',
                 description: '',
-                sourceText: '',
                 requirements,
               },
             },
@@ -377,7 +401,15 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         ),
       );
       await page.setViewportSize({ width: 1440, height: 1000 });
+      skillRevisionReads.length = 0;
+      page.on('request', recordSkillRevisionRead);
       await page.goto(`${growthOrigin}${root}/target-profiles/${pagedProfile.slug}`);
+      const pagedEditor = page.getByRole('region', { name: 'Editor', exact: true });
+      for (const name of ['Paging 00', 'Paging 24'])
+        await expect(pagedEditor.getByRole('button', { name, exact: true })).toBeVisible();
+      await expect(pagedEditor.getByRole('cell', { name: 'Basic', exact: true })).toHaveCount(25);
+      page.off('request', recordSkillRevisionRead);
+      expect(skillRevisionReads).toEqual([]);
       await page.getByRole('button', { name: 'Add skill', exact: true }).click();
       const selection = page.getByRole('dialog', { name: 'Add skill requirement', exact: true });
       await selection

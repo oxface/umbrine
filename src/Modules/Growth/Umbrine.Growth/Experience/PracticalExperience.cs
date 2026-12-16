@@ -37,8 +37,13 @@ internal sealed class PracticalExperience(
         return person;
     }
 
+    /// <summary>Loads the current version of each complete, active entry that estimates at least one of
+    /// <paramref name="skillSlugs" />, with its full content and evidence.</summary>
+    /// <remarks>The skill scope is applied in SQL, so entries outside it are never read, nor is their evidence.
+    /// Matching entries keep all of their skill estimates.</remarks>
     internal async Task<ExperienceSnapshot[]> SourcesAsync(
         string? personSlug,
+        string[] skillSlugs,
         CancellationToken cancellationToken
     )
     {
@@ -46,37 +51,72 @@ internal sealed class PracticalExperience(
         return (
             await db
                 .ExperienceEntries.AsNoTracking()
-                .Where(x => x.PersonId == person.Id && !x.IsArchived)
+                .Where(x =>
+                    x.PersonId == person.Id
+                    && !x.IsArchived
+                    && x.IsComplete
+                    && x.Skills.Any(skill => skillSlugs.Contains(skill.SkillSlug))
+                )
                 .ToArrayAsync(cancellationToken)
         )
             .Select(x => x.Snapshot())
-            .Where(x => Complete(x.Content))
             .ToArray();
     }
 
-    internal static bool Complete(ExperienceDraft content) =>
-        !string.IsNullOrWhiteSpace(content.Title)
-        && !string.IsNullOrWhiteSpace(content.Context)
-        && !string.IsNullOrWhiteSpace(content.Frequency)
-        && !string.IsNullOrWhiteSpace(content.Responsibilities)
-        && content.Skills.Count > 0;
+    /// <summary>Lists the current version of each complete, active entry per estimated skill in
+    /// <paramref name="skillSlugs" />, without loading entry text or evidence.</summary>
+    /// <remarks>Applies the same reader admission, completeness filter and skill scope as
+    /// <see cref="SourcesAsync" />.</remarks>
+    internal async Task<ExperienceSourceKey[]> SourceKeysAsync(
+        string? personSlug,
+        string[] skillSlugs,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await ReaderAsync(personSlug, cancellationToken);
+        return await db
+            .ExperienceEntries.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.PersonId == person.Id && !x.IsArchived && x.IsComplete)
+            .SelectMany(
+                x => x.Skills.Where(skill => skillSlugs.Contains(skill.SkillSlug)),
+                (entry, skill) => new ExperienceSourceKey(entry.Id, entry.Version, skill.SkillSlug)
+            )
+            .ToArrayAsync(cancellationToken);
+    }
 
+    /// <summary>Reads a person's latest confirmation per skill, newest first.</summary>
+    /// <remarks>The latest row per skill (by confirmation time, then review ID) is selected in SQL, so
+    /// superseded confirmations and their source snapshots are never read.</remarks>
+    /// <param name="skillSlugs">Restricts the read to these skills; <see langword="null" /> reads every
+    /// confirmed skill.</param>
     internal static async Task<ConfirmedExperience[]> ConfirmedAsync(
         GrowthDbContext db,
         Guid personId,
+        string[]? skillSlugs,
         CancellationToken cancellationToken
-    ) =>
-        (
-            await db
-                .ConfirmedExperience.AsNoTracking()
-                .Where(x => x.PersonId == personId)
-                .OrderByDescending(x => x.ConfirmedAt)
-                .ThenByDescending(x => x.ReviewId)
-                .ToArrayAsync(cancellationToken)
-        )
-            .GroupBy(x => x.SkillSlug)
-            .Select(x => x.First().Content.Deserialize<ConfirmedExperience>()!)
-            .ToArray();
+    )
+    {
+        var rows = db.ConfirmedExperience.AsNoTracking().Where(x => x.PersonId == personId);
+        if (skillSlugs is not null)
+            rows = rows.Where(x => skillSlugs.Contains(x.SkillSlug));
+
+        // A person's review confirms a skill at most once, so the review ID identifies the latest row.
+        var latest = await rows.Where(x =>
+                x.ReviewId
+                == rows.Where(y => y.SkillSlug == x.SkillSlug)
+                    .OrderByDescending(y => y.ConfirmedAt)
+                    .ThenByDescending(y => y.ReviewId)
+                    .Select(y => y.ReviewId)
+                    .First()
+            )
+            .OrderByDescending(x => x.ConfirmedAt)
+            .ThenByDescending(x => x.ReviewId)
+            .Select(x => x.Content)
+            .ToArrayAsync(cancellationToken);
+
+        return latest.Select(x => x.Deserialize<ConfirmedExperience>()!).ToArray();
+    }
 
     public async Task<ExperienceWorkspace> WorkspaceAsync(
         string? personSlug,
@@ -85,21 +125,45 @@ internal sealed class PracticalExperience(
     {
         var person = await ReaderAsync(personSlug, cancellationToken);
         var policy = await ExperiencePolicies.CurrentAsync(db, cancellationToken);
-        var records = (
-            await db
-                .ExperienceEntries.AsNoTracking()
-                .Where(x => x.PersonId == person.Id && !x.IsArchived)
-                .ToArrayAsync(cancellationToken)
-        )
-            .Select(x => x.Snapshot())
-            .Where(x => Complete(x.Content))
-            .ToArray();
-        var claimed = records
-            .SelectMany(x => x.Content.Skills)
-            .DistinctBy(x => x.SkillSlug)
-            .Select(skill =>
-                ExperienceMath.Calculate(skill.SkillSlug, skill.SkillName, records, policy)
+        // Totals need only dates and skill estimates; entry text and evidence are never loaded.
+        var estimates = await db
+            .ExperienceEntries.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.PersonId == person.Id && !x.IsArchived && x.IsComplete)
+            .SelectMany(
+                x => x.Skills,
+                (entry, skill) =>
+                    new
+                    {
+                        entry.Id,
+                        entry.StartsOn,
+                        entry.EndsOn,
+                        skill.SkillSlug,
+                        skill.SkillName,
+                        skill.ActiveMonths,
+                    }
             )
+            .ToArrayAsync(cancellationToken);
+        var claimed = estimates
+            .GroupBy(x => x.SkillSlug)
+            .Select(skill =>
+            {
+                // Names are captured per entry; the most recent period's name represents the skill.
+                var name = skill
+                    .OrderByDescending(x => x.EndsOn)
+                    .ThenByDescending(x => x.Id)
+                    .First()
+                    .SkillName;
+                var periods = skill
+                    .Select(x => new ExperiencePeriod(x.StartsOn, x.EndsOn, x.ActiveMonths))
+                    .ToArray();
+                return ExperienceMath.Result(
+                    skill.Key,
+                    name,
+                    ExperienceMath.Total(periods),
+                    policy
+                );
+            })
             .OrderBy(x => x.SkillName)
             .ToArray();
         return new(
@@ -107,7 +171,7 @@ internal sealed class PracticalExperience(
             person.DisplayName,
             policy,
             claimed,
-            await ConfirmedAsync(db, person.Id, cancellationToken)
+            await ConfirmedAsync(db, person.Id, null, cancellationToken)
         );
     }
 
@@ -262,15 +326,43 @@ internal sealed class PracticalExperience(
         return row.Detail();
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         Guid id,
         string? personSlug,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
-        await GetAsync(id, personSlug, cancellationToken);
-        return await audit.HistoryAsync("practical-experience", id, page, cancellationToken);
+        await RequireHistorySubjectAsync(id, personSlug, cancellationToken);
+        return await audit.SummariesAsync("practical-experience", id, page, cancellationToken);
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        Guid id,
+        string? personSlug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        await RequireHistorySubjectAsync(id, personSlug, cancellationToken);
+        return await audit.EntryAsync("practical-experience", id, entryId, cancellationToken);
+    }
+
+    /// <summary>Applies the same read admission as <see cref="GetAsync"/> without loading the record's evidence.</summary>
+    private async Task RequireHistorySubjectAsync(
+        Guid id,
+        string? personSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await ReaderAsync(personSlug, cancellationToken);
+        if (
+            !await db
+                .ExperienceEntries.AsNoTracking()
+                .IgnoreAutoIncludes()
+                .AnyAsync(x => x.PersonId == person.Id && x.Id == id, cancellationToken)
+        )
+            throw new GrowthNotFoundException();
     }
 
     private async Task SaveChangesAsync(CancellationToken cancellationToken)

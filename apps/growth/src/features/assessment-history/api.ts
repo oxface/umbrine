@@ -44,4 +44,8 @@ export const assessmentApi = {
     client.GET(`${item}/history`, {
       params: { ...address(organizationSlug, assessmentSlug), query: { pageIndex, pageSize } },
     }),
+  historyEntry: (organizationSlug: string, assessmentSlug: string, entryId: string) =>
+    client.GET(`${item}/history/{entryId}`, {
+      params: { path: { organizationSlug, assessmentSlug, entryId } },
+    }),
 };

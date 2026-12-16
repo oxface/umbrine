@@ -85,6 +85,7 @@ export function PlanningProposal({
           <ProfileRequirements
             organizationSlug={organizationSlug}
             requirements={proposal.profile.requirements}
+            labels={proposal.profileRequirements ?? []}
             editable={false}
             onChange={() => {}}
           />

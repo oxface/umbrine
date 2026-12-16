@@ -37,6 +37,24 @@ export function reusedFinding(
     experienceConfirmation: null,
   };
 }
+/** Identifies the retained earlier result a carried-forward or reaffirmed finding refers to. */
+export function PriorSourceLine({
+  sources,
+  priorSourceId,
+}: {
+  sources: Review['sources'];
+  priorSourceId?: string | null;
+}) {
+  const { t } = useTranslation('performanceReviews');
+  const source = priorSourceId && sources.find((item) => item.id === priorSourceId);
+  if (!source) return null;
+  return (
+    <p className="text-sm">
+      {t(($) => $.previousResult)}: {source.author} · {formatDateTime(source.assessedAt)} ·{' '}
+      {t(($) => (source.kind === 'standing' ? $.priorStanding : $.provisional))}
+    </p>
+  );
+}
 export function PriorResult({
   review,
   scope,

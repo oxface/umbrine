@@ -6,6 +6,7 @@ export default {
   summary: 'Experience and XP',
   policy: 'XP policy',
   history: 'History',
+  snapshot: 'View saved record',
   details: 'Details',
   evidence: 'Evidence',
   skills: 'Skills and active use',

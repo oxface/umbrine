@@ -38,7 +38,6 @@ async function createSkill(
         content: {
           name,
           description: '',
-          sourceText: '',
           levels: [
             {
               key: 'basic',

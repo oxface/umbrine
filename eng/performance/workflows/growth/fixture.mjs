@@ -29,7 +29,6 @@ export async function seedGrowthReviews({ base, prefix, actors, config }) {
       content: {
         name: `Review skill ${index + 1}`,
         description: 'A role-specific ability assessed from practical work.',
-        sourceText: '',
         levels: [
           {
             key: 'applied',
@@ -70,7 +69,6 @@ export async function seedGrowthReviews({ base, prefix, actors, config }) {
     content: {
       name: profileName,
       description: 'Full synthetic job profile for review measurement.',
-      sourceText: '',
       requirements,
     },
   });

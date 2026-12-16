@@ -196,7 +196,9 @@ and verification questions, then explicitly apply it to the editable draft.
 
 The assistant sees only the material available for your current responsibility and stage. It checks
 written coverage and can help express an assessment, but cannot verify that work happened, submit
-feedback, choose official level confirmations, advance stages or approve a result. Private dialogue
+feedback, choose official level confirmations, advance stages or approve a result. It keeps a
+**Reaffirm level** choice already in your draft, but never reaffirms a level for you or copies
+another participant's reaffirmation; use **Reaffirm level** yourself. Private dialogue
 and unapplied suggestions stay private; applied text follows the ordinary form's readership.
 
 Changed sources require a fresh proposal or refinement before application. All manual operations

@@ -41,7 +41,6 @@ async function publishProfile(
         content: {
           name,
           description: 'Review expectations',
-          sourceText: '',
           requirements: [{ skillSlug, revision: 1, levelKey: 'working' }],
         },
       },
@@ -121,7 +120,6 @@ test('Assigned HR resolves career-level cadence and adjusts a batch of meeting d
           content: {
             name: 'Delivery practice',
             description: '',
-            sourceText: '',
             levels: [
               {
                 key: 'working',

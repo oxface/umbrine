@@ -12,6 +12,7 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { ReviewMeetingPreviewForm } from './ReviewMeetingPreviewForm';
 import {
   reviewScheduleApi,
+  reviewScheduleKeys,
   type ReviewMeetingCalendar,
   type ReviewMeetingPreview,
   type ReviewMeetingWindow,
@@ -32,7 +33,7 @@ export function ReviewMeetingPlanner({
   const { t } = useTranslation('performanceReviews');
   const [busy, setBusy] = useState(false);
   const calendar = useQuery({
-    queryKey: ['performance-review-schedule', user.id, organizationSlug, 'calendar', undefined],
+    queryKey: reviewScheduleKeys.calendar(user.id, organizationSlug),
     queryFn: () => reviewScheduleApi.calendar(organizationSlug),
     meta: { errorDisplay: 'inline' },
   });

@@ -3,6 +3,7 @@ using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth.Assistance;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Persistence;
@@ -83,10 +84,7 @@ internal sealed class PlanningAssistance(
 
         if (input.AvailableTags is { Count: 0 })
             throw new GrowthValidationException("growth.skill-tags.no-options");
-        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(
-            input,
-            PlanningDraftAgent.Message
-        );
+        GrowthDraftRuntime.ValidateInput(input, PlanningDraftAgent.Message);
         var row = new PlanningDraftConversationRow
         {
             Id = Guid.CreateVersion7(clock.GetUtcNow()),
@@ -168,10 +166,7 @@ internal sealed class PlanningAssistance(
         var input = await CaptureAsync(row, request.Instruction, cancellationToken);
         PlanningDraftSources.RequireEditable(input);
         RequireInstruction(request.Instruction);
-        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(
-            input,
-            PlanningDraftAgent.Message
-        );
+        GrowthDraftRuntime.ValidateInput(input, PlanningDraftAgent.Message);
         var transcript = new PlanningDraftTranscript(db, row);
         if (
             (await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user")
@@ -185,9 +180,20 @@ internal sealed class PlanningAssistance(
             clock.GetUtcNow(),
             cancellationToken
         );
+
+        // Earlier turns and the previous proposal can hold sources outside the current selection.
+        var resumes = GrowthRefinementContext.ResumesWorkingHistory(
+            row.SourceKey,
+            input.SourceKey()
+        );
         try
         {
-            await runner.RunAsync(row, input, PlanningDraftDecision.Refine, cancellationToken);
+            await runner.RunAsync(
+                row,
+                input,
+                resumes ? PlanningDraftDecision.Refine : null,
+                cancellationToken
+            );
         }
         catch (Exception error)
             when (error

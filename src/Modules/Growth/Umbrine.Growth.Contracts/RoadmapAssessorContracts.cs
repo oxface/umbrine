@@ -45,10 +45,20 @@ public interface IRoadmapAssessors
         ChangeRoadmapAssessor request,
         CancellationToken cancellationToken
     );
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+
+    /// <summary>Pages assessor-assignment change summaries for one coordinated roadmap; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         Guid roadmapId,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained assessor snapshot after the same coordinator and roadmap admission as <see cref="HistoryAsync"/>; an entry of another roadmap is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid roadmapId,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

@@ -6,6 +6,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import type { DraftProposal } from './assistance-api';
 import type { Review } from './api';
+import { PriorSourceLine } from './ReviewReuse';
 import { useReviewAssistance, type ReviewAssistanceProps } from './useReviewAssistance';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 
@@ -132,15 +133,25 @@ function ProposalContent({ proposal, review }: { proposal: DraftProposal; review
       {proposal.contribution && (
         <>
           <p className="whitespace-pre-wrap">{proposal.contribution.overallConclusion}</p>
-          {proposal.contribution.skills.map((finding) => (
-            <section key={finding.skillSlug}>
-              <h3>{review.skills.find((s) => s.skillSlug === finding.skillSlug)?.name}</h3>
-              <p className="text-sm">
-                {t(($) => $[finding.outcome])} · {finding.levelKey}
-              </p>
-              <p className="whitespace-pre-wrap text-sm">{finding.narrative}</p>
-            </section>
-          ))}
+          {proposal.contribution.skills.map((finding) => {
+            const scope = review.skills.find((s) => s.skillSlug === finding.skillSlug);
+            const level =
+              scope?.rubric.levels.find((item) => item.key === finding.levelKey)?.label ??
+              finding.levelKey;
+            const reuse = finding.basis === 'NewAssessment' ? undefined : finding.basis;
+            return (
+              <section key={finding.skillSlug}>
+                <h3>{scope?.name}</h3>
+                <p className="text-sm">
+                  {t(($) => $[finding.outcome])}
+                  {level && ` · ${level}`}
+                  {reuse && ` · ${t(($) => $[reuse])}`}
+                </p>
+                <PriorSourceLine sources={review.sources} priorSourceId={finding.priorSourceId} />
+                <p className="whitespace-pre-wrap text-sm">{finding.narrative}</p>
+              </section>
+            );
+          })}
         </>
       )}
       <ul className="space-y-2">

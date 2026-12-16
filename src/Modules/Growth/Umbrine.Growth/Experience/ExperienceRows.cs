@@ -16,10 +16,21 @@ internal sealed class ExperienceRow
     public DateOnly EndsOn { get; set; }
     public string Frequency { get; set; } = "";
     public string Responsibilities { get; set; } = "";
+
+    /// <summary>Whether the current content counts towards totals and review sources; recalculated on every edit.</summary>
+    public bool IsComplete { get; private set; }
     private List<ExperienceSkillRow> skills = [];
     private List<ExperienceEvidenceRow> evidence = [];
     public IReadOnlyList<ExperienceSkillRow> Skills => skills.AsReadOnly();
     public IReadOnlyList<ExperienceEvidenceRow> Evidence => evidence.AsReadOnly();
+
+    /// <summary>The single completeness rule: every narrative field is filled and at least one skill is estimated.</summary>
+    private static bool Complete(ExperienceDraft content) =>
+        !string.IsNullOrWhiteSpace(content.Title)
+        && !string.IsNullOrWhiteSpace(content.Context)
+        && !string.IsNullOrWhiteSpace(content.Frequency)
+        && !string.IsNullOrWhiteSpace(content.Responsibilities)
+        && content.Skills.Count > 0;
 
     internal void Edit(ExperienceDraft content, IReadOnlyDictionary<string, Guid> skillIds)
     {
@@ -29,6 +40,7 @@ internal sealed class ExperienceRow
         EndsOn = content.EndsOn;
         Frequency = content.Frequency;
         Responsibilities = content.Responsibilities;
+        IsComplete = Complete(content);
         skills = content
             .Skills.Select(
                 (skill, position) =>

@@ -29,7 +29,6 @@ public sealed record SkillLevelDraft(
 public sealed record SkillDraft(
     string Name,
     string Description,
-    string SourceText,
     IReadOnlyList<SkillLevelDraft> Levels
 );
 
@@ -67,17 +66,28 @@ public sealed record CreateSkillTag(string Name, string Group);
 
 public sealed record ProfileRequirement(string SkillSlug, int Revision, string LevelKey);
 
+/// <summary>A pinned requirement with the exact skill name and level label of its published skill revision.</summary>
+/// <remarks>Resolved by the server from persisted requirement rows; write shapes stay label-free.</remarks>
+public sealed record ProfileRequirementDetail(
+    string SkillSlug,
+    int Revision,
+    string LevelKey,
+    string SkillName,
+    string LevelLabel
+);
+
 public sealed record TargetProfileDraft(
     string Name,
     string Description,
-    string SourceText,
     IReadOnlyList<ProfileRequirement> Requirements
 );
 
+/// <summary>One profile revision; <see cref="Requirements"/> resolves <see cref="TargetProfileDraft.Requirements"/> in the same order.</summary>
 public sealed record TargetProfileRevision(
     int Number,
     TargetProfileDraft Content,
-    bool IsPublished
+    bool IsPublished,
+    IReadOnlyList<ProfileRequirementDetail> Requirements
 );
 
 public sealed record TargetProfileSummary(
@@ -98,6 +108,16 @@ public sealed record TargetProfileDetail(
 
 public sealed record SaveTargetProfileDraft(TargetProfileDraft Content, long ExpectedVersion);
 
+/// <summary>One attributable accepted change, without its retained snapshot.</summary>
+public sealed record GrowthHistorySummary(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    string ActorId,
+    string Action,
+    int SchemaVersion
+);
+
+/// <summary>One attributable accepted change with its full retained snapshot.</summary>
 public sealed record GrowthHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -135,7 +155,7 @@ public interface ISkills
         CancellationToken cancellationToken
     );
 
-    /// <summary>Saves incomplete content verbatim, including pasted source text, after checking its version.</summary>
+    /// <summary>Saves incomplete content verbatim after checking its version; stored source provenance is preserved and never returned.</summary>
     Task<SkillDetail> SaveDraftAsync(
         string slug,
         SaveSkillDraft request,
@@ -180,10 +200,17 @@ public interface ISkills
         CancellationToken cancellationToken
     );
 
-    /// <summary>Returns a stable page of attributable accepted-change snapshots.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Returns a stable page of attributable change summaries; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained skill snapshot after the same framework-view admission as <see cref="HistoryAsync"/>; an entry of another subject is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }
@@ -253,10 +280,17 @@ public interface ITargetProfiles
         CancellationToken cancellationToken
     );
 
-    /// <summary>Returns a stable page of attributable profile changes and their exact requirements.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Returns a stable page of attributable profile change summaries; requirements are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained profile snapshot and its exact requirements after the same framework-view admission as <see cref="HistoryAsync"/>; an entry of another subject is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

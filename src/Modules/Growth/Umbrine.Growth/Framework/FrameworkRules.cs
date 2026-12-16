@@ -6,7 +6,7 @@ internal static class FrameworkRules
 {
     internal static void ValidateSkill(SkillDraft content, bool complete)
     {
-        ValidateText(content.Name, content.Description, content.SourceText, complete);
+        ValidateText(content.Name, content.Description, complete);
         if (
             content.Levels is null
             || content.Levels.Count is < 1 or > 20
@@ -58,7 +58,7 @@ internal static class FrameworkRules
 
     internal static void ValidateProfile(TargetProfileDraft content, bool complete)
     {
-        ValidateText(content.Name, content.Description, content.SourceText, complete);
+        ValidateText(content.Name, content.Description, complete);
         if (
             content.Requirements is null
             || content.Requirements.Count > 500
@@ -75,14 +75,9 @@ internal static class FrameworkRules
             throw new GrowthValidationException("growth.profile.incomplete");
     }
 
-    private static void ValidateText(
-        string name,
-        string description,
-        string sourceText,
-        bool complete
-    )
+    private static void ValidateText(string name, string description, bool complete)
     {
-        if (name.Length > 200 || description.Length > 16000 || sourceText.Length > 1000000)
+        if (name.Length > 200 || description.Length > 16000)
             throw new GrowthValidationException("growth.framework.too-long");
         if (complete && string.IsNullOrWhiteSpace(name))
             throw new GrowthValidationException("growth.framework.name-required");

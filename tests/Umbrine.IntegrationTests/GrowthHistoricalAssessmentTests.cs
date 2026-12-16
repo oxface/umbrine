@@ -136,22 +136,22 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
             record = await service.RecordAsync(slug, record.Version, Token);
             var history = await service.HistoryAsync(slug, new(0, 100), Token);
             Assert.Equal(7, history.TotalCount);
-            var prior = Assert.Single(history.Items, x => x.Record.Version == recordedVersion);
+            var entries = new List<HistoricalAssessmentHistoryEntry>();
+            foreach (var item in history.Items)
+                entries.Add(await service.HistoryEntryAsync(slug, item.Id, Token));
+
+            var prior = Assert.Single(entries, x => x.Record.Version == recordedVersion);
             Assert.Equal(Content().SourceText, prior.Record.Content.SourceText);
             Assert.Equal(Content().Skills[0].Narrative, prior.Record.Content.Skills[0].Narrative);
             Assert.Equal(
                 "Fix transcription only",
                 Assert
-                    .Single(history.Items, x =>
-                        x.Action == "historical-assessment.correction-started"
-                    )
+                    .Single(entries, x => x.Action == "historical-assessment.correction-started")
                     .Reason
             );
             Assert.Equal(owner.ToString("D"), prior.ActorId);
             Assert.NotNull(
-                Assert
-                    .Single(history.Items, x => x.Action == "historical-assessment.created")
-                    .Record
+                Assert.Single(entries, x => x.Action == "historical-assessment.created").Record
             );
             await Assert.ThrowsAsync<GrowthConflictException>(() =>
                 service.CorrectAsync(slug, new("Stale", recordedVersion), Token)
@@ -166,6 +166,9 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization.Id);
         var service = scope.GetRequiredService<IMyAssessmentHistory>();
         var record = await service.CreateAsync(Token);
+        var entryId = Assert
+            .Single((await service.HistoryAsync(record.Slug, new(), Token)).Items)
+            .Id;
         var member = await MemberAsync(owner, organization.Id);
         await PersonAsync(owner, organization.Id, member);
         await GrantAsync(owner, organization.Id, member, GrowthPermissions.ManageOwnRoadmap);
@@ -179,17 +182,104 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
             otherService.HistoryAsync(record.Slug, new(), Token)
         );
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            otherService.HistoryEntryAsync(record.Slug, entryId, Token)
+        );
+        var otherRecord = await otherService.CreateAsync(Token);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            otherService.HistoryEntryAsync(otherRecord.Slug, entryId, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             otherService.SaveAsync(record.Slug, new(Content(), record.Version), Token)
         );
         var (foreign, tenant) = await ReadyAsync();
         await using var foreignScope = fixture.Services(foreign, tenant.Id);
+        var foreignService = foreignScope.GetRequiredService<IMyAssessmentHistory>();
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
-            foreignScope.GetRequiredService<IMyAssessmentHistory>().GetAsync(record.Slug, Token)
+            foreignService.GetAsync(record.Slug, Token)
+        );
+        var foreignRecord = await foreignService.CreateAsync(Token);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            foreignService.HistoryEntryAsync(foreignRecord.Slug, entryId, Token)
+        );
+        Assert.Equal(
+            "historical-assessment.created",
+            (await service.HistoryEntryAsync(record.Slug, entryId, Token)).Action
         );
         await scope
             .GetRequiredService<IBusinessPermissions>()
             .ChangeAsync(owner, new(GrowthPermissions.ManageOwnRoadmap, false, 1), Token);
         await Assert.ThrowsAsync<AccessDeniedException>(() => service.GetAsync(record.Slug, Token));
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            service.HistoryEntryAsync(record.Slug, entryId, Token)
+        );
+    }
+
+    [Fact]
+    public async Task HistoricalAssessment_HistoryPage_ReadsSummariesWithoutSnapshots()
+    {
+        var (owner, organization) = await ReadyAsync();
+        string slug;
+        await using (var scope = fixture.Services(owner, organization.Id))
+        {
+            var service = scope.GetRequiredService<IMyAssessmentHistory>();
+            var record = await service.CreateAsync(Token);
+            slug = record.Slug;
+            record = await service.SaveAsync(
+                slug,
+                new(Content() with { SourceText = new string('a', 1_000_000) }, record.Version),
+                Token
+            );
+            record = await service.RecordAsync(slug, record.Version, Token);
+            record = await service.CorrectAsync(
+                slug,
+                new("Replace the transcription", record.Version),
+                Token
+            );
+            await service.SaveAsync(
+                slug,
+                new(Content() with { SourceText = new string('b', 1_000_000) }, record.Version),
+                Token
+            );
+        }
+
+        var reads = new AuditPayloadReads();
+        await using var observed = fixture.Services(
+            owner,
+            organization.Id,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var observedService = observed.GetRequiredService<IMyAssessmentHistory>();
+        var history = await observedService.HistoryAsync(slug, new(0, 100), Token);
+
+        Assert.Equal(5, history.TotalCount);
+        Assert.Equal(0, reads.FullSnapshots);
+        Assert.Equal(0, reads.SnapshotReferences);
+        Assert.All(history.Items, item => Assert.Equal(owner.ToString("D"), item.ActorId));
+
+        var recorded = await observedService.HistoryEntryAsync(
+            slug,
+            Assert.Single(history.Items, x => x.Action == "historical-assessment.recorded").Id,
+            Token
+        );
+        Assert.Equal(new string('a', 1_000_000), recorded.Record.Content.SourceText);
+        Assert.Equal(HistoricalAssessmentState.Recorded, recorded.Record.State);
+        Assert.Null(recorded.Reason);
+        var correction = await observedService.HistoryEntryAsync(
+            slug,
+            Assert
+                .Single(history.Items, x => x.Action == "historical-assessment.correction-started")
+                .Id,
+            Token
+        );
+        Assert.Equal("Replace the transcription", correction.Reason);
+        Assert.Equal(
+            new string('b', 1_000_000),
+            (await observedService.HistoryEntryAsync(slug, history.Items[0].Id, Token))
+                .Record
+                .Content
+                .SourceText
+        );
     }
 
     [Fact]

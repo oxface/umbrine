@@ -128,12 +128,11 @@ internal sealed class Skills(
         var content = new SkillDraft(
             "",
             "",
-            "",
             DefaultLabels
                 .Select(label => new SkillLevelDraft(label.ToLowerInvariant(), label, "", []))
                 .ToArray()
         );
-        var revision = SkillRevisionRow.Create(skill, 1, content);
+        var revision = SkillRevisionRow.Create(skill, 1, content, sourceText: "");
         db.Skills.Add(skill);
         db.SkillRevisions.Add(revision);
         audit.Stage("skill", skill.Id, skill.Version, "skill.created", revision.ToDetail());
@@ -375,7 +374,7 @@ internal sealed class Skills(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken
@@ -383,7 +382,18 @@ internal sealed class Skills(
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
-        return await audit.HistoryAsync("skill", skill.Id, page, cancellationToken);
+        return await audit.SummariesAsync("skill", skill.Id, page, cancellationToken);
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
+        var skill = await GetRequiredSkillAsync(slug, cancellationToken);
+        return await audit.EntryAsync("skill", skill.Id, entryId, cancellationToken);
     }
 
     private async Task<Skill> GetRequiredSkillAsync(

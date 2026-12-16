@@ -153,9 +153,11 @@ function ProfileRecord({
             label: t(($) => $.history),
             content: (
               <FrameworkHistory
-                organizationSlug={organizationSlug}
                 queryKey={['growth-profile-history', userId, organizationSlug, record.slug]}
                 load={(page, size) => api.profileHistory(organizationSlug, record.slug, page, size)}
+                loadEntry={(entryId) =>
+                  api.profileHistoryEntry(organizationSlug, record.slug, entryId)
+                }
               />
             ),
           },
@@ -167,15 +169,11 @@ function ProfileRecord({
                 revisions={record.publishedRevisions}
                 queryKey={['growth-profile-revision', userId, organizationSlug, record.slug]}
                 load={(number) => api.profileRevision(organizationSlug, record.slug, number)}
-                render={(content) => (
+                render={(revision) => (
                   <section className="grid gap-4">
                     <h3 className="m-0 text-sm font-semibold">{t(($) => $.requirements)}</h3>
-                    {content.requirements.map((requirement) => (
-                      <RequirementLabel
-                        key={requirement.skillSlug}
-                        organizationSlug={organizationSlug}
-                        requirement={requirement}
-                      />
+                    {revision.requirements.map((requirement) => (
+                      <RequirementLabel key={requirement.skillSlug} requirement={requirement} />
                     ))}
                   </section>
                 )}

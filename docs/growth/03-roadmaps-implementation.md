@@ -39,7 +39,9 @@ stores its title, Active/Closed state, creation and closure timestamps; a Postgr
 index enforces the active constraint. Creation is explicit; reads do not create data. `My roadmap`
 resolves the active record and then pins its ID in the URL. The ordinary owner/shared workspace
 opens any retained roadmap by identity. Roadmap history is a paged list of records, independently
-of the per-record audit trail labeled Change history.
+of the per-record audit trail labeled Change history. Change history pages carry only action,
+actor and time; each roadmap or objective snapshot is read on expand from
+`.../history/{entryId}` behind the same own, shared or assigned-reviewer admission as its page.
 
 Closing retains unfinished objectives and all evidence/review records without copying or moving
 them. Closed roadmap, objective and assessment writes conflict. Pending agreement or completion
@@ -59,6 +61,13 @@ and qualifications. It is provisional planning information. Replacing a current 
 its earlier source in attributable audit history; no point findings, assessor decisions or native
 historical review are invented. Confirmation and Personnel recognition require later independent
 business operations.
+
+A baseline copied from approved standing carries server-owned attribution: its review, approval
+date, fixed source label and notes. A save accepts such an entry only when it exactly equals an
+entry already stored on the roadmap or one in the current approved standing, so the owner can keep
+or remove it, or replace it with a provisional entry, but cannot change its attribution. Assistant
+applies use the same save rule. Views render approved entries from the review reference and date
+rather than stored text, and label owner-written sources as self-reported.
 
 Objectives have independent versions, so changing the overall plan does not stale an objective.
 A custom objective can omit skill links; otherwise it can reference levels or individual points
@@ -93,7 +102,8 @@ Growth opens **My roadmap**, with framework maintenance available through the sa
 menu. Organization/account loading stays in the shared portal shell; Growth's shared access client
 is consumed by both framework and roadmap views. Business forms use TanStack Form; objective
 collections use TanStack Table with server-side paging and skill/state filtering. Historical
-snapshots render retained business text and reference context rather than arbitrary JSON.
+snapshots load one entry at a time when expanded and render retained business text and reference
+context rather than arbitrary JSON.
 
 The roadmap uses Overview, Objectives, Starting levels, Plan, Participants and Change history tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
 bound the optional work window; Expected next review is an independent reminder. These labels
@@ -114,7 +124,7 @@ Objectives default to a paged card backlog with a table alternative, server tota
 state/skill filters and overdue indicators. Both views open the same contextual editor through
 an objective query parameter, preserving reload, direct links and browser navigation. The
 editor separates details, linked requirements, progress/evidence and history into tabs.
-Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel. Shared dismissal and native
+Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel; self-reported source text is labelled as such. Replacing an approved row opens an empty date, source and notes, so the provisional entry never inherits the approval date or text. Shared dismissal and native
 navigation guards protect unsaved work. Tags use the same panel pattern. Full framework and
 Hiring assistant workspaces retain their main-page editors where the surrounding context is
 needed.
@@ -144,6 +154,8 @@ Each independent assessor needs an active organization account linked to an appl
 `IBusinessResponsibilityReadiness` supplies the Access-owned live recipient-capability lookup. An unavailable assessor remains visible as not ready; permission or membership revocation removes their authority immediately. Removal/replacement retains existing agreements and submissions. A new roadmap starts without assessors; older objective-only designations are never promoted to whole-roadmap authority.
 
 Assessor reads expose the assigned roadmap's ordinary saved content, objective/review history and current or retained referenced definitions. Shared roadmap discovery, history counts and definition references are filtered to admitted roadmaps. Mentors/readers retain person-wide history access through their separate relationship. Neither route exposes private assistant dialogue, external historical assessment documents or HR/formal-review feedback.
+
+The shared workspace reads (`ISharedRoadmaps.GetAsync` and `GetRoadmapAsync`) attach the person-wide mentor/reader roster only when the caller currently holds a person-wide relationship: a matching mentor/reader assignment plus `growth.roadmap.view-assigned`. A caller admitted only through a roadmap assessor assignment receives an empty roster and sees the plan's participants through `IRoadmapAssessorReadership`; holding both relationships keeps the roster. The shared view omits the empty roster rather than reporting that no mentors or readers exist.
 
 ## Persistence and concurrent changes
 

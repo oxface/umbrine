@@ -117,7 +117,6 @@ public sealed class ObjectiveAssistanceTests
                 new(
                     "Skill",
                     "Description",
-                    "",
                     [
                         new("basic", "Basic", "", [new("theory", "T", null)]),
                         new("advanced", "Advanced", "", [new("practical", "P", null)]),

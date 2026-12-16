@@ -70,6 +70,20 @@ internal sealed class GrowthDraftRuntime(
         }
     }
 
+    /// <summary>Runs one native turn or no-inference decision for a private draft conversation.</summary>
+    /// <param name="row">The caller-locked conversation whose native execution head advances.</param>
+    /// <param name="input">The currently admitted input for a drafting turn; null for adoption and discard.</param>
+    /// <param name="action">
+    /// The decision that resumes the selected checkpoint and working history. Null starts a fresh
+    /// native session: the initial draft, or a refinement whose sources changed since the latest
+    /// turn (<see cref="GrowthRefinementContext"/>).
+    /// </param>
+    /// <param name="definition">The flow's graph, history scope and decision mapping.</param>
+    /// <param name="cancellationToken">Cancels the turn.</param>
+    /// <remarks>
+    /// A restart keeps the conversation's captured deployment, requires its workflow version to be
+    /// current and replaces its selected checkpoint.
+    /// </remarks>
     internal async Task<TReview?> RunAsync<TInput, TReview, TResponse, TOutcome>(
         IGrowthDraftState row,
         TInput? input,
@@ -82,14 +96,16 @@ internal sealed class GrowthDraftRuntime(
         where TResponse : class
         where TOutcome : class
     {
+        // A restart after a source change continues an existing conversation, so like a resume it
+        // requires the conversation's workflow version to be current.
+        if (action == null && row.CheckpointId != null && row.WorkflowVersion != definition.Version)
+            throw new GrowthConflictException();
+
         using IChatClient client = action is GrowthDraftAction.Adopt or GrowthDraftAction.Discard
             ? new ReviewOnlyClient()
             : clients.CreateMetered(row.Model, allowance, db.RequiredOrganization);
-        if (action == null)
-            row.Deployment = (
-                client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
-            )?.DefaultModelId
-                ?? row.Model;
+        if (action == null && row.CheckpointId is null)
+            row.Deployment = client.GetService<ChatClientMetadata>()?.DefaultModelId ?? row.Model;
         var graph = definition.Build(
             client,
             row.Deployment,
