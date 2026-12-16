@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Umbrine.Growth.Assistance;
 using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
@@ -110,20 +111,14 @@ internal sealed partial class ObjectiveAssistanceConversations(
         catch (Exception error)
             when (error is ObjectiveAssistanceUnavailableException or InferenceAllowanceException)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            row = await LockAsync(
-                objective.Id,
-                row.Id,
-                row.Version,
-                cancellationToken,
-                "preparing"
+            await GrowthFailedTurn.RecordAsync(
+                db,
+                transaction,
+                token => ReauthorizeAsync(row, objective.Slug, token),
+                token => LockAsync(objective.Id, row.Id, row.Version, token, "preparing"),
+                (failed, token) => FinishAsync(failed, "failed", token),
+                cancellationToken
             );
-            await FinishAsync(row, "failed", cancellationToken);
-            await failure.CommitAsync(cancellationToken);
             throw;
         }
 
@@ -191,26 +186,28 @@ internal sealed partial class ObjectiveAssistanceConversations(
         {
             // Roll back provisional checkpoints and the instruction, then record the failed turn
             // without advancing the selected proposal.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            row = await LockAsync(objective.Id, row.Id, row.Version, cancellationToken);
-            row.Version++;
-            row.UpdatedAt = clock.GetUtcNow();
-            await Transcript(row)
-                .AppendAsync(
-                    "instruction",
-                    request.Instruction,
-                    null,
-                    row.UpdatedAt,
-                    cancellationToken
-                );
-            await Transcript(row)
-                .AppendAsync("activity", "failed", null, row.UpdatedAt, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-            await failure.CommitAsync(cancellationToken);
+            await GrowthFailedTurn.RecordAsync(
+                db,
+                transaction,
+                token => ReauthorizeAsync(row, objective.Slug, token),
+                token => LockAsync(objective.Id, row.Id, row.Version, token),
+                async (failed, token) =>
+                {
+                    failed.Version++;
+                    failed.UpdatedAt = clock.GetUtcNow();
+                    await Transcript(failed)
+                        .AppendAsync(
+                            "instruction",
+                            request.Instruction,
+                            null,
+                            failed.UpdatedAt,
+                            token
+                        );
+                    await Transcript(failed)
+                        .AppendAsync("activity", "failed", null, failed.UpdatedAt, token);
+                },
+                cancellationToken
+            );
             throw;
         }
 

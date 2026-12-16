@@ -41,6 +41,15 @@ inference. Business content, native adoption and audit commit atomically through
 cores as manual forms. Apply/Discard invoke no inference; stale sources and repeated adoption conflict.
 Refinement deliberately captures current saved sources.
 
+Planning, review-draft and objective turns record these failures through the module-internal
+`GrowthFailedTurn` operation, which owns only the transaction steps. It rolls back and disposes
+the turn transaction, clears tracked state and opens the failure transaction. It runs the
+caller's admission and lock steps in the caller's order, then saves and commits the caller's
+failure record. Initial planning and review-draft generation lock first and re-admit after the
+failure-retention lock wait. Refinements and objective generation re-admit before their NOWAIT
+conversation lock. Each flow keeps its own admission, lock keys, transcript entries and retention
+policy, including supersession. Hiring keeps its own explicit sequences.
+
 Adoption creates editable content or explicitly shares an advisory report. It never requests agreement,
 submits an assessment/claim, creates a human finding, confirms XP/levels, publishes a definition,
 advances a stage or approves work. Closed targets and accepted/cancelled objectives retain readable

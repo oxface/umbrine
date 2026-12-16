@@ -3,6 +3,7 @@ using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth.Assistance;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Persistence;
@@ -135,18 +136,22 @@ internal sealed class PlanningAssistance(
         {
             // Roll back provisional checkpoints, then record the failed turn so the unfinished
             // preparation never stays the latest conversation.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            await LockFailureTargetAsync(row, request.Target, cancellationToken);
-            row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
-            await AdmitTargetAsync(request.Target, cancellationToken);
-
-            await DiscardEarlierFailedAsync(row, request.Target, cancellationToken);
-            await FinishAsync(row, "failed", cancellationToken);
-            await failure.CommitAsync(cancellationToken);
+            await GrowthFailedTurn.RecordAdmittedAfterLockAsync(
+                db,
+                transaction,
+                async token =>
+                {
+                    await LockFailureTargetAsync(row, request.Target, token);
+                    return await LockAsync(row.Id, row.Version, "preparing", token);
+                },
+                token => AdmitTargetAsync(request.Target, token),
+                async (failed, token) =>
+                {
+                    await DiscardEarlierFailedAsync(failed, request.Target, token);
+                    await FinishAsync(failed, "failed", token);
+                },
+                cancellationToken
+            );
             throw;
         }
 
@@ -197,31 +202,33 @@ internal sealed class PlanningAssistance(
         {
             // Roll back provisional checkpoints and the instruction, then record the failed turn
             // without advancing the selected proposal.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await CaptureAsync(row, "", cancellationToken);
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
-            row = await LockAsync(row.Id, row.Version, "review", cancellationToken);
-            row.Version++;
-            row.UpdatedAt = clock.GetUtcNow();
-            transcript = new PlanningDraftTranscript(db, row);
-            await transcript.AppendAsync(
-                "instruction",
-                request.Instruction,
-                null,
-                row.UpdatedAt,
+            await GrowthFailedTurn.RecordAsync(
+                db,
+                transaction,
+                token => CaptureAsync(row, "", token),
+                token => LockAsync(row.Id, row.Version, "review", token),
+                async (failed, token) =>
+                {
+                    failed.Version++;
+                    failed.UpdatedAt = clock.GetUtcNow();
+                    var failedTranscript = new PlanningDraftTranscript(db, failed);
+                    await failedTranscript.AppendAsync(
+                        "instruction",
+                        request.Instruction,
+                        null,
+                        failed.UpdatedAt,
+                        token
+                    );
+                    await failedTranscript.AppendAsync(
+                        "activity",
+                        "failed",
+                        null,
+                        failed.UpdatedAt,
+                        token
+                    );
+                },
                 cancellationToken
             );
-            await transcript.AppendAsync(
-                "activity",
-                "failed",
-                null,
-                row.UpdatedAt,
-                cancellationToken
-            );
-            await db.SaveChangesAsync(cancellationToken);
-            await failure.CommitAsync(cancellationToken);
             throw;
         }
 
