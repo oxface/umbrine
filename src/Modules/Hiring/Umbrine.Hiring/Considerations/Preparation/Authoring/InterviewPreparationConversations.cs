@@ -205,7 +205,13 @@ internal sealed class InterviewPreparationConversations(
             ) >= AuthoringHistoryPolicy.MaximumConversationTurns
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
-        input = input with { PreviousProposal = row.Proposal };
+
+        var retained = AuthoringRefinementContext.Select(
+            row.InputSourceVersion,
+            target.SourceVersion,
+            row.Proposal
+        );
+        input = input with { PreviousProposal = retained.PreviousProposal };
         row.ParticipantIds = request.ParticipantIds.ToArray();
         row.InputVersion = version;
         row.InputSourceVersion = target.SourceVersion;
@@ -217,16 +223,19 @@ internal sealed class InterviewPreparationConversations(
         );
         await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
         await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
+        var catalogue = CreateCatalogue(target, request.ParticipantIds);
         await RunProposalAsync(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    CreateCatalogue(target, request.ParticipantIds),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        catalogue,
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, catalogue, cancellationToken),
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);

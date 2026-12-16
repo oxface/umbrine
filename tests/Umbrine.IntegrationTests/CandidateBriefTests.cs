@@ -326,9 +326,10 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             .GetHistoryAsync(data.Case.Slug, new(), Token);
         Assert.Contains(history.Items, entry =>
             entry.Action == "consideration.brief-saved"
-            && entry
-                .Details.ToString()
-                .Contains("Clarify failure recovery.", StringComparison.Ordinal)
+            && (entry.Details?.GetRawText() ?? "").Contains(
+                "Clarify failure recovery.",
+                StringComparison.Ordinal
+            )
         );
         var removed = await service.SaveAsync(
             data.Case.Slug,

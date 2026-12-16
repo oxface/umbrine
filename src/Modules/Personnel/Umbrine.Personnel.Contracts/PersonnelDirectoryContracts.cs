@@ -1,3 +1,5 @@
+using Umbrine.Contracts;
+
 namespace Umbrine.Personnel.Contracts;
 
 public sealed record PersonnelDirectoryEntry(
@@ -21,6 +23,26 @@ public interface IPersonnelDirectory
     );
 
     Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Resolves only the supplied people, with their current account availability.</summary>
+    /// <remarks>Absent, foreign and unapplied identities are omitted. Reads the referenced Personnel
+    /// records and the memberships of their linked accounts; caller admission is checked even when
+    /// nothing is requested.</remarks>
+    Task<IReadOnlyList<PersonnelDirectoryEntry>> ListByIdAsync(
+        IReadOnlyCollection<Guid> personIds,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Pages the available people whose recorded name contains the search text.</summary>
+    /// <remarks>The trimmed search is a literal, case-insensitive substring. Results use the same
+    /// recorded-name-then-ID order as <see cref="ListAsync(CancellationToken)"/>. Search,
+    /// availability filtering, counting and paging run in Personnel persistence, so only the
+    /// requested page of people is materialized.</remarks>
+    Task<PagedResult<PersonnelDirectoryEntry>> ListAvailableAsync(
+        string? search,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Returns when the account was last linked to the person, from Personnel history, or null when no link was recorded.</summary>
     /// <remarks>Reads history only: callers first resolve the current link through <see cref="FindByUserAsync"/>.</remarks>

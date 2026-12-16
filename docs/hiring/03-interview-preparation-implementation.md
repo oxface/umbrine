@@ -16,7 +16,12 @@ The manual form uses shared Base UI controls, TanStack Form and the shared TanSt
 collection, including mobile cards. Save is explicit: the user can assemble assignments before
 committing them. Shared save/error feedback and the global unsaved-change guard apply. Discard
 requires confirmation and restores the last saved preparation. Each successful save appears in
-the candidate case’s attributable history.
+the candidate case’s attributable history. Every case-history reader sees that a preparation was
+saved, by whom and when. Its snapshot (participants, selected material, selection and delivery
+notes) follows the Preparation tab's audience: the server returns it only to viewers who can also
+view the interviewer registry and interview-content library, and otherwise withholds it. The
+check uses current grants, so revoking either one hides earlier snapshots as well; the stored
+audit is unchanged.
 
 Selecting someone is preparation data, not an invitation or a permission grant. Existing
 creator/view-all case isolation remains in force. Preparation remains a preparer-owned workspace. The separate
@@ -131,7 +136,11 @@ and save rules.
 `InterviewPreparationWorkflow` composes the existing native reviewed-draft graph. MAF owns tool
 execution, the human review port, refinement cycle and checkpoint traversal. Gloaming supplies
 EF working history/checkpoints, typed native start/resume and a separate visible transcript.
-Existing history reduction (24 turns/128K estimated tokens), allowance and explicit adoption
+Refinement resumes the working history and supplies the previous proposal only while the case
+source fingerprint is unchanged. After a source change, such as removed background, it starts a
+fresh native session from the current case without the previous proposal; the visible transcript
+is retained but not replayed. Existing history reduction (24 turns/128K estimated tokens),
+allowance and explicit adoption
 policies apply. Technical traces stay in diagnostics; visible instructions/proposals/progress
 stay in the private conversation.
 

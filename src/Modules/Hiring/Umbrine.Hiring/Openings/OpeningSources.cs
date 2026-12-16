@@ -3,6 +3,7 @@ using System.Text.Json;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
+using Umbrine.Hiring.Openings.Authoring;
 using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.Hiring.Openings;
@@ -22,29 +23,17 @@ internal sealed class OpeningSources(
         OpeningTypeRevision? type = draft.OpeningType is { } selection
             ? await types.GetRevisionAsync(selection.Slug, selection.Revision, cancellationToken)
             : null;
-        var sources = new List<OpeningCriterionSource>();
-        foreach (var inherited in type?.Criteria ?? [])
-        {
-            var revisionOverride = draft
-                .Requirements.SingleOrDefault(x => x.CriterionSlug == inherited.CriterionSlug)
-                ?.RevisionOverride;
-            var revision = revisionOverride is { } number
-                ? await criteria.GetRevisionAsync(
-                    inherited.CriterionSlug,
-                    number,
-                    cancellationToken
-                )
-                : null;
-            sources.Add(
-                new(
-                    inherited.CriterionSlug,
-                    revision?.Number ?? inherited.Revision,
-                    true,
-                    revision?.IsPublished ?? inherited.IsPublished,
-                    revision?.Content ?? inherited.Content
-                )
-            );
-        }
+        var sources = await ApplyRevisionOverridesAsync(
+            type?.Criteria.Select(x => new OpeningCriterionSource(
+                x.CriterionSlug,
+                x.Revision,
+                true,
+                x.IsPublished,
+                x.Content
+            )) ?? [],
+            draft.Requirements,
+            cancellationToken
+        );
 
         foreach (var reference in draft.AdditionalCriteria)
         {
@@ -72,6 +61,30 @@ internal sealed class OpeningSources(
         return new(type?.Content.Name, type?.Number, type?.IsPublished ?? false, sources);
     }
 
+    /// <summary>Resolves the effective rubric of a proposed scope: its observed type revision with this
+    /// Opening's saved inherited-criterion revision selections, plus its observed additional criteria.</summary>
+    /// <remarks>Selections resolve exactly as a saved draft's do, so validation, review and adoption use the rubric
+    /// that Apply keeps. Observations are not authorization; Apply must lock its sources and compare again.</remarks>
+    internal async Task<OpeningSource> ResolveProposalAsync(
+        OpeningScopeReferences references,
+        OpeningScopeProposal scope,
+        IEnumerable<OpeningRequirementDraft> requirements,
+        CancellationToken cancellationToken
+    )
+    {
+        var observed = references.ResolveProposalSource(scope);
+        var inherited = await ApplyRevisionOverridesAsync(
+            observed.Criteria.Where(x => x.IsInherited),
+            requirements,
+            cancellationToken
+        );
+
+        return observed with
+        {
+            Criteria = [.. inherited, .. observed.Criteria.Where(x => !x.IsInherited)],
+        };
+    }
+
     /// <summary>Locks selected source aggregates until the caller's transaction ends, preventing source changes during adoption.</summary>
     internal async Task LockAsync(
         IReadOnlyList<OpeningDraft> drafts,
@@ -93,4 +106,41 @@ internal sealed class OpeningSources(
 
     internal static string Version(OpeningSource source) =>
         Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(source)));
+
+    /// <summary>Replaces each inherited criterion's type revision with this Opening's saved selection, if any.</summary>
+    private async Task<List<OpeningCriterionSource>> ApplyRevisionOverridesAsync(
+        IEnumerable<OpeningCriterionSource> inherited,
+        IEnumerable<OpeningRequirementDraft> requirements,
+        CancellationToken cancellationToken
+    )
+    {
+        var sources = new List<OpeningCriterionSource>();
+        foreach (var criterion in inherited)
+        {
+            var revisionOverride = requirements
+                .SingleOrDefault(x => x.CriterionSlug == criterion.CriterionSlug)
+                ?.RevisionOverride;
+            if (revisionOverride is not { } number)
+            {
+                sources.Add(criterion);
+                continue;
+            }
+
+            var revision = await criteria.GetRevisionAsync(
+                criterion.CriterionSlug,
+                number,
+                cancellationToken
+            );
+            sources.Add(
+                criterion with
+                {
+                    Revision = revision.Number,
+                    IsPublished = revision.IsPublished,
+                    Content = revision.Content,
+                }
+            );
+        }
+
+        return sources;
+    }
 }

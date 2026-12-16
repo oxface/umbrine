@@ -1,6 +1,6 @@
 import { UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
@@ -14,21 +14,28 @@ import {
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { PagedPersonPicker, type PersonOption } from '@/shared/people/PagedPersonPicker';
-import { interviewersApi, type InterviewerExpertise } from './api';
+import { interviewersApi, type InterviewerExpertise, type InterviewerPool } from './api';
+import {
+  useRegisterInterviewer,
+  useRegisterOpeningInterviewers,
+} from './useInterviewerRegistration';
+
+type RegistrationTarget =
+  | { opening?: undefined; onRegistered: (profile: InterviewerExpertise) => void }
+  | {
+      // The pool version the user's selection was made against.
+      opening: { slug: string; poolVersion: InterviewerPool['version'] };
+      onRegistered: (pool: InterviewerPool) => void;
+    };
+
 export function InterviewerRegistration({
   organizationSlug,
   onClose,
-  onRegistered,
-  openingSlug,
-}: {
-  organizationSlug: string;
-  onClose: () => void;
-  openingSlug?: string;
-  onRegistered: (profile: InterviewerExpertise) => void;
-}) {
+  ...target
+}: { organizationSlug: string; onClose: () => void } & RegistrationTarget) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
-  const client = useQueryClient();
+  const opening = target.opening;
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<PersonOption | null>(null);
   const [selections, setSelections] = useState<PersonOption[]>([]);
@@ -48,43 +55,25 @@ export function InterviewerRegistration({
         : undefined,
     meta: { errorDisplay: 'inline' },
   });
-  const register = useMutation({
-    meta: { errorDisplay: 'inline' },
-    mutationFn: async (personIds: string[]) => {
-      const profiles = [];
-      for (const personId of personIds)
-        profiles.push(await interviewersApi.register(organizationSlug, personId));
-
-      if (openingSlug) {
-        const pool = await interviewersApi.getPool(organizationSlug, openingSlug);
-        const ids = [...new Set([...pool.members.map((member) => member.personId), ...personIds])];
-        if (ids.length !== pool.members.length)
-          await interviewersApi.savePool(organizationSlug, openingSlug, {
-            expectedVersion: pool.version,
-            personIds: ids,
-          });
-      }
-      return profiles[0];
-    },
-    onSuccess: async (profile) => {
-      await client.invalidateQueries({
-        queryKey: ['interviewer-registry', account.user.id, organizationSlug],
-      });
-      if (openingSlug)
-        await Promise.all([
-          client.invalidateQueries({
-            queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug, openingSlug],
-          }),
-          client.invalidateQueries({
-            queryKey: ['interviewer-candidates', account.user.id, organizationSlug, openingSlug],
-          }),
-          client.invalidateQueries({
-            queryKey: ['interview-preparation', account.user.id, organizationSlug],
-          }),
-        ]);
-      onRegistered(profile);
-    },
+  const registerOne = useRegisterInterviewer(organizationSlug, (profile) => {
+    if (!target.opening) target.onRegistered(profile);
   });
+  const registerAndAdd = useRegisterOpeningInterviewers(
+    organizationSlug,
+    opening?.slug ?? '',
+    (pool) => {
+      if (target.opening) target.onRegistered(pool);
+    },
+  );
+  const register = opening ? registerAndAdd : registerOne;
+  const submit = () => {
+    if (opening)
+      registerAndAdd.mutate({
+        expectedVersion: opening.poolVersion,
+        personIds: selections.map((person) => person.id),
+      });
+    else if (selected) registerOne.mutate(selected.id);
+  };
   return (
     <Sheet
       open
@@ -95,7 +84,7 @@ export function InterviewerRegistration({
       <SheetContent side="responsive">
         <SheetHeader>
           <SheetTitle>
-            {t(($) => $[openingSlug ? 'pool.registerAndAdd' : 'registry.register'])}
+            {t(($) => $[opening ? 'pool.registerAndAdd' : 'registry.register'])}
           </SheetTitle>
           <SheetDescription>{t(($) => $['registry.registrationHelp'])}</SheetDescription>
         </SheetHeader>
@@ -113,7 +102,7 @@ export function InterviewerRegistration({
             search={search}
             onSearch={setSearch}
             onSelect={(person) => {
-              if (openingSlug && person) {
+              if (opening && person) {
                 setSelections((current) => [...current, person]);
                 setSearch('');
               } else setSelected(person);
@@ -126,7 +115,7 @@ export function InterviewerRegistration({
           <p className="m-0 text-sm text-muted-foreground">
             {t(($) => $['registry.recordedOnly'])}
           </p>
-          {openingSlug && selections.length > 0 && (
+          {opening && selections.length > 0 && (
             <ul className="m-0 grid list-none gap-2 p-0">
               {selections.map((person) => (
                 <li key={person.id} className="flex items-center justify-between gap-2 text-sm">
@@ -149,12 +138,10 @@ export function InterviewerRegistration({
           <ErrorMessage error={candidates.error ?? register.error} />
           <Button
             disabled={(!selected && !selections.length) || register.isPending}
-            onClick={() =>
-              register.mutate(openingSlug ? selections.map((person) => person.id) : [selected!.id])
-            }
+            onClick={submit}
           >
             <UserPlusIcon aria-hidden="true" />
-            {t(($) => $[openingSlug ? 'pool.registerAndAdd' : 'registry.register'])}
+            {t(($) => $[opening ? 'pool.registerAndAdd' : 'registry.register'])}
           </Button>
         </div>
       </SheetContent>

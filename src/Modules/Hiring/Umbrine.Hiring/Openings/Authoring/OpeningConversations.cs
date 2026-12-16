@@ -95,6 +95,7 @@ internal sealed class OpeningConversations(
             Status = "preparing",
             InputVersion = opening.Version,
             SourceVersion = target.Detail.SourceVersion,
+            ContextSourceVersion = target.Detail.SourceVersion,
             WorkflowVersion = OpeningAuthoringWorkflow.CheckpointVersion,
             Model = OpeningDraftAgent.DefaultModel,
             RatingScale = input.RatingScale!.ToList(),
@@ -132,7 +133,7 @@ internal sealed class OpeningConversations(
             cancellationToken
         );
         row.Status = "review";
-        await AppendProposalForReviewAsync(row, input.Source, cancellationToken);
+        await AppendProposalForReviewAsync(row, input, cancellationToken);
         await EnsureCanUseAssistanceAsync(cancellationToken);
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -164,11 +165,18 @@ internal sealed class OpeningConversations(
             request.ConversationVersion,
             cancellationToken
         );
-        var previous = row.Proposal;
+
+        // The client saw the current sources, but earlier turns, the previous proposal and its catalogue
+        // observations were built from the context fingerprint; only an unchanged snapshot resumes them.
+        var retained = AuthoringRefinementContext.Select(
+            row.ContextSourceVersion,
+            target.Detail.SourceVersion,
+            row.Proposal
+        );
         var input = await CreateDraftInputAsync(
             target.Detail,
             request.Instruction,
-            previous,
+            retained.PreviousProposal,
             cancellationToken
         );
         ValidateInput(input);
@@ -180,6 +188,7 @@ internal sealed class OpeningConversations(
             throw new HiringValidationException("hiring.assistance.conversation-full");
         row.InputVersion = opening.Version;
         row.SourceVersion = target.Detail.SourceVersion;
+        row.ContextSourceVersion = target.Detail.SourceVersion;
         row.RatingScale = input.RatingScale!.ToList();
         await AppendTranscriptEntryAsync(
             row,
@@ -193,14 +202,16 @@ internal sealed class OpeningConversations(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
-        await AppendProposalForReviewAsync(row, input.Source, cancellationToken);
+        await AppendProposalForReviewAsync(row, input, cancellationToken);
         row.Status = "review";
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
@@ -240,7 +251,11 @@ internal sealed class OpeningConversations(
         target = await authoring.GetTargetAsync(slug, cancellationToken);
         if (target.Detail.SourceVersion != row.SourceVersion)
             throw new HiringConflictException();
-        var applied = await application.ApplyAsync(target, row, cancellationToken);
+        var reviewed = (await CreateTranscript(row).ReadAllAsync(cancellationToken))
+            .LastOrDefault(x => x.Proposal is not null)
+            ?.Source
+            ?? throw new HiringConflictException();
+        var applied = await application.ApplyAsync(target, row, reviewed, cancellationToken);
         await workflow.RunDecisionAsync(
             row,
             new(AuthoringReviewDecision.Accept),
@@ -248,6 +263,9 @@ internal sealed class OpeningConversations(
         );
         row.Proposal = applied.Proposal;
         row.InputVersion = opening.Version;
+
+        // The adopted proposal is current, but the working history keeps the pre-Apply context fingerprint:
+        // when Apply changed the sources, the next refinement starts from the current Opening only.
         row.SourceVersion = applied.Opening.SourceVersion;
         await AppendTranscriptEntryAsync(row, "activity", "applied", cancellationToken);
         await EnsureCanUseAssistanceAsync(cancellationToken);
@@ -395,16 +413,20 @@ internal sealed class OpeningConversations(
 
     private async Task AppendProposalForReviewAsync(
         OpeningConversationRow row,
-        OpeningSource source,
+        OpeningDraftInput input,
         CancellationToken cancellationToken
     )
     {
         var proposal = row.Proposal ?? throw new HiringConflictException();
-        if (proposal.Scope is { } scope)
-            source = new OpeningScopeReferences(
-                row.Catalogue,
-                row.TypeCatalogue
-            ).ResolveProposalSource(scope);
+        // Review shows the rubric adoption keeps, including this Opening's saved revision selections.
+        var source = proposal.Scope is { } scope
+            ? await sources.ResolveProposalAsync(
+                new OpeningScopeReferences(row.Catalogue, row.TypeCatalogue),
+                scope,
+                input.CurrentDraft.Requirements,
+                cancellationToken
+            )
+            : input.Source;
         await CreateTranscript(row)
             .AppendAsync(
                 "proposal",

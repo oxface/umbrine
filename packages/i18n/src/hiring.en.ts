@@ -402,6 +402,8 @@ export default {
     'Retained from preparation version {{version}}. Later source edits do not change this interview plan.',
   'interviews.minutes': '{{count}} min',
   'interviews.target': 'Opening target',
+  'interviews.unresolvedTarget':
+    'The Opening target “{{key}}” is not a level of this retained rubric, so it is not used for comparison.',
   'interviews.backup': 'Backup material',
   'interviews.sharingHelp':
     'Sharing gives a linked active account access to this interview plan, shared context and published assessments, plus their own private notes. It grants no access to the candidate case or shared libraries. Participants can open the session from Interviews; no email is sent.',
@@ -460,6 +462,8 @@ export default {
     'Assign people from this Opening’s pool and select published questions or exercises. This guide stays private to this candidate case; selecting a participant does not share the case or send an invitation.',
   'interviewPreparation.save': 'Save preparation',
   'interviewPreparation.saved': 'Interview preparation saved',
+  'history.detailsWithheld':
+    'Details are hidden because your permissions do not include this information.',
   'interviewPreparation.discard': 'Discard unsaved changes',
   'interviewPreparation.discardHelp':
     'Replace your unsaved preparation with the last saved version and current source information.',
@@ -791,6 +795,9 @@ export default {
   'content.exclusionsHelp':
     'These preferences are private to you. Future drafting receives the rejected content and avoids equivalent suggestions. Restoring an exclusion permits suggestions again; it does not restore archived shared content.',
   'content.exclusionReason': 'Reason (optional)',
+  'content.exclusionHidden': 'Hidden excluded content',
+  'content.exclusionHiddenHelp':
+    'Its linked criteria are not visible to you. Your reason is kept and you can still suggest it again.',
   'content.excludedAt': 'Excluded at',
   'content.noExclusions': 'No personal exclusions.',
   'content.restoreSuggestion': 'Suggest again',

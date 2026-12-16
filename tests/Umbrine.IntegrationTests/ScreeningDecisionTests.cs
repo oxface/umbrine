@@ -61,9 +61,9 @@ public sealed class ScreeningDecisionTests(FoundationFixture fixture)
         );
         Assert.Null((await cases.GetAsync(other.Slug, Token)).ScreeningOutcome);
         var history = await cases.GetHistoryAsync(data.Case.Slug, new(), Token);
-        var evidence = Assert
-            .Single(history.Items, x => x.Action == "consideration.screening-decided")
-            .Details;
+        var evidence = Assert.NotNull(
+            Assert.Single(history.Items, x => x.Action == "consideration.screening-decided").Details
+        );
         Assert.Equal(
             brief.Content.Summary,
             evidence.GetProperty("Brief").GetProperty("Summary").GetString()

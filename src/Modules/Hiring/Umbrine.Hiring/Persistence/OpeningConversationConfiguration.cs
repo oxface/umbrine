@@ -28,6 +28,11 @@ internal sealed class OpeningConversationRow
     public IList<OpeningTypeCatalogueEntry> TypeCatalogue { get; set; } =
         new List<OpeningTypeCatalogueEntry>();
     public string SourceVersion { get; set; } = "";
+
+    /// <summary>The source fingerprint the native working history and latest proposal were built from.</summary>
+    /// <remarks>Equals <see cref="SourceVersion"/> until Apply changes the Opening's sources: Apply records the
+    /// adopted fingerprint for staleness, but keeps this one, so the next refinement starts a fresh session.</remarks>
+    public string ContextSourceVersion { get; set; } = "";
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -54,6 +59,7 @@ internal sealed class OpeningConversationConfiguration
             builder.ComplexCollection(x => x.TypeCatalogue)
         );
         builder.Property(x => x.SourceVersion).HasMaxLength(64);
+        builder.Property(x => x.ContextSourceVersion).HasMaxLength(64);
         builder.Property(x => x.Status).HasMaxLength(30);
         builder.Property(x => x.WorkflowVersion).HasMaxLength(100);
         builder.Property(x => x.Model).HasMaxLength(100);

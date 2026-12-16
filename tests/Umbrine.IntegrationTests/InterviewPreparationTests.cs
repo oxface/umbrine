@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
+using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -196,6 +198,84 @@ public sealed class InterviewPreparationTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<HiringConflictException>(() =>
             service.SaveAsync(data.CaseSlug, Selection(data, initial), Token)
         );
+    }
+
+    [Theory]
+    [InlineData(InterviewContentPermissions.Maintain, InterviewContentPermissions.View)]
+    [InlineData(InterviewerPermissions.Maintain, InterviewerPermissions.View)]
+    public async Task ConsiderationHistory_ViewerWithoutPreparationAccess_WithholdsOnlyPreparationDetails(
+        string revokedPermission,
+        string restoringPermission
+    )
+    {
+        var data = await PrepareAsync();
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IInterviewPreparationService>();
+            var initial = await service.GetAsync(data.CaseSlug, Token);
+            await service.SaveAsync(data.CaseSlug, Selection(data, initial), Token);
+        }
+
+        var authorized = await ReadCaseHistoryAsync(data);
+        var prepared = Assert.Single(authorized.Items, x =>
+            x.Action == "consideration.interview-prepared"
+        );
+        var snapshot = Assert.NotNull(prepared.Details).GetRawText();
+        Assert.Contains("Prepared interviewer", snapshot, StringComparison.Ordinal);
+        Assert.Contains(data.Item.Slug, snapshot, StringComparison.Ordinal);
+        Assert.Contains(authorized.Items, x => x.Action == "consideration.created");
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+            await scope
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(data.Owner, new(revokedPermission, false, 1), Token);
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                scope
+                    .GetRequiredService<IInterviewPreparationService>()
+                    .GetAsync(data.CaseSlug, Token)
+            );
+
+        var restricted = await ReadCaseHistoryAsync(data);
+        Assert.Equal(authorized.TotalCount, restricted.TotalCount);
+        var withheld = Assert.Single(restricted.Items, x =>
+            x.Action == "consideration.interview-prepared"
+        );
+        Assert.Equal(prepared.Id, withheld.Id);
+        Assert.Equal(prepared.OccurredAt, withheld.OccurredAt);
+        Assert.Equal(prepared.ActorId, withheld.ActorId);
+        Assert.Null(withheld.Details);
+        foreach (var entry in authorized.Items.Where(x => x.Id != prepared.Id))
+        {
+            var ordinary = Assert.Single(restricted.Items, x => x.Id == entry.Id);
+            Assert.Equal(
+                Assert.NotNull(entry.Details).GetRawText(),
+                Assert.NotNull(ordinary.Details).GetRawText()
+            );
+        }
+
+        // Viewing authority, not maintenance, is what restores the historical detail.
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+            await scope
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(data.Owner, new(restoringPermission, true, 0), Token);
+
+        var restored = await ReadCaseHistoryAsync(data);
+        Assert.Equal(
+            snapshot,
+            Assert
+                .NotNull(Assert.Single(restored.Items, x => x.Id == prepared.Id).Details)
+                .GetRawText()
+        );
+    }
+
+    private async Task<PagedResult<CandidateHistoryEntry>> ReadCaseHistoryAsync(Workspace data)
+    {
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        return await scope
+            .GetRequiredService<IConsiderationsService>()
+            .GetHistoryAsync(data.CaseSlug, new(), Token);
     }
 
     [Fact]

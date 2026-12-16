@@ -92,6 +92,12 @@ public sealed record SaveOpeningInterviewerPool(
     IReadOnlyList<Guid> PersonIds
 );
 
+/// <summary>Selects unregistered Personnel identities to register and add to an Opening pool.</summary>
+public sealed record RegisterOpeningInterviewers(
+    long ExpectedVersion,
+    IReadOnlyList<Guid> PersonIds
+);
+
 public sealed record InterviewerCandidate(
     Guid PersonId,
     string PersonSlug,
@@ -158,6 +164,17 @@ public interface IInterviewersService
     Task<OpeningInterviewerPoolDetail> SavePoolAsync(
         string openingSlug,
         SaveOpeningInterviewerPool request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Registers the selected people and adds them to the Opening pool as one command.</summary>
+    /// <remarks>Requires the authority of registration and pool selection combined: Opening and
+    /// registry maintenance plus criterion viewing. The expected pool version is checked before any
+    /// write. Registrations, the pool change and their audit entries commit in one transaction or not
+    /// at all; a person who is already registered is reused without another registration entry.</remarks>
+    Task<OpeningInterviewerPoolDetail> RegisterPoolMembersAsync(
+        string openingSlug,
+        RegisterOpeningInterviewers request,
         CancellationToken cancellationToken
     );
 

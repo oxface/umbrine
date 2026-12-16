@@ -23,6 +23,8 @@ internal sealed partial class CandidateBriefWorkflowRunner(
     ILogger<CandidateBriefWorkflowRunner> logger
 )
 {
+    /// <summary>Starts a fresh native session for the initial draft or a refinement after a source change.</summary>
+    /// <remarks>A restart keeps the conversation's captured deployment and replaces its selected checkpoint.</remarks>
     public async Task StartAsync(
         CandidateBriefConversationRow conversation,
         CandidateBriefDraftInput input,
@@ -34,10 +36,10 @@ internal sealed partial class CandidateBriefWorkflowRunner(
             allowance,
             db.RequiredOrganization
         );
-        conversation.Deployment = (
-            client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata
-        )?.DefaultModelId
-            ?? conversation.Model;
+        if (conversation.CheckpointId is null)
+            conversation.Deployment = client.GetService<ChatClientMetadata>()?.DefaultModelId
+                ?? conversation.Model;
+
         var graph = BuildWorkflow(client, conversation);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(

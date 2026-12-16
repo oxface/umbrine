@@ -22,7 +22,7 @@ namespace Umbrine.Hiring.Persistence.Migrations
                 .HasDefaultSchema("hiring")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1802,9 +1802,16 @@ namespace Umbrine.Hiring.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("UnresolvedTargetLevelKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("OrganizationId", "SessionId", "Slug");
 
-                    b.ToTable("interview_session_criteria", "hiring");
+                    b.ToTable("interview_session_criteria", "hiring", t =>
+                        {
+                            t.HasCheckConstraint("ck_interview_session_criteria_target", "(\"TargetLevelKey\" IS NULL OR \"UnresolvedTargetLevelKey\" IS NULL)");
+                        });
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
@@ -3369,6 +3376,11 @@ namespace Umbrine.Hiring.Persistence.Migrations
 
                     b.Property<string>("CheckpointId")
                         .HasColumnType("text");
+
+                    b.Property<string>("ContextSourceVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("Deployment")
                         .IsRequired()

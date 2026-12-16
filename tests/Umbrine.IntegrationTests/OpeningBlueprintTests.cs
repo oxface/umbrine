@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Authoring;
@@ -446,6 +448,89 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
             Assert.NotNull(resumed.Proposal);
             Assert.Equal(previous.Proposal!.Name, resumed.Proposal.Name);
         }
+    }
+
+    [Fact]
+    public async Task BlueprintRefinement_UnlinkedRubricAfterViewRevoked_StartsFreshWorkingHistory()
+    {
+        var data = await PrepareAsync();
+        const string rubric = "Observable ";
+        const string firstInstruction = "Draft from the linked rubric.";
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var conversation = await scope
+                .GetRequiredService<IOpeningBlueprintConversations>()
+                .GenerateProposalAsync(data.Opening.Slug, new(0, firstInstruction), Token);
+            Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+                message.Text.Contains(rubric, StringComparison.Ordinal)
+            );
+            Assert.NotNull(conversation.Proposal);
+            await scope
+                .GetRequiredService<IOpeningsService>()
+                .SaveDraftAsync(
+                    data.Opening.Slug,
+                    new(
+                        data.Opening.Draft with
+                        {
+                            AdditionalCriteria = [],
+                        },
+                        data.Opening.Version,
+                        data.Opening.SourceVersion
+                    ),
+                    Token
+                );
+            await scope
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(data.Owner, new(HiringPermissions.Maintain, false, 1), Token);
+        }
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var criterionSlug = data.Opening.Source.Criteria[0].CriterionSlug;
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            fresh.GetRequiredService<ICriteriaService>().GetAsync(criterionSlug, Token)
+        );
+        var conversations = fresh.GetRequiredService<IOpeningBlueprintConversations>();
+        var retained = (await conversations.GetLatestConversationAsync(data.Opening.Slug, Token))!;
+        const string restartInstruction = "Plan only from the current Opening.";
+        var before = fixture.InferenceClients.Calls;
+        // Inspect what reached the provider first; reused stale context would also fail validation.
+        var failure = await Record.ExceptionAsync(() =>
+            conversations.RefineProposalAsync(
+                data.Opening.Slug,
+                retained.Id,
+                new(0, retained.Version, restartInstruction),
+                Token
+            )
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, rubric, firstInstruction);
+        Assert.Null(ReadInput(restarted[^1]).PreviousProposal);
+        Assert.Null(failure);
+        var refined = (await conversations.GetLatestConversationAsync(data.Opening.Slug, Token))!;
+        Assert.Contains(refined.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await conversations.RefineProposalAsync(
+            data.Opening.Slug,
+            refined.Id,
+            new(0, refined.Version, "Shorten the introduction."),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(rubric, StringComparison.Ordinal)
+        );
+        Assert.NotNull(ReadInput(resumed[^1]).PreviousProposal);
+
+        static OpeningBlueprintDraftInput ReadInput(ChatMessage[] request) =>
+            JsonSerializer.Deserialize<OpeningBlueprintDraftInput>(
+                request.Last(message => message.Role == ChatRole.User).Text,
+                JsonSerializerOptions.Web
+            )!;
     }
 
     [Fact]

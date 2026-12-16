@@ -27,7 +27,7 @@ internal sealed class InterviewPreparationService(
     IInterviewersService interviewers,
     IPersonnelDirectory people,
     CandidateAuthorization authorization,
-    InterviewContentAuthorization contentAuthorization,
+    InterviewPreparationAccess preparationAccess,
     CandidateAudit audit,
     ICandidateBriefService briefs,
     WorkflowInterviewActivity activities
@@ -174,7 +174,7 @@ internal sealed class InterviewPreparationService(
         audit.Stage(
             "consideration",
             target.ConsiderationId,
-            "consideration.interview-prepared",
+            InterviewPreparationAccess.HistoryAction,
             new
             {
                 target.ActivityKey,
@@ -272,7 +272,7 @@ internal sealed class InterviewPreparationService(
     {
         // Authorize the private case before looking up any of its sources or preparation.
         var record = await considerations.GetAsync(slug, cancellationToken);
-        await contentAuthorization.EnsureCanViewContentAsync(cancellationToken);
+        await preparationAccess.EnsureCanViewAsync(cancellationToken);
         var id = await db
             .Considerations.Where(x => x.Slug == slug)
             .Select(x => x.Id)

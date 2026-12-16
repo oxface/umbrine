@@ -35,6 +35,20 @@ public interface IOrganizationMemberDirectory
     );
     Task<OrganizationMember?> FindAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Reads the admitted organization's memberships for the supplied accounts only.</summary>
+    /// <remarks>Includes suspended memberships with <see cref="OrganizationMember.IsActive"/> false;
+    /// accounts without a membership are omitted. The caller's active admission is checked first,
+    /// even for an empty set.</remarks>
+    Task<IReadOnlyList<OrganizationMember>> ListByUserIdAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists accounts whose membership in the admitted organization is not currently active.</summary>
+    /// <remarks>Returns account IDs only. Memberships are retained after suspension, so consumers
+    /// can exclude unavailable accounts in their own queries without reading every active member.</remarks>
+    Task<IReadOnlyList<Guid>> ListInactiveUserIdsAsync(CancellationToken cancellationToken);
+
     /// <summary>Reads access status for a known linked account in the admitted organization.</summary>
     Task<OrganizationMembershipAccess?> FindAccessAsync(
         Guid userId,

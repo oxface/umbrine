@@ -161,7 +161,7 @@ export function OpeningInterviewerPool({
             {registering && (
               <InterviewerRegistration
                 organizationSlug={organizationSlug}
-                openingSlug={openingSlug}
+                opening={{ slug: openingSlug, poolVersion: detail.version }}
                 onClose={() => setRegistering(false)}
                 onRegistered={() => setRegistering(false)}
               />

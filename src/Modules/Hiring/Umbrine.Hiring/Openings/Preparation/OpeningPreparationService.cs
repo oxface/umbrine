@@ -32,11 +32,14 @@ internal sealed class OpeningPreparationService(
             .ForOpening(db, opening.Id)
             .AsNoTracking()
             .SingleOrDefaultAsync(cancellationToken);
-        var directory = await people.ListAsync(cancellationToken);
+        var team = await people.ListByIdAsync(
+            Referenced(preparation?.CoordinatorPersonId, preparation?.ReviewerPersonId),
+            cancellationToken
+        );
         return await GetDetailAsync(
             await ResolveOpeningAsync(opening, cancellationToken),
             preparation,
-            directory,
+            team,
             cancellationToken
         );
     }
@@ -48,25 +51,12 @@ internal sealed class OpeningPreparationService(
     )
     {
         await authorization.EnsureCanMaintainOpeningsAsync(cancellationToken);
-        var matches = (await people.ListAsync(cancellationToken))
-            .Where(person =>
-                person.IsAvailable
-                && (
-                    string.IsNullOrWhiteSpace(search)
-                    || person.DisplayName.Contains(
-                        search.Trim(),
-                        StringComparison.OrdinalIgnoreCase
-                    )
-                )
-            )
-            .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(person => person.Id)
-            .ToArray();
+        var matches = await people.ListAvailableAsync(search, page, cancellationToken);
         return new(
-            matches.Skip(page.Offset).Take(page.PageSize).Select(ToPerson).ToArray(),
-            page.PageIndex,
-            page.PageSize,
-            matches.Length
+            matches.Items.Select(ToPerson).ToArray(),
+            matches.PageIndex,
+            matches.PageSize,
+            matches.TotalCount
         );
     }
 
@@ -81,20 +71,19 @@ internal sealed class OpeningPreparationService(
         var opening = await GetOpeningAsync(openingSlug, cancellationToken);
         var preparation = await GetPreparationAsync(opening.Id, cancellationToken);
         preparation.EnsureVersionMatches(request.ExpectedVersion);
-        var directory = await people.ListAsync(cancellationToken);
-        EnsurePersonAvailable(
-            request.CoordinatorPersonId,
-            preparation.CoordinatorPersonId,
-            directory
+        var team = await people.ListByIdAsync(
+            Referenced(request.CoordinatorPersonId, request.ReviewerPersonId),
+            cancellationToken
         );
-        EnsurePersonAvailable(request.ReviewerPersonId, preparation.ReviewerPersonId, directory);
+        EnsurePersonAvailable(request.CoordinatorPersonId, preparation.CoordinatorPersonId, team);
+        EnsurePersonAvailable(request.ReviewerPersonId, preparation.ReviewerPersonId, team);
         preparation.AssignTeam(request, clock.GetUtcNow());
         if (db.Entry(preparation).State == EntityState.Detached)
             db.OpeningPreparations.Add(preparation);
         var detail = await GetDetailAsync(
             await ResolveOpeningAsync(opening, cancellationToken),
             preparation,
-            directory,
+            team,
             cancellationToken
         );
         StageHistory(opening.Id, "opening.team-assigned", new { Preparation = detail });
@@ -119,8 +108,11 @@ internal sealed class OpeningPreparationService(
         );
         var preparation = await GetPreparationAsync(opening.Id, cancellationToken);
         preparation.EnsureVersionMatches(request.ExpectedVersion);
-        var directory = await people.ListAsync(cancellationToken);
-        var reviewer = directory.SingleOrDefault(person =>
+        var team = await people.ListByIdAsync(
+            Referenced(preparation.CoordinatorPersonId, preparation.ReviewerPersonId),
+            cancellationToken
+        );
+        var reviewer = team.SingleOrDefault(person =>
             person.Id == preparation.ReviewerPersonId
             && person.IsAvailable
             && person.UserId == CurrentUserId
@@ -146,7 +138,7 @@ internal sealed class OpeningPreparationService(
         );
         if (db.Entry(preparation).State == EntityState.Detached)
             db.OpeningPreparations.Add(preparation);
-        var detail = await GetDetailAsync(basis, preparation, directory, cancellationToken);
+        var detail = await GetDetailAsync(basis, preparation, team, cancellationToken);
         StageHistory(
             opening.Id,
             "opening.preparation-reviewed",
@@ -202,17 +194,17 @@ internal sealed class OpeningPreparationService(
     private async Task<OpeningPreparationDetail> GetDetailAsync(
         OpeningDetail opening,
         OpeningPreparation? preparation,
-        IReadOnlyList<PersonnelDirectoryEntry> directory,
+        IReadOnlyList<PersonnelDirectoryEntry> team,
         CancellationToken cancellationToken
     )
     {
         OpeningTeamPerson? Find(Guid? id) =>
             id is null ? null
-            : directory.SingleOrDefault(person => person.Id == id) is { } person ? ToPerson(person)
+            : team.SingleOrDefault(person => person.Id == id) is { } person ? ToPerson(person)
             : new(id.Value, "", id.Value.ToString("D"), false, false);
         var reviewerId = preparation?.ReviewerPersonId;
         var fingerprint = OpeningPreparationBasis.Fingerprint(opening, reviewerId);
-        var reviewer = directory.SingleOrDefault(person => person.Id == reviewerId);
+        var reviewer = team.SingleOrDefault(person => person.Id == reviewerId);
         var canReview =
             reviewer is { IsAvailable: true }
             && reviewer.UserId == CurrentUserId
@@ -247,16 +239,20 @@ internal sealed class OpeningPreparationService(
             person.UserId is not null
         );
 
+    // The team references at most a coordinator and a reviewer; only they are read from Personnel.
+    private static Guid[] Referenced(Guid? coordinatorPersonId, Guid? reviewerPersonId) =>
+        new[] { coordinatorPersonId, reviewerPersonId }.OfType<Guid>().Distinct().ToArray();
+
     private static void EnsurePersonAvailable(
         Guid? requested,
         Guid? existing,
-        IReadOnlyList<PersonnelDirectoryEntry> directory
+        IReadOnlyList<PersonnelDirectoryEntry> team
     )
     {
         if (
             requested is not null
             && requested != existing
-            && !directory.Any(person => person.Id == requested && person.IsAvailable)
+            && !team.Any(person => person.Id == requested && person.IsAvailable)
         )
             throw new HiringValidationException("hiring.preparation.person-unavailable");
     }

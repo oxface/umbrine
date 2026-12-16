@@ -50,5 +50,17 @@ internal static class OpeningInterviewerEndpoints
                 ) => service.SavePoolAsync(openingSlug, request, cancellationToken)
             )
             .WithName("SaveOpeningInterviewerPool");
+        writes
+            .MapPost(
+                "/{openingSlug}/interviewers/registrations",
+                (
+                    string organizationSlug,
+                    string openingSlug,
+                    RegisterOpeningInterviewers request,
+                    IInterviewersService service,
+                    CancellationToken cancellationToken
+                ) => service.RegisterPoolMembersAsync(openingSlug, request, cancellationToken)
+            )
+            .WithName("RegisterOpeningInterviewers");
     }
 }

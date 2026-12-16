@@ -107,7 +107,7 @@ internal sealed class InterviewSessions(
                             target.Blueprint.Opening.Draft.Requirements.SingleOrDefault(x =>
                                 x.CriterionSlug == source.CriterionSlug
                             );
-                        return new InterviewCriterion(
+                        return new InterviewCriterionSnapshot(
                             source.CriterionSlug,
                             source.Revision,
                             source.Content,
@@ -554,7 +554,10 @@ internal sealed class InterviewSessions(
                     ),
                     x.TargetLevelKey,
                     x.AssessmentNotes
-                ))
+                )
+                {
+                    UnresolvedTargetLevelKey = x.UnresolvedTargetLevelKey,
+                })
                 .ToArray(),
             sections
         )

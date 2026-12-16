@@ -164,7 +164,13 @@ internal sealed class CandidateBriefConversations(
             ) >= AuthoringHistoryPolicy.MaximumConversationTurns
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
-        input = input with { PreviousProposal = row.Proposal };
+
+        var retained = AuthoringRefinementContext.Select(
+            row.InputSourceVersion,
+            target.SourceVersion,
+            row.Proposal
+        );
+        input = input with { PreviousProposal = retained.PreviousProposal };
         row.InputVersion = version;
         row.InputSourceVersion = target.SourceVersion;
         await AppendTranscriptEntryAsync(
@@ -179,11 +185,13 @@ internal sealed class CandidateBriefConversations(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);

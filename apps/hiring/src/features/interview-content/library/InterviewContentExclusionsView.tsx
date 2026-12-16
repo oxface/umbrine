@@ -11,6 +11,7 @@ import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { api, type Exclusion } from '../api';
+import { exclusionDisplay } from './exclusion-display';
 
 export function InterviewContentExclusionsView({
   organizationSlug,
@@ -53,21 +54,31 @@ export function InterviewContentExclusionsView({
       ]);
     },
   });
+  const labels = {
+    untitled: t(($) => $['content.untitled']),
+    hidden: t(($) => $['content.exclusionHidden']),
+  };
+  const display = (row: Exclusion) => exclusionDisplay(row, labels);
   const columns: ColumnDef<typeof collectionTableFeatures, Exclusion>[] = [
     {
       id: 'name',
       header: t(($) => $['name']),
-      accessorFn: (row) => row.content.text.name || t(($) => $['content.untitled']),
+      accessorFn: (row) => display(row).name,
     },
     {
       id: 'prompt',
       header: t(($) => $['content.prompt']),
-      accessorFn: (row) => row.content.text.prompt,
-      cell: ({ row }) => (
-        <p className="m-0 line-clamp-4 whitespace-pre-wrap text-sm">
-          {row.original.content.text.prompt}
-        </p>
-      ),
+      accessorFn: (row) => display(row).prompt,
+      cell: ({ row }) => {
+        const shown = display(row.original);
+        return shown.isHidden ? (
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $['content.exclusionHiddenHelp'])}
+          </p>
+        ) : (
+          <p className="m-0 line-clamp-4 whitespace-pre-wrap text-sm">{shown.prompt}</p>
+        );
+      },
     },
     { id: 'reason', header: t(($) => $['content.exclusionReason']), accessorKey: 'reason' },
     {
@@ -116,7 +127,7 @@ export function InterviewContentExclusionsView({
                 table={table}
                 label={t(($) => $['content.exclusions'])}
                 identityColumn="name"
-                recordLabel={(row) => row.content.text.name}
+                recordLabel={(row) => display(row).name}
               />
             ) : (
               <p className="text-sm">{t(($) => $['content.noExclusions'])}</p>

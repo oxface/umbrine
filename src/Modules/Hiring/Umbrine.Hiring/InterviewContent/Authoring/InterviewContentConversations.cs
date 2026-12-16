@@ -167,11 +167,16 @@ internal sealed class InterviewContentConversations(
             ) >= AuthoringHistoryPolicy.MaximumConversationTurns
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
-        row.InputVersion = item.Version;
-        row.InputSourceVersion = InterviewContentLibraryContext.Version(
-            input.Criteria,
-            input.Library!
+
+        // Earlier turns may carry an unlinked rubric or library text, so only an unchanged snapshot resumes.
+        var sourceVersion = InterviewContentLibraryContext.Version(input.Criteria, input.Library!);
+        var retained = AuthoringRefinementContext.Select(
+            row.InputSourceVersion,
+            sourceVersion,
+            row.Proposal
         );
+        row.InputVersion = item.Version;
+        row.InputSourceVersion = sourceVersion;
         await AppendTranscriptEntryAsync(
             row,
             "instruction",
@@ -184,11 +189,13 @@ internal sealed class InterviewContentConversations(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);
@@ -500,9 +507,28 @@ internal sealed class InterviewContentConversations(
             row.Status,
             messages,
             row.Proposal,
-            version != row.InputVersion
-                || row.InputSourceVersion
-                    != await GetCurrentSourceVersionAsync(row.ItemId, cancellationToken)
+            row.Status == "review"
+                && (version != row.InputVersion || await IsSourceStaleAsync(row, cancellationToken))
         );
+    }
+
+    // Reading retained work and acknowledging closure must not require admitting a new model
+    // request. An oversized library prevents fresh inference and Apply, but the open review is
+    // still readable as stale and can be discarded.
+    private async Task<bool> IsSourceStaleAsync(
+        InterviewContentConversationRow row,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return row.InputSourceVersion
+                != await GetCurrentSourceVersionAsync(row.ItemId, cancellationToken);
+        }
+        catch (HiringValidationException error)
+            when (error.Code == "hiring.assistance.input-too-long")
+        {
+            return true;
+        }
     }
 }

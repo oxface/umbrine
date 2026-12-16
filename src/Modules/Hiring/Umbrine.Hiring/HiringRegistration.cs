@@ -100,6 +100,7 @@ public static class HiringRegistration
         services.AddScoped<IPipelineScreeningRead>(sp =>
             sp.GetRequiredService<ScreeningDecisions>()
         );
+        services.AddScoped<InterviewPreparationAccess>();
         services.AddScoped<InterviewPreparationService>();
         services.AddScoped<IInterviewPreparationService>(sp =>
             sp.GetRequiredService<InterviewPreparationService>()
