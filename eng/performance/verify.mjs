@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { request } from '@playwright/test';
-import { api, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
+import { api, privateJson, reportFailure, verifyEnvironment } from '../browser-review/session.mjs';
 import { verifyCriteria } from './workflows/criteria/fixture.mjs';
 import { verifyGrowthReviews } from './workflows/growth/fixture.mjs';
 import { verifyPersonnel } from './workflows/personnel/fixture.mjs';
@@ -72,7 +72,12 @@ try {
   console.log(`Native k6 ${state.config.profile} verified: ${resolve(directory, 'measured.html')}`);
 } catch (error) {
   metadata.status = 'failed';
-  throw error;
+  await reportFailure(
+    resolve(privateDirectory, 'failure.json'),
+    metadata.stage,
+    error,
+    `Performance verification failed during ${metadata.stage} (${error.name}). Details are in the private failure record.`,
+  );
 } finally {
   const cleanup = await Promise.allSettled(clients.map((client) => client.dispose()));
   if (cleanup.some((result) => result.status === 'rejected')) {
@@ -92,8 +97,11 @@ async function actor(saved) {
   return { session: saved.session, context: { request: client } };
 }
 async function requireNonEmpty(name) {
-  const file = await stat(resolve(directory, name));
-  assert(file.isFile() && file.size > 0, `Missing or empty ${name}.`);
+  const file = await stat(resolve(directory, name)).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  assert(file?.isFile() && file.size > 0, `Missing or empty ${name}.`);
 }
 
 async function readJson(name) {

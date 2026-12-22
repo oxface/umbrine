@@ -1,7 +1,14 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
-import { origin, verifyEnvironment, signIn, privateJson, sessionDirectory } from './session.mjs';
+import {
+  origin,
+  verifyEnvironment,
+  signIn,
+  privateJson,
+  reportFailure,
+  sessionDirectory,
+} from './session.mjs';
 import { seedWorkspace } from './fixtures.mjs';
 
 const directory = await sessionDirectory(process.env.UMBRINE_REVIEW_OUTPUT_DIRECTORY);
@@ -71,14 +78,12 @@ try {
     `Browser review ready: E2E. Sessions: ${Object.keys(sessions).join(', ')}. Use pnpm browser:open.`,
   );
 } catch (error) {
-  await privateJson(join(directory, 'failure.json'), { phase, error: error.stack });
-  // Browser failures can embed form values/URLs. Keep credentials out of Aspire console logs.
-  console.error(
-    error.message?.startsWith('Fixture API')
-      ? error.message
-      : `Browser setup failed during ${phase} (${error.name}). Check portal/realm origins and environment markers; no authenticated state was published.`,
+  await reportFailure(
+    join(directory, 'failure.json'),
+    phase,
+    error,
+    `Browser setup failed during ${phase} (${error.name}). Check portal/realm origins and environment markers; no authenticated state was published.`,
   );
-  process.exitCode = 1;
 } finally {
   await browser.close();
 }

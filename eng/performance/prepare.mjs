@@ -4,7 +4,13 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { api, origin, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
+import {
+  api,
+  origin,
+  privateJson,
+  reportFailure,
+  verifyEnvironment,
+} from '../browser-review/session.mjs';
 import { configuration } from './configuration.mjs';
 import { credentials, describeServer, findServer, signIn } from './environment.mjs';
 import { seedCriteria } from './workflows/criteria/fixture.mjs';
@@ -145,7 +151,12 @@ try {
   }
 } catch (error) {
   metadata.status = 'failed';
-  throw error;
+  await reportFailure(
+    resolve(privateDirectory, 'failure.json'),
+    metadata.stage,
+    error,
+    `Performance preparation failed during ${metadata.stage} (${error.name}). Details are in the private failure record.`,
+  );
 } finally {
   const cleanup = await Promise.allSettled([browser?.close()]);
   if (cleanup.some((result) => result.status === 'rejected')) {
