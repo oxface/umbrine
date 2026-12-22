@@ -244,7 +244,7 @@ On a shared machine, `dotnet watch` can exhaust the user's inotify watcher limit
 script enables `DOTNET_USE_POLLING_FILE_WATCHER=1` for its process without changing system
 limits or developer volumes.
 
-Open `https://localhost:17443`. Register a local user through Keycloak with a profile and password; no verification email is required. Existing persisted realms need the [local settings update](../../../orchestration/README.md#local-email-and-existing-realms). Application invitation mail goes to Mailpit (HTTP port 17025). There are no preset
+Open `https://localhost:17443`. Register a local user through Keycloak with a profile, follow the verification link that Mailpit (HTTP port 17025) receives, then set the password. Existing persisted realms need the [local settings update](../../../orchestration/README.md#local-email-and-existing-realms). Application invitation mail also goes to Mailpit. There are no preset
 passwords or auto-created business organizations. Native registration creates only a global
 Umbrine account on first authenticated use. Use `pnpm dev:stop` when finished.
 

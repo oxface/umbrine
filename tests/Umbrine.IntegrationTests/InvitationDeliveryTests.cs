@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -328,18 +329,22 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task LocalTrustAllowsUnverifiedConfiguredIssuerButRejectsAmbiguousEmail()
+    public async Task DevelopmentInvitationAcceptance_UnverifiedLocalIssuerEmail_IsRefused()
     {
         var (owner, organization) = await Organization();
         await using var admin = fixture.Services(owner, organization.Id);
         var invitation = await admin
             .GetRequiredService<IOrganizationInvitations>()
             .CreateAsync("local@example.test", Token);
-        await using var application = new FoundationApplication(
+        await using var development = new FoundationApplication(
             fixture.ConnectionString,
             new EphemeralDataProtectionProvider(),
-            "Development",
-            true
+            "Development"
+        );
+        // The local AppHost once supplied this setting to accept the configured issuer's email
+        // without mailbox proof. No setting may turn an unverified address into recipient proof.
+        await using var application = development.WithWebHostBuilder(builder =>
+            builder.UseSetting("Oidc:TrustLocalEmail", "true")
         );
         using var client = application.CreateClient(
             new WebApplicationFactoryClientOptions
@@ -354,35 +359,19 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         var session = (await client.GetFromJsonAsync<Session>("/api/session", Token))!;
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
         var path = $"/api/invitations/{invitation.Token}";
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path, Token)).StatusCode);
-        client.DefaultRequestHeaders.Add("Test-Issuer", "https://other-identity.test");
+
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path, Token)).StatusCode);
-        client.DefaultRequestHeaders.Remove("Test-Issuer");
-        client.DefaultRequestHeaders.Add("Test-Email", "extra@example.test");
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path, Token)).StatusCode);
-        client.DefaultRequestHeaders.Remove("Test-Email");
-        client.DefaultRequestHeaders.Add("Test-Email", "local@example.test");
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await client.PostAsync($"{path}/accept", null, Token)).StatusCode
+        );
+
+        client.DefaultRequestHeaders.Remove("Test-Email-Verified");
+        client.DefaultRequestHeaders.Add("Test-Email-Verified", "true");
         Assert.Equal(
             HttpStatusCode.OK,
             (await client.PostAsync($"{path}/accept", null, Token)).StatusCode
         );
-    }
-
-    [Fact]
-    public async Task LocalTrustSettingIsRejectedOutsideDevelopment()
-    {
-        await using var application = new FoundationApplication(
-            fixture.ConnectionString,
-            new EphemeralDataProtectionProvider(),
-            "Production",
-            true
-        );
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-        {
-            await Task.Yield();
-            using var client = application.CreateClient();
-        });
-        Assert.Contains("allowed only in Development", error.Message, StringComparison.Ordinal);
     }
 
     private async Task<(Guid Owner, OrganizationSummary Organization)> Organization(

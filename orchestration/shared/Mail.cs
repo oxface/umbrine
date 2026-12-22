@@ -6,7 +6,16 @@ namespace Umbrine.Orchestration;
 
 internal static class Mail
 {
-    internal static void Configure(
+    /// <summary>Adds the Mailpit relay that receives every local and test email.</summary>
+    internal static IResourceBuilder<MailPitContainerResource> AddRelay(
+        IDistributedApplicationBuilder builder,
+        AppHostProfile profile
+    ) =>
+        builder
+            .AddMailPit("mail", httpPort: profile.MailHttpPort, smtpPort: profile.MailSmtpPort)
+            .WithImageTag("v1.27.4");
+
+    internal static IResourceBuilder<MailPitContainerResource> Configure(
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> worker,
         IResourceBuilder<ProjectResource> server,
@@ -19,9 +28,7 @@ internal static class Mail
         AppHostProfile profile
     )
     {
-        var mail = builder
-            .AddMailPit("mail", httpPort: profile.MailHttpPort, smtpPort: profile.MailSmtpPort)
-            .WithImageTag("v1.27.4");
+        var mail = AddRelay(builder, profile);
         var smtp = mail.GetEndpoint("smtp");
         ConfigureSmtp(worker, smtp, "invitations@umbrine.local")
             .WithEnvironment(
@@ -58,6 +65,8 @@ internal static class Mail
             );
         if (profile == AppHostProfile.EndToEnd)
             server.WithEnvironment("ReviewReminderEmail__ScanInterval", "00:00:02");
+
+        return mail;
     }
 
     private static IResourceBuilder<ProjectResource> ConfigureSmtp(

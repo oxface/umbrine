@@ -5,20 +5,15 @@ using Umbrine.Access.Contracts;
 
 namespace Umbrine.Server;
 
-internal sealed record InvitationRecipientPolicy(bool TrustLocalEmail, string? Authority);
-
-internal sealed class ApplicationActorResolver(
-    IAccountDirectory accounts,
-    CurrentAccount current,
-    InvitationRecipientPolicy policy
-) : IHttpActorContextResolver
+internal sealed class ApplicationActorResolver(IAccountDirectory accounts, CurrentAccount current)
+    : IHttpActorContextResolver
 {
     public async ValueTask<ActorContext?> ResolveAsync(
         HttpContext context,
         CancellationToken cancellationToken
     )
     {
-        var identity = ReadIdentity(context.User, policy);
+        var identity = ReadIdentity(context.User);
         if (identity is null)
             return null;
 
@@ -32,10 +27,11 @@ internal sealed class ApplicationActorResolver(
         return new ActorContext(Actor.Human(new ActorId(user.Id.ToString("D"))));
     }
 
-    internal static SignInIdentity? ReadIdentity(
-        ClaimsPrincipal principal,
-        InvitationRecipientPolicy policy
-    )
+    /// <summary>
+    /// Reads the sign-in identity. Only the provider's own proof of mailbox ownership, a single
+    /// <c>email_verified=true</c> claim beside a single <c>email</c>, yields a verified email.
+    /// </summary>
+    internal static SignInIdentity? ReadIdentity(ClaimsPrincipal principal)
     {
         var identities = principal.Identities.Where(x => x.IsAuthenticated).ToArray();
         if (identities.Length != 1)
@@ -54,17 +50,9 @@ internal sealed class ApplicationActorResolver(
         var verified = identities[0].FindAll("email_verified").ToArray();
         var verifiedEmail =
             emails.Length == 1
-            && (
-                (
-                    policy.TrustLocalEmail
-                    && string.Equals(issuers[0].Value, policy.Authority, StringComparison.Ordinal)
-                )
-                || (
-                    verified.Length == 1
-                    && bool.TryParse(verified[0].Value, out var isVerified)
-                    && isVerified
-                )
-            )
+            && verified.Length == 1
+            && bool.TryParse(verified[0].Value, out var isVerified)
+            && isVerified
                 ? emails[0].Value
                 : null;
         return new(

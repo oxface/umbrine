@@ -17,6 +17,7 @@ internal static class Identity
         IResourceBuilder<ViteAppResource> projectsPortal,
         IResourceBuilder<ProjectResource> operations,
         IResourceBuilder<ViteAppResource> operatorPortal,
+        IResourceBuilder<MailPitContainerResource> mail,
         AppHostProfile profile
     )
     {
@@ -103,6 +104,7 @@ internal static class Identity
             identity,
             server,
             clientSecret,
+            mail,
             portalEndpoint,
             personnelEndpoint,
             hiringEndpoint,
@@ -129,6 +131,7 @@ internal static class Identity
         IResourceBuilder<KeycloakResource> identity,
         IResourceBuilder<ProjectResource> server,
         IResourceBuilder<ParameterResource> clientSecret,
+        IResourceBuilder<MailPitContainerResource> mail,
         EndpointReference organization,
         EndpointReference personnel,
         EndpointReference hiring,
@@ -137,13 +140,19 @@ internal static class Identity
         EndpointReference projects
     )
     {
+        // Self-registration proves mailbox ownership through Keycloak's verification email; the
+        // server accepts only that email_verified claim as invitation-recipient proof.
+        var smtp = mail.GetEndpoint("smtp", KnownNetworkIdentifiers.DefaultAspireContainerNetwork);
+
         // A healthy process alone does not prove the required realm was imported.
         identity
             .WithHttpHealthCheck(
                 "/realms/umbrine/.well-known/openid-configuration",
                 endpointName: "http"
             )
-            .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret);
+            .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret)
+            .WithEnvironment("UMBRINE_SMTP_HOST", smtp.Property(EndpointProperty.Host))
+            .WithEnvironment("UMBRINE_SMTP_PORT", smtp.Property(EndpointProperty.Port));
         foreach (
             var (prefix, endpoint) in new[]
             {
@@ -173,7 +182,6 @@ internal static class Identity
                 ReferenceExpression.Create($"{identity.GetEndpoint("http")}/realms/umbrine")
             )
             .WithEnvironment("Oidc__ClientId", "umbrine-customer")
-            .WithEnvironment("Oidc__TrustLocalEmail", "true")
             .WithEnvironment("Oidc__ClientSecret", clientSecret)
             .WaitFor(identity);
     }

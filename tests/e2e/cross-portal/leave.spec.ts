@@ -280,7 +280,10 @@ test('an employee selects a suggested manager and their colleague handles separa
 
     await owner.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
     await owner.getByRole('tab', { name: 'People', exact: true }).click();
-    const coordinatorSpan = owner.getByRole('combobox', { name: 'Time span', exact: true });
+    // The outgoing Project overview panel has its own Time span until the tab transition ends.
+    const coordinatorSpan = owner
+      .getByRole('tabpanel', { name: 'People', exact: true })
+      .getByRole('combobox', { name: 'Time span', exact: true });
     await coordinatorSpan.click();
     await chooseOption(coordinatorSpan, owner.getByRole('option', { name: 'Week', exact: true }));
     await owner.getByLabel('Date in period', { exact: true }).fill(leaveDate);

@@ -5,27 +5,113 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
-import { prepare, publish, refreshLocks, restore, validateCandidate } from './nuget-lockfiles.mjs';
+import {
+  prepare,
+  publish,
+  refreshLocks,
+  restore,
+  trackedLocks,
+  validateCandidate,
+} from './nuget-lockfiles.mjs';
+import {
+  centralVersions,
+  parseLock,
+  verifyCentralPins,
+  verifyRequests,
+} from './nuget-lock-policy.mjs';
 
 const repositoryRoot = resolve(import.meta.dirname, '../../..');
 const head = 'a'.repeat(40);
+const baseSha = 'd'.repeat(40);
+const mergeBase = 'e'.repeat(40);
 const path = 'src/Library/packages.lock.json';
-const content = JSON.stringify({ version: 2, dependencies: { 'net10.0': {} } });
-const candidate = () => ({ version: 1, head, files: [{ path, content }] });
-const options = () => ({ repository: 'owner/repo', number: 1, head, allowedPaths: [path] });
+const updatedPath = 'src/Direct/packages.lock.json';
+const hash = (seed) => `${seed.repeat(86)}==`;
+// The Dependabot bump moves the fixture package; its dependency moves with it.
+const fixtureLock = ({ fixture = '1.0.1', dependency = '2.0.0', unrelated = {} } = {}) =>
+  JSON.stringify(
+    {
+      version: 2,
+      dependencies: {
+        'net10.0': {
+          'Umbrine.LockFixture': {
+            type: 'Direct',
+            requested: `[${fixture}, ${fixture}]`,
+            resolved: fixture,
+            contentHash: hash(fixture === '1.0.0' ? 'A' : 'B'),
+            dependencies: { 'Umbrine.LockDependency': dependency },
+          },
+          'Umbrine.LockDependency': {
+            type: 'Transitive',
+            resolved: dependency,
+            contentHash: hash(dependency === '1.0.0' ? 'C' : 'D'),
+          },
+          'Unrelated.Root': {
+            type: 'Direct',
+            requested: '[5.0.0, 5.0.0]',
+            resolved: '5.0.0',
+            contentHash: hash('I'),
+            dependencies: { 'Unrelated.Package': '3.0.0' },
+          },
+          'umbrine.library': {
+            type: 'Project',
+            dependencies: {
+              'Umbrine.LockFixture': `[${fixture}, ${fixture}]`,
+              'Unrelated.Root': '[5.0.0, 5.0.0]',
+            },
+          },
+          'Unrelated.Package': {
+            type: 'Transitive',
+            resolved: '3.0.0',
+            contentHash: hash('E'),
+            ...unrelated,
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
+const previousLock = fixtureLock({ fixture: '1.0.0', dependency: '1.0.0' });
+const content = fixtureLock();
+const props = (version) =>
+  `<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include="Umbrine.LockFixture" Version="[${version}]" /><PackageVersion Include="Unrelated.Root" Version="[5.0.0]" /></ItemGroup></Project>`;
+const candidate = (lock = content) => ({ version: 1, head, files: [{ path, content: lock }] });
+const options = () => ({
+  repository: 'owner/repo',
+  number: 1,
+  head,
+  allowedPaths: [path],
+  trustedLocks: [previousLock],
+});
 const pull = () => ({
   state: 'open',
   user: { login: 'dependabot[bot]' },
   head: { sha: head, ref: 'dependabot/nuget/servicing', repo: { full_name: 'owner/repo' } },
-  base: { ref: 'main', repo: { full_name: 'owner/repo' } },
+  base: { sha: baseSha, ref: 'main', repo: { full_name: 'owner/repo' } },
+});
+const file = (text) => ({
+  type: 'file',
+  encoding: 'base64',
+  content: Buffer.from(text).toString('base64'),
 });
 
 function server(overrides = {}) {
   const calls = [];
   let reads = 0;
+  const files = {
+    [`Directory.Packages.props?ref=${mergeBase}`]:
+      overrides.baseProps ?? props(overrides.baseVersion ?? '1.0.0'),
+    [`Directory.Packages.props?ref=${head}`]: overrides.headProps ?? props('1.0.1'),
+    [`${path}?ref=${head}`]: previousLock,
+    ...overrides.files,
+  };
   const api = async (route, body, method) => {
     calls.push({ route, body, method });
     if (route === '/pulls/1') return overrides.pull?.(++reads) ?? pull();
+    if (route === `/compare/${baseSha}...${head}`) return { merge_base_commit: { sha: mergeBase } };
+    if (route.startsWith('/contents/') && Object.hasOwn(files, route.slice(10)))
+      return file(files[route.slice(10)]);
     if (route === `/git/commits/${head}`) return { tree: { sha: 'old-tree' } };
     if (route.startsWith('/git/commits/') && !body)
       return overrides.commit ?? { tree: { sha: 'old-tree' } };
@@ -44,6 +130,15 @@ function server(overrides = {}) {
   return { calls, api };
 }
 
+const writes = (calls) =>
+  calls.filter(
+    ({ route, method }) =>
+      route === '/git/trees' ||
+      route === '/git/commits' ||
+      method === 'PATCH' ||
+      route.endsWith('/dispatches'),
+  );
+
 void test('repair writes only validated locks, fast-forwards the bot branch and starts automatic CI', async () => {
   const { api, calls } = server();
   assert.deepEqual(await publish(candidate(), { ...options(), api }), { published: true });
@@ -59,6 +154,14 @@ void test('repair writes only validated locks, fast-forwards the bot branch and 
 });
 
 void test('malformed, unrelated, duplicate and stale artifacts never reach the GitHub API', async () => {
+  const entry = (change) => {
+    const lock = JSON.parse(content);
+    Object.assign(lock.dependencies['net10.0']['Unrelated.Package'], change);
+    return JSON.stringify(lock, null, 2);
+  };
+  const renamed = JSON.parse(content);
+  renamed.dependencies['net10.0']['../Unrelated'] =
+    renamed.dependencies['net10.0']['Unrelated.Package'];
   for (const value of [
     { ...candidate(), head: 'c'.repeat(40) },
     { ...candidate(), version: 2 },
@@ -67,12 +170,262 @@ void test('malformed, unrelated, duplicate and stale artifacts never reach the G
     { ...candidate(), files: [{ path, content: '{}' }] },
     { ...candidate(), files: [{ path, content: '{' }] },
     { ...candidate(), files: [candidate().files[0], candidate().files[0]] },
+    candidate(JSON.stringify(renamed, null, 2)),
+    candidate(entry({ resolved: '3.0.0;evil' })),
+    candidate(entry({ contentHash: 'not-a-sha512' })),
+    candidate(entry({ type: 'Package' })),
+    candidate(entry({ type: ['Transitive'] })),
+    candidate(entry({ dependencies: { 'Other.Package': '9.0.0', 'other.package': '1.0.0' } })),
+    candidate(entry({ source: 'https://attacker.example/feed' })),
+    candidate(entry({ dependencies: { 'Other.Package': 'latest' } })),
+    candidate(JSON.stringify({ ...JSON.parse(content), extra: true }, null, 2)),
+    // NuGet consumers may read duplicate keys differently from JSON.parse.
+    candidate(JSON.stringify(JSON.parse(content))),
+    candidate(content.replace('"version": 2,', '"version": 2,\n  "version": 2,')),
   ]) {
     const { api, calls } = server();
     await assert.rejects(publish(value, { ...options(), api }));
     assert.equal(calls.length, 0);
   }
   assert.throws(() => validateCandidate(candidate(), head, []));
+});
+
+void test('lock changes outside the repaired dependency change never reach the branch', async () => {
+  const tampered = (change) => {
+    const lock = JSON.parse(content);
+    change(lock.dependencies['net10.0']);
+    return JSON.stringify(lock, null, 2);
+  };
+  const unexplained = /not explained by central version changes: .*unrelated\.package/;
+  for (const [lock, reason, overrides] of [
+    [fixtureLock({ unrelated: { resolved: '2.9.0', contentHash: hash('F') } }), unexplained],
+    [fixtureLock({ unrelated: { contentHash: hash('F') } }), /conflicting content hashes/],
+    [
+      fixtureLock({ dependency: '1.0.0' }).replace(hash('C'), hash('F')),
+      /LockDependency 1\.0\.0 has conflicting content hashes/,
+    ],
+    [
+      tampered((graph) => {
+        Object.assign(graph['Umbrine.LockFixture'], {
+          requested: '[1.0.2, 1.0.2]',
+          resolved: '1.0.2',
+        });
+      }),
+      /LockFixture requests a version other than its central version/,
+    ],
+    [
+      tampered((graph) => {
+        graph['Injected.Package'] = {
+          type: 'Transitive',
+          resolved: '1.0.0',
+          contentHash: hash('G'),
+        };
+      }),
+      /not explained by central version changes: .*injected\.package/,
+    ],
+    [
+      content,
+      /not explained by central version changes: .*umbrine\.lockfixture/,
+      { baseVersion: '1.0.1' },
+    ],
+    // A dependency edge claimed for the bumped package cannot lower an existing package.
+    [
+      tampered((graph) => {
+        graph['Umbrine.LockFixture'].dependencies['Unrelated.Package'] = '2.9.0';
+        Object.assign(graph['Unrelated.Package'], { resolved: '2.9.0', contentHash: hash('F') });
+      }),
+      /downgrades .*unrelated\.package 3\.0\.0 to 2\.9\.0/,
+    ],
+    // A package version already recorded by a trusted lock keeps its recorded dependencies.
+    [
+      tampered((graph) => {
+        graph['Umbrine.LockDependency'].dependencies = { 'Unrelated.Package': '3.1.0' };
+        Object.assign(graph['Unrelated.Package'], { resolved: '3.1.0', contentHash: hash('F') });
+      }),
+      /changes the dependencies of a recorded version: .*umbrine\.lockdependency 2\.0\.0/,
+      { trustedLocks: [previousLock, fixtureLock()] },
+    ],
+    [
+      tampered((graph) => {
+        delete graph['Umbrine.LockFixture'].dependencies;
+        delete graph['Umbrine.LockDependency'];
+      }),
+      /changes the dependencies of a recorded version: .*umbrine\.lockfixture 1\.0\.1/,
+      { trustedLocks: [previousLock, fixtureLock()] },
+    ],
+    [
+      tampered((graph) => {
+        graph['Umbrine.LockFixture'].dependencies = { 'umbrine.lockdependency': '2.0.0' };
+      }),
+      /changes the dependencies of a recorded version: .*umbrine\.lockfixture 1\.0\.1/,
+      { trustedLocks: [previousLock, fixtureLock()] },
+    ],
+    // Dependabot's own update of another lock records the bumped version, even when the
+    // artifact leaves that lock out.
+    [
+      tampered((graph) => {
+        graph['Umbrine.LockFixture'].dependencies['Unrelated.Package'] = '3.1.0';
+        Object.assign(graph['Unrelated.Package'], { resolved: '3.1.0', contentHash: hash('F') });
+      }),
+      /changes the dependencies of a recorded version: .*umbrine\.lockfixture 1\.0\.1/,
+      {
+        allowedPaths: [path, updatedPath],
+        files: { [`${updatedPath}?ref=${head}`]: fixtureLock() },
+      },
+    ],
+    // Removal is judged by the previous graph, not by edges the candidate claims.
+    [
+      tampered((graph) => {
+        graph['Umbrine.LockFixture'].dependencies['Unrelated.Package'] = '3.0.0';
+        delete graph['Unrelated.Package'];
+      }),
+      /not explained by central version changes: .*unrelated\.package/,
+    ],
+    // NuGet resolves the lowest requested version; no request names these later versions.
+    [
+      tampered((graph) => {
+        Object.assign(graph['Umbrine.LockDependency'], {
+          resolved: '2.0.1',
+          contentHash: hash('F'),
+        });
+      }),
+      /lockdependency resolves 2\.0\.1, which no resolved package requests/,
+    ],
+    // A package cannot justify its own higher version, alone or together with another one.
+    [
+      tampered((graph) => {
+        Object.assign(graph['Umbrine.LockDependency'], {
+          resolved: '9.9.0',
+          contentHash: hash('F'),
+          dependencies: { 'Umbrine.LockDependency': '9.9.0' },
+        });
+      }),
+      /lockdependency resolves 9\.9\.0, which no resolved package requests/,
+    ],
+    [
+      tampered((graph) => {
+        Object.assign(graph['Umbrine.LockDependency'], {
+          resolved: '9.9.0',
+          contentHash: hash('F'),
+          dependencies: { 'Injected.Package': '9.0.0' },
+        });
+        graph['Injected.Package'] = {
+          type: 'Transitive',
+          resolved: '9.0.0',
+          contentHash: hash('G'),
+          dependencies: { 'Umbrine.LockDependency': '9.9.0' },
+        };
+      }),
+      /lockdependency resolves 9\.9\.0, which no resolved package requests/,
+    ],
+    [
+      tampered((graph) => {
+        delete graph['Umbrine.LockDependency'];
+      }),
+      /umbrine\.lockfixture requests umbrine\.lockdependency, which has no entry/,
+    ],
+    [
+      tampered((graph) => {
+        graph['Umbrine.LockFixture'].dependencies['Unrelated.Package'] = '[3.0.0, 3.1.0)';
+        graph['Umbrine.LockDependency'].dependencies = { 'Unrelated.Package': '3.1.0' };
+        Object.assign(graph['Unrelated.Package'], { resolved: '3.1.0', contentHash: hash('F') });
+      }),
+      /unrelated\.package resolves 3\.1\.0 outside a requested range/,
+    ],
+    // Text that NuGet reads the same way still never changes without an explanation.
+    [
+      tampered((graph) => {
+        graph['unrelated.package'] = graph['Unrelated.Package'];
+        delete graph['Unrelated.Package'];
+      }),
+      /not explained by central version changes: .*unrelated\.package/,
+    ],
+    [content.replace('"version": 2,', '"version": 1,'), /changes its lock version/],
+    // Projects change only their requests for packages whose central version changed.
+    [
+      tampered((graph) => {
+        const { dependencies } = graph['umbrine.library'];
+        dependencies['umbrine.lockfixture'] = dependencies['Umbrine.LockFixture'];
+        delete dependencies['Umbrine.LockFixture'];
+      }),
+      /not explained by central version changes: .*umbrine\.library/,
+    ],
+    [
+      tampered((graph) => {
+        delete graph['umbrine.library'].dependencies['Unrelated.Root'];
+      }),
+      /not explained by central version changes: .*umbrine\.library/,
+    ],
+    // Without a central version, no project request can justify the version of a package.
+    [
+      tampered((graph) => {
+        graph['umbrine.library'].dependencies['Unrelated.Package'] = '3.1.0';
+        Object.assign(graph['Unrelated.Package'], { resolved: '3.1.0', contentHash: hash('F') });
+      }),
+      /not explained by central version changes: .*umbrine\.library/,
+      {
+        baseProps: props('1.0.0').replace(
+          '</ItemGroup>',
+          '<PackageVersion Include="Unrelated.Package" Version="3.0.0" /></ItemGroup>',
+        ),
+      },
+    ],
+    // NuGet resolves the lowest version an open central range allows, never a later one.
+    [
+      tampered((graph) => {
+        Object.assign(graph['Umbrine.LockFixture'], { requested: '[1.0.1, )', resolved: '1.0.5' });
+      }),
+      /LockFixture resolves 1\.0\.5 instead of its central version/,
+      {
+        baseProps: props('1.0.0').replace('[1.0.0]', '1.0.0'),
+        headProps: props('1.0.1').replace('[1.0.1]', '1.0.1'),
+      },
+    ],
+  ]) {
+    const { api, calls } = server(overrides);
+    const allowedPaths = overrides?.allowedPaths ?? options().allowedPaths;
+    const trustedLocks = overrides?.trustedLocks ?? options().trustedLocks;
+    await assert.rejects(
+      publish(candidate(lock), { ...options(), allowedPaths, trustedLocks, api }),
+      reason,
+    );
+    assert.deepEqual(writes(calls), []);
+  }
+});
+
+void test('dependencies the bumped package version declares may add and raise packages', async () => {
+  const lock = JSON.parse(content);
+  const graph = lock.dependencies['net10.0'];
+  Object.assign(graph['Umbrine.LockFixture'].dependencies, {
+    'New.Dependency': '1.0.0',
+    'Unrelated.Package': '3.1.0',
+  });
+  graph['New.Dependency'] = { type: 'Transitive', resolved: '1.0.0', contentHash: hash('H') };
+  Object.assign(graph['Unrelated.Package'], { resolved: '3.1.0', contentHash: hash('F') });
+  const raised = JSON.stringify(lock, null, 2);
+
+  const { api, calls } = server();
+  assert.deepEqual(await publish(candidate(raised), { ...options(), api }), { published: true });
+  assert.deepEqual(calls.find(({ route }) => route === '/git/trees').body.tree, [
+    { path, content: raised, mode: '100644', type: 'blob' },
+  ]);
+});
+
+void test('every tracked lock passes the strict schema and resolves its central and requested versions', () => {
+  const central = centralVersions(
+    readFileSync(resolve(repositoryRoot, 'Directory.Packages.props'), 'utf8'),
+  );
+  const failures = [];
+  for (const lockPath of trackedLocks(repositoryRoot)) {
+    try {
+      const lock = parseLock(readFileSync(resolve(repositoryRoot, lockPath), 'utf8'));
+      verifyCentralPins(lock, central);
+      verifyRequests(lock);
+    } catch (error) {
+      failures.push(`${lockPath}: ${error.message}`);
+    }
+  }
+  assert.deepEqual(failures, []);
 });
 
 void test('forks, other authors, non-NuGet branches and non-main bases are refused before writes', async () => {

@@ -1,5 +1,7 @@
+import { AssertionError } from 'node:assert';
 import { mkdir, writeFile, chmod } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
+import { inspect } from 'node:util';
 import { expect, request } from '@playwright/test';
 
 export function origin(value) {
@@ -81,17 +83,45 @@ export async function signIn(browser, origins, identityOrigin, username, passwor
   return { context, session };
 }
 
+/** A fixture API failure whose message names only the method, redacted path and outcome. */
+export class FixtureApiError extends Error {
+  name = 'FixtureApiError';
+}
+
 export async function api(actor, base, path, method = 'GET', data) {
-  const response = await actor.context.request.fetch(`${base}${path}`, {
-    method,
-    data,
-    headers: { 'X-CSRF-TOKEN': actor.session.csrfToken },
-  });
+  const request = `${method} ${path.replace(/invitations\/[^/]+/, 'invitations/[token]')}`;
+  let response;
+  try {
+    response = await actor.context.request.fetch(`${base}${path}`, {
+      method,
+      data,
+      headers: { 'X-CSRF-TOKEN': actor.session.csrfToken },
+    });
+  } catch (error) {
+    // Playwright appends the request call log, including credential headers, to the message.
+    throw new FixtureApiError(`Fixture API ${request} failed before a response.`, {
+      cause: error,
+    });
+  }
+
   if (!response.ok())
-    throw new Error(
-      `Fixture API ${method} ${path.replace(/invitations\/[^/]+/, 'invitations/[token]')} returned ${response.status()}.`,
-    );
+    throw new FixtureApiError(`Fixture API ${request} returned ${response.status()}.`);
   return response.status() === 204 ? null : response.json();
+}
+
+/**
+ * Records a fixture failure in a private file and prints only text that cannot carry request
+ * credentials: fixture API outcomes and messages the harness authored for its own assertions.
+ * Browser and request errors can embed cookies, CSRF headers or form values.
+ */
+export async function reportFailure(file, phase, error, summary) {
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+  await privateJson(file, { phase, error: inspect(error) });
+  const authored =
+    error instanceof FixtureApiError ||
+    (error instanceof AssertionError && !error.generatedMessage);
+  console.error(authored ? error.message : summary);
+  process.exitCode = 1;
 }
 
 export async function privateJson(path, value) {

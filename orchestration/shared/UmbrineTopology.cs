@@ -111,7 +111,7 @@ public static class UmbrineTopology
             helpPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
         );
 
-        Mail.Configure(
+        var mail = Mail.Configure(
             builder,
             worker,
             server,
@@ -134,6 +134,7 @@ public static class UmbrineTopology
             projectsPortal,
             operations,
             operatorPortal,
+            mail,
             profile
         );
     }

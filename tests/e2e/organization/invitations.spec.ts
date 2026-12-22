@@ -2,7 +2,7 @@ import { createOrganization } from '../organizations';
 import { expectScreen } from '../readiness';
 import { organizationOrigin } from '../environment';
 import { newAppContext, expect, test } from '../fixtures';
-import { register } from '../identity';
+import { register, submitRegistration } from '../identity';
 import { readMail } from '../mail';
 
 test('personal invitation, wrong account, suspension and separate readmission', async ({
@@ -188,6 +188,44 @@ test('personal invitation, wrong account, suspension and separate readmission', 
       recipientContext.close(),
       wrongContext.close(),
     ]);
+  }
+});
+
+test('a registration that has not proven its mailbox cannot claim an invitation', async ({
+  browser,
+}) => {
+  const stamp = Date.now();
+  const adminContext = await newAppContext(browser);
+  const claimantContext = await newAppContext(browser);
+  try {
+    const admin = await adminContext.newPage();
+    await admin.goto(`${organizationOrigin}/`);
+    await register(admin, `claim-admin-${stamp}`);
+    await admin.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
+    await createOrganization(admin, `Unverified claim ${stamp}`);
+    await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
+    const email = `claimed-${stamp}@example.test`;
+    await admin.getByLabel('Recipient email').fill(email);
+    await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();
+    const invitationLink = admin.getByLabel('Invitation link', { exact: true });
+    await expect(invitationLink).toBeVisible();
+    const link = await invitationLink.inputValue();
+
+    // Holding the link and registering the invited address is not proof of the mailbox.
+    const claimant = await claimantContext.newPage();
+    await claimant.goto(link);
+    await submitRegistration(claimant, `claimant-${stamp}`, email);
+    await claimant.goto(link);
+    // Keycloak issued no session without mailbox proof, so the invitation asks for sign-in again.
+    await expect(
+      claimant
+        .getByRole('link', { name: 'Sign in or create an account' })
+        .or(claimant.getByRole('heading', { name: 'Sign in to your account' })),
+    ).toBeVisible();
+    await expect(claimant.getByRole('button', { name: 'Accept invitation' })).toHaveCount(0);
+    expect((await claimant.request.get(`${organizationOrigin}/api/session`)).ok()).toBe(false);
+  } finally {
+    await Promise.allSettled([adminContext.close(), claimantContext.close()]);
   }
 });
 
