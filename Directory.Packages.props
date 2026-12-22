@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Every central version also pins the package wherever it arrives transitively. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <AIEvaluationVersion>[10.11.1]</AIEvaluationVersion>
   </PropertyGroup>
   <ItemGroup>

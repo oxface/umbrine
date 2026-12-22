@@ -49,7 +49,9 @@ failed CLI version parsing in the observed 13.6.4 run. Dependency locks fix the 
 current NuGet dependency locks regenerated for the SDK projects, not file-based remnants.
 They inherit `RestorePackagesWithLockFile` from `Directory.Build.props`; CI validates them
 with `dotnet restore Umbrine.slnx --locked-mode`. Central package versions specify direct
-requirements, while each project's lock also records the resolved transitive graph and hashes.
+requirements and, through central transitive pinning, the version of every centrally managed
+package that arrives transitively. Each project's lock also records the resolved transitive graph
+and hashes.
 
 `shared/Umbrine.Orchestration.csproj` is a regular class library shared by the hosts,
 marked `IsAspireProjectResource="false"` so Aspire does not treat it as a runnable service.

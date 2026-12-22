@@ -22,8 +22,6 @@
     <PackageReference Include="Gloaming.ActorIdentity.AspNetCore" />
     <PackageReference Include="Gloaming.Tenancy.AspNetCore" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
-    <!-- Security floor for the transitive OpenID Connect token dependency. -->
-    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <ProjectReference Include="../Modules/Access/Umbrine.Access/Umbrine.Access.csproj" />
     <ProjectReference Include="../Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <ProjectReference Include="../Umbrine.ServiceDefaults/Umbrine.ServiceDefaults.csproj" />

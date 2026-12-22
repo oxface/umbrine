@@ -56,21 +56,6 @@
           "Microsoft.Extensions.Hosting": "10.0.16"
         }
       },
-      "System.Security.Cryptography.Pkcs": {
-        "type": "Direct",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
-      },
-      "System.Security.Cryptography.Xml": {
-        "type": "Direct",
-        "requested": "[10.0.16, 10.0.16]",
-        "resolved": "10.0.16",
-        "contentHash": "hto53GVoG8gclyE8vo4uagoksQy8GkonohT+U8hV4CRaloAudIwavIhjTXPBphV3aRjGp/W6nKCk/OKo8OnvSg==",
-        "dependencies": {
-          "System.Security.Cryptography.Pkcs": "10.0.16"
-        }
-      },
       "xunit.v3.mtp-v2": {
         "type": "Direct",
         "requested": "[4.0.3, 4.0.3]",
@@ -382,8 +367,8 @@
       },
       "Microsoft.Extensions.AI.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.11.0",
-        "contentHash": "h4DX/TdJU4fk1GGaf19n6Kujkj6VXbGeL4UEOsQ8+ZJC5fVApPauokCtvBP684BYbczUYZQNfo1mbmyHG4WVSg=="
+        "resolved": "10.11.1",
+        "contentHash": "LcfA+SF7/GYZcI/XIC6WW17g7xytFvMQOzlBvbK5rvcltQKYXqnX47WaE/tvFqNm2GQtqhWnG/EkJC+T5PBKMw=="
       },
       "Microsoft.Extensions.AI.OpenAI": {
         "type": "Transitive",
@@ -1379,7 +1364,6 @@
           "Azure.Identity": "[1.21.0, 1.21.0]",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, 10.0.16]",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, 10.0.16]",
-          "Microsoft.Bcl.Cryptography": "[10.0.16, 10.0.16]",
           "Umbrine.Access": "[0.5.0, )",
           "Umbrine.Hosting": "[0.5.0, )",
           "Umbrine.Inference": "[0.5.0, )",
@@ -1436,7 +1420,6 @@
           "Gloaming.Tenancy.AspNetCore": "[0.3.0, 0.3.0]",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, 10.0.16]",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, 10.0.16]",
-          "Microsoft.Bcl.Cryptography": "[10.0.16, 10.0.16]",
           "Umbrine.Access": "[0.5.0, )",
           "Umbrine.Access.Contracts": "[0.5.0, )",
           "Umbrine.Growth": "[0.5.0, )",
@@ -1824,10 +1807,10 @@
       "Microsoft.Extensions.AI.Evaluation": {
         "type": "CentralTransitive",
         "requested": "[10.11.1, 10.11.1]",
-        "resolved": "10.11.0",
-        "contentHash": "bCGBQzk+8HtfwKx8prJUloncDonqNWBIijhoieArgSg0WzJAgGNoDhG1f698mvEdNd7DFoZEoSjZz7PKxB8Evg==",
+        "resolved": "10.11.1",
+        "contentHash": "YpxsdXhjUA4Q45YeXU0fh2NuetNqE1OlcNSKGUAIYMsA6/UyB8UAdqIIDx3f8+64j7Vt2l3knhahNe5r+TaqYQ==",
         "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
+          "Microsoft.Extensions.AI.Abstractions": "10.11.1"
         }
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
@@ -1906,6 +1889,21 @@
         "contentHash": "CpkfBbVIHR6Jn8QrGwt7RtOEDyKOHL2rs9HL+5ckzvlsvQiJ5lHD/qvB7NqJuFZIvXnACSYB7AD0ycXITPQFPg==",
         "dependencies": {
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
+        }
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
+      },
+      "System.Security.Cryptography.Xml": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, 10.0.16]",
+        "resolved": "10.0.16",
+        "contentHash": "hto53GVoG8gclyE8vo4uagoksQy8GkonohT+U8hV4CRaloAudIwavIhjTXPBphV3aRjGp/W6nKCk/OKo8OnvSg==",
+        "dependencies": {
+          "System.Security.Cryptography.Pkcs": "10.0.16"
         }
       }
     }

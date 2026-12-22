@@ -3,9 +3,6 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Security floors for transitive test-runner dependencies. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
-    <PackageReference Include="System.Security.Cryptography.Xml" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/Umbrine.Server/Umbrine.Server.csproj" />
     <ProjectReference Include="../../src/Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
