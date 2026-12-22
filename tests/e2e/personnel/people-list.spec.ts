@@ -2,14 +2,13 @@ import { createOrganization } from '../organizations';
 import { personnelOrigin } from '../environment';
 import { expect, test, type Locator } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
-import { register } from '../identity';
+import { collectPortalErrors, register } from '../identity';
 
 test('People collection filters the full result set, persists layout, and works as mobile cards', async ({
   page,
 }) => {
   test.setTimeout(60_000);
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectPortalErrors(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await register(page, `people-list-${Date.now()}`);

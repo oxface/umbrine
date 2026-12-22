@@ -415,14 +415,12 @@ public sealed class FoundationFixture : IAsyncLifetime
 public sealed class FoundationApplication(
     string connectionString,
     IDataProtectionProvider protection,
-    string environment = "Testing",
-    bool trustLocalEmail = false
+    string environment = "Testing"
 ) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
-        builder.UseSetting("Oidc:TrustLocalEmail", trustLocalEmail.ToString());
         builder.UseSetting("ConnectionStrings:Customer", connectionString);
         builder.UseSetting("Oidc:Authority", "https://identity.test");
         builder.UseSetting("Oidc:ClientId", "test");

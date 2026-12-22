@@ -38,11 +38,13 @@ public static class PerformanceTopology
             .WithRealmImport(
                 Path.GetFullPath("../e2e/Keycloak/umbrine-realm.json", builder.AppHostDirectory)
             );
-        // All customer clients use the direct BFF callback in the API-only topology.
+        // All customer clients use the direct BFF callback in the API-only topology. The seeded
+        // accounts are verified; the relay only completes the realm's verification-mail settings.
         Identity.ConfigureCustomerRealm(
             identity,
             server,
             secret,
+            Mail.AddRelay(builder, AppHostProfile.EndToEnd),
             endpoint,
             endpoint,
             endpoint,

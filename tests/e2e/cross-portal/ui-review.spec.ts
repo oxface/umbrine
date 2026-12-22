@@ -3,7 +3,7 @@ import { expectAddress, openPopup, expectSaved } from '../readiness';
 import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { register } from '../identity';
+import { collectPortalErrors, register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 
 test('record tabs, shared history, app discovery and compact mobile account controls', async ({
@@ -11,8 +11,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
 }) => {
   const screenshots = resolve('.artifacts/ui-review');
   await mkdir(screenshots, { recursive: true });
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectPortalErrors(page);
   const screenshot = async (name: string) => {
     await page.evaluate(async () => {
       await document.fonts.ready;

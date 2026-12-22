@@ -21,14 +21,6 @@ internal static class Authentication
                 "Authentication:SessionLifetime must be a positive duration."
             );
 
-        var trustLocalEmail = configuration.GetValue<bool>("Oidc:TrustLocalEmail");
-        if (trustLocalEmail && !builder.Environment.IsDevelopment())
-            throw new InvalidOperationException(
-                "Oidc:TrustLocalEmail is allowed only in Development."
-            );
-        builder.Services.AddSingleton(
-            new InvitationRecipientPolicy(trustLocalEmail, configuration["Oidc:Authority"])
-        );
         builder
             .Services.AddAuthentication(options =>
             {
@@ -100,9 +92,8 @@ internal static class Authentication
                 options.Events.OnTicketReceived = async context =>
                 {
                     var services = context.HttpContext.RequestServices;
-                    var policy = services.GetRequiredService<InvitationRecipientPolicy>();
                     var identity = context.Principal is { } principal
-                        ? ApplicationActorResolver.ReadIdentity(principal, policy)
+                        ? ApplicationActorResolver.ReadIdentity(principal)
                         : null;
                     if (identity is null)
                         return;

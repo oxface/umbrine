@@ -474,9 +474,10 @@ change unrelated packages, substitute known package hashes or leave a central ve
 
 The bounded k6 suite runs the real Release API, PostgreSQL, Keycloak and Azurite through
 `orchestration/performance`. It reuses module migrations, runtime grants and the disposable E2E
-customer realm. It hosts no Vite processes, email worker or workforce API. Chromium establishes
+customer realm with its Mailpit verification relay. It hosts no Vite processes, email worker or
+workforce API. Chromium establishes
 normal OIDC cookie/CSRF sessions before seeding, then closes before measurement. The API uses
-Development configuration for local identity/email trust and the guarded E2E marker; this is not
+Development configuration and the guarded E2E marker; this is not
 a production security/configuration benchmark. No provider credentials or paid inference are used.
 
 ```bash

@@ -28,5 +28,11 @@
       "defaultClientScopes": ["profile", "email"]
     }
   ],
-  "verifyEmail": false
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "${UMBRINE_SMTP_HOST}",
+    "port": "${UMBRINE_SMTP_PORT}",
+    "from": "identity@umbrine.local",
+    "fromDisplayName": "Umbrine sign-in"
+  }
 }
