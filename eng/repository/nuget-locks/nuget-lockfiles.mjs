@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseLock, verifyLockRepair } from './nuget-lock-policy.mjs';
 
 const message = 'chore(deps): refresh solution NuGet locks';
 const git = (root, ...args) =>
@@ -68,12 +69,39 @@ export function validateCandidate(candidate, head, allowedPaths) {
     assert.equal(typeof file.content, 'string');
     bytes += Buffer.byteLength(file.content);
     assert(bytes <= 4 * 1024 * 1024, 'Lock artifact exceeds the size limit');
-    const lock = JSON.parse(file.content);
-    assert(Number.isInteger(lock.version) && lock.version >= 1 && lock.version <= 3);
-    assert(lock.dependencies && typeof lock.dependencies === 'object');
-    assert(!Array.isArray(lock.dependencies), 'Invalid NuGet dependency graph');
+    const lock = parseLock(file.content);
+    // Commit only text whose JSON reading is unambiguous, such as no duplicate keys.
+    assert(file.content === JSON.stringify(lock, null, 2), 'Lock is not in canonical NuGet form');
     seen.add(file.path);
   }
+}
+
+// The candidate comes from a job that restored PR-controlled code, so read every fact that judges
+// it from GitHub at the exact merge base and head, never from the candidate artifact. Every tracked
+// lock at the head is read: Dependabot's own updates record the versions it introduced.
+async function repairEvidence(api, pr, head, paths) {
+  const read = async (path, ref) => {
+    const file = await api(
+      `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`,
+    );
+    assert(
+      file?.type === 'file' && file.encoding === 'base64',
+      `${path} is not readable at ${ref}`,
+    );
+    return Buffer.from(file.content, 'base64').toString('utf8');
+  };
+  assert.match(pr.base?.sha ?? '', /^[a-f0-9]{40}$/);
+  const comparison = await api(`/compare/${pr.base.sha}...${head}`);
+  const mergeBase = comparison?.merge_base_commit?.sha;
+  assert.match(mergeBase ?? '', /^[a-f0-9]{40}$/, 'Unknown merge base');
+
+  return {
+    baseProps: await read('Directory.Packages.props', mergeBase),
+    headProps: await read('Directory.Packages.props', head),
+    headLocks: new Map(
+      await Promise.all(paths.map(async (path) => [path, await read(path, head)])),
+    ),
+  };
 }
 
 function requireDependabot(pr, repository) {
@@ -85,7 +113,10 @@ function requireDependabot(pr, repository) {
   assert(!pr.head.ref.includes('..'), 'Invalid Dependabot branch');
 }
 
-export async function publish(candidate, { repository, number, head, allowedPaths, api }) {
+export async function publish(
+  candidate,
+  { repository, number, head, allowedPaths, trustedLocks, api },
+) {
   assert.match(repository, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
   assert(Number.isSafeInteger(number) && number > 0);
   validateCandidate(candidate, head, allowedPaths);
@@ -95,6 +126,12 @@ export async function publish(candidate, { repository, number, head, allowedPath
   requireDependabot(pr, repository);
   if (pr.state !== 'open') return { skipped: 'PR is closed' };
   if (pr.draft) return { skipped: 'PR is a draft' };
+  verifyLockRepair({
+    files: candidate.files,
+    trustedLocks,
+    ...(await repairEvidence(api, pr, head, allowedPaths)),
+  });
+
   const source = await api(`/git/commits/${head}`);
   const tree = await api('/git/trees', {
     base_tree: source.tree.sha,
@@ -161,11 +198,14 @@ async function main() {
       const repository = process.env.GITHUB_REPOSITORY;
       assert(process.env.GH_TOKEN, 'Publishing requires a scoped GitHub token');
       assert(statSync(output).size <= 5 * 1024 * 1024, 'Artifact is too large');
+      const allowedPaths = trackedLocks(root);
       const result = await publish(JSON.parse(readFileSync(output, 'utf8')), {
         repository,
         number: Number(process.env.NUGET_PR_NUMBER),
         head: process.env.NUGET_PR_HEAD,
-        allowedPaths: trackedLocks(root),
+        allowedPaths,
+        // This job checks out the trusted base branch; its locks record known package hashes.
+        trustedLocks: allowedPaths.map((path) => readFileSync(resolve(root, path), 'utf8')),
         api: async (path, body, method = body ? 'POST' : 'GET') => {
           const response = await fetch(`https://api.github.com/repos/${repository}${path}`, {
             method,

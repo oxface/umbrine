@@ -413,10 +413,33 @@ again before publishing. Network failures, unavailable packages and unsatisfiabl
 constraints remain errors; the workflow does not choose replacement package versions.
 
 Restore runs in a separate job with read-only contents permission, no secrets, persisted
-credentials or shared cache. The write job executes only trusted base-branch code. It accepts
-JSON changes to known tracked `packages.lock.json` paths, checks the PR author/repository and
-original head, and updates only its Dependabot branch without force. Concurrent PR updates
-leave the newer head intact. A failed CI dispatch can be retried without another repair commit.
+credentials or shared cache. Restore can still execute PR-controlled MSBuild logic, so the write
+job treats the uploaded locks as untrusted. It executes only trusted base-branch code and reads
+the PR's merge base and head from the GitHub API, never from the artifact. It publishes a repair
+only when:
+
+- every path is a known tracked `packages.lock.json` in NuGet's canonical JSON form with the
+  complete lock schema: known fields only, NuGet package ids, versions and ranges, and SHA-512
+  content hashes;
+- every centrally managed package carries its central version at the PR head and resolves the
+  lowest version that range allows, as NuGet does;
+- each changed or added package is one whose central version changed between the merge base and
+  the PR head, or a dependency reachable from such a package in the new graph; each removed
+  package was reachable from one in the PR head's lock; project entries change only their
+  requests for changed central packages;
+- no other package moves to a lower version;
+- each package version that any tracked lock at the PR head or on `main` records keeps its
+  recorded content hash and declares only its recorded dependencies.
+
+Dependency edges are therefore accepted from the artifact only for package versions new to the
+repository, whose authors already control what those versions depend on. NuGet's locked restore
+verifies content hashes (`NU1403`) but resolves from package metadata and honors lock pins
+without checking the recorded edges, so these rules, not CI, bind the edges.
+
+Any other change fails the job without writing; refresh such a proposal locally and review it.
+The job also checks the PR author/repository and original head, and updates only its Dependabot
+branch without force. Concurrent PR updates leave the newer head intact. A failed CI dispatch
+can be retried without another repair commit.
 
 The writer dispatches CI's `ci` mode on the repaired branch, preserving the ordinary automatic
 frontend/Debug smoke policy and strict locked restore. Explicit Release/browser modes retain
@@ -436,8 +459,16 @@ Review the complete solution's lock changes with the package pins. Refresh leave
 unchanged. CI and ordinary builds continue to enforce locked dependencies; refresh is an
 explicit maintenance operation. The Evaluation, Quality and Reporting package pins share
 `AIEvaluationVersion` so a family update cannot leave the base package pinned to an older
-release. Regression coverage includes a real offline NuGet/CPM fixture with a stale downstream
-consumer lock, repeatable refresh, publication races and rejection of unrelated artifact paths.
+release.
+
+`Directory.Packages.props` enables central transitive pinning: a central version also applies
+wherever its package arrives transitively, so a security servicing pin needs no direct
+`PackageReference` in the hosts that receive the package. The repository suite fails when any
+tracked lock resolves a centrally managed package to anything but the lowest version its central
+range allows, which is what NuGet selects. Regression coverage
+includes a real offline NuGet/CPM fixture with a stale downstream consumer lock, repeatable
+refresh, publication races, rejection of unrelated artifact paths, and rejection of repairs that
+change unrelated packages, substitute known package hashes or leave a central version.
 
 ## Backend performance baseline
 
