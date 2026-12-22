@@ -112,7 +112,10 @@ export function parseLock(content) {
       const key = packageId(id);
       assert(!seen.has(key), `Duplicate lock entry ${id}`);
       seen.add(key);
-      assert(isObject(entry) && Object.hasOwn(entryKeys, entry.type), `Invalid lock entry ${id}`);
+      assert(
+        isObject(entry) && typeof entry.type === 'string' && Object.hasOwn(entryKeys, entry.type),
+        `Invalid lock entry ${id}`,
+      );
       const { required, optional } = entryKeys[entry.type];
       for (const name of required) assert(Object.hasOwn(entry, name), `${id} lacks ${name}`);
       for (const name of Object.keys(entry))
@@ -127,8 +130,11 @@ export function parseLock(content) {
         );
       if (entry.dependencies !== undefined) {
         assert(isObject(entry.dependencies), `${id} has invalid dependencies`);
+        const requested = new Set();
         for (const [dependency, range] of Object.entries(entry.dependencies)) {
-          packageId(dependency);
+          const dependencyKey = packageId(dependency);
+          assert(!requested.has(dependencyKey), `${id} requests ${dependency} twice`);
+          requested.add(dependencyKey);
           parseRange(range);
         }
       }
@@ -212,6 +218,61 @@ export function verifyCentralPins(lock, central) {
     }
 }
 
+function satisfies(version, { min, minInclusive, max, maxInclusive }) {
+  const [low, high] = [min && compareVersions(version, min), max && compareVersions(version, max)];
+  return (
+    (!min || low > 0 || (low === 0 && minInclusive)) &&
+    (!max || high < 0 || (high === 0 && maxInclusive))
+  );
+}
+
+/**
+ * Requires the versions NuGet would resolve for the recorded requests. Every request has an entry
+ * that satisfies it. Following requests from the direct packages and projects, a package without a
+ * central version counts as resolved only through a request whose lowest version it resolves, so
+ * packages cannot justify a higher version by requesting themselves or each other.
+ */
+export function verifyRequests(lock) {
+  for (const [framework, graph] of Object.entries(lock.dependencies)) {
+    const packages = entries(graph);
+    for (const [id, entry] of packages)
+      for (const [dependency, range] of entries(entry.dependencies)) {
+        const target = packages.get(dependency);
+        assert(target, `${framework} ${id} requests ${dependency}, which has no entry`);
+        assert(
+          target.type === 'Project' || satisfies(parseVersion(target.resolved), parseRange(range)),
+          `${framework} ${dependency} resolves ${target.resolved} outside a requested range`,
+        );
+      }
+
+    const resolved = new Set();
+    const pending = [...packages.keys()].filter((id) =>
+      ['Direct', 'Project'].includes(packages.get(id).type),
+    );
+    while (pending.length) {
+      const id = pending.pop();
+      if (resolved.has(id)) continue;
+
+      resolved.add(id);
+      for (const [dependency, range] of entries(packages.get(id).dependencies)) {
+        const target = packages.get(dependency);
+        if (target.type !== 'Transitive' || isLowest(target.resolved, range))
+          pending.push(dependency);
+      }
+    }
+    for (const [id, entry] of packages)
+      assert(
+        resolved.has(id),
+        `${framework} ${id} resolves ${entry.resolved}, which no resolved package requests`,
+      );
+  }
+}
+
+function isLowest(resolved, range) {
+  const { min, minInclusive } = parseRange(range);
+  return min !== null && minInclusive && compareVersions(parseVersion(resolved), min) === 0;
+}
+
 function packageKey(id, resolved) {
   const { numbers, release } = parseVersion(resolved);
   return `${id.toLowerCase()}@${numbers.join('.')}${release.length ? `-${release.join('.').toLowerCase()}` : ''}`;
@@ -250,7 +311,8 @@ function recordedDependencies(locks) {
 
         const key = `${framework} ${packageKey(id, entry.resolved)}`;
         const edges = recorded.get(key) ?? new Map();
-        for (const [dependency, range] of entries(entry.dependencies)) edges.set(dependency, range);
+        for (const [dependency, range] of Object.entries(entry.dependencies ?? {}))
+          edges.set(dependency, range);
         recorded.set(key, edges);
       }
   return recorded;
@@ -274,16 +336,23 @@ function entries(graph) {
   return new Map(Object.entries(graph ?? {}).map(([id, entry]) => [id.toLowerCase(), entry]));
 }
 
+function spellings(graph) {
+  return new Map(Object.keys(graph).map((id) => [id.toLowerCase(), id]));
+}
+
 /**
  * Binds a lock repair to the central-version change it repairs. The candidate comes from a restore
  * of PR-controlled code, so it gains no authority beyond the package versions that change brings in:
  * - a changed or added package must be reachable from a changed central package, and a removed
  *   package must have been reachable from one in the previous lock;
  * - a package version that a trusted lock records keeps its recorded content hash and declares
- *   only recorded dependencies, so only versions new to the repository contribute new edges, as
- *   their own package metadata would;
- * - packages outside the changed central versions never move to a lower version;
- * - project entries may only change their requests for changed central packages.
+ *   exactly its recorded dependencies, apart from those the lock never contained because the
+ *   framework provides them. Only versions new to the repository contribute new edges, as their
+ *   own package metadata would;
+ * - packages outside the changed central versions never move to a lower version, and every
+ *   version is one the recorded requests resolve to;
+ * - project entries may only change their requests for changed central packages;
+ * - the lock version and the spelling of existing package ids stay as they are.
  */
 export function verifyLockRepair({ files, headLocks, trustedLocks, baseProps, headProps }) {
   const central = centralVersions(headProps);
@@ -303,6 +372,7 @@ export function verifyLockRepair({ files, headLocks, trustedLocks, baseProps, he
     verifyCentralPins(lock, central);
     const previous = before.get(path);
     assert(previous, `${path} does not exist at the PR head`);
+    assert.equal(lock.version, previous.version, `${path} changes its lock version`);
     assert.deepEqual(
       Object.keys(lock.dependencies).sort(),
       Object.keys(previous.dependencies).sort(),
@@ -313,6 +383,11 @@ export function verifyLockRepair({ files, headLocks, trustedLocks, baseProps, he
       const next = entries(lock.dependencies[framework]);
       const old = entries(previous.dependencies[framework]);
       const [added, removed] = [reachable(roots, next), reachable(roots, old)];
+      const spelling = spellings(previous.dependencies[framework]);
+      for (const id of Object.keys(lock.dependencies[framework]))
+        if ((spelling.get(id.toLowerCase()) ?? id) !== id)
+          unexplained.push(`${path} ${framework} ${id}`);
+
       for (const id of new Set([...next.keys(), ...old.keys()])) {
         const [entry, earlier] = [next.get(id), old.get(id)];
         if (JSON.stringify(entry) === JSON.stringify(earlier)) continue;
@@ -321,20 +396,27 @@ export function verifyLockRepair({ files, headLocks, trustedLocks, baseProps, he
         if (entry?.type === 'Project' || earlier?.type === 'Project') {
           const explained =
             entry?.type === earlier?.type &&
-            projectChangeExplained(entry.dependencies, earlier.dependencies, roots);
+            projectChangeExplained(entry.dependencies, earlier.dependencies, (request) =>
+              [roots, central].every((packages) => packages.has(request)),
+            );
           if (!explained) unexplained.push(where);
           continue;
         }
 
         if (!(entry ? added : removed).has(id)) unexplained.push(where);
-        if (entry && earlier && !roots.has(id))
+        if (entry && earlier && !central.has(id))
           if (compareVersions(parseVersion(entry.resolved), parseVersion(earlier.resolved)) < 0)
             downgraded.push(`${where} ${earlier.resolved} to ${entry.resolved}`);
 
         const edges = entry && recorded.get(`${framework} ${packageKey(id, entry.resolved)}`);
+        const declared = new Map(Object.entries(entry?.dependencies ?? {}));
         if (
           edges &&
-          [...entries(entry.dependencies)].some(([name, range]) => edges.get(name) !== range)
+          ([...declared].some(([name, range]) => edges.get(name) !== range) ||
+            [...edges.keys()].some(
+              (name) =>
+                !declared.has(name) && [next, old].some((graph) => graph.has(name.toLowerCase())),
+            ))
         )
           undeclared.push(`${where} ${entry.resolved}`);
       }
@@ -348,17 +430,21 @@ export function verifyLockRepair({ files, headLocks, trustedLocks, baseProps, he
   assert.deepEqual(
     undeclared,
     [],
-    `Lock repair declares dependencies that its recorded version does not: ${undeclared.join(', ')}`,
+    `Lock repair changes the dependencies of a recorded version: ${undeclared.join(', ')}`,
   );
   assert.deepEqual(downgraded, [], `Lock repair downgrades ${downgraded.join(', ')}`);
+  for (const { lock } of candidates) verifyRequests(lock);
 }
 
-// A project entry lists its direct requests; only requests for changed central packages may move.
-function projectChangeExplained(after, before, roots) {
+// A project entry lists its direct requests. Only requests for packages whose central version
+// changed may move, and verifyCentralPins holds those to the new version.
+function projectChangeExplained(after, before, mayChange) {
   const [next, old] = [entries(after), entries(before)];
-  return [...new Set([...next.keys(), ...old.keys()])].every(
-    (id) => roots.has(id) || next.get(id) === old.get(id),
-  );
+  const [spelling, earlier] = [spellings(after ?? {}), spellings(before ?? {})];
+  return [...new Set([...next.keys(), ...old.keys()])].every((id) => {
+    if (next.has(id) && old.has(id) && spelling.get(id) !== earlier.get(id)) return false;
+    return next.get(id) === old.get(id) || mayChange(id);
+  });
 }
 
 function isObject(value) {

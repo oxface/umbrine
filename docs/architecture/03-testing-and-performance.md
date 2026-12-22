@@ -419,17 +419,22 @@ the PR's merge base and head from the GitHub API, never from the artifact. It pu
 only when:
 
 - every path is a known tracked `packages.lock.json` in NuGet's canonical JSON form with the
-  complete lock schema: known fields only, NuGet package ids, versions and ranges, and SHA-512
-  content hashes;
+  complete lock schema: known fields only, NuGet package ids without case-variant duplicates,
+  versions and ranges, and SHA-512 content hashes;
 - every centrally managed package carries its central version at the PR head and resolves the
   lowest version that range allows, as NuGet does;
 - each changed or added package is one whose central version changed between the merge base and
   the PR head, or a dependency reachable from such a package in the new graph; each removed
   package was reachable from one in the PR head's lock; project entries change only their
   requests for changed central packages;
-- no other package moves to a lower version;
+- no other package moves to a lower version, and every version satisfies all requests recorded for
+  it. A package without a central version resolves the lowest version of a request that follows
+  from the direct packages and projects; packages cannot justify a version by requesting
+  themselves or each other;
+- the lock version and the spelling of existing package ids do not change;
 - each package version that any tracked lock at the PR head or on `main` records keeps its
-  recorded content hash and declares only its recorded dependencies.
+  recorded content hash and declares exactly its recorded dependencies. It may omit only one that
+  the lock never contained, because the shared framework provides it.
 
 Dependency edges are therefore accepted from the artifact only for package versions new to the
 repository, whose authors already control what those versions depend on. NuGet's locked restore
@@ -465,7 +470,8 @@ release.
 wherever its package arrives transitively, so a security servicing pin needs no direct
 `PackageReference` in the hosts that receive the package. The repository suite fails when any
 tracked lock resolves a centrally managed package to anything but the lowest version its central
-range allows, which is what NuGet selects. Regression coverage
+range allows, or any other package to a version that no package requests; both are what NuGet
+selects. Regression coverage
 includes a real offline NuGet/CPM fixture with a stale downstream consumer lock, repeatable
 refresh, publication races, rejection of unrelated artifact paths, and rejection of repairs that
 change unrelated packages, substitute known package hashes or leave a central version.
