@@ -29,6 +29,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
+            IsolationLevel.Serializable,
             async () =>
             {
                 await access.EnsureActiveMemberAsync(cancellationToken);
@@ -260,6 +261,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
+            IsolationLevel.Serializable,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -307,6 +309,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
+            IsolationLevel.Serializable,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -339,6 +342,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
+            IsolationLevel.Serializable,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -373,6 +377,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
+            IsolationLevel.RepeatableRead,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -570,16 +575,19 @@ internal sealed class InterviewSessions(
     }
 
     private async Task<T> MutateAsync<T>(
+        IsolationLevel isolationLevel,
         Func<Task<T>> operation,
         CancellationToken cancellationToken
     )
     {
         try
         {
-            // Session grant reads participate in the same serializable transaction as evidence writes.
+            // Shared session changes are serializable. A notes save needs only one snapshot of the session,
+            // its grants and the author's own notes: the notes version and the unique index on the author
+            // refuse a second save, while serializable reads would also refuse independent authors.
             // The admitted Personnel directory independently checks the current account link and membership.
             await using var transaction = await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+                isolationLevel,
                 cancellationToken
             );
             var result = await operation();
