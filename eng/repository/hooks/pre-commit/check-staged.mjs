@@ -127,7 +127,14 @@ try {
     console.log(
       run(
         binary('oxlint'),
-        ['--config', '.oxlintrc.json', '--type-aware', '--deny-warnings', ...javascript],
+        [
+          '--config',
+          '.oxlintrc.json',
+          '--type-aware',
+          '--deny-warnings',
+          '--no-error-on-unmatched-pattern',
+          ...javascript,
+        ],
         snapshot,
       ),
     );
