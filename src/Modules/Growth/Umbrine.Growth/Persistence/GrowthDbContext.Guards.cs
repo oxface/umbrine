@@ -2,7 +2,7 @@ using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Conversations.EntityFrameworkCore;
-using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.Experience;
 using Umbrine.Growth.Framework;
@@ -16,7 +16,8 @@ public sealed partial class GrowthDbContext
 {
     private void ValidateChanges()
     {
-        this.ValidateTenantChanges(() => RequiredOrganization);
+        ChangeTracker.DetectChanges();
+
         if (
             ChangeTracker
                 .Entries<ExperiencePolicyRow>()
@@ -29,10 +30,6 @@ public sealed partial class GrowthDbContext
             throw new InvalidOperationException(
                 "Experience policies and approved results are retained; archive experience records instead of deleting them."
             );
-        this.ValidateAuditChanges();
-        this.ValidateAgentCheckpointsChanges(RequiredOrganizationKey);
-        this.ValidateAgentHistoryChanges(RequiredOrganizationKey);
-        this.ValidateConversationTranscriptChanges(RequiredOrganizationKey);
         if (
             ChangeTracker
                 .Entries<ObjectiveAssistanceResultRow>()

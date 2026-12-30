@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Reflection;
-using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;

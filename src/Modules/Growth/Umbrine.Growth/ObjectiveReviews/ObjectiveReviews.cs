@@ -77,7 +77,7 @@ internal sealed partial class ObjectiveReviews(
     private Task<PersonnelDirectoryEntry?> FindLinkedActorAsync(CancellationToken cancellationToken)
     {
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var userId))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var userId))
             throw new AccessDeniedException();
         return people.FindByUserAsync(userId, cancellationToken);
     }

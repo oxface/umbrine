@@ -23,9 +23,9 @@ internal sealed class AgentEvaluationComposition(
         AgentEvaluationScenario[] cases
     )
     {
-        var checks = new List<EvaluationCheck<AgentEvaluationScenario, AgentEvaluationOutput>>
+        var checks = new List<IEvaluationCheck<AgentEvaluationScenario, AgentEvaluationOutput>>
         {
-            new(
+            new AgentEvaluationCheck(
                 "contracts",
                 "native-contracts-v1",
                 cases
@@ -45,7 +45,7 @@ internal sealed class AgentEvaluationComposition(
         {
             var expectedVerdicts = cases.Any(item => item.ExpectedFailedMetrics.Count > 0);
             checks.Add(
-                new(
+                new AgentEvaluationCheck(
                     "judges",
                     expectedVerdicts ? "native-judge-expectations-v2" : "native-judges-v2",
                     expectedVerdicts
@@ -90,7 +90,7 @@ internal sealed class AgentEvaluationComposition(
         );
     }
 
-    public EvaluationTarget<AgentEvaluationScenario, AgentEvaluationOutput> Target(string model)
+    public IEvaluationTarget<AgentEvaluationScenario, AgentEvaluationOutput> Target(string model)
     {
         var options = source.DefaultOptions.Clone();
         if (settings.MaxOutputTokens is { } maximum)
@@ -99,7 +99,7 @@ internal sealed class AgentEvaluationComposition(
             options.Reasoning = new() { Effort = EvaluationJudges.ParseReasoning(reasoning) };
         var deployment =
             settings.Live && !settings.Calibration ? provider.Model(model) : "offline-fixture";
-        return new(
+        return new AgentEvaluationTarget(
             model,
             string.Join(';', source.VersionTags),
             settings.Calibration ? EvaluationExecutionKind.Recorded

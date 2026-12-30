@@ -31,7 +31,7 @@ internal sealed class WorkflowEmailPreferences(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, cancellationToken);
         // Email starts enabled, so only a disabled-to-enabled change moves the coverage start.
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO access.workflow_email_preferences ("OrganizationId", "UserId", "EmailEnabled")
             VALUES ({member.OrganizationId}, {member.UserId}, {preference.EmailEnabled})

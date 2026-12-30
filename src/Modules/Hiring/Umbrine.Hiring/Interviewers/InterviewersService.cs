@@ -297,7 +297,6 @@ internal sealed partial class InterviewersService(
                 action,
                 subjectType,
                 subjectId.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(payload),
                 tenantKey: db.RequiredOrganizationKey

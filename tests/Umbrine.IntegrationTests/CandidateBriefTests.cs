@@ -1,4 +1,4 @@
-using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -363,7 +363,7 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
                 .GetRequiredService<ICandidateBriefConversations>()
                 .GenerateProposalAsync(data.Case.Slug, new(data.Case.Version, ""), Token);
             var db = scope.GetRequiredService<HiringDbContext>();
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $"UPDATE hiring.candidate_brief_conversations SET \"WorkflowVersion\" = {"unsupported-definition"} WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}",
                 Token
             );

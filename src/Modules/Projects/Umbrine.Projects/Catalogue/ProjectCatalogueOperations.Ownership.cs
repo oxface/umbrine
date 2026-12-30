@@ -68,7 +68,7 @@ internal sealed partial class ProjectCatalogueOperations
         await EnsureCanManageCatalogueAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var key = OrganizationStructureChangeLock.KeyFor(db.OrganizationId);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );

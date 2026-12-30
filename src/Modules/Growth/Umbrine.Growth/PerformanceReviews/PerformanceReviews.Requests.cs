@@ -40,7 +40,7 @@ internal sealed partial class PerformanceReviews
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var lockKey = $"performance-review-request:{db.RequiredOrganization:D}:{person.Id:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))",
             cancellationToken
         );
@@ -214,7 +214,7 @@ internal sealed partial class PerformanceReviews
         CancellationToken cancellationToken
     )
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.performance_review_requests WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} FOR UPDATE",
             cancellationToken
         );

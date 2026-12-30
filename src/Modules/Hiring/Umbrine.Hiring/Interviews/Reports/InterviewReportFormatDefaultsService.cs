@@ -68,7 +68,6 @@ internal sealed class InterviewReportFormatDefaultsService(
                 "interview-report-format-defaults.updated",
                 "interview-report-format-defaults",
                 db.RequiredOrganizationKey,
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(result),
                 tenantKey: db.RequiredOrganizationKey

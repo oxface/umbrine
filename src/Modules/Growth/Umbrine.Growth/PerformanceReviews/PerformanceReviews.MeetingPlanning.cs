@@ -123,7 +123,7 @@ internal sealed partial class PerformanceReviews
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var lockKey = $"review-meetings:{db.RequiredOrganization:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))",
             cancellationToken
         );

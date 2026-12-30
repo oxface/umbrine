@@ -554,7 +554,7 @@ public sealed class InvitationTests(FoundationFixture fixture)
         {
             await connection.OpenAsync(Token);
             await using var query = new NpgsqlCommand(
-                "SELECT payload::text FROM access.outbox_messages WHERE owner_key = @tenant",
+                "SELECT payload::text FROM access.outbox_messages WHERE tenant_key = @tenant",
                 connection
             );
             query.Parameters.AddWithValue("tenant", organization.Id.ToString("D"));
@@ -643,10 +643,11 @@ public sealed class InvitationTests(FoundationFixture fixture)
             var created = (await response.Content.ReadFromJsonAsync<DeliveryResponse>(Token))!;
             await using (var delivery = fixture.DeliveryServices())
             await using (var scope = delivery.CreateAsyncScope())
-                await Assert.ThrowsAsync<IOException>(() =>
-                    scope
-                        .ServiceProvider.GetRequiredService<Gloaming.Messaging.EntityFrameworkCore.IOutboxDispatcher<Umbrine.Access.Persistence.AccessDbContext>>()
-                        .DispatchNextAsync(Token)
+                Assert.Equal(
+                    1,
+                    (
+                        await FoundationFixture.DispatchNextEmailAsync(scope.ServiceProvider, Token)
+                    ).FailuresRecorded
                 );
             Assert.Equal(64, created.Token.Length);
             Assert.DoesNotContain(fixture.Emails.Messages, message => message.Recipient == address);

@@ -31,6 +31,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var db = scope.GetRequiredService<HiringDbContext>();
         var transcript = new EfConversationTranscript<HiringDbContext>(
             db,
+            scope.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             organization.ToString("D"),
             original.Id.ToString("D")
         );
@@ -73,6 +74,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             );
         var restored = new EfConversationTranscript<HiringDbContext>(
             fresh.GetRequiredService<HiringDbContext>(),
+            fresh.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             organization.ToString("D"),
             original.Id.ToString("D")
         );
@@ -100,6 +102,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var db = scope.GetRequiredService<HiringDbContext>();
         var store = new EfConversationTranscript<HiringDbContext>(
             db,
+            scope.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             organization.ToString("D"),
             original.Id.ToString("D")
         );

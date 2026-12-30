@@ -11,6 +11,7 @@ namespace Umbrine.Hiring.Criteria.Authoring;
 
 internal sealed class CriterionConversations(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     ICriterionAuthoring authoring,
     CriterionAuthorization authorization,
     IInferenceChatClients clients,
@@ -278,7 +279,7 @@ internal sealed class CriterionConversations(
         try
         {
             row = await db
-                .Conversations.FromSqlInterpolated(
+                .Conversations.FromSql(
                     $"SELECT * FROM hiring.criterion_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"CriterionId\" = {criterionId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -335,7 +336,7 @@ internal sealed class CriterionConversations(
         );
 
     private CriterionTranscript CreateTranscript(CriterionConversationRow row) =>
-        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+        new(db, contexts, db.RequiredOrganizationKey, row.Id.ToString("D"));
 
     private Task AppendTranscriptEntryAsync(
         CriterionConversationRow row,

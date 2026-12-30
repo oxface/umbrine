@@ -40,14 +40,14 @@ public sealed class InterviewContentDiscardTests(FoundationFixture fixture)
         if (unavailableWorkflow)
             await scope
                 .GetRequiredService<HiringDbContext>()
-                .Database.ExecuteSqlInterpolatedAsync(
+                .Database.ExecuteSqlAsync(
                     $"""UPDATE hiring.interview_content_batches SET "WorkflowVersion" = 'interview-content-batch-v1' WHERE "OrganizationId" = {data.Organization} AND "Id" = {batch.Id}""",
                     Token
                 );
         if (missingCheckpoint)
             await scope
                 .GetRequiredService<HiringDbContext>()
-                .Database.ExecuteSqlInterpolatedAsync(
+                .Database.ExecuteSqlAsync(
                     $"""UPDATE hiring.interview_content_batches SET "CheckpointId" = NULL WHERE "OrganizationId" = {data.Organization} AND "Id" = {batch.Id}""",
                     Token
                 );
@@ -107,7 +107,7 @@ public sealed class InterviewContentDiscardTests(FoundationFixture fixture)
         if (missingCheckpoint)
             await scope
                 .GetRequiredService<HiringDbContext>()
-                .Database.ExecuteSqlInterpolatedAsync(
+                .Database.ExecuteSqlAsync(
                     $"""UPDATE hiring.interview_content_conversations SET "CheckpointId" = NULL WHERE "OrganizationId" = {data.Organization} AND "Id" = {conversation.Id}""",
                     Token
                 );

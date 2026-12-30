@@ -119,7 +119,7 @@ internal sealed class TechnologyExperienceService(
     {
         if (
             actors.Current.RequireIdentifiedActor() is not { Kind: ActorKind.Human } actor
-            || !Guid.TryParseExact(actor.Id!.Value, "D", out var userId)
+            || !Guid.TryParseExact(actor.Id.Value, "D", out var userId)
         )
             throw new AccessDeniedException();
 
@@ -145,7 +145,6 @@ internal sealed class TechnologyExperienceService(
                 action,
                 "technology-experience",
                 entry.Id.ToString("D"),
-                "accepted",
                 TechnologyExperienceChangedV2.SchemaVersion,
                 JsonSerializer.SerializeToElement(
                     new TechnologyExperienceChangedV2(

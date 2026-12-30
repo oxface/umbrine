@@ -51,7 +51,6 @@ internal sealed class ProjectHistory(
                 action,
                 subject,
                 id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(detail),
                 tenantKey: db.OrganizationId.ToString("D")

@@ -100,7 +100,7 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                 );
             await scope
                 .GetRequiredService<HiringDbContext>()
-                .Database.ExecuteSqlInterpolatedAsync(
+                .Database.ExecuteSqlAsync(
                     $"UPDATE hiring.opening_conversations SET \"WorkflowVersion\" = 'unsupported', \"CatalogueJson\" = '{{}}'::jsonb WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}",
                     Token
                 );
@@ -325,7 +325,7 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                 );
             await scope
                 .GetRequiredService<HiringDbContext>()
-                .Database.ExecuteSqlInterpolatedAsync(
+                .Database.ExecuteSqlAsync(
                     $"UPDATE hiring.opening_conversations SET \"CheckpointId\" = 'missing-checkpoint' WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}",
                     Token
                 );
@@ -1042,7 +1042,7 @@ public sealed class OpeningsTests(FoundationFixture fixture)
         await using var editing = fixture.Services(data.Owner, data.Organization);
         var db = editing.GetRequiredService<HiringDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync(Token);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM hiring.criteria WHERE \"OrganizationId\" = {data.Organization} AND \"Slug\" = {data.Criterion} FOR UPDATE NOWAIT",
             Token
         );

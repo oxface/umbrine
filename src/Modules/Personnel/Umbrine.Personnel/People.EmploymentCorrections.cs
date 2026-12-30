@@ -320,7 +320,7 @@ internal sealed partial class People
         var actor = actors.Current.RequireIdentifiedActor();
         if (
             actor.Kind != ActorKind.Human
-            || !Guid.TryParse(actor.Id!.Value, out var id)
+            || !Guid.TryParse(actor.Id.Value, out var id)
             || person.LinkedUserId == id
         )
             return default;

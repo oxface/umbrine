@@ -13,6 +13,7 @@ namespace Umbrine.Hiring.Interviews.Reports.Authoring;
 
 internal sealed class InterviewReportConversations(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     IInterviewReportAuthoring authoring,
     InterviewSessionAccess authorization,
     InterviewReportFormatDefaultsService formatDefaults,
@@ -349,7 +350,7 @@ internal sealed class InterviewReportConversations(
         try
         {
             row = await db
-                .InterviewReportConversations.FromSqlInterpolated(
+                .InterviewReportConversations.FromSql(
                     $"SELECT * FROM hiring.interview_report_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"SessionId\" = {sessionId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewReportWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -421,7 +422,7 @@ internal sealed class InterviewReportConversations(
         };
 
     private InterviewReportTranscript CreateTranscript(InterviewReportConversationRow row) =>
-        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+        new(db, contexts, db.RequiredOrganizationKey, row.Id.ToString("D"));
 
     private Task AppendTranscriptEntryAsync(
         InterviewReportConversationRow row,

@@ -295,7 +295,7 @@ internal sealed partial class ChecklistCases(
     private Guid CurrentUserId()
     {
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var id))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var id))
             throw new AccessDeniedException();
 
         return id;

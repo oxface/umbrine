@@ -1,3 +1,6 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -28,13 +31,18 @@ public static class GrowthRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(GrowthPermissions.MaintainFramework)
         );
-        services.AddDbContext<GrowthDbContext>(options =>
-            options.UseNpgsql(connectionString, postgres =>
-                postgres
-                    .MigrationsHistoryTable("__migrations", "growth")
-                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
-            )
+        services.AddDbContextFactory<GrowthDbContext>(
+            options =>
+                options.UseNpgsql(connectionString, postgres =>
+                    postgres
+                        .MigrationsHistoryTable("__migrations", "growth")
+                        .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                ),
+            ServiceLifetime.Scoped
         );
+        services.AddTenantOwnershipSaveGuard<GrowthDbContext>();
+        services.AddAuditSaveGuard<GrowthDbContext>();
+        services.AddPartitionedRecordsSaveGuard<GrowthDbContext>(db => db.RequiredOrganizationKey);
         services.AddSingleton(new BusinessPermissionDefinition(GrowthPermissions.ManageOwnRoadmap));
         services.AddSingleton(
             new BusinessPermissionDefinition(HistoricalBaselinePermissions.Confirm)

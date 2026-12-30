@@ -302,6 +302,7 @@ public sealed class InterviewPreparationConversationTests(FoundationFixture fixt
 
         var transcript = await new EfConversationTranscript<HiringDbContext>(
             db,
+            scope.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             data.Organization.ToString("D"),
             failed.Id.ToString("D")
         ).ReadAsync(cancellationToken: Token);

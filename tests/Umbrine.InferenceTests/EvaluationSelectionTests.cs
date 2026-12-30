@@ -116,7 +116,7 @@ public sealed class EvaluationSelectionTests
         );
         Assert.Equal<string>(
             calibration ? ["JudgeExpectation"] : ["Relevance", "Coherence", "CriterionQuality"],
-            judge.MetricNames
+            judge.EvaluationMetricNames
         );
     }
 }

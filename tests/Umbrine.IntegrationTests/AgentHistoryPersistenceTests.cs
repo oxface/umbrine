@@ -81,7 +81,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
         await using (var scope = fixture.Services(owner, organization))
         {
             var db = scope.GetRequiredService<HiringDbContext>();
-            var agent = Agent(db, organization, conversation, client);
+            var agent = Agent(scope, organization, conversation, client);
             var session = await agent.CreateSessionAsync(Token);
             await using var tx = await db.Database.BeginTransactionAsync(Token);
             await agent.RunAsync("original-context-marker", session, cancellationToken: Token);
@@ -98,7 +98,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
         await using (var scope = fixture.Services(owner, organization))
         {
             var db = scope.GetRequiredService<HiringDbContext>();
-            var agent = Agent(db, organization, conversation, client);
+            var agent = Agent(scope, organization, conversation, client);
             var restored = await agent.DeserializeSessionAsync(earlier, cancellationToken: Token);
             await using var tx = await db.Database.BeginTransactionAsync(Token);
             await agent.RunAsync("branch-marker", restored, cancellationToken: Token);
@@ -122,13 +122,12 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
 
         var (other, foreignOrganization) = await new HiringCriteriaTests(fixture).Organization();
         await using var foreign = fixture.Services(other, foreignOrganization);
-        var foreignDb = foreign.GetRequiredService<HiringDbContext>();
-        var denied = Agent(foreignDb, foreignOrganization, conversation, client);
+        var denied = Agent(foreign, foreignOrganization, conversation, client);
         var foreignSession = await denied.DeserializeSessionAsync(
             earlier,
             cancellationToken: Token
         );
-        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             denied.RunAsync("denied", foreignSession, cancellationToken: Token)
         );
     }
@@ -142,7 +141,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
         {
             var db = scope.GetRequiredService<HiringDbContext>();
             await using var tx = await db.Database.BeginTransactionAsync(Token);
-            var agent = Agent(db, organization, conversation, new RecordingClient());
+            var agent = Agent(scope, organization, conversation, new RecordingClient());
             await agent.RunAsync(
                 "uncommitted",
                 await agent.CreateSessionAsync(Token),
@@ -150,6 +149,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
             );
             await new EfConversationTranscript<HiringDbContext>(
                 db,
+                scope.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
                 organization.ToString("D"),
                 conversation
             ).AppendAsync(
@@ -163,9 +163,10 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
             using var json = JsonDocument.Parse("{\"z\":1,\"$type\":\"opaque\"}");
             await new EfCheckpointStore<HiringDbContext>(
                 db,
+                scope.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
                 organization.ToString("D"),
                 conversation,
-                Token
+                cancellationToken: Token
             ).CreateCheckpointAsync("session", json.RootElement);
             await tx.RollbackAsync(Token);
         }
@@ -187,6 +188,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
         Assert.Empty(
             await new EfConversationTranscript<HiringDbContext>(
                 context,
+                fresh.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
                 organization.ToString("D"),
                 conversation
             ).ReadAsync(cancellationToken: Token)
@@ -194,7 +196,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
     }
 
     private static ChatClientAgent Agent(
-        HiringDbContext db,
+        IServiceProvider services,
         Guid organization,
         string conversation,
         IChatClient client
@@ -204,7 +206,8 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
             new ChatClientAgentOptions
             {
                 ChatHistoryProvider = new EfChatHistoryProvider<HiringDbContext>(
-                    db,
+                    services.GetRequiredService<HiringDbContext>(),
+                    services.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
                     organization.ToString("D"),
                     conversation,
                     "example-agent"

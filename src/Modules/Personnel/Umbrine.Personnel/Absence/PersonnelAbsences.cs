@@ -23,7 +23,7 @@ internal sealed partial class PersonnelAbsences(
 {
     private Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
+        && Guid.TryParseExact(actor.Id.Value, "D", out var id)
             ? id
             : throw new AccessDeniedException();
 
@@ -115,7 +115,7 @@ internal sealed partial class PersonnelAbsences(
 
     // Serializes participant changes with trusted account/HR association updates before a write.
     private Task<int> LockPersonAsync(Guid personId, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
+        db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM personnel.people WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {personId} FOR UPDATE",
             cancellationToken
         );
@@ -156,7 +156,6 @@ internal sealed partial class PersonnelAbsences(
                 action,
                 "absence",
                 row.Id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(
                     detail with

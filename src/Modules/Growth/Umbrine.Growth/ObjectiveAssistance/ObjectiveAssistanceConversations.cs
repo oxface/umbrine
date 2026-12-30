@@ -12,6 +12,7 @@ namespace Umbrine.Growth.ObjectiveAssistance;
 
 internal sealed partial class ObjectiveAssistanceConversations(
     GrowthDbContext db,
+    IDbContextFactory<GrowthDbContext> contexts,
     ObjectiveAssistanceSources sources,
     ObjectiveAssistanceRunner runner,
     IInferenceChatClients clients,
@@ -291,7 +292,7 @@ internal sealed partial class ObjectiveAssistanceConversations(
         try
         {
             row = await db
-                .ObjectiveAssistanceConversations.FromSqlInterpolated(
+                .ObjectiveAssistanceConversations.FromSql(
                     $"SELECT * FROM growth.objective_assistance_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ObjectiveId\" = {objectiveId} AND \"OwnerId\" = {actor.UserId} AND \"OwnerPersonId\" = {actor.PersonId} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -345,7 +346,7 @@ internal sealed partial class ObjectiveAssistanceConversations(
     }
 
     private ObjectiveAssistanceTranscript Transcript(ObjectiveAssistanceConversationRow row) =>
-        new(db, row);
+        new(db, contexts, row);
 
     private async Task FinishAsync(
         ObjectiveAssistanceConversationRow row,

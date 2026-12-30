@@ -12,7 +12,7 @@ internal static class ReportingPersonLock
     )
     {
         var key = $"time-reporting:{db.OrganizationId:D}:{personId:D}";
-        return db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );

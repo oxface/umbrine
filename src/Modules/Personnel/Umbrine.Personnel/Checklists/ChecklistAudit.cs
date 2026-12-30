@@ -41,7 +41,6 @@ internal sealed class ChecklistAudit(
                 action,
                 subject,
                 id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(details),
                 tenantKey: db.RequiredOrganization.ToString("D")

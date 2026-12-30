@@ -3,6 +3,7 @@ using Gloaming.Agents.Workflows;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
@@ -50,6 +51,7 @@ internal sealed record GrowthDraftDefinition<TInput, TReview, TResponse, TOutcom
 /// This runtime neither admits business sources nor writes business content. Existing workflow identities are retained.</remarks>
 internal sealed class GrowthDraftRuntime(
     GrowthDbContext db,
+    IDbContextFactory<GrowthDbContext> contexts,
     IInferenceChatClients clients,
     IInferenceAllowance allowance
 )
@@ -95,6 +97,7 @@ internal sealed class GrowthDraftRuntime(
             row.Deployment,
             new EfChatHistoryProvider<GrowthDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 row.Id.ToString("D"),
                 definition.HistoryScope,
@@ -104,9 +107,10 @@ internal sealed class GrowthDraftRuntime(
         var checkpoints = NativeWorkflowExecution.Checkpoints(
             new EfCheckpointStore<GrowthDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 row.Id.ToString("D"),
-                cancellationToken
+                cancellationToken: cancellationToken
             )
         );
         void Observe(WorkflowEvent item)
@@ -120,13 +124,16 @@ internal sealed class GrowthDraftRuntime(
             throw definition.Unavailable();
         }
 
+        var observer = new WorkflowEventObserver(Observe);
+        // The Gloaming stores save only their own rows.
+        await db.SaveChangesAsync(cancellationToken);
         IReadOnlyList<WorkflowEvent> events;
         if (action == null)
             events = await NativeWorkflowExecution.StartAsync(
                 graph,
                 input!,
                 checkpoints,
-                Observe,
+                observer,
                 cancellationToken
             );
         else
@@ -144,7 +151,7 @@ internal sealed class GrowthDraftRuntime(
                 checkpoints,
                 row.RequestId,
                 definition.Response(action.Value, input),
-                Observe,
+                observer,
                 cancellationToken
             );
         }

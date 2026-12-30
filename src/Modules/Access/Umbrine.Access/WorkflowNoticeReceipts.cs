@@ -40,7 +40,7 @@ internal sealed class WorkflowNoticeReceipts(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO access.workflow_notice_receipts ("OrganizationId", "UserId", "SubjectId", "Kind", "Occurrence", "ReadAt")
             VALUES ({member.OrganizationId}, {member.UserId}, {key.SubjectId}, {key.Kind}, {key.Occurrence}, {clock.GetUtcNow()})
@@ -60,7 +60,7 @@ internal sealed class WorkflowNoticeReceipts(
         var member = await authorization.RequireMemberAsync(db, cancellationToken);
         var lease = Guid.NewGuid();
         var now = clock.GetUtcNow();
-        var affected = await db.Database.ExecuteSqlInterpolatedAsync(
+        var affected = await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO access.workflow_notice_receipts ("OrganizationId", "UserId", "SubjectId", "Kind", "Occurrence", "LeaseId", "LeaseUntil")
             VALUES ({member.OrganizationId}, {member.UserId}, {key.SubjectId}, {key.Kind}, {key.Occurrence}, {lease}, {now.AddMinutes(

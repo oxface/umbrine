@@ -2,6 +2,7 @@ using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Microsoft.Agents.AI.Workflows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Umbrine.Hiring.Authoring;
@@ -20,6 +21,7 @@ namespace Umbrine.Hiring.OpeningTypes.Authoring;
 /// <remarks>The caller owns authorization, conversation locking and an open transaction. Discard this scoped execution state after rollback.</remarks>
 internal sealed partial class OpeningTypeWorkflowRunner(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     IInferenceChatClients clients,
     IInferenceAllowance allowance,
     ICriteriaService criteria,
@@ -45,11 +47,13 @@ internal sealed partial class OpeningTypeWorkflowRunner(
         var references = new ObservedCriterionReferences(conversation.Catalogue);
         var graph = BuildWorkflow(client, conversation, references);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
+        // The Gloaming stores save only their own rows.
+        await db.SaveChangesAsync(cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(
             graph,
             input,
             manager,
-            ObserveWorkflowEvent,
+            new WorkflowEventObserver(ObserveWorkflowEvent),
             cancellationToken
         );
         conversation.Proposal = CapturePendingReview(conversation, events);
@@ -77,6 +81,8 @@ internal sealed partial class OpeningTypeWorkflowRunner(
             conversation.RatingScale = input.RatingScale.ToList();
         var references = new ObservedCriterionReferences(conversation.Catalogue);
         var graph = BuildWorkflow(client, conversation, references);
+        // The Gloaming stores save only their own rows.
+        await db.SaveChangesAsync(cancellationToken);
         var events = await NativeWorkflowExecution.ResumeAsync<
             OpeningTypeReviewRequest,
             AuthoringReviewResponse<OpeningTypeDraftInput>
@@ -86,7 +92,7 @@ internal sealed partial class OpeningTypeWorkflowRunner(
             CreateCheckpointManager(conversation, cancellationToken),
             conversation.RequestId ?? throw new HiringConflictException(),
             decision,
-            ObserveWorkflowEvent,
+            new WorkflowEventObserver(ObserveWorkflowEvent),
             cancellationToken
         );
         if (decision.Decision is AuthoringReviewDecision.Refine or AuthoringReviewDecision.Accept)
@@ -118,6 +124,7 @@ internal sealed partial class OpeningTypeWorkflowRunner(
             conversation.Deployment,
             history: new EfChatHistoryProvider<HiringDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 conversation.Id.ToString("D"),
                 "hiring-opening-type",
@@ -127,6 +134,7 @@ internal sealed partial class OpeningTypeWorkflowRunner(
             references: references,
             criterionHistory: new EfChatHistoryProvider<HiringDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 conversation.Id.ToString("D"),
                 "hiring-criterion-drafting",
@@ -141,9 +149,10 @@ internal sealed partial class OpeningTypeWorkflowRunner(
         NativeWorkflowExecution.Checkpoints(
             new EfCheckpointStore<HiringDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 conversation.Id.ToString("D"),
-                cancellationToken
+                cancellationToken: cancellationToken
             )
         );
 

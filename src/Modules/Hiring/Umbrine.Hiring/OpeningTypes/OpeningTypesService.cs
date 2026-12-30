@@ -425,7 +425,6 @@ internal sealed class OpeningTypesService(
                 action,
                 "opening-type",
                 type.Id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(
                     new

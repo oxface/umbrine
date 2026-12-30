@@ -22,7 +22,7 @@ internal static class ObjectiveWriteLock
             cancellationToken
         );
         roadmap.RequireActive();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.roadmap_objectives WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {objective.Id} FOR UPDATE",
             cancellationToken
         );

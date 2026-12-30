@@ -1,17 +1,19 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.Hiring.Authoring;
 
 /// <summary>Persists and reads Hiring's ordered, versioned visible transcript payloads.</summary>
 /// <remarks>The caller supplies an admitted tenant/conversation, owns an open database transaction
-/// and serializes conversation writes. Append flushes all tracked changes through Gloaming's store
+/// and serializes conversation writes. Append saves all tracked changes and then the entry,
 /// without committing the transaction. Reads follow the store's bounded sequence cursor.
 /// This module never authorizes a conversation, advances a workflow or rewrites retained entries.
 /// Feature adapters keep their existing payload contracts, schema versions and generation provenance.</remarks>
 internal sealed class AuthoringTranscript<TPayload>(
     HiringDbContext database,
+    IDbContextFactory<HiringDbContext> contexts,
     string partitionKey,
     string conversationKey,
     string subject,
@@ -21,6 +23,7 @@ internal sealed class AuthoringTranscript<TPayload>(
 {
     private readonly EfConversationTranscript<HiringDbContext> store = new(
         database,
+        contexts,
         partitionKey,
         conversationKey
     );
@@ -33,6 +36,7 @@ internal sealed class AuthoringTranscript<TPayload>(
     )
     {
         Validate(type, schemaVersion);
+        await database.SaveChangesAsync(cancellationToken);
         await store.AppendAsync(
             Guid.CreateVersion7(at),
             type,

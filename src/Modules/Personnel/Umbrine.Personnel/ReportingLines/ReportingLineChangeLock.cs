@@ -12,7 +12,7 @@ internal static class ReportingLineChangeLock
     )
     {
         var key = $"personnel-reporting-lines/{db.RequiredOrganization:D}";
-        return db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );

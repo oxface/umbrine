@@ -44,7 +44,7 @@ internal sealed partial class PerformanceReviews
         );
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var settingsLock = $"review-recurrence:{db.RequiredOrganization:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({settingsLock}, 0))",
             cancellationToken
         );
@@ -366,7 +366,7 @@ internal sealed partial class PerformanceReviews
     private Task<int> LockReviewPersonAsync(Guid personId, CancellationToken cancellationToken)
     {
         var key = $"{db.RequiredOrganization:D}:{personId:D}";
-        return db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );

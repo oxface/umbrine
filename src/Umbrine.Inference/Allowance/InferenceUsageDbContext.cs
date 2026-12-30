@@ -18,21 +18,6 @@ public sealed class InferenceUsageDbContext(DbContextOptions<InferenceUsageDbCon
     internal DbSet<OrganizationInferenceSetting> OrganizationSettings =>
         Set<OrganizationInferenceSetting>();
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.ValidateAuditChanges();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateAuditChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new InferenceUsageConfiguration());

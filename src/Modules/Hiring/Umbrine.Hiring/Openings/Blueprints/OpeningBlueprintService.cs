@@ -106,7 +106,6 @@ internal sealed class OpeningBlueprintService(
                 action,
                 "opening-blueprint",
                 target.OpeningId.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(
                     new

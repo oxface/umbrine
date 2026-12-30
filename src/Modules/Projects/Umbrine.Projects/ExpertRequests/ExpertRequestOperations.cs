@@ -240,7 +240,7 @@ internal sealed partial class ExpertRequestOperations(
 
     private Guid UserId() =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
+        && Guid.TryParseExact(actor.Id.Value, "D", out var id)
             ? id
             : throw new AccessDeniedException();
 

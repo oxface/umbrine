@@ -37,7 +37,7 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
                 .GenerateProposalAsync(type.Slug, new(type.Version, "Create a checklist"), Token);
             await scope
                 .GetRequiredService<HiringDbContext>()
-                .Database.ExecuteSqlInterpolatedAsync(
+                .Database.ExecuteSqlAsync(
                     $"UPDATE hiring.opening_type_conversations SET \"WorkflowVersion\" = 'unsupported', \"CatalogueJson\" = '{{}}'::jsonb WHERE \"OrganizationId\" = {organization} AND \"Id\" = {conversation.Id}",
                     Token
                 );

@@ -53,15 +53,6 @@ public sealed class OrganizationOperationsDbContext(
             row.OccurredAt,
         });
     }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateAuditChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
 }
 
 public sealed class OrganizationOperationsDesignTimeFactory

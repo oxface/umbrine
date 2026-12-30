@@ -238,7 +238,7 @@ internal sealed partial class Probations(
     private async Task<Actor> GetActorAsync(CancellationToken cancellationToken)
     {
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var id))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var id))
             throw new AccessDeniedException();
 
         var member = await members.FindAsync(id, cancellationToken);
@@ -285,7 +285,7 @@ internal sealed partial class Probations(
         CancellationToken cancellationToken
     )
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM personnel.probation_cases WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} FOR UPDATE",
             cancellationToken
         );
@@ -315,7 +315,6 @@ internal sealed partial class Probations(
                 action,
                 subject,
                 id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(data, data.GetType()),
                 tenantKey: db.RequiredOrganization.ToString("D")

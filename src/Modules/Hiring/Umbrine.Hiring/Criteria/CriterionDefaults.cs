@@ -79,7 +79,6 @@ internal sealed class CriterionDefaults(
                 "criterion-defaults.updated",
                 "criterion-defaults",
                 db.RequiredOrganization.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(result),
                 tenantKey: db.RequiredOrganization.ToString("D")

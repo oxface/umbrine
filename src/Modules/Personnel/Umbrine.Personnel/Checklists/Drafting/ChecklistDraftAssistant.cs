@@ -155,7 +155,7 @@ internal sealed partial class ChecklistDraftAssistant(
     // private conversation owner from ever being a non-person or an unparseable identifier.
     private Guid OwnerId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
+        && Guid.TryParseExact(actor.Id.Value, "D", out var id)
             ? id
             : throw new AccessDeniedException();
 

@@ -1,6 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
@@ -193,25 +193,8 @@ public sealed class PersonnelDbContext(
 
     /// <summary>Serializes date-sensitive Personnel writes and authorization against the same person.</summary>
     internal Task<int> LockPersonAsync(Guid personId, CancellationToken cancellationToken) =>
-        Database.ExecuteSqlInterpolatedAsync(
+        Database.ExecuteSqlAsync(
             $"SELECT 1 FROM personnel.people WHERE \"OrganizationId\" = {RequiredOrganization} AND \"Id\" = {personId} FOR UPDATE",
             cancellationToken
         );
-
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.ValidateTenantChanges(() => RequiredOrganization);
-        this.ValidateAuditChanges();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateTenantChanges(() => RequiredOrganization);
-        this.ValidateAuditChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
 }

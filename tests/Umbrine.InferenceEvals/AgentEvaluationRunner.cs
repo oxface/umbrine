@@ -89,7 +89,7 @@ public static partial class EvaluationRunner
                 IncludeJudges = settings.Judge,
                 AttemptTimeout = TimeSpan.FromSeconds(settings.TimeoutSeconds),
             },
-            stop.Token
+            cancellationToken: stop.Token
         );
         // Gloaming awaits cooperative cleanup and returns cancellation/failure evidence.
         // Persist it without the cancelled run token, then return a failing process status.

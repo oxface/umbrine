@@ -22,7 +22,7 @@ internal sealed class HiringDefinitionLocks(HiringDbContext db)
                 return;
 
             await db
-                .OpeningTypes.FromSqlInterpolated(
+                .OpeningTypes.FromSql(
                     $"SELECT * FROM hiring.opening_types WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Slug\" = ANY({ordered}) ORDER BY \"Slug\" FOR SHARE NOWAIT"
                 )
                 .AsNoTracking()
@@ -56,7 +56,7 @@ internal sealed class HiringDefinitionLocks(HiringDbContext db)
                 return;
 
             await db
-                .Criteria.FromSqlInterpolated(
+                .Criteria.FromSql(
                     $"SELECT * FROM hiring.criteria WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Slug\" = ANY({ordered}) ORDER BY \"Slug\" FOR SHARE NOWAIT"
                 )
                 .AsNoTracking()
@@ -74,7 +74,7 @@ internal sealed class HiringDefinitionLocks(HiringDbContext db)
         {
             EnsureTransaction();
             criterion = await db
-                .Criteria.FromSqlInterpolated(
+                .Criteria.FromSql(
                     $"SELECT * FROM hiring.criteria WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Slug\" = {slug} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken);

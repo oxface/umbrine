@@ -14,6 +14,7 @@ namespace Umbrine.Hiring.OpeningTypes.Authoring;
 
 internal sealed class OpeningTypeConversations(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     IOpeningTypeAuthoring authoring,
     OpeningTypeAuthorization openingTypeAuthorization,
     ICriterionDefaults defaults,
@@ -292,7 +293,7 @@ internal sealed class OpeningTypeConversations(
         try
         {
             row = await db
-                .OpeningTypeConversations.FromSqlInterpolated(
+                .OpeningTypeConversations.FromSql(
                     $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningTypeAuthoringWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -368,7 +369,7 @@ internal sealed class OpeningTypeConversations(
         );
 
     private OpeningTypeTranscript CreateTranscript(OpeningTypeConversationRow row) =>
-        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+        new(db, contexts, db.RequiredOrganizationKey, row.Id.ToString("D"));
 
     private Task AppendTranscriptEntryAsync(
         OpeningTypeConversationRow row,

@@ -61,7 +61,7 @@ internal sealed partial class HistoricalBaselines(
     {
         var person = await ownAuthorization.RequireSelfAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.historical_assessments WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"PersonId\" = {person.Id} AND \"Slug\" = {assessmentSlug} FOR UPDATE",
             cancellationToken
         );
@@ -165,13 +165,13 @@ internal sealed partial class HistoricalBaselines(
     {
         var actor = await ReviewerAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.historical_baselines WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} FOR UPDATE",
             cancellationToken
         );
         var row = await RequiredRequestAsync(id, cancellationToken);
         await AdmitReviewAsync(row, actor, cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.historical_assessments WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {row.AssessmentId} FOR SHARE",
             cancellationToken
         );
@@ -275,7 +275,7 @@ internal sealed partial class HistoricalBaselines(
             throw new AccessDeniedException();
 
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var user))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var user))
             throw new AccessDeniedException();
 
         var member = await members.FindAsync(user, cancellationToken);

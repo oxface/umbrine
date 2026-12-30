@@ -71,7 +71,6 @@ internal static class AccessAudit
                 action,
                 subjectType,
                 subject.ToString("D"),
-                "accepted",
                 details is OrganizationWorkingCalendarChangedV2 ? 2 : 1,
                 JsonSerializer.SerializeToElement(details, details.GetType()),
                 tenantKey: organizationId?.ToString("D")

@@ -1,6 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.TimeReporting.Drafting;
 
@@ -100,22 +100,5 @@ public sealed class TimeReportingDbContext(
         var history = modelBuilder.ConfigureAudit(Schema, "history");
         history.Property(row => row.Details).HasColumnType("jsonb");
         history.HasQueryFilter(row => row.TenantKey == OrganizationKey);
-    }
-
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.ValidateTenantChanges(() => OrganizationId);
-        this.ValidateAuditChanges();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateTenantChanges(() => OrganizationId);
-        this.ValidateAuditChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 }

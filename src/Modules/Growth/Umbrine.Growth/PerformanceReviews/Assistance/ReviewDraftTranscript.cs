@@ -1,28 +1,36 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
 
 namespace Umbrine.Growth.PerformanceReviews.Assistance;
 
 /// <summary>Growth's private visible payloads, in the caller's locked conversation transaction.</summary>
-/// <remarks>Append flushes tracked changes without committing. Native stores own sequence and append-only enforcement.</remarks>
-internal sealed class ReviewDraftTranscript(GrowthDbContext db, ReviewDraftConversationRow row)
+/// <remarks>Append saves tracked changes and then the entry, without committing. Native stores own sequence and append-only enforcement.</remarks>
+internal sealed class ReviewDraftTranscript(
+    GrowthDbContext db,
+    IDbContextFactory<GrowthDbContext> contexts,
+    ReviewDraftConversationRow row
+)
 {
     private readonly EfConversationTranscript<GrowthDbContext> store = new(
         db,
+        contexts,
         db.RequiredOrganizationKey,
         row.Id.ToString("D")
     );
 
-    internal Task AppendAsync(
+    internal async Task AppendAsync(
         string type,
         string text,
         ReviewDraftProposal? proposal,
         DateTimeOffset at,
         CancellationToken cancellationToken
-    ) =>
-        store.AppendAsync(
+    )
+    {
+        await db.SaveChangesAsync(cancellationToken);
+        await store.AppendAsync(
             Guid.CreateVersion7(at),
             type,
             1,
@@ -39,6 +47,7 @@ internal sealed class ReviewDraftTranscript(GrowthDbContext db, ReviewDraftConve
             at,
             cancellationToken
         );
+    }
 
     internal async Task<ReviewAssistantMessage[]> ReadAsync(CancellationToken cancellationToken)
     {

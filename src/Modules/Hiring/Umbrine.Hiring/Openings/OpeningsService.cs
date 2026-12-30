@@ -226,7 +226,6 @@ internal sealed class OpeningsService(
                 action,
                 "opening",
                 opening.Id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(
                     new { Opening = detail, ProposalSource = conversationId }
