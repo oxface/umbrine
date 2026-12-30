@@ -29,28 +29,29 @@ or a recorded decision is not an ask.
 ## When work waits for the maintainer
 
 - An ask from the list above.
-- A change ready for review: its review package is complete and the agent review passed on the
-  exact head.
+- A change ready for [maintainer review](../../AGENTS.md#delivery), with its review package
+  complete.
 - A manual operation agents can't perform: elevated commands, GitHub actions reserved for the
-  maintainer (approvals, marking ready, merging, settings, secrets), credentials or access. Give the
+  maintainer (approvals, merging, settings, secrets), credentials or access. Give the
   exact command, why an agent can't run it, and what it unblocks.
-- Stuck work: retries are exhausted, or two distinct fix attempts failed, and no agent can resolve
-  it.
-- A capability request to an upstream project such as Gloaming. The maintainer routes it.
+- Stuck work. For CI on a pull request, ask after two failed fixes, without further condition. For
+  other work, ask when retries are exhausted, or two distinct fix attempts failed, and no agent can
+  resolve it.
+- An issue that needs an [approval](issue-process.md#labels), and a decision to decline one.
 
-Unfinished agent work is a dependency between work items, not a maintainer block.
+Unfinished agent work is a dependency between changes, not a maintainer block.
 
 ## Batch requests
 
-- **Record at once, notify later.** Mark each ask on the work item as soon as it arises, so the
-  board stays accurate. Only the message to the maintainer waits.
-- **Send one digest at a natural stop:** every tracked work item is done, waiting on the
+- **Record at once, notify later.** Mark each ask on the change as soon as it arises, so the
+  record stays accurate. Only the message to the maintainer waits.
+- **Send one digest at a natural stop:** every tracked change is done, waiting on the
   maintainer, or waiting for maintainer review.
-- **Send early when** an answer unblocks the critical path or three or more work items; the
+- **Send early when** an answer unblocks the critical path or three or more changes; the
   remaining work will take more than about two hours while something waits; an item is security-
   or time-sensitive; or the oldest pending item has waited 24 hours.
-- **Between digests,** keep every unblocked item moving and prepare cheap groundwork for the
-  recommended option. Don't send per-item notifications that bypass the digest.
+- **Between digests,** keep every unblocked change moving and prepare cheap groundwork for the
+  recommended option. Don't send per-change notifications that bypass the digest.
 
 Order the digest as follows, sorting each part by how much it unblocks:
 
@@ -64,20 +65,19 @@ Order the digest as follows, sorting each part by how much it unblocks:
 
 ## Review package
 
-A slice groups related changes into one reviewable change and one PR. Keep slices independent of
-other open PRs where possible; if they must stack, state the merge order. Present a slice only after
-its agent review passed on the exact head. Each package contains:
+An approval and its evidence also cover a later head that only merges `main` without conflicts;
+when `main` changed something the change relies on, the reviewer rechecks. Each package contains:
 
 1. **A report in the PR body:**
    - affected behaviors: new, changed and removed, in user-visible terms;
-   - ADRs added, amended or superseded, with links;
+   - ADRs added, amended or superseded in a slice, with links;
    - new mechanisms, patterns and dependencies, citing the maintainer's approval;
    - decisions made for the maintainer;
    - what was not tested;
    - merge danger: whether the change is reversible and what it can affect;
    - files that deserve a line-by-line read;
    - merge order relative to other open PRs.
-2. **A draft PR** with its exact head commit.
+2. **The PR** and its exact head commit.
 3. **Evidence** for every new or affected behavior, produced on that exact head:
    - Playwright videos and/or screenshots from the isolated E2E AppHost, using its prepared
      disposable accounts (see the [browser skill](../../.agents/skills/umbrine-browser/SKILL.md)).
@@ -87,13 +87,17 @@ its agent review passed on the exact head. Each package contains:
 
 Evidence lets the maintainer review by watching instead of testing by hand, and shows that the
 agent actually exercised the change. A change without evidence isn't ready; list the missing checks
-as not run instead of presenting it. Keep screenshots and videos under ignored `.artifacts/` or on
-the work item, not in the PR. Record only behavior the change affects, because hosted E2E runs are
-serialized on the shared VM.
+as not run instead of presenting it. Keep screenshots and videos under the workspace's ignored
+`.artifacts/`, not in the public PR. Record only behavior the change affects, because hosted E2E
+runs are [serialized on the shared machine](../../orchestration/README.md#shared-machine-verification-resources).
 
-## Hermes mapping
+## In Orca
 
-Record asks on Blocked cards whose reason starts with `Owner action:`, and hand changes to native
-Review with the PR URL and head. The orchestrating chat sends the digest and shows evidence files
-inline. Before the digest, attach evidence to the card, because Hermes scratch storage is pruned
-after 24 hours of inactivity.
+A workspace's chat batches its own asks and hands over its own change. A chat that coordinates
+several workspaces sends one digest for all of them, and their agents report to it. Only the
+coordinator runs on Fable; implementers run on Sonnet or Opus, chosen by the complexity of the
+change. The coordinator starts each [agent review](../../AGENTS.md#delivery), giving `--worktree`
+the change's workspace selector instead of `current`, and passes the findings on. An implementer
+stops at the draft pull request. When the review step is satisfied, by an approval or a permitted
+skip, the coordinator releases the implementer to mark it ready and finish the hand-over. Keep
+evidence files until the pull request is merged.
