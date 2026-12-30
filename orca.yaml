@@ -1,0 +1,10 @@
+# Orca runs this when it creates a workspace with setup on, before the agent starts.
+# The commands are the ones in docs/architecture/implementation/03-foundation-implementation.md#development.
+# `pnpm hooks:install` also restores the local .NET tools.
+setupAgentStartupPolicy: wait-for-setup
+scripts:
+  setup: |
+    dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+    pnpm install --frozen-lockfile
+    npm ci --prefix orchestration/local
+    pnpm hooks:install
