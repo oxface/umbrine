@@ -14,7 +14,7 @@ internal sealed class BusinessRoleConfiguration : IEntityTypeConfiguration<Busin
         builder.Property(x => x.Name).HasMaxLength(100);
         builder.Property(x => x.NormalizedName).HasMaxLength(100).UseCollation("C");
         builder.HasIndex(x => new { x.OrganizationId, x.NormalizedName }).IsUnique();
-        builder.Property(x => x.Permissions).HasColumnType("text[]");
+        builder.PrimitiveCollection(x => x.Permissions).HasColumnType("text[]");
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder
             .HasOne<OrganizationRow>()

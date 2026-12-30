@@ -155,7 +155,7 @@ internal sealed partial class OrganizationStructureOperations(
         if (definitionToRetire is not null)
         {
             var key = OrganizationStructureChangeLock.KeyFor(member.OrganizationId);
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
                 cancellationToken
             );

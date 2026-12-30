@@ -27,7 +27,7 @@ internal sealed class InterviewerExpertiseConfiguration
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .AutoInclude();
         builder.Ignore(x => x.Technologies);
-        builder.Property<string[]>("technologies").HasColumnName("Technologies");
+        builder.PrimitiveCollection<string[]>("technologies").HasColumnName("Technologies");
     }
 }
 
@@ -40,7 +40,7 @@ internal sealed class OpeningInterviewerPoolConfiguration
         builder.HasKey(x => new { x.OrganizationId, x.OpeningId });
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Ignore(x => x.PersonIds);
-        builder.Property<Guid[]>("personIds").HasColumnName("PersonIds");
+        builder.PrimitiveCollection<Guid[]>("personIds").HasColumnName("PersonIds");
         builder
             .HasOne<Opening>()
             .WithMany()

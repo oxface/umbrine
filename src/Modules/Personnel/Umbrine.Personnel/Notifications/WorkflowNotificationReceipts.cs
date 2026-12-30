@@ -143,7 +143,7 @@ internal sealed class WorkflowNotificationReceipts(PersonnelDbContext db, TimePr
         WorkflowNotificationKey key,
         CancellationToken cancellationToken
     ) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
+        db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({DeliveryKey(source, userId, key)}, 0))",
             cancellationToken
         );

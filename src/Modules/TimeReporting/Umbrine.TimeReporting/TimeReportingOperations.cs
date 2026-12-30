@@ -31,7 +31,7 @@ internal sealed partial class TimeReportingOperations(
 {
     internal Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
+        && Guid.TryParseExact(actor.Id.Value, "D", out var id)
             ? id
             : throw new AccessDeniedException();
 

@@ -1,4 +1,4 @@
-using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Growth.Persistence;

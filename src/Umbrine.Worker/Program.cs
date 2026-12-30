@@ -1,4 +1,5 @@
-using Gloaming.Messaging.EntityFrameworkCore.Hosting;
+using Gloaming.Messaging.EntityFrameworkCore;
+using Gloaming.Messaging.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -15,8 +16,13 @@ var connection = builder.Configuration.GetConnectionString("Access")
 builder.Services.AddAccessDelivery(connection);
 CustomerDataProtection.Configure(builder);
 builder.AddInvitationEmail();
+builder.Services.AddEfOutboxConnectionSource<AccessDbContext>();
 builder.Services.AddOutboxWorker<AccessDbContext>(
-    new OutboxWorkerOptions(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1))
+    new WorkerPollingOptions
+    {
+        IdleDelay = TimeSpan.FromMilliseconds(200),
+        FailureDelay = TimeSpan.FromSeconds(1),
+    }
 );
 builder.Services.Configure<HostOptions>(options =>
     options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost

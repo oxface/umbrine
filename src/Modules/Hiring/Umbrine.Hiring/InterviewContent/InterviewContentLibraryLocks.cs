@@ -11,7 +11,7 @@ internal sealed class InterviewContentLibraryLocks(HiringDbContext db)
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Library adoption requires an open transaction.");
         var key = "umbrine:hiring-content:" + db.RequiredOrganizationKey;
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );

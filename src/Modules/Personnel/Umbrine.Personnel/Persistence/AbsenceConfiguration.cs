@@ -27,8 +27,8 @@ internal sealed class AbsenceConfiguration : IEntityTypeConfiguration<AbsenceRec
                 period.Property(value => value.Hours).HasColumnName("Hours").HasPrecision(4, 2);
             }
         );
-        builder.Property<Guid[]>("ApproverUserIds").HasColumnType("uuid[]");
-        builder.Property<Guid[]>("ApprovedUserIds").HasColumnType("uuid[]");
+        builder.PrimitiveCollection<Guid[]>("ApproverUserIds").HasColumnType("uuid[]");
+        builder.PrimitiveCollection<Guid[]>("ApprovedUserIds").HasColumnType("uuid[]");
         builder
             .Property<LeaveApprovalDecision[]>("ApprovalDecisions")
             .HasConversion(

@@ -34,7 +34,6 @@ internal static class OperationsAudit
                 action,
                 "operator",
                 subjectId.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(details),
                 tenantKey: organizationId.ToString("D")

@@ -13,6 +13,7 @@ namespace Umbrine.Hiring.InterviewContent.Authoring;
 
 internal sealed class InterviewContentConversations(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     IInterviewContentAuthoring authoring,
     InterviewContentAuthorization authorization,
     IInferenceChatClients clients,
@@ -313,7 +314,7 @@ internal sealed class InterviewContentConversations(
         try
         {
             row = await db
-                .InterviewContentConversations.FromSqlInterpolated(
+                .InterviewContentConversations.FromSql(
                     $"SELECT * FROM hiring.interview_content_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ItemId\" = {itemId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -374,7 +375,7 @@ internal sealed class InterviewContentConversations(
     }
 
     private InterviewContentTranscript CreateTranscript(InterviewContentConversationRow row) =>
-        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+        new(db, contexts, db.RequiredOrganizationKey, row.Id.ToString("D"));
 
     private Task AppendTranscriptEntryAsync(
         InterviewContentConversationRow row,

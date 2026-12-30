@@ -465,7 +465,7 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
         );
         await scope
             .GetRequiredService<HiringDbContext>()
-            .Database.ExecuteSqlInterpolatedAsync(
+            .Database.ExecuteSqlAsync(
                 $"INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\") VALUES ({data.Organization}, {other}, true, false, false, 1, now())",
                 Token
             );

@@ -154,7 +154,7 @@ internal sealed partial class OrganizationAccess
         var administrator = await requireAuthority(db, cancellationToken);
         // Different targets can carry an organization's last authorities. Serialize the decision
         // before locking the actor and target in the same order as business-grant writes.
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM access.organizations WHERE \"Id\" = {administrator.OrganizationId} FOR NO KEY UPDATE",
             cancellationToken
         );

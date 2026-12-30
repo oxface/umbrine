@@ -14,6 +14,7 @@ namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
 
 internal sealed class CandidateBriefConversations(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     ICandidateBriefAuthoring authoring,
     CandidateBriefAuthorization authorization,
     IInferenceChatClients clients,
@@ -296,7 +297,7 @@ internal sealed class CandidateBriefConversations(
         try
         {
             row = await db
-                .CandidateBriefConversations.FromSqlInterpolated(
+                .CandidateBriefConversations.FromSql(
                     $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {CandidateBriefWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -346,7 +347,7 @@ internal sealed class CandidateBriefConversations(
         );
 
     private CandidateBriefTranscript CreateTranscript(CandidateBriefConversationRow row) =>
-        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+        new(db, contexts, db.RequiredOrganizationKey, row.Id.ToString("D"));
 
     private Task AppendTranscriptEntryAsync(
         CandidateBriefConversationRow row,

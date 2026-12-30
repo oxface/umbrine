@@ -27,7 +27,6 @@ internal sealed class GrowthAudit(
                 action,
                 subjectType,
                 id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(new { Version = version, Snapshot = snapshot }),
                 tenantKey: db.RequiredOrganization.ToString("D")

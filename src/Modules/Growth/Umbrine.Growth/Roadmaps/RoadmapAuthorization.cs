@@ -20,7 +20,7 @@ internal sealed class RoadmapAuthorization(
         )
             throw new AccessDeniedException();
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var userId))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var userId))
             throw new AccessDeniedException();
         return await people.FindByUserAsync(userId, cancellationToken)
             ?? throw new GrowthValidationException("growth.roadmap.person-link-required");

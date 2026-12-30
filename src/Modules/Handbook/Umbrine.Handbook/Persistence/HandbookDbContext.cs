@@ -1,6 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Handbook.Drafting;
 using Umbrine.Handbook.Pages;
@@ -42,22 +42,5 @@ public sealed class HandbookDbContext(
         var history = modelBuilder.ConfigureAudit(Schema, "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
-    }
-
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.ValidateTenantChanges(() => RequiredOrganization);
-        this.ValidateAuditChanges();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateTenantChanges(() => RequiredOrganization);
-        this.ValidateAuditChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 }

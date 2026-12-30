@@ -38,7 +38,6 @@ public sealed class AccessHistoryTests(FoundationFixture fixture)
                 "organization.created",
                 "organization",
                 organization.Id.ToString("D"),
-                "accepted",
                 99,
                 JsonSerializer.SerializeToElement(
                     new { UnrecognizedPrivateField = "Do not render arbitrary JSON" }

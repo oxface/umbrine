@@ -257,7 +257,7 @@ public sealed class DailyWriteLimitTests(FoundationFixture fixture)
         await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var command = new NpgsqlCommand(
-            "SELECT count(*) FROM access.outbox_messages WHERE owner_key = @tenant",
+            "SELECT count(*) FROM access.outbox_messages WHERE tenant_key = @tenant",
             connection
         );
         command.Parameters.AddWithValue("tenant", organizationId.ToString("D"));

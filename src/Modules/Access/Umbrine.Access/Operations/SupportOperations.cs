@@ -52,7 +52,7 @@ internal sealed class SupportOperations(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // The workforce login can insert requests but has no grant on approval columns.
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO access.support_sessions
                 ("Id", "OrganizationId", "StaffIssuer", "StaffSubject", "OperatorName", "Reason", "RequestedAt", "Version")

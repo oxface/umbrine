@@ -1,5 +1,6 @@
-using Gloaming.Messaging.EntityFrameworkCore;
-using Gloaming.Messaging.EntityFrameworkCore.Postgres;
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Messaging;
+using Gloaming.Messaging.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Availability;
@@ -20,6 +21,7 @@ public static class AccessRegistration
         services.AddDbContextFactory<OrganizationAvailabilityDbContext>(options =>
             OrganizationAvailabilityDbContext.ConfigureOptions(options, connectionString)
         );
+        services.AddAuditSaveGuard<OrganizationAvailabilityDbContext>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<
             IOrganizationAvailabilityAdministration,
@@ -115,6 +117,7 @@ public static class AccessRegistration
                 postgres.MigrationsHistoryTable("__migrations", "access")
             )
         );
+        services.AddAuditSaveGuard<AccessDbContext>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }
@@ -122,10 +125,13 @@ public static class AccessRegistration
     private static void AddOperationsPersistence(
         IServiceCollection services,
         string connectionString
-    ) =>
+    )
+    {
         services.AddDbContextFactory<OrganizationOperationsDbContext>(options =>
             OrganizationOperationsDbContext.Configure(options, connectionString)
         );
+        services.AddAuditSaveGuard<OrganizationOperationsDbContext>();
+    }
 
     /// <summary>
     /// Registers the invitation outbox dispatcher. Ordinary sender failures retry after
@@ -142,7 +148,12 @@ public static class AccessRegistration
         var failureDelay = retryDelay ?? TimeSpan.FromSeconds(5);
         services.AddAccessPersistence(connectionString);
         services.AddPostgresOutboxDispatcher<AccessDbContext, InvitationEmailPublisher>(
-            new OutboxDispatchOptions(TimeSpan.FromSeconds(30), failureDelay)
+            AccessDbContext.Outbox,
+            new OutboxDispatchOptions
+            {
+                LeaseDuration = TimeSpan.FromSeconds(30),
+                RetryDelay = failureDelay,
+            }
         );
         services.AddSingleton(
             new InvitationDeliveryRetry(failureDelay, withheldRetryDelay ?? TimeSpan.FromMinutes(1))

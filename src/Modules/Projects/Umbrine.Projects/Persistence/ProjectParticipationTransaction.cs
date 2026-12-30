@@ -15,7 +15,7 @@ internal static class ProjectParticipationTransaction
         try
         {
             var key = $"projects:participation:{db.OrganizationId:D}";
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
                 cancellationToken
             );

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

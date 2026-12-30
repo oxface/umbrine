@@ -15,6 +15,7 @@ namespace Umbrine.Growth.PlanningAssistance;
 
 internal sealed class PlanningAssistance(
     GrowthDbContext db,
+    IDbContextFactory<GrowthDbContext> contexts,
     PlanningDraftSources sources,
     PlanningDraftRunner runner,
     MyRoadmap roadmaps,
@@ -111,7 +112,7 @@ internal sealed class PlanningAssistance(
         {
             db.PlanningDraftConversations.Add(row);
             await db.SaveChangesAsync(cancellationToken);
-            await new PlanningDraftTranscript(db, row).AppendAsync(
+            await new PlanningDraftTranscript(db, contexts, row).AppendAsync(
                 hasInstruction ? "instruction" : "activity",
                 hasInstruction ? request.Instruction : "drafting",
                 null,
@@ -172,7 +173,7 @@ internal sealed class PlanningAssistance(
             input,
             PlanningDraftAgent.Message
         );
-        var transcript = new PlanningDraftTranscript(db, row);
+        var transcript = new PlanningDraftTranscript(db, contexts, row);
         if (
             (await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user")
             >= AgentHistoryPolicy.MaximumConversationTurns
@@ -205,7 +206,7 @@ internal sealed class PlanningAssistance(
             row = await LockAsync(row.Id, row.Version, "review", cancellationToken);
             row.Version++;
             row.UpdatedAt = clock.GetUtcNow();
-            transcript = new PlanningDraftTranscript(db, row);
+            transcript = new PlanningDraftTranscript(db, contexts, row);
             await transcript.AppendAsync(
                 "instruction",
                 request.Instruction,
@@ -395,7 +396,7 @@ internal sealed class PlanningAssistance(
     {
         var key =
             $"growth:planning-draft-failure:{row.OrganizationId:D}:{row.OwnerId:D}:{target.Kind}:{target.RoadmapId:D}:{target.SkillSlug}:{target.ProfileSlug}";
-        return db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );
@@ -436,7 +437,7 @@ internal sealed class PlanningAssistance(
         row.Status = "review";
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
-        await new PlanningDraftTranscript(db, row).AppendAsync(
+        await new PlanningDraftTranscript(db, contexts, row).AppendAsync(
             "proposal",
             "proposal",
             row.Proposal!.Deserialize<GrowthPlanningProposal>(),
@@ -455,7 +456,7 @@ internal sealed class PlanningAssistance(
         row.Status = status;
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
-        await new PlanningDraftTranscript(db, row).AppendAsync(
+        await new PlanningDraftTranscript(db, contexts, row).AppendAsync(
             "activity",
             status,
             null,
@@ -484,7 +485,7 @@ internal sealed class PlanningAssistance(
         try
         {
             row = await db
-                .PlanningDraftConversations.FromSqlInterpolated(
+                .PlanningDraftConversations.FromSql(
                     $"SELECT * FROM growth.planning_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -516,13 +517,13 @@ internal sealed class PlanningAssistance(
             row.Status,
             row.Status == "review" && row.SourceKey != input.SourceKey(),
             row.Proposal?.Deserialize<GrowthPlanningProposal>(),
-            await new PlanningDraftTranscript(db, row).ReadAsync(cancellationToken)
+            await new PlanningDraftTranscript(db, contexts, row).ReadAsync(cancellationToken)
         );
 
     private Guid Owner()
     {
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var user))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var user))
             throw new AccessDeniedException();
         return user;
     }

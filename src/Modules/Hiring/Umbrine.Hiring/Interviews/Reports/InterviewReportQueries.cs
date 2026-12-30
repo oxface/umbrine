@@ -23,19 +23,19 @@ internal static class InterviewReportQueries
         CancellationToken cancellationToken
     )
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM hiring.interview_sessions WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {sessionId} FOR SHARE",
             cancellationToken
         );
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM hiring.interview_notes WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"SessionId\" = {sessionId} AND \"OwnerId\" = {ownerId} FOR SHARE",
             cancellationToken
         );
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM hiring.organization_interview_methods WHERE \"OrganizationId\" = {db.RequiredOrganization} FOR SHARE",
             cancellationToken
         );
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM hiring.personal_interview_methods WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"OwnerId\" = {ownerId} FOR SHARE",
             cancellationToken
         );

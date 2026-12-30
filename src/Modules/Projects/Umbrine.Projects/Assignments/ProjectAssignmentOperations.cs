@@ -224,7 +224,7 @@ internal sealed class ProjectAssignmentOperations(
         CancellationToken cancellationToken
     )
     {
-        var userId = Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
+        var userId = Guid.Parse(actors.Current.RequireIdentifiedActor().Id.Value);
         var person = await personnel.FindByUserAsync(userId, cancellationToken);
         if (person is null)
             return [];

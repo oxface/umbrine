@@ -245,7 +245,6 @@ internal sealed partial class People(
                 action,
                 "person",
                 row.Id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(details, details.GetType()),
                 tenantKey: row.OrganizationId.ToString("D")
@@ -270,7 +269,10 @@ internal sealed partial class People(
         {
             throw new PersonAccountConflictException("personnel.account.already-linked");
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException error)
+            when (error.GetBaseException()
+                    is not PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+            )
         {
             throw new PersonnelConflictException();
         }

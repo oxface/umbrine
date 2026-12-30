@@ -12,21 +12,6 @@ public sealed class OrganizationAvailabilityDbContext(
     internal DbSet<OrganizationRow> Organizations => Set<OrganizationRow>();
     internal DbSet<OrganizationAvailability> Availability => Set<OrganizationAvailability>();
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.ValidateAuditChanges();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateAuditChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
     internal static void ConfigureOptions(DbContextOptionsBuilder options, string connection) =>
         options.UseNpgsql(connection, postgres =>
             postgres.MigrationsHistoryTable("__availability_migrations", "access")

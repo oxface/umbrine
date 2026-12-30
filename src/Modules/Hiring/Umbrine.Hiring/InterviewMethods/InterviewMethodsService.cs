@@ -134,7 +134,6 @@ internal sealed class InterviewMethodsService(
                 subjectType + ".updated",
                 subjectType,
                 subjectId,
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(details),
                 tenantKey: db.RequiredOrganizationKey

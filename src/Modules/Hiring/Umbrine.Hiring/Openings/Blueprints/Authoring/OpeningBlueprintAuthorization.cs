@@ -10,7 +10,7 @@ internal sealed class OpeningBlueprintAuthorization(
 {
     internal Guid CurrentUserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParse(actor.Id!.Value, out var id)
+        && Guid.TryParse(actor.Id.Value, out var id)
             ? id
             : throw new AccessDeniedException();
 

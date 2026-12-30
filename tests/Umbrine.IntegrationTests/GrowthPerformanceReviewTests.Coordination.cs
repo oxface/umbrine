@@ -534,7 +534,7 @@ public sealed partial class GrowthPerformanceReviewTests
 
         // Assignment validation now rejects the subject, so seed the state a former link or older row could leave.
         await hr.GetRequiredService<GrowthDbContext>()
-            .Database.ExecuteSqlInterpolatedAsync(
+            .Database.ExecuteSqlAsync(
                 $"UPDATE growth.performance_reviews SET \"CoordinatorUserIds\" = {new[] { s.Employee, coordinator }} WHERE \"OrganizationId\" = {s.Organization} AND \"Id\" = {review.Id}",
                 Token
             );

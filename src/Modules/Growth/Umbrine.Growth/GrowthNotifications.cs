@@ -214,7 +214,7 @@ internal sealed class GrowthNotifications(
     }
 
     private Task<int> LockAsync(Guid userId, ReceiptKey key, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
+        db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({OccurrenceKey(userId, key)}, 0))",
             cancellationToken
         );

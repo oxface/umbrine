@@ -232,7 +232,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
                 "DELETE FROM hiring.history",
                 "UPDATE hiring.history SET action = 'rewritten'",
                 "DELETE FROM hiring.agent_checkpoints",
-                "UPDATE hiring.agent_history SET \"Messages\" = '[]'",
+                "UPDATE hiring.agent_history SET messages = '[]'",
                 "DELETE FROM hiring.conversation_entries",
                 "ALTER TABLE hiring.criteria ADD COLUMN forbidden text",
                 "SELECT * FROM hiring.__migrations",
@@ -348,12 +348,12 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         entry.Property("Id").CurrentValue = Guid.NewGuid();
         entry.Property("Slug").CurrentValue = "foreign";
         if (asynchronous)
-            await Assert.ThrowsAsync<Gloaming.Persistence.EntityFrameworkCore.TenantOwnershipException>(
+            await Assert.ThrowsAsync<Gloaming.Tenancy.EntityFrameworkCore.TenantOwnershipException>(
                 () =>
                     db.SaveChangesAsync(Token)
             );
         else
-            Assert.Throws<Gloaming.Persistence.EntityFrameworkCore.TenantOwnershipException>(() =>
+            Assert.Throws<Gloaming.Tenancy.EntityFrameworkCore.TenantOwnershipException>(() =>
                 db.SaveChanges()
             );
     }

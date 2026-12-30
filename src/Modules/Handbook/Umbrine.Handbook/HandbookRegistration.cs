@@ -1,3 +1,5 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -20,6 +22,8 @@ public static class HandbookRegistration
         services.AddDbContext<HandbookDbContext>(options =>
             options.UseHandbookDatabase(connectionString)
         );
+        services.AddTenantOwnershipSaveGuard<HandbookDbContext>();
+        services.AddAuditSaveGuard<HandbookDbContext>();
         services.AddScoped<IHandbookReader, HandbookReader>();
         services.AddScoped<IWorkflowNoticeSource, HandbookNotices>();
         services.AddScoped<IHandbookAuthoring, HandbookAuthoring>();

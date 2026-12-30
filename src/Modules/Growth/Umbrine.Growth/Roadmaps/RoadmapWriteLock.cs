@@ -15,7 +15,7 @@ internal static class RoadmapWriteLock
         CancellationToken cancellationToken
     )
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.roadmaps WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {roadmapId} FOR UPDATE",
             cancellationToken
         );

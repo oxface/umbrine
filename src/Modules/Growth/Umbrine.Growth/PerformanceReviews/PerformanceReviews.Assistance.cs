@@ -195,7 +195,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         {
             db.ReviewDraftConversations.Add(row);
             await db.SaveChangesAsync(cancellationToken);
-            await new ReviewDraftTranscript(db, row).AppendAsync(
+            await new ReviewDraftTranscript(db, contexts, row).AppendAsync(
                 "instruction",
                 request.Instruction,
                 null,
@@ -244,7 +244,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             row.Status = "failed";
             row.UpdatedAt = clock.GetUtcNow();
             row.Version++;
-            await new ReviewDraftTranscript(db, row).AppendAsync(
+            await new ReviewDraftTranscript(db, contexts, row).AppendAsync(
                 "activity",
                 "failed",
                 null,
@@ -266,7 +266,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         row.Status = "review";
         row.UpdatedAt = clock.GetUtcNow();
         row.Version++;
-        await new ReviewDraftTranscript(db, row).AppendAsync(
+        await new ReviewDraftTranscript(db, contexts, row).AppendAsync(
             "proposal",
             "proposal",
             row.Proposal!.Deserialize<ReviewDraftProposal>(),
@@ -300,7 +300,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             request.Instruction,
             cancellationToken
         );
-        var transcript = new ReviewDraftTranscript(db, row);
+        var transcript = new ReviewDraftTranscript(db, contexts, row);
         if (
             (await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user")
             >= AgentHistoryPolicy.MaximumConversationTurns
@@ -348,7 +348,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             );
             row.UpdatedAt = clock.GetUtcNow();
             row.Version++;
-            transcript = new ReviewDraftTranscript(db, row);
+            transcript = new ReviewDraftTranscript(db, contexts, row);
             await transcript.AppendAsync(
                 "instruction",
                 request.Instruction,
@@ -471,7 +471,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         row.Status = "applied";
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
-        await new ReviewDraftTranscript(db, row).AppendAsync(
+        await new ReviewDraftTranscript(db, contexts, row).AppendAsync(
             "activity",
             "applied",
             null,
@@ -503,7 +503,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         row.Status = "discarded";
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
-        await new ReviewDraftTranscript(db, row).AppendAsync(
+        await new ReviewDraftTranscript(db, contexts, row).AppendAsync(
             "activity",
             "discarded",
             null,
@@ -536,7 +536,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
     {
         var key =
             $"growth:review-draft-failure:{row.OrganizationId:D}:{row.OwnerId:D}:{row.ReviewId:D}:{row.Kind}:{row.ParticipantId:D}";
-        return db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );
@@ -573,7 +573,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         try
         {
             row = await db
-                .ReviewDraftConversations.FromSqlInterpolated(
+                .ReviewDraftConversations.FromSql(
                     $"SELECT * FROM growth.review_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ReviewId\" = {reviewId} AND \"OwnerId\" = {user} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -605,7 +605,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             row.Status,
             row.SourceKey != input.SourceKey(),
             row.Proposal?.Deserialize<ReviewDraftProposal>(),
-            await new ReviewDraftTranscript(db, row).ReadAsync(cancellationToken),
+            await new ReviewDraftTranscript(db, contexts, row).ReadAsync(cancellationToken),
             row.CoverageSource?.Deserialize<ReviewCoverageContext>()
         );
 }

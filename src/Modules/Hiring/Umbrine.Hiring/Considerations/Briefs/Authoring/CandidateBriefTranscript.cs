@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Persistence;
@@ -7,12 +8,14 @@ namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
 // Hiring owns visible payload admission and projection; Gloaming owns ordered storage.
 internal sealed class CandidateBriefTranscript(
     HiringDbContext database,
+    IDbContextFactory<HiringDbContext> contexts,
     string partitionKey,
     string conversationKey
 )
 {
     private readonly AuthoringTranscript<Payload> store = new(
         database,
+        contexts,
         partitionKey,
         conversationKey,
         "candidate-brief",

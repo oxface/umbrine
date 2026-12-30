@@ -23,7 +23,7 @@ internal sealed class ObjectiveAssistanceSources(
     internal async Task<ObjectiveReviewActor> ActorAsync(CancellationToken cancellationToken)
     {
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var userId))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var userId))
             throw new AccessDeniedException();
         var person = await people.FindByUserAsync(userId, cancellationToken)
             ?? throw new AccessDeniedException();

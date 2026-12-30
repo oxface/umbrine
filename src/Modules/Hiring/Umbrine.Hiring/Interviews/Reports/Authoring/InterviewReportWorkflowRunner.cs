@@ -2,6 +2,7 @@ using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Microsoft.Agents.AI.Workflows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Umbrine.Hiring.Authoring;
@@ -18,6 +19,7 @@ namespace Umbrine.Hiring.Interviews.Reports.Authoring;
 /// <remarks>The caller owns authorization, conversation locking and an open transaction. Discard this scoped execution state after rollback.</remarks>
 internal sealed partial class InterviewReportWorkflowRunner(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     IInferenceChatClients clients,
     IInferenceAllowance allowance,
     ILogger<InterviewReportWorkflowRunner> logger
@@ -40,11 +42,13 @@ internal sealed partial class InterviewReportWorkflowRunner(
 
         var graph = BuildWorkflow(client, conversation);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
+        // The Gloaming stores save only their own rows.
+        await db.SaveChangesAsync(cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(
             graph,
             input,
             manager,
-            ObserveWorkflowEvent,
+            new WorkflowEventObserver(ObserveWorkflowEvent),
             cancellationToken
         );
         CapturePendingReview(conversation, events);
@@ -68,6 +72,8 @@ internal sealed partial class InterviewReportWorkflowRunner(
             db.RequiredOrganization
         );
         var graph = BuildWorkflow(client, conversation);
+        // The Gloaming stores save only their own rows.
+        await db.SaveChangesAsync(cancellationToken);
         var events = await NativeWorkflowExecution.ResumeAsync<
             InterviewReportReviewRequest,
             AuthoringReviewResponse<InterviewReportDraftInput>
@@ -77,7 +83,7 @@ internal sealed partial class InterviewReportWorkflowRunner(
             CreateCheckpointManager(conversation, cancellationToken),
             conversation.RequestId ?? throw new HiringConflictException(),
             decision,
-            ObserveWorkflowEvent,
+            new WorkflowEventObserver(ObserveWorkflowEvent),
             cancellationToken
         );
         if (decision.Decision == AuthoringReviewDecision.Refine)
@@ -99,6 +105,7 @@ internal sealed partial class InterviewReportWorkflowRunner(
             conversation.Deployment,
             history: new EfChatHistoryProvider<HiringDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 conversation.Id.ToString("D"),
                 "hiring-interview-report",
@@ -113,9 +120,10 @@ internal sealed partial class InterviewReportWorkflowRunner(
         NativeWorkflowExecution.Checkpoints(
             new EfCheckpointStore<HiringDbContext>(
                 db,
+                contexts,
                 db.RequiredOrganizationKey,
                 conversation.Id.ToString("D"),
-                cancellationToken
+                cancellationToken: cancellationToken
             )
         );
 

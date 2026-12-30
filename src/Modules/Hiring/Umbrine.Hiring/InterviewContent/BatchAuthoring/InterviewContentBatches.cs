@@ -14,6 +14,7 @@ namespace Umbrine.Hiring.InterviewContent.BatchAuthoring;
 
 internal sealed class InterviewContentBatches(
     HiringDbContext db,
+    IDbContextFactory<HiringDbContext> contexts,
     InterviewContentAuthorization authorization,
     ICriteriaService criteria,
     InterviewContentSources sources,
@@ -282,7 +283,7 @@ internal sealed class InterviewContentBatches(
         try
         {
             var row = await db
-                .InterviewContentBatches.FromSqlInterpolated(
+                .InterviewContentBatches.FromSql(
                     $"SELECT * FROM hiring.interview_content_batches WHERE \"OrganizationId\" = {organization} AND \"Id\" = {id} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
                 )
                 .SingleOrDefaultAsync(cancellationToken)
@@ -310,7 +311,7 @@ internal sealed class InterviewContentBatches(
         );
 
     private InterviewContentBatchTranscript Transcript(InterviewContentBatchRow row) =>
-        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+        new(db, contexts, db.RequiredOrganizationKey, row.Id.ToString("D"));
 
     private Task AppendActivityAsync(
         InterviewContentBatchRow row,

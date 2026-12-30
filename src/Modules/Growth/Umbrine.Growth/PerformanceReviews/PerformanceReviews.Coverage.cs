@@ -31,9 +31,11 @@ internal sealed partial class PerformanceReviews
             input.Coverage!,
             proposal,
             conversation.Model,
-            await new ReviewDraftTranscript(db, conversation).LastProposalPromptVersionAsync(
-                cancellationToken
-            ),
+            await new ReviewDraftTranscript(
+                db,
+                contexts,
+                conversation
+            ).LastProposalPromptVersionAsync(cancellationToken),
             input
                 .Review.Contributions.SingleOrDefault(x =>
                     x.ParticipantId == conversation.ParticipantId && x.SubmittedAt is null

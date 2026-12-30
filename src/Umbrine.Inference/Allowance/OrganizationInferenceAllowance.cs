@@ -157,7 +157,6 @@ internal sealed class OrganizationInferenceAllowance(InferenceUsageDbContext db,
                         "organization.inference-setting-changed",
                         "organization-inference-setting",
                         scope,
-                        "accepted",
                         1,
                         JsonSerializer.SerializeToElement(
                             new

@@ -17,7 +17,9 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(x => x.Slug).HasMaxLength(63).UseCollation("C");
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("ux_organizations_slug");
         builder.Property(x => x.TimeZoneId).HasMaxLength(100).HasDefaultValue("UTC");
-        builder.Property<int[]>("WorkingDayNumbers").HasDefaultValueSql("ARRAY[1, 2, 3, 4, 5]");
+        builder
+            .PrimitiveCollection<int[]>("WorkingDayNumbers")
+            .HasDefaultValueSql("ARRAY[1, 2, 3, 4, 5]");
         ConfigureHolidays(builder.Property<CalendarHoliday[]>("Holidays"));
         ConfigureHolidays(builder.Property<CalendarHoliday[]>("LocationHolidays"));
         builder.Property(x => x.IsDemo).HasDefaultValue(false);

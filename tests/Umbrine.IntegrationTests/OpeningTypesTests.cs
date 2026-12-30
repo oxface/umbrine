@@ -579,14 +579,13 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             var entry = db.Add(row);
             entry.Property("OrganizationId").CurrentValue = Guid.NewGuid();
             if (asynchronous)
-                await Assert.ThrowsAsync<Gloaming.Persistence.EntityFrameworkCore.TenantOwnershipException>(
+                await Assert.ThrowsAsync<Gloaming.Tenancy.EntityFrameworkCore.TenantOwnershipException>(
                     () =>
                         db.SaveChangesAsync(Token)
                 );
             else
-                Assert.Throws<Gloaming.Persistence.EntityFrameworkCore.TenantOwnershipException>(
-                    () =>
-                        db.SaveChanges()
+                Assert.Throws<Gloaming.Tenancy.EntityFrameworkCore.TenantOwnershipException>(() =>
+                    db.SaveChanges()
                 );
         }
     }

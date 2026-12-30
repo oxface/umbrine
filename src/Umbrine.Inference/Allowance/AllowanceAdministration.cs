@@ -69,7 +69,6 @@ internal sealed class AllowanceAdministration(InferenceUsageDbContext db, TimePr
                     "allowance.changed",
                     "allowance-policy",
                     scope,
-                    "accepted",
                     1,
                     JsonSerializer.SerializeToElement(
                         new AllowancePolicyChangedV1(

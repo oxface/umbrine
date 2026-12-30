@@ -6,6 +6,8 @@ using System.Xml.Linq;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
 using Gloaming.ActorIdentity;
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Messaging;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.AspNetCore.Authentication;
@@ -150,7 +152,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             "Umbrine.Migrator",
             "bin",
             configuration,
-            "net10.0",
+            "net11.0",
             "Umbrine.Migrator.dll"
         );
         var start = new ProcessStartInfo("dotnet")
@@ -353,6 +355,7 @@ public sealed class FoundationFixture : IAsyncLifetime
                 pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
+        services.AddAuditSaveGuard<InferenceUsageDbContext>();
         services.AddScoped<IInferenceAllowance, InferenceAllowance>();
         services.AddSingleton<IInferenceChatClients>(InferenceClients);
         AddProtection(services);
@@ -371,10 +374,14 @@ public sealed class FoundationFixture : IAsyncLifetime
         services.AddSingleton(protection);
     }
 
-    public ServiceProvider DeliveryServices()
+    public ServiceProvider DeliveryServices(ILoggerProvider? logs = null)
     {
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            if (logs is not null)
+                logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs);
+        });
         services.AddAccessDelivery(WorkerConnectionString, TimeSpan.Zero, TimeSpan.Zero);
         AddProtection(services);
         services.AddSingleton<IInvitationEmailSender>(Emails);
@@ -387,12 +394,33 @@ public sealed class FoundationFixture : IAsyncLifetime
         {
             await using var provider = DeliveryServices();
             await using var scope = provider.CreateAsyncScope();
-            if (
-                await scope
-                    .ServiceProvider.GetRequiredService<IOutboxDispatcher<AccessDbContext>>()
-                    .DispatchNextAsync(CancellationToken.None) == OutboxDispatchResult.NoWork
-            )
+            var result = await DispatchNextEmailAsync(
+                scope.ServiceProvider,
+                CancellationToken.None
+            );
+            Assert.Equal(0, result.FailuresRecorded);
+            if (result.Claimed == 0)
                 return;
+        }
+    }
+
+    /// <summary>Dispatches at most one message on the scope's own connection.</summary>
+    internal static async Task<OutboxDispatchResult> DispatchNextEmailAsync(
+        IServiceProvider services,
+        CancellationToken cancellationToken
+    )
+    {
+        var db = services.GetRequiredService<AccessDbContext>();
+        var connection = await db.OpenDispatchConnectionAsync(cancellationToken);
+        try
+        {
+            return await services
+                .GetRequiredService<IOutboxDispatcher<AccessDbContext>>()
+                .DispatchAsync(connection, 1, cancellationToken);
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
         }
     }
 

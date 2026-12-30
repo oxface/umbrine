@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using Gloaming.Messaging.EntityFrameworkCore;
+using Gloaming.Messaging;
+using Gloaming.StorageVerification;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
@@ -34,7 +36,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         await install.ExecuteNonQueryAsync(Token);
         try
         {
-            await Assert.ThrowsAnyAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(() =>
+            await Assert.ThrowsAnyAsync<PostgresException>(() =>
                 admin
                     .GetRequiredService<IOrganizationInvitations>()
                     .CreateAsync("rollback@example.test", Token)
@@ -130,13 +132,10 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
 
         await using var delivery = fixture.DeliveryServices();
         await using var scope = delivery.CreateAsyncScope();
-        var dispatcher = scope.ServiceProvider.GetRequiredService<
-            IOutboxDispatcher<AccessDbContext>
-        >();
-        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
-        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
-        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
-        Assert.Equal(OutboxDispatchResult.NoWork, await dispatcher.DispatchNextAsync(Token));
+        Assert.Equal(1, (await DispatchAsync(scope)).Published);
+        Assert.Equal(1, (await DispatchAsync(scope)).Published);
+        Assert.Equal(1, (await DispatchAsync(scope)).Published);
+        Assert.Equal(0, (await DispatchAsync(scope)).Claimed);
         Assert.DoesNotContain(fixture.Emails.Messages, message =>
             message.Token == superseded.Token
         );
@@ -153,7 +152,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
             Token
         );
         var fresh = await invitations.CreateAsync(email, Token);
-        Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+        Assert.Equal(1, (await DispatchAsync(scope)).Published);
         Assert.Single(fixture.Emails.Messages, message => message.Token == fresh.Token);
     }
 
@@ -169,22 +168,19 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
             .GetRequiredService<IOrganizationInvitations>()
             .CreateAsync(email, Token);
         await SetOrganizationActiveAsync(organization.Id, false);
+        using var logs = new CapturedLogs(LogLevel.Trace);
         try
         {
-            await using var delivery = fixture.DeliveryServices();
+            await using var delivery = fixture.DeliveryServices(logs);
             await using var scope = delivery.CreateAsyncScope();
-            var dispatcher = scope.ServiceProvider.GetRequiredService<
-                IOutboxDispatcher<AccessDbContext>
-            >();
-            var withheld = await Assert.ThrowsAnyAsync<Exception>(() =>
-                dispatcher.DispatchNextAsync(Token)
-            );
-            Assert.DoesNotContain(email, withheld.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(name, withheld.Message, StringComparison.Ordinal);
-            Assert.DoesNotContain(invitation.Token, withheld.Message, StringComparison.Ordinal);
-            await Assert.ThrowsAnyAsync<Exception>(() => dispatcher.DispatchNextAsync(Token));
+            Assert.Equal(1, (await DispatchAsync(scope)).FailuresRecorded);
+            Assert.Equal(1, (await DispatchAsync(scope)).FailuresRecorded);
 
             var queued = await OutboxStateAsync(organization.Id);
+            Assert.Contains("attempt failed", logs.Text);
+            Assert.DoesNotContain(email, logs.Text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(name, logs.Text);
+            Assert.DoesNotContain(invitation.Token, logs.Text);
             Assert.Null(queued.DispatchedAt);
             Assert.Null(queued.DeadLetteredAt);
             Assert.Equal("organization-suspended", queued.LastFailureCode);
@@ -194,7 +190,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
             );
 
             await SetOrganizationActiveAsync(organization.Id, true);
-            Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+            Assert.Equal(1, (await DispatchAsync(scope)).Published);
             Assert.NotNull((await OutboxStateAsync(organization.Id)).DispatchedAt);
             Assert.Single(fixture.Emails.Messages, message => message.Token == invitation.Token);
         }
@@ -219,13 +215,10 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         {
             await using var delivery = fixture.DeliveryServices();
             await using var scope = delivery.CreateAsyncScope();
-            var dispatcher = scope.ServiceProvider.GetRequiredService<
-                IOutboxDispatcher<AccessDbContext>
-            >();
-            await Assert.ThrowsAnyAsync<Exception>(() => dispatcher.DispatchNextAsync(Token));
+            Assert.Equal(1, (await DispatchAsync(scope)).FailuresRecorded);
             await ExpireInvitationAsync(invitation.Invitation.Id);
 
-            Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+            Assert.Equal(1, (await DispatchAsync(scope)).Published);
             var completed = await OutboxStateAsync(organization.Id);
             Assert.NotNull(completed.DispatchedAt);
             Assert.Null(completed.DeadLetteredAt);
@@ -254,10 +247,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         {
             await using var delivery = fixture.DeliveryServices();
             await using var scope = delivery.CreateAsyncScope();
-            var dispatcher = scope.ServiceProvider.GetRequiredService<
-                IOutboxDispatcher<AccessDbContext>
-            >();
-            await Assert.ThrowsAsync<IOException>(() => dispatcher.DispatchNextAsync(Token));
+            Assert.Equal(1, (await DispatchAsync(scope)).FailuresRecorded);
 
             var queued = await OutboxStateAsync(organization.Id);
             Assert.Null(queued.DispatchedAt);
@@ -265,7 +255,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
             Assert.Equal("delivery-failed", queued.LastFailureCode);
 
             fixture.Emails.IsAvailable = true;
-            Assert.Equal(OutboxDispatchResult.Published, await dispatcher.DispatchNextAsync(Token));
+            Assert.Equal(1, (await DispatchAsync(scope)).Published);
             Assert.Single(fixture.Emails.Messages, message => message.Token == invitation.Token);
         }
         finally
@@ -427,6 +417,24 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
         await expire.ExecuteNonQueryAsync(Token);
     }
 
+    [Fact]
+    public async Task AccessDelivery_StorageVerification_FindsNoDifferenceInOutboxTable()
+    {
+        await using var delivery = fixture.DeliveryServices();
+        await using var connection = new NpgsqlConnection(fixture.WorkerConnectionString);
+        await connection.OpenAsync(Token);
+
+        var verified = await delivery.VerifyGloamingStorageAsync<AccessDbContext>(
+            connection,
+            Token
+        );
+
+        Assert.Equal(["outbox table access.outbox_messages"], verified);
+    }
+
+    private static Task<OutboxDispatchResult> DispatchAsync(AsyncServiceScope scope) =>
+        FoundationFixture.DispatchNextEmailAsync(scope.ServiceProvider, Token);
+
     private async Task<OutboxState> OutboxStateAsync(Guid organizationId)
     {
         await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
@@ -435,7 +443,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
             """
             SELECT dispatched_at, dead_lettered_at, last_failure_code, failures_since_redrive
             FROM access.outbox_messages
-            WHERE owner_key = @tenant
+            WHERE tenant_key = @tenant
             """,
             connection
         );

@@ -1,4 +1,4 @@
-using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -331,7 +331,7 @@ public sealed class OpeningPreparationTests(FoundationFixture fixture)
         await using var blocker = fixture.Services(data.Owner, data.Organization);
         var blockedDb = blocker.GetRequiredService<HiringDbContext>();
         await using var transaction = await blockedDb.Database.BeginTransactionAsync(Token);
-        await blockedDb.Database.ExecuteSqlInterpolatedAsync(
+        await blockedDb.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM hiring.openings WHERE \"OrganizationId\" = {data.Organization} AND \"Slug\" = {data.Opening.Slug} FOR UPDATE",
             Token
         );

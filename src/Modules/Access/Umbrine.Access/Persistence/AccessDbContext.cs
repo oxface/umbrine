@@ -1,6 +1,5 @@
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Messaging.EntityFrameworkCore;
-using Gloaming.Messaging.EntityFrameworkCore.Postgres;
+using Gloaming.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Structure;
 
@@ -9,6 +8,8 @@ namespace Umbrine.Access.Persistence;
 // The pre-admission global registry. Every organization query is explicitly scoped by the operation.
 public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) : DbContext(options)
 {
+    internal static readonly StorageTable Outbox = new("access", "outbox_messages");
+
     internal DbSet<BusinessGrantRow> BusinessGrants => Set<BusinessGrantRow>();
     internal DbSet<BusinessRoleRow> BusinessRoles => Set<BusinessRoleRow>();
     internal DbSet<BusinessRoleMembershipRow> BusinessRoleMemberships =>
@@ -29,23 +30,6 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         Guid invitationId
     ) => throw new NotSupportedException();
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.ValidateAuditChanges();
-        this.ValidateOutboxChanges();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default
-    )
-    {
-        this.ValidateAuditChanges();
-        this.ValidateOutboxChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("access");
@@ -54,7 +38,6 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
             .HasName("invitation_superseded_by_readmission")
             .HasSchema("access")
             .IsNullable(false);
-        modelBuilder.ConfigurePostgresOutbox("access", "outbox_messages");
         modelBuilder
             .ConfigureAudit("access", "history")
             .Property(x => x.Details)

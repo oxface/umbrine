@@ -21,7 +21,7 @@ internal sealed class AssignmentRequestNotices(
     {
         if (
             actors.Current.RequireIdentifiedActor() is not { Kind: ActorKind.Human } actor
-            || !Guid.TryParseExact(actor.Id!.Value, "D", out var userId)
+            || !Guid.TryParseExact(actor.Id.Value, "D", out var userId)
         )
             return [];
 

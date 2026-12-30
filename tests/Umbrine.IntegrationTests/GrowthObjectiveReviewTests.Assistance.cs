@@ -286,10 +286,10 @@ public sealed partial class GrowthObjectiveReviewTests
             await using var command = new Npgsql.NpgsqlCommand(
                 """
                 UPDATE growth.conversation_entries
-                SET "Payload" = jsonb_set("Payload"::jsonb, '{promptVersion}', to_jsonb(@version::text), false)::text
-                WHERE "PartitionKey" = @organization AND "ConversationKey" = @conversation
-                  AND "Id" = @id AND "Type" = 'proposal' AND "SchemaVersion" = 1
-                  AND "Payload"::jsonb ? 'promptVersion'
+                SET payload = jsonb_set(payload::jsonb, '{promptVersion}', to_jsonb(@version::text), false)::text
+                WHERE partition_key = @organization AND conversation_key = @conversation
+                  AND id = @id AND type = 'proposal' AND schema_version = 1
+                  AND payload::jsonb ? 'promptVersion'
                 """,
                 connection
             );

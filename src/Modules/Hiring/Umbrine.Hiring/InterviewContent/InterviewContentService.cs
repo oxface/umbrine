@@ -442,7 +442,6 @@ internal sealed partial class InterviewContentService(
                 action,
                 "interview-content",
                 item.Id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(
                     new { Revision = revision.ToDetail(), ProposalSource = conversation }

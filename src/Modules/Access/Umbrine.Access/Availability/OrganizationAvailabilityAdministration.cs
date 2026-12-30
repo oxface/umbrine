@@ -40,7 +40,7 @@ internal sealed class OrganizationAvailabilityAdministration(
 
         // Order the first change and later revisions by immutable organization ID.
         var key = $"access:organization-availability:{organizationId:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );
@@ -78,7 +78,6 @@ internal sealed class OrganizationAvailabilityAdministration(
                 Action,
                 SubjectType,
                 tenantKey,
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(details),
                 tenantKey: tenantKey

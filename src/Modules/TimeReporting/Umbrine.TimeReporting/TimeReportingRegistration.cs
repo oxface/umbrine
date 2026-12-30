@@ -1,3 +1,5 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -17,6 +19,8 @@ public static class TimeReportingRegistration
         services.AddDbContext<TimeReportingDbContext>(options =>
             options.UseTimeReportingDatabase(connectionString)
         );
+        services.AddTenantOwnershipSaveGuard<TimeReportingDbContext>();
+        services.AddAuditSaveGuard<TimeReportingDbContext>();
         services.AddSingleton(
             new BusinessPermissionDefinition(TimeReportingPermissions.ManageSettings)
         );

@@ -61,7 +61,7 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         var database = reloaded.GetRequiredService<GrowthDbContext>();
         var foreignReference = await Assert.ThrowsAsync<PostgresException>(() =>
-            database.Database.ExecuteSqlInterpolatedAsync(
+            database.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO growth.assessor_capability_skills ("OrganizationId", "PersonId", "SkillId")
                 SELECT "OrganizationId", "PersonId", {foreignSkill.Id}

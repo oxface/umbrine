@@ -310,15 +310,15 @@ public sealed partial class GrowthPerformanceReviewTests
         await connection.OpenAsync(Token);
         await using var query = new NpgsqlCommand(
             """
-            SELECT c."Status", t."Payload"::jsonb->>'text', EXISTS (
+            SELECT c."Status", t.payload::jsonb->>'text', EXISTS (
                 SELECT FROM growth.conversation_entries activity
-                WHERE activity."PartitionKey" = t."PartitionKey"
-                    AND activity."ConversationKey" = t."ConversationKey"
-                    AND activity."Type" = 'activity' AND activity."Payload"::jsonb->>'text' = 'failed'
+                WHERE activity.partition_key = t.partition_key
+                    AND activity.conversation_key = t.conversation_key
+                    AND activity.type = 'activity' AND activity.payload::jsonb->>'text' = 'failed'
             )
             FROM growth.review_draft_conversations c
-            LEFT JOIN growth.conversation_entries t ON t."PartitionKey" = c."OrganizationId"::text
-                AND t."ConversationKey" = c."Id"::text AND t."Type" = 'instruction'
+            LEFT JOIN growth.conversation_entries t ON t.partition_key = c."OrganizationId"::text
+                AND t.conversation_key = c."Id"::text AND t.type = 'instruction'
             WHERE c."OrganizationId" = @organization AND c."ReviewId" = @review AND c."Proposal" IS NULL
             """,
             connection

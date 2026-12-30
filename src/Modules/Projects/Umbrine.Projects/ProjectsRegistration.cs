@@ -1,3 +1,5 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -30,6 +32,8 @@ public static class ProjectsRegistration
         services.AddDbContext<ProjectsDbContext>(options =>
             options.UseProjectsDatabase(connectionString)
         );
+        services.AddTenantOwnershipSaveGuard<ProjectsDbContext>();
+        services.AddAuditSaveGuard<ProjectsDbContext>();
         services.AddScoped<ProjectHistory>();
         services.AddScoped<
             IOrganizationStructureRetirementCheck,

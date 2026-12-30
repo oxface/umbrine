@@ -26,7 +26,6 @@ internal sealed class CandidateAudit(
                 action,
                 subjectType,
                 id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(snapshot),
                 tenantKey: db.RequiredOrganizationKey

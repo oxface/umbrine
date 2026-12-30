@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Persistence;
@@ -7,12 +8,14 @@ namespace Umbrine.Hiring.Openings.Blueprints.Authoring;
 // Hiring owns visible payload admission and projection; Gloaming owns ordered storage.
 internal sealed class OpeningBlueprintTranscript(
     HiringDbContext database,
+    IDbContextFactory<HiringDbContext> contexts,
     string partitionKey,
     string conversationKey
 )
 {
     private readonly AuthoringTranscript<Payload> store = new(
         database,
+        contexts,
         partitionKey,
         conversationKey,
         "opening-blueprint",

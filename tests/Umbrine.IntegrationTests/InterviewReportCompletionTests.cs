@@ -261,7 +261,7 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
         );
         var database = owner.GetRequiredService<HiringDbContext>();
         var denied = await Assert.ThrowsAsync<PostgresException>(() =>
-            database.Database.ExecuteSqlInterpolatedAsync(
+            database.Database.ExecuteSqlAsync(
                 $"UPDATE hiring.interview_report_completions SET \"Summary\" = 'tampered' WHERE \"Id\" = {firstId}",
                 Token
             )

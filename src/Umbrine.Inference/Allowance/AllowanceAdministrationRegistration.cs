@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +16,7 @@ public static class AllowanceAdministrationRegistration
                 pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
+        services.AddAuditSaveGuard<InferenceUsageDbContext>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IAllowanceAdministration, AllowanceAdministration>();
         services.AddScoped<IInferenceRunDirectory, InferenceRunDirectory>();

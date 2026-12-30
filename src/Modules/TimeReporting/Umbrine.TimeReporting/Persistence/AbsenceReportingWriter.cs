@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Gloaming.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
@@ -13,7 +14,8 @@ public sealed class AbsenceReportingWriter(
     ITenantContextAccessor tenants,
     IOrganizationAccess organizations,
     IProjectTimeReportingDirectory projects,
-    TimeProvider clock
+    TimeProvider clock,
+    IServiceProvider services
 )
 {
     /// <summary>Stores the latest source revision and any consequences for closed months atomically.</summary>
@@ -29,6 +31,7 @@ public sealed class AbsenceReportingWriter(
             );
         var options = new DbContextOptionsBuilder<TimeReportingDbContext>()
             .UseNpgsql(connection)
+            .UseGloamingSaveCoordinator<TimeReportingDbContext>(services)
             .Options;
         await using var db = new TimeReportingDbContext(options, tenants);
         await db.Database.UseTransactionAsync(transaction, cancellationToken);

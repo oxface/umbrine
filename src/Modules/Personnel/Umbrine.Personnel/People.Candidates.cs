@@ -19,7 +19,7 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        var userId = Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
+        var userId = Guid.Parse(actors.Current.RequireIdentifiedActor().Id.Value);
         var ownHr = await db
             .People.AsNoTracking()
             .Where(x => x.LinkedUserId == userId)

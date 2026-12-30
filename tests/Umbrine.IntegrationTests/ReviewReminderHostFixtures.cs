@@ -159,8 +159,8 @@ internal sealed partial class RecordingSmtpServer : IAsyncDisposable
     private static partial Regex RecipientAddress();
 }
 
-/// <summary>Collects warnings and errors a test host logs so a failed assertion can show them.</summary>
-internal sealed class CapturedLogs : ILoggerProvider
+/// <summary>Collects what a test host logs, by default its warnings and errors.</summary>
+internal sealed class CapturedLogs(LogLevel minimum = LogLevel.Warning) : ILoggerProvider
 {
     private readonly List<string> lines = [];
 
@@ -173,16 +173,16 @@ internal sealed class CapturedLogs : ILoggerProvider
         }
     }
 
-    public ILogger CreateLogger(string categoryName) => new Capture(categoryName, lines);
+    public ILogger CreateLogger(string categoryName) => new Capture(categoryName, minimum, lines);
 
     public void Dispose() { }
 
-    private sealed class Capture(string category, List<string> lines) : ILogger
+    private sealed class Capture(string category, LogLevel minimum, List<string> lines) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= minimum;
 
         public void Log<TState>(
             LogLevel logLevel,
@@ -196,9 +196,7 @@ internal sealed class CapturedLogs : ILoggerProvider
                 return;
 
             lock (lines)
-                lines.Add(
-                    $"{logLevel} {category}: {formatter(state, exception)} {exception?.GetType().Name}"
-                );
+                lines.Add($"{logLevel} {category}: {formatter(state, exception)} {exception}");
         }
     }
 }

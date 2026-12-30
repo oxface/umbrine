@@ -29,7 +29,6 @@ internal sealed class CriterionAudit(
                 action,
                 "criterion",
                 criterion.Id.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(
                     new

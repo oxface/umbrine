@@ -222,7 +222,7 @@ internal sealed class ProjectAssignmentRequestOperations(
         CancellationToken cancellationToken
     ) =>
         personnel.FindByUserAsync(
-            Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value),
+            Guid.Parse(actors.Current.RequireIdentifiedActor().Id.Value),
             cancellationToken
         );
 

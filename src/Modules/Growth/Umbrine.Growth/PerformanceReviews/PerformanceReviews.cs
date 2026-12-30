@@ -14,6 +14,7 @@ namespace Umbrine.Growth.PerformanceReviews;
 
 internal sealed partial class PerformanceReviews(
     GrowthDbContext db,
+    IDbContextFactory<GrowthDbContext> contexts,
     IBusinessPermissions permissions,
     IOrganizationMemberDirectory members,
     IOrganizationAccess organizations,
@@ -54,7 +55,7 @@ internal sealed partial class PerformanceReviews(
     private async Task<(Guid Id, string Name)> ActorAsync(CancellationToken cancellationToken)
     {
         var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var id))
+        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id.Value, out var id))
             throw new AccessDeniedException();
         var member = await members.FindAsync(id, cancellationToken);
         if (member is not { IsActive: true })
@@ -136,7 +137,7 @@ internal sealed partial class PerformanceReviews(
     // All mutations hold the header lock, including independently versioned drafts. No draft save advances the header version.
     private async Task<PerformanceReview> LockAsync(Guid id, CancellationToken cancellationToken)
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM growth.performance_reviews WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} FOR UPDATE",
             cancellationToken
         );

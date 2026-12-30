@@ -468,9 +468,9 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
                     SELECT json_build_array(c."CheckpointId", c."NativeSessionId", c."RequestId")::text AS "Value"
                     FROM hiring.interview_report_conversations AS c
                     JOIN hiring.agent_checkpoints AS k
-                      ON k."PartitionKey" = {organization.ToString("D")}
-                      AND k."ConversationKey" = {accepted.Id.ToString("D")}
-                      AND k."CheckpointId" = c."CheckpointId" AND k."SessionId" = c."NativeSessionId"
+                      ON k.partition_key = {organization.ToString("D")}
+                      AND k.conversation_key = {accepted.Id.ToString("D")}
+                      AND k.checkpoint_id = c."CheckpointId" AND k.session_id = c."NativeSessionId"
                     WHERE c."OrganizationId" = {organization} AND c."Id" = {accepted.Id} AND c."OwnerId" = {data.Data.Owner}
                     """
                 )
@@ -656,6 +656,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         Assert.Equal(checkpoints, await db.Set<AgentCheckpoint>().CountAsync(Token));
         var messages = await new EfConversationTranscript<HiringDbContext>(
             db,
+            scope.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             data.Data.Organization.ToString("D"),
             retainedId.ToString("D")
         ).ReadAsync(cancellationToken: Token);
@@ -797,6 +798,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
 
         var retained = await new EfConversationTranscript<HiringDbContext>(
             db,
+            owner.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             organization.ToString("D"),
             failed.Id.ToString("D")
         ).ReadAsync(cancellationToken: Token);
@@ -861,6 +863,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         Assert.DoesNotContain(rows, x => x.Status == "discarded");
         var transcript = await new EfConversationTranscript<HiringDbContext>(
             db,
+            owner.GetRequiredService<IDbContextFactory<HiringDbContext>>(),
             organization.ToString("D"),
             kept.Id.ToString("D")
         ).ReadAsync(cancellationToken: Token);

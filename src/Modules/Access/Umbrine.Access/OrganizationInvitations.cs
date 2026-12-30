@@ -4,8 +4,9 @@ using System.Text;
 using System.Text.Json;
 using Gloaming.ActorIdentity;
 using Gloaming.Messaging;
-using Gloaming.Messaging.EntityFrameworkCore;
+using Gloaming.Messaging.Postgres;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Umbrine.Access.Availability;
@@ -90,7 +91,8 @@ internal sealed class OrganizationInvitations(
             .Organizations.Where(x => x.Id == member.OrganizationId)
             .Select(x => x.Name)
             .SingleAsync(cancellationToken);
-        new EfOutbox<AccessDbContext>(db).Enqueue(
+        await new PostgresOutbox<AccessDbContext>(AccessDbContext.Outbox).EnqueueAsync(
+            transaction.GetDbTransaction(),
             new OutgoingMessage(
                 Guid.CreateVersion7(),
                 InvitationEmailPublisher.Route,
@@ -110,7 +112,8 @@ internal sealed class OrganizationInvitations(
                     )
                 ),
                 tenantKey: invitation.OrganizationId.ToString("D")
-            )
+            ),
+            cancellationToken
         );
         Stage(
             db,

@@ -159,7 +159,7 @@ internal sealed class OpeningPreparationService(
 
     private Guid CurrentUserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParse(actor.Id!.Value, out var userId)
+        && Guid.TryParse(actor.Id.Value, out var userId)
             ? userId
             : throw new AccessDeniedException();
 
@@ -273,7 +273,6 @@ internal sealed class OpeningPreparationService(
                 action,
                 "opening",
                 openingId.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(payload),
                 tenantKey: db.RequiredOrganizationKey

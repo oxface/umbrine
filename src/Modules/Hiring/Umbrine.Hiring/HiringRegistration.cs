@@ -1,3 +1,6 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -162,11 +165,16 @@ public static class HiringRegistration
         services.AddScoped<OpeningTypeProposalApplication>();
         services.AddScoped<CriterionSuggestionApplication>();
         services.AddScoped<IOpeningTypeConversations, OpeningTypeConversations>();
-        services.AddDbContext<HiringDbContext>(options =>
-            options.UseNpgsql(connectionString, postgres =>
-                postgres.MigrationsHistoryTable("__migrations", "hiring")
-            )
+        services.AddDbContextFactory<HiringDbContext>(
+            options =>
+                options.UseNpgsql(connectionString, postgres =>
+                    postgres.MigrationsHistoryTable("__migrations", "hiring")
+                ),
+            ServiceLifetime.Scoped
         );
+        services.AddTenantOwnershipSaveGuard<HiringDbContext>();
+        services.AddAuditSaveGuard<HiringDbContext>();
+        services.AddPartitionedRecordsSaveGuard<HiringDbContext>(db => db.RequiredOrganizationKey);
         services.AddSingleton(new BusinessPermissionDefinition(InterviewContentPermissions.View));
         services.AddSingleton(
             new BusinessPermissionDefinition(InterviewContentPermissions.Maintain)

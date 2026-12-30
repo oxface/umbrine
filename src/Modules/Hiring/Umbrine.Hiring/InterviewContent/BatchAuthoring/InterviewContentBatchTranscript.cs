@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.InterviewContent.Authoring;
@@ -8,12 +9,14 @@ namespace Umbrine.Hiring.InterviewContent.BatchAuthoring;
 // Hiring owns visible payload admission and projection; Gloaming owns ordered storage.
 internal sealed class InterviewContentBatchTranscript(
     HiringDbContext database,
+    IDbContextFactory<HiringDbContext> contexts,
     string partitionKey,
     string conversationKey
 )
 {
     private readonly AuthoringTranscript<Payload> store = new(
         database,
+        contexts,
         partitionKey,
         conversationKey,
         "interview-content",

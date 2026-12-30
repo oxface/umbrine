@@ -1,4 +1,4 @@
-using Gloaming.Messaging.EntityFrameworkCore;
+using Gloaming.Messaging;
 using Umbrine.Access.Persistence;
 
 namespace Umbrine.Access;
@@ -26,13 +26,13 @@ internal sealed class InvitationDeliveryFailurePolicy(InvitationDeliveryRetry re
     internal const string WithheldCode = "organization-suspended";
     internal const string FailedCode = "delivery-failed";
 
-    public OutboxFailureDecision Decide(OutboxFailure failure) =>
+    public FailureDecision Decide(OutboxFailure failure) =>
         failure.Exception is InvitationDeliveryWithheldException
-            ? new OutboxFailureDecision.RetryAfter(
+            ? new FailureDecision.RetryAfter(
                 WithheldDelay(failure.FailuresSinceRedrive),
                 WithheldCode
             )
-            : new OutboxFailureDecision.RetryAfter(retry.FailureDelay, FailedCode);
+            : new FailureDecision.RetryAfter(retry.FailureDelay, FailedCode);
 
     // Doubles from the base delay for each failure since the latest redrive, up to one hour.
     private TimeSpan WithheldDelay(long failuresSinceRedrive)

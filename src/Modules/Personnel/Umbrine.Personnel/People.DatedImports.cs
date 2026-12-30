@@ -42,7 +42,7 @@ internal sealed partial class People : IPersonnelAffiliationImport, IPersonnelMa
     private Task<int> LockAffiliationChangesAsync(CancellationToken cancellationToken)
     {
         var key = OrganizationStructureChangeLock.KeyFor(db.RequiredOrganization);
-        return db.Database.ExecuteSqlInterpolatedAsync(
+        return db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
             cancellationToken
         );

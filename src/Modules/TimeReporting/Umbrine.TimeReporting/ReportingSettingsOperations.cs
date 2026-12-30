@@ -111,7 +111,6 @@ internal sealed class ReportingSettingsOperations(
                 "time-reporting.settings.changed",
                 "reporting-settings",
                 db.OrganizationId.ToString("D"),
-                "accepted",
                 1,
                 JsonSerializer.SerializeToElement(new { Before = before, After = after }),
                 tenantKey: db.OrganizationId.ToString("D")

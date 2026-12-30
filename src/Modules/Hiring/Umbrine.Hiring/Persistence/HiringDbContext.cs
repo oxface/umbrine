@@ -2,8 +2,8 @@ using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Conversations.EntityFrameworkCore;
-using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
+using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Considerations;
@@ -606,11 +606,8 @@ public sealed class HiringDbContext(
 
     private void Guard()
     {
-        this.ValidateTenantChanges(() => RequiredOrganization);
-        this.ValidateAuditChanges();
-        this.ValidateAgentCheckpointsChanges(RequiredOrganizationKey);
-        this.ValidateAgentHistoryChanges(RequiredOrganizationKey);
-        this.ValidateConversationTranscriptChanges(RequiredOrganizationKey);
+        ChangeTracker.DetectChanges();
+
         foreach (
             var entry in ChangeTracker
                 .Entries<OpeningTypeRevisionRow>()

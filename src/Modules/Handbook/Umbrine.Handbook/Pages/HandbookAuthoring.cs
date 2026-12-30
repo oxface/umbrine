@@ -129,7 +129,7 @@ internal sealed partial class HandbookAuthoring(
         return ToDraft(page);
     }
 
-    private Guid CurrentUserId => Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
+    private Guid CurrentUserId => Guid.Parse(actors.Current.RequireIdentifiedActor().Id.Value);
 
     private async Task<OrganizationMember> ReadCurrentMemberAsync(
         CancellationToken cancellationToken
@@ -228,7 +228,6 @@ internal sealed partial class HandbookAuthoring(
                 action,
                 "page",
                 page.Id.ToString("D"),
-                "accepted",
                 2,
                 JsonSerializer.SerializeToElement(
                     new { Before = before, After = CaptureSnapshot(page) }

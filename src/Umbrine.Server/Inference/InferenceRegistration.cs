@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -64,6 +65,7 @@ internal static class InferenceRegistration
                 pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
+        builder.Services.AddAuditSaveGuard<InferenceUsageDbContext>();
         builder.Services.AddScoped<IInferenceAllowance, InferenceAllowance>();
         builder.Services.AddOrganizationInferenceAllowance();
         builder.Services.AddScoped<CustomerInferenceAllowance>();

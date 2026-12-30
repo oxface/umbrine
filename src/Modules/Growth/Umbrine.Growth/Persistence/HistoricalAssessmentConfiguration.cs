@@ -118,7 +118,7 @@ internal sealed class HistoricalSkillRowConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.PreviousFindings).HasMaxLength(64000);
         builder.Property(x => x.NewEvidence).HasMaxLength(64000);
         builder.Property(x => x.RemainingGaps).HasMaxLength(16000);
-        builder.Property(x => x.LevelOrder).HasColumnType("text[]");
+        builder.PrimitiveCollection(x => x.LevelOrder).HasColumnType("text[]");
         builder
             .HasMany(x => x.Contributions)
             .WithOne()
