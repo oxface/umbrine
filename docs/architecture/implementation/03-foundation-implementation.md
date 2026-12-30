@@ -216,7 +216,7 @@ databases, a mediator or a generic repository layer.
 ## Development
 
 Prerequisites: .NET SDK from `global.json`, Node from `.node-version` (24.21.0), pnpm 12.4.1, npm and Python 3,
-and a working Docker-compatible container engine. Aspire CLI 13.6.5 is pinned locally in
+and a working Docker-compatible container engine. Aspire CLI 17.0.2 is pinned locally in
 `orchestration/local/package.json`; no global CLI is required. Configure Aspire to use your
 engine. Trust the local .NET/Aspire development certificate as required by your operating system.
 
@@ -226,12 +226,21 @@ From the repository root:
 dotnet restore Umbrine.slnx --locked-mode --disable-parallel
 pnpm install --frozen-lockfile
 npm ci --prefix orchestration/local
+npm --prefix orchestration/local run aspire -- setup
+readlink ~/.aspire/bundle
 pnpm hooks:install
 pnpm build:dotnet
 pnpm generate:api
 pnpm dev
 npm --prefix orchestration/local run wait
 ```
+
+`aspire setup` installs the Aspire runtime of the pinned CLI, and `readlink ~/.aspire/bundle` must name
+its version, 17.0.2. The build takes the orchestrator from this bundle and compiles its path into the
+AppHosts. An older bundle there is used without a warning, so after an Aspire update run the setup
+first and then build again. All checkouts of a user share the bundle, also those that still use an
+older Aspire version. To leave it unchanged, build with the environment variable `AspireCliBundlePath`
+set to the folder of another 17.0.2 bundle.
 
 Nx discovers frontend and .NET targets after restore. `pnpm build:dotnet` performs a serialized,
 uncached Release solution build; `pnpm build:web` discovers frontend builds separately.
@@ -378,7 +387,7 @@ engineering/test/codegen helpers; see its [inventory](../../../eng/README.md).
 
 ## Package distribution and CI
 
-Umbrine consumes Gloaming **0.3.0** from nuget.org. `Directory.Packages.props` pins selected
+Umbrine consumes Gloaming **0.4.0** from nuget.org. `Directory.Packages.props` pins selected
 package roots exactly; each project's `packages.lock.json` retains the resolved graph and content
 hashes. `NuGet.Config` selects nuget.org for all dependencies. Normal setup requires no separate
 Gloaming checkout, archive bootstrap or repository credentials.

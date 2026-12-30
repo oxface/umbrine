@@ -1,6 +1,6 @@
 # Gloaming package integration
 
-Umbrine consumes the published **Gloaming 0.3.0** packages from nuget.org. The selected roots
+Umbrine consumes the published **Gloaming 0.4.0** packages from nuget.org. The selected roots
 are pinned in `Directory.Packages.props`; project NuGet locks own the resolved versions and
 package content hashes. The [foundation guide](03-foundation-implementation.md#package-distribution-and-ci)
 owns setup and CI restore commands.
@@ -14,14 +14,14 @@ permissions, funding, prompts, agent configuration, native graph composition and
 and Growth. Its executor/message identities are part of Umbrine's saved workflow contracts.
 
 Use each selected package's README and source metadata when assessing its guarantees.
-Gloaming's [compatibility policy](https://github.com/oxface/gloaming/blob/gloaming-v0.3.0/docs/compatibility.md)
-and [changelog](https://github.com/oxface/gloaming/blob/gloaming-v0.3.0/CHANGELOG.md)
+Gloaming's [compatibility policy](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/docs/compatibility.md)
+and [changelog](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/CHANGELOG.md)
 describe the selected release. Pre-1.0 minor updates can require consumer changes; CLR assembly
 identity is independent of package/product SemVer. Before 1.0 neither Gloaming nor Umbrine
 promises to read data stored by an earlier version (maintainer decision 8): a package update
 carries no retained-data fixtures, converters or readers.
 
-Gloaming 0.2.0 and 0.3.0 add two admission limits that Umbrine's workflows must stay within:
+Gloaming has two admission limits that Umbrine's workflows must stay within:
 a native agent checkpoint nested deeper than 64 JSON containers is rejected before saving, and a
 message whose canonical PostgreSQL `jsonb` text exceeds 1 MiB is rejected wherever an inbox or
 outbox envelope is built, including readback. Umbrine's only outbox message carries an invitation
@@ -34,24 +34,13 @@ failure counters; Umbrine distinguishes it by code and never dead-letters it.
 
 ## Agent guidance
 
-The published `@oxface/modular-monolith-patterns@0.1.1` installer manages
-`.agents/skills/modular-monolith-patterns/`. Its `.gloaming-skill.json` records the version,
-source revision and document hashes. This is repository-local agent guidance, with no runtime
-npm dependency or change to project manifests. Umbrine's instructions and decisions take
-precedence over the distributed defaults.
+`.agents/skills/modular-monolith-patterns/` is a copy of the `modular-monolith-patterns` folder of
+Gloaming's release tag, with its links pointed at that tag. This is repository-local agent
+guidance; Umbrine's instructions and decisions take precedence over the distributed defaults.
 
-For an absent installation, run from the repository root:
-
-```bash
-npm exec --yes --package=@oxface/modular-monolith-patterns@0.1.1 -- modular-monolith-patterns install --dry-run
-npm exec --yes --package=@oxface/modular-monolith-patterns@0.1.1 -- modular-monolith-patterns install
-```
-
-For a managed installation, select the intended published version and add `--update` to both
-commands. Review the dry run before applying. The installer preserves edited or additional
-files by reporting a conflict; resolve those edits explicitly rather than overwriting them.
-Keep local guidance in Umbrine's own instructions and documentation, and preserve the managed
-bundle bytes so future updates can verify ownership. Reload agent skill discovery when needed.
+To update it, delete the folder and install it again from the tag of the selected Gloaming
+version, with the commands in the folder's `README.md`. Keep local guidance in Umbrine's own
+instructions and documentation. Reload agent skill discovery when needed.
 
 ## Package updates
 
@@ -64,6 +53,18 @@ hashes. Ordinary developer restores can use NuGet's normal package cache.
 Run module boundaries, restricted-role and rollback integration cases, payload-reader
 malformed-input cases, affected inference/evaluation cases and relevant browser journeys.
 Add a reviewed module migration only when the model actually changes.
+
+`access.outbox_messages` is the exception. Gloaming's SQL text creates it, copied into an Access
+migration, and the EF model does not contain it, so EF never reports a pending change for it. When
+a Gloaming release changes this table, write the migration by hand from the release's upgrade page.
+`AccessDelivery_StorageVerification_FindsNoDifferenceInOutboxTable` fails until then. That
+verification does not see grants: a migration that drops the table drops them too, and the migrator
+grants them again when it runs with the role passwords.
+
+Every registration of a context also registers the save guards that its model needs
+(`AddAuditSaveGuard`, `AddTenantOwnershipSaveGuard`, `AddPartitionedRecordsSaveGuard`). A context
+without any registered guard saves unchecked and reports nothing. `SaveGuardTests` checks the
+registrations of the customer, Operator and worker hosts; extend it with a new context or host.
 
 Native graph IDs, persisted executor/message types, selected history heads and business Apply
 stay consumer-owned. The [version guide](03-version-handling.md) inventories current contracts;

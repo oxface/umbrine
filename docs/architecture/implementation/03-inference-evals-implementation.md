@@ -6,8 +6,8 @@ owns API/source evidence and recovery pitfalls. The [criterion authoring impleme
 
 ## Ownership and client configuration
 
-Pinned packages: `Microsoft.Agents.AI`, `.OpenAI` and `.Workflows` **1.28.0**;
-`Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` **10.11.1**;
+Pinned packages: `Microsoft.Agents.AI`, `.OpenAI` and `.Workflows` **1.29.0**;
+`Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` **11.1.0**;
 OpenAI transport **2.14.0**. NuGet locks retain the resolved dependency graph. The linked API
 research retains its explicitly identified historical 1.26.0 source baseline.
 
@@ -150,7 +150,7 @@ context; current saved content/Background notes and, for
 Opening types, the latest proposal are supplied again on refinement. The independent visible
 transcript remains complete, as do audit and committed checkpoint ownership. No bespoke
 compaction algorithm or Gloaming change is introduced. The native compaction API is experimental
-in MAF 1.28.0; its diagnostic suppression is limited to the policy factory.
+in MAF 1.29.0; its diagnostic suppression is limited to the policy factory.
 
 Production-workflow tests reconstruct
 both authoring graphs from PostgreSQL between turns and verify that older working context is
@@ -555,10 +555,10 @@ explicit-allowance requirement below.
 
 ### Aspire testing framework implementation
 
-`Aspire.Hosting.Testing` **13.6.4** owns lifecycle management for automated evals and E2E. The official
+`Aspire.Hosting.Testing` **17.0.2** owns lifecycle management for automated evals and E2E. The official
 [testing overview](https://aspire.dev/testing/overview/) describes native ownership, resource
-cleanup, a disabled dashboard and randomized proxy ports. Pinned APIs were inspected with
-`dotnet-inspect`; SourceLink identifies Aspire commit
+cleanup, a disabled dashboard and randomized proxy ports. The APIs were inspected with
+`dotnet-inspect` in version 13.6.4; SourceLink identifies its Aspire commit
 `c89352703f78ae46de90fbf751ed8b52b77b89bf`.
 
 The E2E AppHost hosts an explicitly started `playwright` executable resource. The test waits for

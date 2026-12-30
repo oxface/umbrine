@@ -40,9 +40,10 @@ disposes the disposable stack.
 The five AppHosts (Local, Integration, E2E, Evals and Performance) are SDK-style C# projects in `Umbrine.slnx`, under the `orchestration`
 solution folder, with standard `Properties/launchSettings.json` files. Open that solution
 in VS Code/C# Dev Kit for project-aware editing and navigation. Runnable backend projects
-are explicit AppHost project references; the SDK generates their typed `Projects.*` metadata.
+are explicit AppHost project references marked `IsAspireProjectResource="true"`; the build targets of
+`Aspire.Hosting.AppHost` generate their typed `Projects.*` metadata.
 Manual sessions use the pinned npm CLI; automated tests use the matching native testing package. Aspire CLI 13.6.4 requires
-a plain central `Aspire.Hosting.AppHost` version (currently `13.6.5`); exact-range syntax
+a plain central `Aspire.Hosting.AppHost` version (currently `17.0.2`); exact-range syntax
 failed CLI version parsing in the observed 13.6.4 run. Dependency locks fix the resolved version.
 
 `packages.lock.json` remains required for the AppHosts, native test project and shared library. These are
@@ -143,7 +144,7 @@ Keep automatic process and proxyless port ranges disjoint on shared hosts:
 `ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE` is a default in each Umbrine C# entrypoint, so native
 hosted tests use it too. These ranges exclude Umbrine’s fixed listeners. Keep them separate
 from the host’s outbound ephemeral range. Public E2E proxy ports remain dynamically allocated. Native Aspire
-[port allocation](https://github.com/microsoft/aspire/blob/v13.6.4/src/Aspire.Hosting/Dcp/DcpOptions.cs#L64-L82)
+[port allocation](https://github.com/microsoft/aspire/blob/v17.0.2/src/Aspire.Hosting/Dcp/DcpOptions.cs#L70-L90)
 keeps container-internal and automatically allocated executable ports separate from public URLs.
 Explicit environment/CLI overrides should retain this disjoint allocation.
 
