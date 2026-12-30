@@ -7,5 +7,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <!-- Security floor for the transitive Aspire.Hosting dependency (GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 </Project>
