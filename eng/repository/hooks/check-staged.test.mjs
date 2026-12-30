@@ -36,7 +36,7 @@ function checkStaged(prepare) {
     );
     write('Fixture.cs', 'public class Fixture { }\n');
     git('add', 'Fixture.cs');
-    prepare(git);
+    prepare(git, write);
     const index = git('ls-files', '--stage');
     const result = spawnSync(process.execPath, [script], {
       cwd: root,
@@ -67,5 +67,26 @@ void test(
     );
     assert.notEqual(removed.status, 0, removed.output);
     assert.match(removed.output, /No staged \.NET tool manifest/);
+  },
+);
+
+void test(
+  'oxlint accepts a commit of ignored files alone and refuses a staged lint error',
+  { skip: !dotnet && 'dotnet is not installed' },
+  () => {
+    const source = 'debugger;\n';
+    const ignored = checkStaged((git, write) => {
+      write('src/generated/api.d.ts', source);
+      git('add', 'src/generated/api.d.ts');
+    });
+    assert.equal(ignored.status, 0, ignored.output);
+
+    const refused = checkStaged((git, write) => {
+      write('src/generated/api.d.ts', source);
+      write('src/fixture.mjs', source);
+      git('add', 'src');
+    });
+    assert.notEqual(refused.status, 0, refused.output);
+    assert.match(refused.output, /no-debugger/);
   },
 );
