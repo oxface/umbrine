@@ -7,15 +7,16 @@ identity mapping, admission and permissions.
 
 ## 1. Select packages and matching examples
 
-Use the [package and version instructions](gloaming.md#package-integration) to configure the
-NuGet source and pin the selected roots to one published version. Current packages target .NET 10.
-Select a compatible native PostgreSQL EF provider and pin its version in the application.
+Follow the [package and version instructions](gloaming.md#package-integration) and pin the selected
+roots to one published version. Select the application's
+[.NET version](libraries.md#net-11-or-10) and a compatible native PostgreSQL EF provider, and pin
+the provider's version in the application.
 
 | Application responsibility | Selected packages |
 | --- | --- |
 | Actor and tenant values/accessors | `Gloaming.ActorIdentity`, `Gloaming.Tenancy` |
 | Native HTTP context establishment | `Gloaming.ActorIdentity.AspNetCore`, `Gloaming.Tenancy.AspNetCore` |
-| EF ownership mapping and save protection | `Gloaming.Persistence.EntityFrameworkCore` |
+| EF tenant ownership mapping and its save guard | `Gloaming.Tenancy.EntityFrameworkCore` |
 | Explicit transactional audit | `Gloaming.Auditing.EntityFrameworkCore` |
 | Native PostgreSQL persistence | `Npgsql.EntityFrameworkCore.PostgreSQL` |
 
@@ -24,22 +25,35 @@ the module owns its persistence and audit wiring. Follow transitive Gloaming dep
 the selected package version. Add RLS, command receipts or durable messaging when the requested
 behavior requires their separate guarantees.
 
-Use these executable examples at the adopted source revision:
+These compiled examples show each part at the adopted source revision. Most are from Wholesale: take
+the wiring from it, [not the structure](gloaming.md#reference-application).
 
-- [Independent HTTP consumer](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/eng/release/consumers/HttpEstablishment.cs): native authentication, actor mapping, tenant admission and failed requests.
-- [Personnel consumer](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/eng/release/consumers/PersonnelSlice.cs): versioned module migration, tenant-owned business rows, guarded saving and transactional history.
-- [Ownership example](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Persistence/samples/PersistenceDemo/README.md): separate contexts, schemas and migration histories.
+| Part | Example |
+| --- | --- |
+| Middleware order | [`DemoComposition`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/Api/DemoComposition.cs) |
+| Actor from an external identity | [`ApplicationActorResolver`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/Api/HttpIntegration/ApplicationActorResolver.cs) |
+| Tenant admission by membership | [`OrganizationTenantResolver`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/Api/HttpIntegration/OrganizationTenantResolver.cs) |
+| Context with ownership and audit guards | [`SalesDatabase`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/modules/Sales/Sales/SalesDatabase.cs) |
+| One operation: version check, audit, save and commit | [`CustomerProfiles`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/modules/Sales/Sales/CustomerProfiles.cs) |
+| Permission check in the operation's transaction | [`DraftOrderStaging`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/modules/Sales/Sales/DraftOrders/DraftOrderStaging.cs) |
+| Rollback of business change and audit | [`ProfileAuditTests`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/Tests/Api/ProfileAuditTests.cs) |
+| Context without tenant ownership | [`AccessDatabase`](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/modules/Access/Access/Persistence/AccessDatabase.cs) |
+| Separate schemas and migration histories | [Ownership example](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/src/Gloaming.Tenancy/samples/PersistenceDemo/README.md) |
 
-The Personnel example's entities and membership/permission rules are disposable test policy.
-Its direct invocation proves neither HTTP authentication nor production RLS; use it to locate
-the native persistence and transaction composition.
+### Without tenants
+
+An application without tenants leaves out the three Tenancy packages,
+`UseHttpTenantContext`, `HasTenantOwnership` and `AddTenantOwnershipSaveGuard`. Actor, audit,
+transaction and permission checks stay as described. In an application with tenants, a module can
+still own global data: its context maps no tenant ownership and registers only the audit guard, as
+Access does, and an endpoint that needs no tenant declares `AllowTenantless()`.
 
 ## 2. Establish a request before resolving protected persistence
 
 Register native authentication/authorization and implement the application's actor resolver
 and tenant admission resolver. Follow the exact
-[actor](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.ActorIdentity/Gloaming.ActorIdentity.AspNetCore/README.md) and
-[tenant](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Tenancy/Gloaming.Tenancy.AspNetCore/README.md)
+[actor](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/src/Gloaming.ActorIdentity/Gloaming.ActorIdentity.AspNetCore/README.md) and
+[tenant](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/src/Gloaming.Tenancy/Gloaming.Tenancy.AspNetCore/README.md)
 registration contracts. Their HTTP pipeline is:
 
 ```csharp
@@ -65,33 +79,31 @@ business context; proving registry access alone does not prove persistence owner
 
 ## 3. Map the module and deploy its migration
 
-Create the module's Contracts and implementation, scoped native DbContext, schema, migration
-history and named connection. Register its operation implementation and DbContext explicitly
-through the composition root; endpoints call Contracts. Use the
-[module steps](modules.md#common-module-steps) for dependencies and commit ownership.
-Keep individual native `IEntityTypeConfiguration<T>` classes in the owning module.
+Create the module with the [module steps](modules.md#common-module-steps). Register its operation
+implementation and DbContext explicitly through the composition root; endpoints call Contracts.
 
-For the first path, follow the Personnel consumer's manual save integration:
+For the first path, register the save guards for the owning context:
 
 - Map protected business rows with `HasTenantOwnership`, using the established tenant getter.
   Supply owner values and complete tenant-bearing keys/relationships in the module.
 - Map history through `ConfigureAudit`, select PostgreSQL `jsonb` for `Details`, and configure
   tenant visibility for audit reads explicitly. Audit mapping supplies no tenant query filter.
-- Call `ValidateTenantChanges` and `ValidateAuditChanges` before the base implementation in
-  both `SaveChanges(bool)` and `SaveChangesAsync(bool, CancellationToken)` overrides.
+- Register `AddTenantOwnershipSaveGuard<ModuleDbContext>()`, which checks writes against the
+  tenant getter the ownership filter reads, and `AddAuditSaveGuard<ModuleDbContext>()`, both after
+  `AddDbContext`. Each also installs the save coordinator, which runs both guards on every save and
+  rejects a save whose model declares a capability left unregistered.
 - Register `IAudit<ModuleDbContext>` with `EfAudit<ModuleDbContext>` in native scoped DI,
-  substituting the owning context type. Ownership mapping and validators are described in the
-  [ownership contract](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/README.md);
+  substituting the owning context type. Ownership mapping and its guard are described in the
+  [ownership contract](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/src/Gloaming.Tenancy/Gloaming.Tenancy.EntityFrameworkCore/README.md);
   audit setup is in the
-  [audit contract](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Auditing/Gloaming.Auditing.EntityFrameworkCore/README.md).
+  [audit contract](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/src/Gloaming.Auditing/Gloaming.Auditing.EntityFrameworkCore/README.md).
 
-The typed save coordinator is an alternative to these overrides; choose one integration for
-the context. It still leaves save/commit with the native operation owner.
+The save coordinator leaves save and commit with the native operation owner.
 
 Apply the module's versioned migration through the finite Migrator before runtime work.
-Keep setup credentials separate from runtime credentials. If RLS is selected, deploy its
-policies/grants and transaction-local tenant setup before protected reads and writes; the
-ownership query filter and save guards do not establish that database protection.
+If RLS is selected, deploy its policies/grants and transaction-local tenant setup before protected
+reads and writes; the ownership query filter and save guards do not establish that database
+protection.
 
 ## 4. Implement one accepted operation and its read
 
@@ -99,7 +111,13 @@ In a fresh admitted operation scope, resolve the owning context and begin a nati
 Load the tenant-visible resource, check current resource permission and expected business
 version, then apply the module's accepted change. Stage its explicitly selected `AuditEntry`
 through `IAudit<ModuleDbContext>` in that same transaction. The module chooses the action,
-subject, actor/tenant attribution, clock, ID and versioned safe details.
+subject, actor/tenant attribution, clock, ID and versioned safe details. Keep each details type
+and its schema version together in the module (see the audit contract's
+[payload schema versions](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/src/Gloaming.Auditing/Gloaming.Auditing.EntityFrameworkCore/README.md#payload-schema-versions)).
+Use the generic audit envelope with these typed, versioned details rather than growing a shared
+history DTO with nullable fields. The module owns its supported action and schema-version
+combinations and the readable history contract built from them; no audit-library change is
+needed for a new payload.
 
 Call native save and commit before returning the accepted Contract result. Audit staging
 neither saves nor commits, and its guard cannot detect a business change that omitted staging.
@@ -129,7 +147,6 @@ to prove both business and audit writes rolled back. Verify restricted runtime c
 cannot alter the schema or update/delete accepted-change audit, while permitted operations work.
 
 The [full verification guide](verification.md) adds host startup, migration failure and actual
-OIDC checks when those are selected. The
-[package-adoption guide](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/eng/release/README.md#full-package-adoption-proof)
-describes the separate Gloaming-owned proof and its PostgreSQL prerequisites. Run those library
-proof commands from the Gloaming checkout; run the new module's acceptance tests in its application.
+OIDC checks when those are selected. Gloaming's own
+[package smoke consumer](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/tests/PackageSmoke/README.md)
+runs from the Gloaming checkout; run the new module's acceptance tests in its application.

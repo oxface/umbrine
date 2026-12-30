@@ -33,7 +33,11 @@ setup login. A first-class tenantless lane (Gloaming G5) is therefore not a depe
 
 ## Dependencies and failure behavior
 
-Gloaming 0.3.0 cannot select any Umbrine table. Adoption needs these Gloaming releases:
+When this was decided, Gloaming 0.3.0 could not select any Umbrine table. Gloaming 0.4.0 can: its row
+security accepts `Guid` ownership on `uuid` columns, and its documentation also describes an opt-in
+connection scope for reads and the adoption of a same-tenant transaction. Whether these meet the needs
+below is not verified yet ([#188](https://github.com/oxface/umbrine/issues/188)). The needs, as
+recorded against 0.3.0:
 
 - **G1.** Ownership on native `Guid`/`uuid`. Gloaming accepts only `string` ownership on
   `text`/`varchar`, and its policy helper emits `COLLATE "C"`, which `uuid` rejects.

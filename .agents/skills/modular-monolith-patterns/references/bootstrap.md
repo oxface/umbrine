@@ -6,12 +6,12 @@ requested behavior; it does not copy Gloaming sources into the application.
 
 ## 1. Establish tooling and package consumption
 
-Choose a solution/application name and compatible .NET target, then pin the SDK and central
-package versions. Match existing nullable, analyzer and test-runner conventions. Add ordinary
-build/test commands, formatting and CI appropriate to the selected projects.
+Choose a solution/application name and a [.NET target](libraries.md#net-11-or-10), then pin the SDK
+and central package versions. Match existing nullable, analyzer and test-runner conventions. Add
+ordinary build/test commands, formatting and CI appropriate to the selected projects.
 Supply pinned tool manifests, editor configuration, generated-file policies and root commands
 together. The initial handwritten scaffold must pass its own formatting and analyzer checks.
-Hooks check reviewed staged content without formatting or re-staging the index. The
+[Libraries and tools](libraries.md) names the default libraries. The
 [browser stack profile](dotnet-react-vite.md) supplies the selected frontend/tooling defaults.
 
 Consume selected Gloaming packages through ordinary PackageReferences.
@@ -34,22 +34,41 @@ Create or adapt:
 - Worker: native host for explicitly selected background roles. Add work only for an actual
   requirement; name its roles and establish a fresh operation scope for each turn.
 - AppHost: local resource graph and references for the application, database, optional identity
-  provider, migrator and selected workers.
+  provider, migrator and selected workers; [one per purpose](#one-apphost-per-purpose).
 - ServiceDefaults: consumer-owned shared native telemetry/health setup when useful to these hosts.
+
+Runtime startup registers services; it does not silently migrate, seed or grant database privileges.
+Development example data is a separately selected finite operation. Give each host only the
+[connections and roles](data-ownership.md#a-schema-and-a-role-per-module) of the modules it runs.
+Hosts own infrastructure provisioning. Readiness probes use actual runtime connections/credentials;
+migration completion and tests separately prove schema setup.
+
+### One AppHost per purpose
 
 Prefer C# SDK-style AppHost projects under `orchestration/local`, included in the main solution
 for project-aware editing and solution restore/build. Keep existing working orchestration when
-adapting another stack. Use explicit runnable project references; mark shared orchestration
-library references with `IsAspireProjectResource="false"`. Create sibling E2E or publishing hosts
-when their behavior is needed, sharing application wiring while keeping lifecycle/data ownership
-separate. Preserve secret identities, volume names and public endpoints during host conversions.
+adapting another stack.
 
-Use separate named connection options per module and per restricted role. Runtime startup
-registers services; it does not silently migrate, seed or grant database privileges.
-Development example data is a separately selected finite operation.
-The finite Migrator invokes explicit module setup entry points; each module owns its migrations
-and schema-specific grants. Hosts own infrastructure provisioning. Readiness probes use actual
-runtime connections/credentials; migration completion and tests separately prove schema setup.
+Give each purpose an AppHost of its own: the local run, an isolated E2E run, publishing. Each one
+describes a single graph. It has no switch that turns it into another, such as a branch on publish
+mode or a named profile. Create the E2E or publishing sibling when its behavior is needed.
+
+What the AppHosts have in common goes in a class library, `orchestration/shared`, whose methods
+each add one resource. The AppHost calls the methods it needs and passes its own ports, database
+names and persistence. Add runnable projects by path (`AddDotnetProject`), and reference the shared
+library with an ordinary project reference. Every AppHost owns its data and lifecycle. Preserve
+secret identities, volume names and public endpoints during host conversions.
+
+Before writing a resource by hand, look for an existing
+[Aspire integration](https://aspire.dev/integrations/), including those of the Community Toolkit.
+
+Wholesale is a compiled example for the local and the E2E run. Its
+[local AppHost](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/AppHost/Program.cs)
+adds a data volume and its
+[E2E AppHost](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/E2E.AppHost/Program.cs)
+does not. Both take their resources from a
+[shared library](https://github.com/oxface/gloaming/blob/gloaming-v0.4.0/samples/Wholesale/Orchestration/WholesaleResourceExtensions.cs),
+which adds Logto with the Community Toolkit's integration, and both refuse to publish.
 
 Done: each selected executable builds and has one clear role. Startup failures are visible.
 Database-dependent hosts wait for required resources and successful migration completion in
@@ -82,11 +101,8 @@ Module operations check current authority for direct Contracts callers as well a
 Membership suspension can revoke one organization's access while preserving the signed-in
 global account and other memberships; use the application's actual revocation policy.
 
-For browser cookies, configure persistent native Data Protection and prove a restart preserves
-the session. Replicas of one application/environment share the intended keyring and discriminator;
-independently trusted hosts/environments have separate rings. The
-[browser security recipe](dotnet-react-vite.md#browser-authentication-and-serving) covers local
-storage, OIDC logout and proxy composition; production storage/access/key protection stay explicit.
+For a browser login, follow [portals](portals.md): which portals share a host, the session cookie,
+cross-site requests, sign-out and protection keys.
 
 If the actual issuer or account/membership model is undecided, expose the configuration seam
 and record the missing decision. Protected business operations require a real admitted context;
