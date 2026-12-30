@@ -14261,8 +14261,7 @@ export interface components {
       awaitsReviewerDesignation?: boolean;
     };
     /** @enum {unknown} */
-    ProjectReviewIssue:
-      'All' | 'Pending' | 'MissingReviewer' | 'AwaitingReviewerDesignation' | null;
+    ProjectReviewIssue: 'All' | 'Pending' | 'MissingReviewer' | 'AwaitingReviewerDesignation';
     ProjectReviewOversight: {
       /** Format: date-time */
       asOf: string;
@@ -14301,8 +14300,7 @@ export interface components {
       | 'AwaitingResubmission'
       | 'MissingReviewer'
       | 'NoSubmissions'
-      | 'Reviewed'
-      | null;
+      | 'Reviewed';
     ProjectReviewOverviewRow: {
       /** Format: uuid */
       projectId: string;
@@ -29699,7 +29697,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OpeningTypeConversation'];
+          'application/json': null | components['schemas']['OpeningTypeConversation'];
         };
       };
       /** @description Unauthorized */
@@ -29708,7 +29706,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -29717,7 +29715,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -29726,7 +29724,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -29735,7 +29733,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -31515,7 +31513,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OpeningConversation'];
+          'application/json': null | components['schemas']['OpeningConversation'];
         };
       };
       /** @description Unauthorized */
@@ -31524,7 +31522,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -31533,7 +31531,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -31542,7 +31540,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -31551,7 +31549,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -31878,7 +31876,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OpeningBlueprintConversation'];
+          'application/json': null | components['schemas']['OpeningBlueprintConversation'];
         };
       };
       /** @description Unauthorized */
@@ -31887,7 +31885,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -31896,7 +31894,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -31905,7 +31903,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -31914,7 +31912,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -33707,7 +33705,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['InterviewReportConversation'];
+          'application/json': null | components['schemas']['InterviewReportConversation'];
         };
       };
       /** @description Unauthorized */
@@ -33716,7 +33714,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -33725,7 +33723,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -33734,7 +33732,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -33743,7 +33741,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -36989,7 +36987,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['CandidateBriefConversation'];
+          'application/json': null | components['schemas']['CandidateBriefConversation'];
         };
       };
       /** @description Unauthorized */
@@ -36998,7 +36996,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -37007,7 +37005,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -37016,7 +37014,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -37025,7 +37023,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -37108,7 +37106,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['InterviewPreparationConversation'];
+          'application/json': null | components['schemas']['InterviewPreparationConversation'];
         };
       };
       /** @description Unauthorized */
@@ -37117,7 +37115,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -37126,7 +37124,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -37135,7 +37133,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -37144,7 +37142,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -38741,7 +38739,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['CriterionConversation'];
+          'application/json': null | components['schemas']['CriterionConversation'];
         };
       };
       /** @description Unauthorized */
@@ -38750,7 +38748,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -38759,7 +38757,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -38768,7 +38766,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -38777,7 +38775,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -40688,7 +40686,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['InterviewContentConversation'];
+          'application/json': null | components['schemas']['InterviewContentConversation'];
         };
       };
       /** @description Unauthorized */
@@ -40697,7 +40695,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -40706,7 +40704,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -40715,7 +40713,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -40724,7 +40722,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -40748,7 +40746,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['InterviewContentBatch'];
+          'application/json': null | components['schemas']['InterviewContentBatch'];
         };
       };
       /** @description Unauthorized */
@@ -40757,7 +40755,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -40766,7 +40764,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -40775,7 +40773,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -40784,7 +40782,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -48660,7 +48658,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ReviewAssistantConversation'];
+          'application/json': null | components['schemas']['ReviewAssistantConversation'];
         };
       };
       /** @description Unauthorized */
@@ -48669,7 +48667,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -48678,7 +48676,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -48687,7 +48685,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -48696,7 +48694,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -50988,7 +50986,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ObjectiveAssistanceConversation'];
+          'application/json': null | components['schemas']['ObjectiveAssistanceConversation'];
         };
       };
       /** @description Unauthorized */
@@ -50997,7 +50995,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -51006,7 +51004,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -51015,7 +51013,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -51024,7 +51022,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -51440,7 +51438,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ObjectiveAssistanceConversation'];
+          'application/json': null | components['schemas']['ObjectiveAssistanceConversation'];
         };
       };
       /** @description Unauthorized */
@@ -51449,7 +51447,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -51458,7 +51456,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -51467,7 +51465,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -51476,7 +51474,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -51898,7 +51896,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['GrowthDraftConversation'];
+          'application/json': null | components['schemas']['GrowthDraftConversation'];
         };
       };
       /** @description Unauthorized */
@@ -51907,7 +51905,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */
@@ -51916,7 +51914,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Not Found */
@@ -51925,7 +51923,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
       /** @description Internal Server Error */
@@ -51934,7 +51932,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': null | components['schemas']['ProblemDetails'];
         };
       };
     };
