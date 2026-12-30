@@ -19,4 +19,4 @@ Do not replace them with another dated cleanup or status report.
 
 ## Verification
 
-After restructuring, verify that every source decision, unique constraint, unresolved question and useful evidence reference has a destination or an explicit supersession. Check local links/anchors and the level/ownership boundaries. Keep the user's staged review snapshot unchanged; documentation edits stay unstaged unless staging is explicitly requested.
+After restructuring, verify that every source decision, unique constraint, unresolved question and useful evidence reference has a destination or an explicit supersession. Check local links/anchors and the level/ownership boundaries. The root instructions own staging.
