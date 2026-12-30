@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AspireUseCliBundle>true</AspireUseCliBundle>
@@ -11,9 +10,25 @@
       Include="../shared/Umbrine.Orchestration.csproj"
       IsAspireProjectResource="false"
     />
-    <ProjectReference Include="../../src/Umbrine.Operator/Umbrine.Operator.csproj" />
-    <ProjectReference Include="../../src/Umbrine.Server/Umbrine.Server.csproj" />
-    <ProjectReference Include="../../src/Umbrine.Worker/Umbrine.Worker.csproj" />
-    <ProjectReference Include="../../src/Umbrine.Migrator/Umbrine.Migrator.csproj" />
+    <ProjectReference
+      Include="../../src/Umbrine.Operator/Umbrine.Operator.csproj"
+      IsAspireProjectResource="true"
+      ReferenceOutputAssembly="false"
+    />
+    <ProjectReference
+      Include="../../src/Umbrine.Server/Umbrine.Server.csproj"
+      IsAspireProjectResource="true"
+      ReferenceOutputAssembly="false"
+    />
+    <ProjectReference
+      Include="../../src/Umbrine.Worker/Umbrine.Worker.csproj"
+      IsAspireProjectResource="true"
+      ReferenceOutputAssembly="false"
+    />
+    <ProjectReference
+      Include="../../src/Umbrine.Migrator/Umbrine.Migrator.csproj"
+      IsAspireProjectResource="true"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 </Project>
