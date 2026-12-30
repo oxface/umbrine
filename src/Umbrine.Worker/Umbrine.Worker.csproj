@@ -4,7 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Gloaming.Messaging.EntityFrameworkCore.Hosting" />
+    <PackageReference Include="Gloaming.Messaging.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Messaging.Hosting" />
     <ProjectReference Include="../Modules/Access/Umbrine.Access/Umbrine.Access.csproj" />
     <ProjectReference Include="../Umbrine.Hosting/Umbrine.Hosting.csproj" />
     <ProjectReference Include="../Umbrine.ServiceDefaults/Umbrine.ServiceDefaults.csproj" />

@@ -4,7 +4,7 @@
     <InternalsVisibleTo Include="Umbrine.InferenceTests" />
     <PackageReference Include="Gloaming.ActorIdentity" />
     <PackageReference Include="Gloaming.Tenancy" />
-    <PackageReference Include="Gloaming.Persistence.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Tenancy.EntityFrameworkCore" />
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

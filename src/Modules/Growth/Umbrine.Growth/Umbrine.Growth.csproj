@@ -8,7 +8,7 @@
     <PackageReference Include="Gloaming.Conversations.EntityFrameworkCore" />
     <ProjectReference Include="../../../Umbrine.Inference/Umbrine.Inference.csproj" />
     <PackageReference Include="Gloaming.Tenancy" />
-    <PackageReference Include="Gloaming.Persistence.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Tenancy.EntityFrameworkCore" />
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
