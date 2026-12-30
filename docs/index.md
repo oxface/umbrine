@@ -13,6 +13,8 @@ A documentation folder does not imply a matching backend or deployment boundary.
 5. Follow an owning slice below. Use the [foundation guide](architecture/implementation/03-foundation-implementation.md)
    for setup and the [testing guide](architecture/03-testing-and-performance.md) for verification.
 
+To report a problem or propose a change, follow the [contributing guide](../CONTRIBUTING.md).
+
 ## Agent workflows
 
 The [issue process](agents/issue-process.md) takes a report to a merged change and explains the
