@@ -1138,11 +1138,6 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
-      "YamlDotNet": {
-        "type": "Transitive",
-        "resolved": "18.1.0",
-        "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
-      },
       "umbrine.e2e.apphost": {
         "type": "Project",
         "dependencies": {
@@ -1157,7 +1152,8 @@
           "Aspire.Hosting.JavaScript": "[13.6.5, 13.6.5]",
           "Aspire.Hosting.Keycloak": "[13.6.4-preview.1.26523.11, 13.6.4-preview.1.26523.11]",
           "Aspire.Hosting.PostgreSQL": "[13.6.5, 13.6.5]",
-          "CommunityToolkit.Aspire.Hosting.MailPit": "[13.6.2-beta.959, 13.6.2-beta.959]"
+          "CommunityToolkit.Aspire.Hosting.MailPit": "[13.6.2-beta.959, 13.6.2-beta.959]",
+          "YamlDotNet": "[18.1.2, 18.1.2]"
         }
       },
       "Aspire.Hosting.AppHost": {
@@ -1416,6 +1412,12 @@
           "Microsoft.Extensions.Hosting.Abstractions": "10.0.0",
           "OpenTelemetry": "1.17.0"
         }
+      },
+      "YamlDotNet": {
+        "type": "CentralTransitive",
+        "requested": "[18.1.2, 18.1.2]",
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       }
     }
   }
