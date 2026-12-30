@@ -1,65 +1,72 @@
 # Work intake and delivery
 
-GitHub Issues in `oxface/umbrine` hold reports, reporter conversations and resolution links.
-The work board holds agreed scope, ownership, dependencies and delivery progress. The owning
-repository docs hold durable behavior and architecture decisions. Link between them rather than
-mirroring the issue inbox or duplicating a spec in a card.
+[Issue process](issue-process.md) says how an issue moves from a report to a merged change, what
+each label means and who sets it. This page holds what is particular to `oxface/umbrine`.
+
+GitHub Issues hold reports, reporter conversations and the work that is agreed or proposed, as
+long as it can be public; the maintainer keeps the rest. On the maintainer's machine, an Orca
+workspace holds the ownership and progress of one active change. The owning slice's docs hold
+durable behavior and architecture decisions: link to them instead of copying a specification into
+an issue. Reporting an issue needs neither Orca nor an agent.
 
 ## Assess intake
 
-- For a report, read the conversation, check the owning slice and look for duplicates. Return a
-  disposition, a question or a scoped brief. Keep reporter communication on the issue.
-- For a research finding, use its stable ID and confirm ownership and evidence before admitting work.
-  Keep private evidence in the approved project location.
-- For an internal change, go directly to a scoped brief when the ask is clear. Use a separate spec,
-  ticket breakdown or Wayfinding map only when it helps resolve or coordinate decisions.
+- **Report:** Check the [owning slice](../index.md#slices) and existing issues or pull requests,
+  and verify the claim where possible. Keep reporter communication in the issue. This repository
+  has no issue forms, so set the state and the category, `bug` or `enhancement`, yourself. Pull
+  requests are delivery and review, not intake.
+- **Need for a change in Gloaming:** Umbrine consumes the Gloaming packages. Request the change in
+  `oxface/gloaming` as
+  [the issue process](issue-process.md#requests-from-a-consuming-application-to-a-library) says.
+  The [Gloaming guide](../architecture/implementation/03-gloaming-adoption.md) covers the
+  integration and package updates.
+- **Research finding:** Report `ID · suggested decision`, the reason it matters, the evidence
+  location, and any decision needed. Verify ownership and the gap against the owning specification
+  and tests before proposing work. Scheduled research does not publish or start work; the
+  maintainer picks what becomes an issue. Keep private evidence out of the issue.
+- **Maintainer request:** Clarify unresolved choices and record settled decisions in the
+  [domain docs' owning locations](domain.md).
 
-Intake and triage labels do not authorize implementation or publishing. PRs are for delivery
-and review, not intake.
+## Briefs
 
-## Scope, hand off and close
+Name the owning slice and link the specifications and ADRs the work relies on. Umbrine publishes
+no packages, so for "breaks consumers" say what changes for its users.
+[Before v1](../../AGENTS.md#scoped-coding-guidance), a brief asks for no data compatibility,
+backfill or migration bridge unless the maintainer wants one.
 
-1. Record the problem, non-goals, acceptance checks, owning docs and real prerequisites once. Link the
-   GitHub issue if there is one. Review the brief before assigning or decomposing it for execution.
-2. For authorized PR delivery, commit only the task changes on a topic branch and hand back a draft
-   PR as a [review package](owner-collaboration.md#review-package). The maintainer marks it ready
-   and merges. Verify the GitHub Actions check `Repository integrity` on the PR's current head;
-   verify the merge separately in GitHub.
-3. Post the verified resolution on the originating issue and close it when authorized.
+Include agreed test seams when relevant. If the work needs splitting, propose independently
+verifiable changes and name only prerequisites that genuinely block one.
 
-### Task-board mapping
+## Run work
 
-- Keep one board and project for this repository. Use a manual-triage column for intake, a ready
-  column with an assignee for approved single-card work, and a to-do column for real dependencies.
-  Decompose an approved brief only when it needs splitting: generated assigned children can become
-  runnable immediately.
-- Bind each PR-delivery card to this repository when it is created; bind a card already tied to a
-  particular PR to that exact PR URL. Mark intake or intentionally local work as local-only, not as
-  a way to bypass validation. Verify the stored binding and the worker's worktree base before
-  dispatch. Check each child separately; it may not inherit its parent's binding.
-- Hand back the draft URL and head without marking the card done or polling for promotion, and
-  record the URL as the card's published PR. The binding needs repository-required checks on the
-  current PR head; it does not mark a PR ready, authorize publishing or perform the merge.
+Use one workspace per reviewable change. Check for an existing workspace, branch or pull request
+before starting a second one, re-read the live issue, and confirm that it is open, is not a parent
+brief and has no open *blocked by* issue. Work that depends on an unmerged pull request waits for
+the merge; do not stack pull requests. If work needs a decision or capability, say in its chat what
+is blocking it.
 
-## GitHub operations
+## Review and deliver
 
-Use `--repo oxface/umbrine` from any checkout. Apply [triage labels](triage-labels.md) as needed.
+Deliver in the [steps in AGENTS.md](../../AGENTS.md#delivery), with
+[what differs in this repository](../../AGENTS.md#what-differs-in-this-repository). Review the exact
+diff against the brief, the owning specifications and the repository standards. Record the verdict,
+the checks that ran and any gaps. For security-sensitive changes, run a dedicated security diff
+review on the exact candidate. The pull request says only whether it ran; findings go to the
+maintainer in the chat, as the [issue process](issue-process.md#security) says.
 
-- Read: `gh issue view <number> --json number,title,body,labels,comments --repo oxface/umbrine`.
-- List: `gh issue list --state open --repo oxface/umbrine`; add `--label <label>` as needed.
-- Publish an approved issue: `gh issue create --title "..." --body-file <file> --repo oxface/umbrine`.
-- Label: `gh issue edit <number> --add-label <label> --repo oxface/umbrine`; use `--remove-label`
-  to remove it.
-- Resolve: `gh issue comment <number> --body-file <file> --repo oxface/umbrine`, then
-  `gh issue close <number> --repo oxface/umbrine`.
-- For a bare number, resolve whether it is a PR with `gh pr view <number> --repo oxface/umbrine`
-  before using `gh issue view <number> --repo oxface/umbrine`.
+Hand over the pull request as a [review package](owner-collaboration.md#review-package) and link
+the source issue if there is one. A change is done when the maintainer has merged it.
 
-### Optional planning and GitHub dependencies
+The release pull request is not delivered this way. Marking it ready and merging it is the
+maintainer's decision to [publish a release](../architecture/03-release-rehearsal.md#publish-a-numbered-release).
 
-Use `gh issue edit <parent> --add-sub-issue <child> --repo oxface/umbrine` for hierarchy and
-`gh issue edit <child> --add-blocked-by <blocker> --repo oxface/umbrine` for real prerequisites.
-When unavailable, record `Part of #<parent>` or `Blocked by: #<blocker>` in the child body.
+## Tool mappings
 
-When using Wayfinding, link the decision tickets as sub-issues and record each resolved decision on
-its map. Use existing `wayfinder:*` labels if available; ask the maintainer before creating labels.
+**GitHub:** Pass `--repo oxface/umbrine` to GitHub CLI commands. Read back changes to the public
+issue or pull request after writing. Record a prerequisite with
+`gh issue edit <number> --add-blocked-by <blocker>` and a part of a larger issue with
+`gh issue edit <parent> --add-sub-issue <child>`. A failed dependency lookup is not proof of no
+blockers.
+
+**Orca:** The Workspace Board shows every active change by status. Set a workspace to In review
+when it waits for the maintainer.
