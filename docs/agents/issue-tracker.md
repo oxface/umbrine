@@ -14,7 +14,8 @@ an issue. Reporting an issue needs neither Orca nor an agent.
 - **Report:** Check the [owning slice](../index.md#slices) and existing issues or pull requests,
   and verify the claim where possible. Keep reporter communication in the issue. This repository
   has no issue forms, so set the state and the category, `bug` or `enhancement`, yourself. Pull
-  requests are delivery and review, not intake.
+  requests are delivery and review, not intake. The Dependency Dashboard issue belongs to Renovate and
+  needs no state label.
 - **Need for a change in Gloaming:** Umbrine consumes the Gloaming packages. Request the change in
   `oxface/gloaming` as
   [the issue process](issue-process.md#requests-from-a-consuming-application-to-a-library) says.

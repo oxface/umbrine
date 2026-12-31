@@ -183,7 +183,7 @@ export function selectChecks(
   },
   repository,
 ) {
-  assert(['affected', 'full', 'smoke', 'ci'].includes(suite), 'Unknown CI suite');
+  assert(['affected', 'full', 'smoke'].includes(suite), 'Unknown CI suite');
   assert(
     Number.isInteger(shardsPerGroup) && shardsPerGroup >= 1 && shardsPerGroup <= 16,
     'Shards per group must be an integer from 1 to 16',
@@ -191,8 +191,7 @@ export function selectChecks(
   const { root, groups, projects, smokeCases } = repository;
   if (releasePr) assert(suite === 'full' && event === 'pull_request', 'Invalid release PR policy');
 
-  const extended =
-    releasePr || ((event === 'workflow_dispatch' || event === 'schedule') && suite !== 'ci');
+  const extended = releasePr || event === 'workflow_dispatch' || event === 'schedule';
   const smokeOnly = extended && suite === 'smoke';
   const reasons = [];
   const changedPaths = [];

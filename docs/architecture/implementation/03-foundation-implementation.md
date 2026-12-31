@@ -346,7 +346,7 @@ Prettier formats source/configuration, CSharpier formats handwritten C#/project 
 checks JavaScript/TypeScript with type-aware deprecation detection. Generated EF migrations and
 NuGet lock files retain native formatting. Documentation prose stays in its own review workflow.
 CSharpier and `dotnet-ef` are local tools pinned in `.config/dotnet-tools.json`;
-`pnpm hooks:install` restores them. Every CI run checks CSharpier formatting. Dependabot skips
+`pnpm hooks:install` restores them. Every CI run checks CSharpier formatting. Renovate skips
 CSharpier because a formatter upgrade reformats sources, so it lands deliberately with that
 reformat in the same PR. C# IDE2003 also requires blank lines after completed control blocks;
 Roslyn style checking needs the compiled solution and runs with backend CI coverage. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
@@ -374,7 +374,7 @@ pnpm build:web
 This section owns local hook behaviour; other guides link here.
 Run `pnpm hooks:install` after installing dependencies and when the repository adds a hook.
 Lefthook checks each proposed message in `commit-msg` using `@commitlint/config-conventional`
-with `subject-case` disabled, including Dependabot's capitalized subjects. Its pre-push hook
+with `subject-case` disabled, including capitalized subjects. Its pre-push hook
 checks branch history against the remote's locally tracked default branch. When that ref is
 unavailable, it uses the current destination tip for an existing branch and checks full history
 for a first push of a branch. Pull request CI checks the entire PR range independently of local
@@ -385,7 +385,7 @@ dependencies and redirects workspace package links to staged sources before runn
 It passes every staged file to Prettier (`--check --ignore-unknown`, honoring the staged
 `.prettierignore` like `prettier --check .`), lints staged Markdown with markdownlint, checks staged
 C#/project XML with CSharpier and staged JavaScript/TypeScript with Oxlint. Prettier skips the
-dependency manifests that package managers and Dependabot write in their own layout
+dependency manifests that package managers and Renovate write in their own layout
 (`.config/dotnet-tools.json`, `global.json` and `package.json` files), so automated version bumps
 don't fail formatting. Tools run without the
 hook's `GIT_*` variables. It neither formats/re-stages files nor validates unfinished working-tree

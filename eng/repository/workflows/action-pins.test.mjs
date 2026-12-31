@@ -42,7 +42,6 @@ function* actionReferences(document) {
 void test('every workflow and local action calls only commit-pinned external actions', () => {
   const files = metadataFiles();
   assert.ok(files.includes('.github/workflows/ci.yml'));
-  assert.ok(files.includes('.github/workflows/nuget-lockfiles.yml'));
   const missing = [];
   const unpinned = [];
   const uncommented = [];
@@ -59,7 +58,7 @@ void test('every workflow and local action calls only commit-pinned external act
       } else if (!commitRef.test(ref)) unpinned.push(`${file}: ${ref}`);
     }
 
-    // Dependabot updates the SHA and its release comment together; keep both reviewable.
+    // Renovate updates the SHA and its release comment together; keep both reviewable.
     for (const [index, line] of source.split('\n').entries()) {
       const match = /^\s*(?:-\s+)?uses:\s+(?!\.\/)(\S+)\s*(.*)$/.exec(line);
       if (match && !versionComment.test(match[2]))

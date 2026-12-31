@@ -21,6 +21,7 @@ internal static class Mail
     {
         var mail = builder
             .AddMailPit("mail", httpPort: profile.MailHttpPort, smtpPort: profile.MailSmtpPort)
+            // renovate: datasource=docker depName=axllent/mailpit
             .WithImageTag("v1.27.4");
         var smtp = mail.GetEndpoint("smtp");
         ConfigureSmtp(worker, smtp, "invitations@umbrine.local")

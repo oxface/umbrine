@@ -294,20 +294,6 @@ void test('only the ready same-repository release PR requests full PR validation
   assert.throws(() => select(paths, { event: 'push', suite: 'full', releasePr: true }));
 });
 
-void test('lock-repair CI dispatch preserves automatic checks without Release or hosted journeys', () => {
-  for (const paths of [
-    ['Directory.Packages.props'],
-    ['src/Umbrine.Server/packages.lock.json'],
-    ['pnpm-lock.yaml'],
-  ]) {
-    assert.deepEqual(select(paths, { event: 'workflow_dispatch', suite: 'ci' }), select(paths));
-  }
-  assert.deepEqual(
-    select([], { event: 'workflow_dispatch', suite: 'ci', fallback: 'Missing history' }),
-    select([], { fallback: 'Missing history' }),
-  );
-});
-
 void test('evaluation presets retain explicit provider-call budgets', () => {
   const targets = repository.graph.nodes.repository.data.targets;
   assert(

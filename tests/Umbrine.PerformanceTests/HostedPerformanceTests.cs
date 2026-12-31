@@ -9,6 +9,7 @@ namespace Umbrine.PerformanceTests;
 
 public sealed partial class HostedPerformanceTests(ITestOutputHelper output)
 {
+    // renovate: datasource=docker depName=grafana/k6
     private const string K6Version = "1.6.0";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
