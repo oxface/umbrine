@@ -226,7 +226,7 @@ From the repository root:
 dotnet restore Umbrine.slnx --locked-mode --disable-parallel
 pnpm install --frozen-lockfile
 npm ci --prefix orchestration/local
-npm --prefix orchestration/local run aspire -- setup
+npm --prefix orchestration/local run aspire -- setup --install-path "$HOME/.aspire"
 readlink ~/.aspire/bundle
 pnpm hooks:install
 pnpm build:dotnet
@@ -235,14 +235,25 @@ pnpm dev
 npm --prefix orchestration/local run wait
 ```
 
-`aspire setup` installs the Aspire runtime of the pinned CLI, and `readlink ~/.aspire/bundle` must name
-its version, 17.0.2. The build takes the orchestrator from this bundle and compiles its path into the
-AppHosts. An older bundle there is used without a warning, so after an Aspire update run the setup
-first and then build again. All checkouts of a user share the bundle, also those that still use an
-older Aspire version. To leave it unchanged, build with the environment variable `AspireCliBundlePath`
-set to the folder of another 17.0.2 bundle. The build variable alone is not enough for `pnpm dev` and other
-Aspire commands: they install the runtime of the pinned CLI as `aspire setup` does and point the shared
-bundle at it. Set `ASPIRE_HOME` to another folder for those commands as well.
+This `aspire setup` command installs the Aspire runtime of the pinned CLI, and `readlink ~/.aspire/bundle`
+must name its version, 17.0.2. Keep `--install-path`: without it, setup reports success but extracts
+beside the npm copy of the CLI, and the bundle that the build uses stays on the old version. The build
+takes the orchestrator from `~/.aspire/bundle` and compiles its path into the AppHosts. An older bundle
+there is used without a warning, so after an Aspire update run the setup first and then build again.
+
+If setup ends with "layout validation failed", the install path is not the Aspire home that the CLI
+uses: `~/.aspire`, or the folder in `ASPIRE_HOME` when that variable is set. Run the command again with
+that folder as the path; `--force` extracts again.
+
+All checkouts of a user share the bundle, also those that still use an older Aspire version. Setup
+also deletes the older version from `~/.aspire/versions`. An AppHost that was built with it still points
+at the deleted folder, so stop running AppHosts before the setup and build them again afterwards.
+
+To leave the shared bundle unchanged, set the environment variable `ASPIRE_HOME` to another folder for
+the setup, the build and `pnpm dev`, and use that folder as `--install-path`. `pnpm dev` and other Aspire
+commands also install the runtime of the pinned CLI in the Aspire home and move its bundle link, so
+without `ASPIRE_HOME` they change the shared one. Do not set `AspireCliBundlePath` to a folder below
+`versions`: these commands can replace that folder, and the AppHosts then no longer find their runtime.
 
 Nx discovers frontend and .NET targets after restore. `pnpm build:dotnet` performs a serialized,
 uncached Release solution build; `pnpm build:web` discovers frontend builds separately.

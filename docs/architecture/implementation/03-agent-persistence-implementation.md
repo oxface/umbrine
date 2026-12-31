@@ -71,7 +71,9 @@ Hiring's typed `AuthoringTranscript<TPayload>` owns visible-entry type/schema ad
 serialization, role mapping and paged reads. Feature adapters retain their payload shapes, schema
 versions (including candidate briefs' distinct version), source fields and execution provenance.
 This composition uses the existing Gloaming writer, so an append still needs the caller's open
-transaction and leaves the caller's tracked changes unsaved; it does not change native graph/checkpoint identities or serialization contracts.
+transaction. Gloaming's store saves only its own entry, so `AuthoringTranscript.AppendAsync` saves all
+tracked changes of the caller's context first; do not append while tracked edits are unfinished. The composition does not change native
+graph/checkpoint identities or serialization contracts.
 
 
 ## Native start and resume helpers
