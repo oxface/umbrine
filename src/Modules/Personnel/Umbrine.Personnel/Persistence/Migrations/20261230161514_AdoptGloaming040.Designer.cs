@@ -1178,7 +1178,7 @@ partial class _20261230161514_AdoptGloaming040
                     .IsRequired()
                     .HasColumnType("text[]");
 
-                b.Property<string[]>("TechnologyKeys")
+                b.PrimitiveCollection<string[]>("TechnologyKeys")
                     .IsRequired()
                     .HasColumnType("text[]");
 

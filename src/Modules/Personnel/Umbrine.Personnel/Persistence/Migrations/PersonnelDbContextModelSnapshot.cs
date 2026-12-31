@@ -1180,7 +1180,7 @@ partial class PersonnelDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text[]");
 
-                b.Property<string[]>("TechnologyKeys")
+                b.PrimitiveCollection<string[]>("TechnologyKeys")
                     .IsRequired()
                     .HasColumnType("text[]");
 

@@ -36,7 +36,7 @@ internal sealed class ExpertRequestConfiguration : IEntityTypeConfiguration<Expe
         builder.Property(item => item.IsCancelled);
         builder.Property(item => item.InterestDeadline);
         builder.Property(item => item.OpportunityClosed);
-        builder.Property(item => item.OpportunityAudiencePersonIds);
+        builder.PrimitiveCollection(item => item.OpportunityAudiencePersonIds);
         builder
             .HasMany(item => item.Responses)
             .WithOne()
