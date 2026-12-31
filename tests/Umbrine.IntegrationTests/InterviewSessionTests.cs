@@ -915,7 +915,13 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             {
                 if (meeting is not null)
                     services.ConfigureDbContext<HiringDbContext>(options =>
-                        options.AddInterceptors(meeting)
+                        options
+                            .AddInterceptors(meeting)
+                            .LogTo(
+                                (eventId, _) =>
+                                    eventId == CoreEventId.OptimisticConcurrencyException,
+                                meeting.RecordConcurrencyFailure
+                            )
                     );
             }
         );
@@ -1010,6 +1016,11 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             TransactionErrorEventData eventData,
             CancellationToken cancellationToken = default
         ) => RecordRefusal(eventData.Exception);
+
+        // Npgsql reports a serialization failure as DbUpdateConcurrencyException, and EF logs that
+        // exception without calling SaveChangesFailedAsync.
+        internal void RecordConcurrencyFailure(EventData eventData) =>
+            RecordRefusal(((DbContextErrorEventData)eventData).Exception);
 
         private Task RecordRefusal(Exception exception)
         {
