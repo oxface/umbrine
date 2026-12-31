@@ -21,10 +21,11 @@ identity is independent of package/product SemVer. Before 1.0 neither Gloaming n
 promises to read data stored by an earlier version (maintainer decision 8): a package update
 carries no retained-data fixtures, converters or readers.
 
-Gloaming has two admission limits that Umbrine's workflows must stay within:
-a native agent checkpoint nested deeper than 64 JSON containers is rejected before saving, and a
-message whose canonical PostgreSQL `jsonb` text exceeds 1 MiB is rejected wherever an inbox or
-outbox envelope is built, including readback. Umbrine's only outbox message carries an invitation
+Gloaming has admission limits that Umbrine's workflows must stay within. A native agent checkpoint
+nested deeper than 64 JSON containers is rejected before saving. An inbox or outbox store checks the
+UTF-8 text of a payload as it was supplied, before it writes, and rejects more than 1 MiB. Reading a
+message for dispatch does not check the size again. One history snapshot and one checkpoint are
+limited to 8 MiB each. These sizes are Gloaming's defaults, which Umbrine does not change. Umbrine's only outbox message carries an invitation
 id and a protected email address, far below that size. Gloaming's outbox failure policy offers
 `RetryAfter` and `DeadLetter` only; there is no separate defer result, so the invitation
 publisher still signals a suspended organization by throwing `InvitationDeliveryWithheldException`,
