@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -762,10 +763,10 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             .ToArray();
         await meeting.WaitForArrivalsAsync();
         meeting.Release();
-        var accepted = await Task.WhenAll(saves);
+        var results = await Task.WhenAll(saves);
 
         Assert.Empty(meeting.RefusalStates);
-        Assert.All(accepted, Assert.True);
+        Assert.All(results, Assert.True);
         foreach (var author in authors)
         {
             await using var scope = fixture.Services(author.UserId, data.Data.Organization);
@@ -775,15 +776,12 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             Assert.Equal($"{author.Name} overlapping save", notes.GeneralNotes);
             Assert.Equal(notes.GeneralNotes, Assert.Single(notes.Evidence).Text);
 
-            var history = await sessions.GetNotesHistoryAsync(slug, new(), Token);
-            Assert.Equal(version + 1, history.TotalCount);
-            var other = authors.Single(candidate => candidate != author);
-            Assert.All(history.Items, entry =>
-                Assert.DoesNotContain(
-                    other.Name,
-                    entry.Details.ToString(),
-                    StringComparison.Ordinal
-                )
+            var accepted = (author, "overlapping save");
+            await AssertNotesHistoryAsync(
+                data,
+                sessions,
+                slug,
+                hasSavedNotes ? [(author, "first save"), accepted] : [accepted]
             );
         }
     }
@@ -823,7 +821,6 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         Assert.Single(accepted, stored => stored);
         Assert.Equal(refusalState, Assert.Single(meeting.RefusalStates));
         var winner = tabs[Array.IndexOf(accepted, true)];
-        var loser = tabs[Array.IndexOf(accepted, false)];
         await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
         var sessions = scope.GetRequiredService<IInterviewSessions>();
         var notes = await sessions.GetNotesAsync(slug, Token);
@@ -833,14 +830,13 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         Assert.Equal(winner.EvidenceId, evidence.Id);
         Assert.Equal(notes.GeneralNotes, evidence.Text);
 
-        var history = await sessions.GetNotesHistoryAsync(slug, new(), Token);
-        Assert.Equal(version + 1, history.TotalCount);
-        Assert.All(history.Items, entry =>
-            Assert.DoesNotContain(
-                $"{loser.Name} overlapping save",
-                entry.Details.ToString(),
-                StringComparison.Ordinal
-            )
+        await AssertNotesHistoryAsync(
+            data,
+            sessions,
+            slug,
+            hasSavedNotes
+                ? [(firstTab, "first save"), (winner, "overlapping save")]
+                : [(winner, "overlapping save")]
         );
     }
 
@@ -882,9 +878,16 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         // Sharing again lets the author read what the overlapping save stored.
         await sessions.ShareAsync(slug, new(data.PersonId, true, session.Version), Token);
         await using var scope = fixture.Services(data.Interviewer, data.Data.Organization);
-        var notes = await scope.GetRequiredService<IInterviewSessions>().GetNotesAsync(slug, Token);
+        var participantSessions = scope.GetRequiredService<IInterviewSessions>();
+        var notes = await participantSessions.GetNotesAsync(slug, Token);
         Assert.Equal(1, notes.Version);
         Assert.Equal("Participant overlapping save", notes.GeneralNotes);
+        await AssertNotesHistoryAsync(
+            data,
+            participantSessions,
+            slug,
+            [(participant, "overlapping save")]
+        );
     }
 
     private async Task<string> StartSharedAsync(Workspace data)
@@ -917,18 +920,15 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             }
         );
         var content = $"{author.Name} {text}";
-        var evidence = new InterviewEvidence(
-            author.EvidenceId,
-            "tech",
-            data.Data.CriterionSlug,
-            data.Data.Item.Slug,
-            content
-        );
         try
         {
             await scope
                 .GetRequiredService<IInterviewSessions>()
-                .SaveNotesAsync(slug, new(version, content, [evidence]), Token);
+                .SaveNotesAsync(
+                    slug,
+                    new(version, content, [Evidence(data, author, content)]),
+                    Token
+                );
             return true;
         }
         catch (HiringConflictException)
@@ -936,6 +936,33 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             return false;
         }
     }
+
+    /// <summary>Requires exactly one snapshot for each accepted save, with its version, text and evidence.</summary>
+    private static async Task AssertNotesHistoryAsync(
+        Workspace data,
+        IInterviewSessions sessions,
+        string slug,
+        (NotesAuthor Author, string Text)[] acceptedSaves
+    )
+    {
+        var history = await sessions.GetNotesHistoryAsync(slug, new(), Token);
+        Assert.Equal(acceptedSaves.Length, history.TotalCount);
+        var snapshots = history
+            .Items.Select(entry => entry.Details.Deserialize<InterviewNotes>()!)
+            .OrderBy(snapshot => snapshot.Version)
+            .ToArray();
+        Assert.Equal(acceptedSaves.Length, snapshots.Length);
+        foreach (var (index, (author, text)) in acceptedSaves.Index())
+        {
+            var content = $"{author.Name} {text}";
+            Assert.Equal(index + 1, snapshots[index].Version);
+            Assert.Equal(content, snapshots[index].GeneralNotes);
+            Assert.Equal(Evidence(data, author, content), Assert.Single(snapshots[index].Evidence));
+        }
+    }
+
+    private static InterviewEvidence Evidence(Workspace data, NotesAuthor author, string text) =>
+        new(author.EvidenceId, "tech", data.Data.CriterionSlug, data.Data.Item.Slug, text);
 
     private sealed record NotesAuthor(Guid UserId, Guid EvidenceId, string Name);
 
