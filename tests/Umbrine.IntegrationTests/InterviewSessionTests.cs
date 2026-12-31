@@ -1,8 +1,4 @@
-using System.Collections.Concurrent;
-using System.Data.Common;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
@@ -13,7 +9,6 @@ using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
-using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -755,7 +750,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             version++;
         }
 
-        var meeting = new NotesSaveMeeting(authors.Length);
+        var meeting = new SaveMeeting(authors.Length);
         var saves = authors
             .Select(author =>
                 SaveNotesAsync(data, slug, author, version, "overlapping save", meeting)
@@ -809,7 +804,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         }
 
         NotesAuthor[] tabs = [firstTab, secondTab];
-        var meeting = new NotesSaveMeeting(tabs.Length);
+        var meeting = new SaveMeeting(tabs.Length);
         var saves = tabs.Select(tab =>
                 SaveNotesAsync(data, slug, tab, version, "overlapping save", meeting)
             )
@@ -846,7 +841,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         var data = await PrepareAsync();
         var slug = await StartSharedAsync(data);
         var participant = new NotesAuthor(data.Interviewer, Guid.NewGuid(), "Participant");
-        var meeting = new NotesSaveMeeting(1);
+        var meeting = new SaveMeeting(1);
         var save = SaveNotesAsync(data, slug, participant, 0, "overlapping save", meeting);
         await meeting.WaitForArrivalsAsync();
 
@@ -905,25 +900,13 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         NotesAuthor author,
         int version,
         string text,
-        NotesSaveMeeting? meeting = null
+        SaveMeeting? meeting = null
     )
     {
         await using var scope = fixture.Services(
             author.UserId,
             data.Data.Organization,
-            configureServices: services =>
-            {
-                if (meeting is not null)
-                    services.ConfigureDbContext<HiringDbContext>(options =>
-                        options
-                            .AddInterceptors(meeting)
-                            .LogTo(
-                                (eventId, _) =>
-                                    eventId == CoreEventId.OptimisticConcurrencyException,
-                                meeting.RecordConcurrencyFailure
-                            )
-                    );
-            }
+            configureServices: meeting is null ? null : meeting.Join
         );
         var content = $"{author.Name} {text}";
         try
@@ -971,63 +954,6 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         new(author.EvidenceId, "tech", data.Data.CriterionSlug, data.Data.Item.Slug, text);
 
     private sealed record NotesAuthor(Guid UserId, Guid EvidenceId, string Name);
-
-    /// <summary>Holds saves after their reads and before their writes, so that they certainly overlap.</summary>
-    private sealed class NotesSaveMeeting(int expectedSaves)
-        : SaveChangesInterceptor,
-            IDbTransactionInterceptor
-    {
-        private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
-        private readonly TaskCompletionSource arrived = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        private readonly TaskCompletionSource released = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        private int arrivals;
-
-        internal ConcurrentQueue<string?> RefusalStates { get; } = new();
-
-        internal Task WaitForArrivalsAsync() => arrived.Task.WaitAsync(Limit, Token);
-
-        internal void Release() => released.TrySetResult();
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData,
-            InterceptionResult<int> result,
-            CancellationToken cancellationToken = default
-        )
-        {
-            if (Interlocked.Increment(ref arrivals) == expectedSaves)
-                arrived.TrySetResult();
-
-            await released.Task.WaitAsync(Limit, cancellationToken);
-            return result;
-        }
-
-        public override Task SaveChangesFailedAsync(
-            DbContextErrorEventData eventData,
-            CancellationToken cancellationToken = default
-        ) => RecordRefusal(eventData.Exception);
-
-        // PostgreSQL can also refuse a serializable transaction when it commits.
-        public Task TransactionFailedAsync(
-            DbTransaction transaction,
-            TransactionErrorEventData eventData,
-            CancellationToken cancellationToken = default
-        ) => RecordRefusal(eventData.Exception);
-
-        // Npgsql reports a serialization failure as DbUpdateConcurrencyException, and EF logs that
-        // exception without calling SaveChangesFailedAsync.
-        internal void RecordConcurrencyFailure(EventData eventData) =>
-            RecordRefusal(((DbContextErrorEventData)eventData).Exception);
-
-        private Task RecordRefusal(Exception exception)
-        {
-            RefusalStates.Enqueue((exception.GetBaseException() as PostgresException)?.SqlState);
-            return Task.CompletedTask;
-        }
-    }
 
     [Fact]
     public async Task InterviewSession_ForeignOrganizationOrUnsharedMember_ReceivesNoSessionOrNotes()

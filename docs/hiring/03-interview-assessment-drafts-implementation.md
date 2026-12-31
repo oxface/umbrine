@@ -114,10 +114,19 @@ proposal adoption. UI editing requires acknowledging the updated sources; the ex
 remain intact. A removed selected note/reference remains visible as unavailable until explicitly
 removed; earlier source text remains in private save history.
 
-Save/Apply stabilize session authorization and own notes in a transaction. Apply checks business
-and source versions, revalidates the proposal, resumes the native review, and commits report,
-checkpoint/history, visible transcript and audit together. Database serialization/unique conflicts
-become the ordinary refresh conflict. Discard remains possible after source changes.
+A draft save finds the visible session's ID, locks the session, own notes and methods against changes,
+and only then reads them at read committed. A source change that commits before the locks therefore
+refuses the save; a later change of existing notes or an existing method waits for it. First notes or a
+first method have no row to lock: when they arrive after the save has read its sources, both are stored
+and the draft shows changed sources. A save that waits for a clock change continues with the new
+clock, and one that waits for a withdrawal of sharing finds no interview. Drafts of different authors
+never refuse each other. The report version and the unique index refuse a second overlapping save by
+the same author.
+
+Apply takes the same locks in a serializable transaction. It checks business and source versions,
+revalidates the proposal, resumes the native review, and commits report, checkpoint/history, visible
+transcript and audit together. For Save and Apply, database serialization/unique conflicts become the
+ordinary refresh conflict. Discard remains possible after source changes.
 
 Private report audit saves retain content, human rating/impression, methods, selected source text,
 Opening description and rubric snapshots and applied conversation provenance. Session-wide history never contains private reports.
@@ -136,7 +145,7 @@ private impression, selected source text and organization/personal method contex
 session retains its rubric/Opening context. Runtime credentials have SELECT/INSERT permissions on
 completion tables, without UPDATE/DELETE. Each completion has a stable ID and human revision number;
 optimistic report versions remain independent of that revision number. Completion and private audit
-commit together under the same source locks/serialization policy as draft adoption.
+commit together under the same source locks/serialization policy as Apply.
 
 The ordinary report becomes read-only and shows the completed recommendation, summary, findings,
 gap warnings and Copy summary/Copy assessment actions. Both copies retain known concerns and omit

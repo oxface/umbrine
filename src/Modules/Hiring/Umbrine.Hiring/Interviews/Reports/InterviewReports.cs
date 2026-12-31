@@ -107,18 +107,23 @@ internal sealed class InterviewReports(
     {
         try
         {
-            var target = await GetTargetAsync(interviewSlug, cancellationToken);
+            var sessionId = await access.GetIdAsync(interviewSlug, cancellationToken);
+
+            // Lock the sources before reading them. An earlier read would stay in the change tracker and
+            // hide a change that commits before the locks. At read committed, a save that waited for the
+            // organizer's clock then reads the new state; one older snapshot would refuse it. The report
+            // version and the unique index on the author refuse a second save.
             await using var transaction = await db.Database.BeginTransactionAsync(
-                System.Data.IsolationLevel.Serializable,
+                System.Data.IsolationLevel.ReadCommitted,
                 cancellationToken
             );
             await InterviewReportQueries.LockSourcesAsync(
                 db,
-                target.SessionId,
+                sessionId,
                 access.CurrentUserId,
                 cancellationToken
             );
-            target = await GetTargetAsync(interviewSlug, cancellationToken);
+            var target = await GetTargetAsync(interviewSlug, cancellationToken);
             if (request.ExpectedSourceVersion != target.SourceVersion)
                 throw new HiringConflictException();
             var result = await SaveContentAsync(target, request, null, cancellationToken);
@@ -182,6 +187,12 @@ internal sealed class InterviewReports(
                 x => x.SessionId == target.SessionId && x.OwnerId == access.CurrentUserId,
                 cancellationToken
             );
+
+        // Another save by this author can commit after the target was read. Refuse the older version
+        // before its evidence is compared with the newer report.
+        if ((row?.Version ?? 0) != request.ExpectedVersion)
+            throw new HiringConflictException();
+
         if (
             request.Sources is null
             || request.Sources.EvidenceIds is null
