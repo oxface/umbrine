@@ -527,7 +527,7 @@ partial class ProjectsDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsCancelled")
                     .HasColumnType("boolean");
 
-                b.Property<Guid[]>("OpportunityAudiencePersonIds")
+                b.PrimitiveCollection<Guid[]>("OpportunityAudiencePersonIds")
                     .IsRequired()
                     .HasColumnType("uuid[]");
 

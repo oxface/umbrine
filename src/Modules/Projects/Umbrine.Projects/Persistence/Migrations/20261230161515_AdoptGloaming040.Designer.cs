@@ -525,7 +525,7 @@ partial class _20261230161515_AdoptGloaming040
                 b.Property<bool>("IsCancelled")
                     .HasColumnType("boolean");
 
-                b.Property<Guid[]>("OpportunityAudiencePersonIds")
+                b.PrimitiveCollection<Guid[]>("OpportunityAudiencePersonIds")
                     .IsRequired()
                     .HasColumnType("uuid[]");
 

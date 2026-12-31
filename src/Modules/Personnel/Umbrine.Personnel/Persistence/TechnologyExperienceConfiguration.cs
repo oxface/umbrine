@@ -18,7 +18,7 @@ internal sealed class TechnologyExperienceConfiguration
             .HasForeignKey(entry => new { entry.OrganizationId, entry.PersonId })
             .OnDelete(DeleteBehavior.Restrict);
         builder.Property(entry => entry.Technologies);
-        builder.Property(entry => entry.TechnologyKeys);
+        builder.PrimitiveCollection(entry => entry.TechnologyKeys);
         builder.Property(entry => entry.DeploymentContext).HasMaxLength(80);
         builder.Property(entry => entry.Provider).HasMaxLength(80);
         builder.Property(entry => entry.Activity).HasMaxLength(500);
