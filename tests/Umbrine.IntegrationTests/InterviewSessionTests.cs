@@ -955,6 +955,164 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
 
     private sealed record NotesAuthor(Guid UserId, Guid EvidenceId, string Name);
 
+    [Theory]
+    [InlineData(SessionControl.StartClock)]
+    [InlineData(SessionControl.WithdrawSharing)]
+    [InlineData(SessionControl.UpdateReference)]
+    public async Task InterviewConduct_IndependentOrganizationsOverlap_StoresBothChanges(
+        SessionControl control
+    )
+    {
+        Workspace[] organizations = [await PrepareAsync(), await PrepareAsync()];
+        var sessions = new List<InterviewSessionDetail>();
+        foreach (var data in organizations)
+            sessions.Add(await ReadAsync(data, await StartSharedAsync(data)));
+
+        // With statistics PostgreSQL reads a small table as a whole, as it does in a running
+        // installation. A serializable transaction then depends on every row of it.
+        await using (var setup = new NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await setup.OpenAsync(Token);
+            await using var analyze = new NpgsqlCommand("ANALYZE hiring.interview_sessions", setup);
+            await analyze.ExecuteNonQueryAsync(Token);
+        }
+
+        var meeting = new SaveMeeting(organizations.Length);
+        var accepted = await meeting.OverlapAsync(
+            organizations
+                .Zip(sessions, (data, session) => ControlAsync(data, session, control, meeting))
+                .ToArray()
+        );
+
+        Assert.Empty(meeting.RefusalStates);
+        Assert.All(accepted, Assert.True);
+        foreach (var (data, session) in organizations.Zip(sessions))
+        {
+            var current = await ReadAsync(data, session.Slug);
+            Assert.Equal(session.Version + 1, current.Version);
+            AssertControls(data, current, control);
+        }
+    }
+
+    [Theory]
+    [InlineData(SessionControl.StartClock, SessionControl.FinishClock)]
+    [InlineData(SessionControl.StartClock, SessionControl.WithdrawSharing)]
+    [InlineData(SessionControl.StartClock, SessionControl.UpdateReference)]
+    public async Task InterviewConduct_SameSessionOverlap_StoresExactlyOneChange(
+        SessionControl first,
+        SessionControl second
+    )
+    {
+        var data = await PrepareAsync();
+        var session = await ReadAsync(data, await StartSharedAsync(data));
+        SessionControl[] controls = [first, second];
+        var meeting = new SaveMeeting(controls.Length);
+        var accepted = await meeting.OverlapAsync(
+            controls.Select(control => ControlAsync(data, session, control, meeting)).ToArray()
+        );
+
+        Assert.Single(accepted, stored => stored);
+        var current = await ReadAsync(data, session.Slug);
+        Assert.Equal(session.Version + 1, current.Version);
+        AssertControls(data, current, controls[Array.IndexOf(accepted, true)]);
+    }
+
+    /// <summary>Requires the state that exactly one control leaves behind.</summary>
+    private static void AssertControls(
+        Workspace data,
+        InterviewSessionDetail session,
+        SessionControl stored
+    )
+    {
+        Assert.Equal(
+            stored switch
+            {
+                SessionControl.StartClock => InterviewClockStatus.Running,
+                SessionControl.FinishClock => InterviewClockStatus.Finished,
+                _ => InterviewClockStatus.NotStarted,
+            },
+            session.Timing.Status
+        );
+        Assert.Equal(
+            stored == SessionControl.StartClock ? 1 : 0,
+            session.Timing.Slices.Count(slice => slice.EndedAt is null)
+        );
+        Assert.Equal(
+            stored != SessionControl.WithdrawSharing,
+            session.Participants.Single(person => person.PersonId == data.PersonId).IsShared
+        );
+        Assert.Equal(
+            stored == SessionControl.UpdateReference
+                ? "Overlapping reference"
+                : "Explicit shared candidate context",
+            session.SharedContext
+        );
+    }
+
+    private async Task<InterviewSessionDetail> ReadAsync(Workspace data, string slug)
+    {
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        return await owner.GetRequiredService<IInterviewSessions>().GetAsync(slug, Token);
+    }
+
+    private async Task<bool> ControlAsync(
+        Workspace data,
+        InterviewSessionDetail session,
+        SessionControl control,
+        SaveMeeting meeting
+    )
+    {
+        await using var owner = fixture.Services(
+            data.Data.Owner,
+            data.Data.Organization,
+            configureServices: meeting.Join
+        );
+        var sessions = owner.GetRequiredService<IInterviewSessions>();
+        var conduct = owner.GetRequiredService<IInterviewSessionConduct>();
+        try
+        {
+            await (
+                control switch
+                {
+                    SessionControl.StartClock => conduct.ChangeClockAsync(
+                        session.Slug,
+                        new(session.Version, InterviewClockAction.Start, "intro", null),
+                        Token
+                    ),
+                    SessionControl.FinishClock => conduct.ChangeClockAsync(
+                        session.Slug,
+                        new(session.Version, InterviewClockAction.Finish, null, null),
+                        Token
+                    ),
+                    SessionControl.WithdrawSharing => sessions.ShareAsync(
+                        session.Slug,
+                        new(data.PersonId, false, session.Version),
+                        Token
+                    ),
+                    SessionControl.UpdateReference => conduct.UpdateReferenceAsync(
+                        session.Slug,
+                        new(session.Version, "Overlapping reference"),
+                        Token
+                    ),
+                    _ => throw new ArgumentOutOfRangeException(nameof(control)),
+                }
+            );
+            return true;
+        }
+        catch (HiringConflictException)
+        {
+            return false;
+        }
+    }
+
+    public enum SessionControl
+    {
+        StartClock = 1,
+        FinishClock = 2,
+        WithdrawSharing = 3,
+        UpdateReference = 4,
+    }
+
     [Fact]
     public async Task InterviewSession_ForeignOrganizationOrUnsharedMember_ReceivesNoSessionOrNotes()
     {
