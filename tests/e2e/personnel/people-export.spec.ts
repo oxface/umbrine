@@ -94,6 +94,8 @@ test('Export all people downloads every recorded profile and ignores the active 
   const downloading = page.waitForEvent('download');
   await exportPeople.click();
   await expect(page.getByRole('button', { name: 'Exporting…', exact: true })).toBeDisabled();
+  const activity = page.locator('[role="status"][aria-label="Activity"]');
+  await expect(activity).toHaveAttribute('data-state', 'working');
   await page.screenshot({
     path: testInfo.outputPath('people-export-pending.png'),
     animations: 'disabled',
@@ -101,7 +103,8 @@ test('Export all people downloads every recorded profile and ignores the active 
   held.resolve();
   const download = await downloading;
   await expect(exportPeople).toBeEnabled();
-  await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+  // An export edits nothing. Read once, because an announcement of saved changes would expire.
+  expect(await activity.getAttribute('data-state')).toBe('idle');
 
   expect(download.suggestedFilename()).toMatch(/^umbrine-people-\d{4}-\d{2}-\d{2}\.csv$/);
   const file = testInfo.outputPath(download.suggestedFilename());
