@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -19,18 +20,25 @@ public sealed partial class InferenceConcurrencyTests
     [Fact]
     public async Task InferenceAdmission_HostDisposal_DisposesChainAndAllOwnedLimiters()
     {
-        using var user = CreateLimiter();
-        using var organization = CreateLimiter();
-        using var server = CreateLimiter();
+        using var permits = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+            RateLimitPartition.GetConcurrencyLimiter("test", _ => new ConcurrencyLimiterOptions
+            {
+                PermitLimit = 3,
+                QueueLimit = 0,
+            })
+        );
+        using var user = new DisposalRecordingLimiter(permits);
+        using var organization = new DisposalRecordingLimiter(permits);
+        using var server = new DisposalRecordingLimiter(permits);
         var request = new DefaultHttpContext();
         PartitionedRateLimiter<HttpContext> chain;
-        await using (
-            var application = fixture.Application.WithWebHostBuilder(builder =>
-                builder.ConfigureServices(services =>
-                    services.AddSingleton(_ => new InferenceAdmission(user, organization, server))
-                )
-            )
-        )
+
+        // The application is built but never run: a running one also disposes itself when it stops,
+        // and its second disposal returns before the first one has finished.
+        var builder = WebApplication.CreateBuilder();
+        builder.AddCustomerInference(fixture.ConnectionString);
+        builder.Services.AddSingleton(_ => new InferenceAdmission(user, organization, server));
+        await using (var application = builder.Build())
         {
             chain = application
                 .Services.GetRequiredService<IOptions<RateLimiterOptions>>()
@@ -39,17 +47,10 @@ public sealed partial class InferenceConcurrencyTests
             Assert.True(lease.IsAcquired);
         }
 
-        foreach (var limiter in new[] { chain, user, organization, server })
-            Assert.Throws<ObjectDisposedException>(() => limiter.AttemptAcquire(request));
-
-        static PartitionedRateLimiter<HttpContext> CreateLimiter() =>
-            PartitionedRateLimiter.Create<HttpContext, string>(_ =>
-                RateLimitPartition.GetConcurrencyLimiter("test", _ => new ConcurrencyLimiterOptions
-                {
-                    PermitLimit = 1,
-                    QueueLimit = 0,
-                })
-            );
+        Assert.Throws<ObjectDisposedException>(() => chain.AttemptAcquire(request));
+        Assert.True(user.IsDisposed);
+        Assert.True(organization.IsDisposed);
+        Assert.True(server.IsDisposed);
     }
 
     [Fact]
@@ -416,4 +417,33 @@ public sealed partial class InferenceConcurrencyTests
     private sealed record Member(string Subject, CriterionDetail Criterion);
 
     private sealed record Workspace(string Slug, IReadOnlyList<Member> Members);
+
+    /// <summary>
+    /// Records its disposal but still grants permits, so that only a disposed chain can refuse them.
+    /// </summary>
+    private sealed class DisposalRecordingLimiter(PartitionedRateLimiter<HttpContext> inner)
+        : PartitionedRateLimiter<HttpContext>
+    {
+        internal bool IsDisposed { get; private set; }
+
+        public override RateLimiterStatistics? GetStatistics(HttpContext resource) =>
+            inner.GetStatistics(resource);
+
+        protected override RateLimitLease AttemptAcquireCore(
+            HttpContext resource,
+            int permitCount
+        ) => inner.AttemptAcquire(resource, permitCount);
+
+        protected override ValueTask<RateLimitLease> AcquireAsyncCore(
+            HttpContext resource,
+            int permitCount,
+            CancellationToken cancellationToken
+        ) => inner.AcquireAsync(resource, permitCount, cancellationToken);
+
+        protected override void Dispose(bool disposing)
+        {
+            IsDisposed = true;
+            base.Dispose(disposing);
+        }
+    }
 }
