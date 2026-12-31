@@ -41,8 +41,11 @@ public static class TimeReportingDatabaseSetup
             GRANT SELECT, INSERT ON time_reporting.absence_reconciliations TO umbrine_customer;
             GRANT UPDATE ("Status", "Version", "After", "ApprovedAt", "ApprovedByUserId")
                 ON time_reporting.absence_reconciliations TO umbrine_customer;
-            GRANT UPDATE ("Status", "DecisionReason", "DecidedAt", "DecidedByUserId", "Version")
-                ON time_reporting.overtime_requests TO umbrine_customer;
+            GRANT UPDATE (
+                "Status", "DecisionReason", "DecidedAt", "DecidedByUserId", "Version",
+                "WeekStart", "ProjectName", "ArticleName", "WorkDate", "EntryHours",
+                "VoidedAt", "VoidedByUserId"
+            ) ON time_reporting.overtime_requests TO umbrine_customer;
             """,
             connection
         );

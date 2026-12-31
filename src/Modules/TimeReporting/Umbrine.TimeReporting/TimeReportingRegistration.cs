@@ -29,6 +29,13 @@ public static class TimeReportingRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(TimeReportingPermissions.ApproveAbsenceAdjustments)
         );
+        services
+            .AddOptions<OvertimeRequestLimits>()
+            .Validate(
+                limits => limits.MaxPendingAdvancePerPerson > 0,
+                "Overtime request limits must be positive."
+            )
+            .ValidateOnStart();
         services.AddScoped<TimeReportingOperations>();
         services.AddScoped<IWorkflowNoticeSource>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()

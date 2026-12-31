@@ -39,8 +39,8 @@ public sealed record RenameProjectArticle(string Name, string ExpectedName);
 public sealed record ProjectTimeReportReviewer(
     Guid? PersonId,
     Guid? SubstitutePersonId = null,
-    Guid? PrimaryReadmissionToApprove = null,
-    Guid? SubstituteReadmissionToApprove = null
+    Guid? PrimaryAdmissionToApprove = null,
+    Guid? SubstituteAdmissionToApprove = null
 )
 {
     /// <summary>Lists the configured primary and, when set, substitute Personnel identities.</summary>
@@ -57,8 +57,8 @@ public sealed record ConfigureProjectTimeReportReviewer(
     Guid? ExpectedPersonId,
     Guid? SubstitutePersonId = null,
     Guid? ExpectedSubstitutePersonId = null,
-    Guid? ConfirmPrimaryReadmissionId = null,
-    Guid? ConfirmSubstituteReadmissionId = null
+    Guid? ConfirmPrimaryAdmissionId = null,
+    Guid? ConfirmSubstituteAdmissionId = null
 );
 
 public sealed record ProjectManager(Guid? PersonId);
@@ -245,6 +245,12 @@ public interface IProjectAssignments
 public sealed class ProjectNotFoundException() : Exception("Project resource was not found.");
 
 public sealed class ProjectValidationException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}
+
+/// <summary>A producer budget such as the daily expert-invitation limit refused the write.</summary>
+public sealed class ProjectLimitExceededException(string code) : Exception(code)
 {
     public string Code { get; } = code;
 }

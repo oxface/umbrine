@@ -466,7 +466,7 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
         await scope
             .GetRequiredService<HiringDbContext>()
             .Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\") VALUES ({data.Organization}, {other}, true, false, false, 1, now())",
+                $"INSERT INTO access.memberships (\"OrganizationId\", \"UserId\", \"IsActive\", \"CanAdminister\", \"CanManageBusinessGrants\", \"Version\", \"AdmittedAt\", \"AdmissionId\") VALUES ({data.Organization}, {other}, true, false, false, 1, now(), uuidv7())",
                 Token
             );
         var permissions = scope.GetRequiredService<IBusinessPermissions>();

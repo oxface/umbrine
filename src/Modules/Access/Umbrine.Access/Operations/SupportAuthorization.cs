@@ -78,8 +78,8 @@ internal sealed class SupportAuthorization(
             request,
             publishedVersion,
             actor.UserId,
-            actor.ReadmissionId,
-            effectiveMember.ReadmissionId,
+            actor.AdmissionId,
+            effectiveMember.AdmissionId,
             now
         );
         return await SaveAsync(

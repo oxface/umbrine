@@ -35,7 +35,7 @@ public static class AccessDatabaseSetup
                 """
                 GRANT USAGE ON SCHEMA access TO umbrine_customer;
                 GRANT SELECT ON access.organization_availability, access.expert_publishing_policy, access.support_sessions TO umbrine_customer;
-                GRANT UPDATE ("ApprovedBy", "EffectiveUserId", "ApproverReadmissionId", "EffectiveReadmissionId", "PageSlug", "PublishedVersion", "ExpiresAt", "RevokedAt", "Version") ON access.support_sessions TO umbrine_customer;
+                GRANT UPDATE ("ApprovedBy", "EffectiveUserId", "ApproverAdmissionId", "EffectiveAdmissionId", "PageSlug", "PublishedVersion", "ExpiresAt", "RevokedAt", "Version") ON access.support_sessions TO umbrine_customer;
                 GRANT SELECT, INSERT ON access.operations_history TO umbrine_customer;
                 GRANT SELECT, INSERT, UPDATE ON
                     access.accounts, access.external_identities, access.organizations, access.memberships, access.invitations, access.business_grants, access.business_roles, access.business_role_memberships

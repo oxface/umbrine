@@ -249,7 +249,7 @@ public sealed partial class ProjectParticipationTests
 
         Assert.Equal(TooManyPending, refused.Code);
         Assert.Equal(AssignmentRequestStatus.Pending, colleagueRequest.Status);
-        Assert.Equal(10, (await requests.ListMineAsync(Token)).Count);
+        Assert.Equal(10, (await requests.ListMyPendingAsync(Token)).Count);
     }
 
     [Fact]

@@ -169,6 +169,7 @@ internal sealed partial class TimeReportingOperations
                 report.SubmitEntries(ordinary.Select(row => row.Id).ToArray(), today, actor)
             );
             ApplySelectedEntries(ordinary, report);
+            await ReconcileOvertimeWithResubmittedWorkAsync(ordinary, actor, cancellationToken);
         }
 
         foreach (

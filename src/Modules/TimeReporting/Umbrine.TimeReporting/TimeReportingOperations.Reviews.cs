@@ -17,18 +17,30 @@ internal sealed partial class TimeReportingOperations
         if (projectIds.Count == 0)
             return [];
 
-        var entries = await ReviewableEntries()
+        // Project only reviewer-visible history in the database, as ToReviewedEntry does in memory:
+        // private draft and clarification saves and other projects' snapshots are never read.
+        var rows = await ReviewableEntries()
             .AsNoTracking()
             .Where(entry =>
                 entry.MonthStart == period.FirstDate
                 && projectIds.Contains(entry.Details.Attribution.ProjectId)
             )
-            .Include(entry => entry.History)
             .OrderBy(entry => entry.Details.WorkDate)
             .ThenBy(entry => entry.Id)
+            .Select(entry => new
+            {
+                Entry = entry,
+                History = entry
+                    .History.Where(item =>
+                        item.Action != WorkEntryAction.DraftSaved
+                        && item.Action != WorkEntryAction.ClarificationSaved
+                        && item.Details.Attribution.ProjectId == entry.Details.Attribution.ProjectId
+                    )
+                    .ToArray(),
+            })
             .ToArrayAsync(cancellationToken);
 
-        var personIds = entries.Select(entry => entry.PersonId).Distinct().ToArray();
+        var personIds = rows.Select(row => row.Entry.PersonId).Distinct().ToArray();
         var closedPeople = (
             await db
                 .MonthClosures.AsNoTracking()
@@ -36,11 +48,10 @@ internal sealed partial class TimeReportingOperations
                 .Select(row => row.PersonId)
                 .ToArrayAsync(cancellationToken)
         ).ToHashSet();
-        return entries
-            .Select(entry =>
-                ToReviewedEntry(entry) with
+        return rows.Select(row =>
+                ToEntry(row.Entry, row.History) with
                 {
-                    IsInClosedMonth = closedPeople.Contains(entry.PersonId),
+                    IsInClosedMonth = closedPeople.Contains(row.Entry.PersonId),
                 }
             )
             .ToArray();
@@ -203,7 +214,7 @@ internal sealed partial class TimeReportingOperations
         var currentReviewer = await GetLinkedPersonAsync(cancellationToken);
         if (
             currentReviewer.Id != reviewer.Id
-            || currentReviewer.ReadmissionId != reviewer.ReadmissionId
+            || currentReviewer.AdmissionId != reviewer.AdmissionId
         )
             throw new TimeEntryNotFoundException();
 

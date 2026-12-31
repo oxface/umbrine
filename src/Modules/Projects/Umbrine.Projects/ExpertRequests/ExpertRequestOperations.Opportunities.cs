@@ -151,6 +151,10 @@ internal sealed partial class ExpertRequestOperations
         CancellationToken cancellationToken
     )
     {
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         var item = await LoadOwnedAsync(id, cancellationToken);
         var response = item.Responses.SingleOrDefault(response => response.Id == interestId)
             ?? throw new ProjectNotFoundException();
@@ -158,13 +162,17 @@ internal sealed partial class ExpertRequestOperations
         if (person?.Id != response.PersonId)
             throw new ProjectValidationException("projects.experts.person-unavailable");
 
-        item.SelectInterested(response);
+        var now = clock.GetUtcNow();
+        item.SelectInterested(response, now);
+        await EnsureInvitationBudgetAsync(1, now, cancellationToken);
         await RecordChangeAsync(
             "projects.expert-opportunity.participant-selected",
             id,
             new { ResponseId = response.Id },
             cancellationToken
         );
+        await transaction.CommitAsync(cancellationToken);
+
         return Detail(item, await OpportunityTodayAsync(cancellationToken));
     }
 

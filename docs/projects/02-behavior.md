@@ -58,7 +58,9 @@ Use the same assignment model for occasional and ongoing participation. During s
 Approval of the assignment does not approve reported hours or overtime. The project's designated time-report reviewer still reviews the submitted time under [Time Reporting's rules](../time-reporting/02-behavior.md#submission-and-review). An assignment to an internal Hiring project does not itself grant access to confidential candidate records; access to other business records remains governed by their owning modules.
 
 Employees submit and track requests under **Employee → Time reporting → Assignment requests**.
-They can withdraw a pending request. An employee has at most one pending request per work date; a
+The view lists their pending requests, which they can withdraw, and a paged **Request history** of
+their assigned, declined and withdrawn requests, newest request first.
+An employee has at most one pending request per work date; a
 second request for that date is rejected until the first is withdrawn, declined or assigned.
 A request's work date must be in an open reporting month, no earlier than the month the
 requester's account was linked, and no later than 90 days after today in the organization's
@@ -115,6 +117,13 @@ stay visible. The coordinator sees responses on their own request. Cancelling it
 outstanding invitations. With project assignment authority, the coordinator can assign an accepted
 expert to an existing project using the requested dates. One response can produce one dated
 assignment. Existing assignments retain their own lifecycle.
+
+An organization can create at most 100 expert invitations per day (UTC), counting both sent
+requests and interested employees confirmed on an opportunity. Cancelled, answered and expired
+invitations still count, so cancelling and resending does not restore the allowance. A request
+whose selected experts would exceed the day's remaining allowance is refused as a whole; the
+coordinator can invite fewer people or try again the next day. The host can configure the limit
+([implementation](03-catalogue-and-assignments-implementation.md#expert-invitation-budget)).
 
 After selecting recipients and entering dates, a coordinator can see overlapping project
 assignments through their assignment permission. For people whose absence records they already

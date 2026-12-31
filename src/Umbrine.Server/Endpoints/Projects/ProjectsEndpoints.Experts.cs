@@ -118,6 +118,7 @@ internal static partial class ProjectsEndpoints
                     CancellationToken cancellationToken
                 ) => service.SendAsync(request, cancellationToken)
             )
+            .ProducesProblem(429)
             .WithName("SendExpertRequest");
         changes
             .MapPost(

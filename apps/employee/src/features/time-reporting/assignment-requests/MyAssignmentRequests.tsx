@@ -7,8 +7,12 @@ import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { myAssignmentRequestsApi } from './api';
+import { MyAssignmentRequestHistory } from './MyAssignmentRequestHistory';
 import { RequestAssignmentPanel } from './RequestAssignmentPanel';
-import { useMyAssignmentRequestMutation, useMyAssignmentRequests } from './useMyAssignmentRequests';
+import {
+  useMyAssignmentRequestMutation,
+  useMyPendingAssignmentRequests,
+} from './useMyAssignmentRequests';
 
 export function MyAssignmentRequests({
   organizationSlug,
@@ -18,7 +22,7 @@ export function MyAssignmentRequests({
   initialDate: string;
 }) {
   const { t } = useTranslation('projects');
-  const requests = useMyAssignmentRequests(organizationSlug);
+  const pending = useMyPendingAssignmentRequests(organizationSlug);
   const [editing, setEditing] = useState(false);
   const [sent, setSent] = useState(false);
   const withdraw = useMyAssignmentRequestMutation(organizationSlug, (id: string) =>
@@ -46,32 +50,28 @@ export function MyAssignmentRequests({
           {t(($) => $.assignmentRequestSent)}
         </p>
       )}
-      <ErrorMessage error={withdraw.error} />
-      <QueryContent state={requests} loading={t(($) => $.loadingAssignmentRequests)}>
-        {(items) =>
-          items.length ? (
-            <ul className="m-0 list-none divide-y divide-border rounded-xl border border-border bg-card p-0">
-              {items.map((item) => (
-                <li
-                  id={`assignment-${item.id}`}
-                  key={item.id}
-                  className="flex flex-wrap items-start justify-between gap-3 p-4"
-                >
-                  <div className="grid min-w-0 gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <time dateTime={item.workDate}>{item.workDate}</time>
-                      <Badge variant="secondary">
-                        {t(($) => $.assignmentRequestStatus[item.status])}
-                      </Badge>
+      <section aria-label={t(($) => $.pendingAssignmentRequests)} className="grid gap-2">
+        <h2 className="m-0 text-base">{t(($) => $.pendingAssignmentRequests)}</h2>
+        <ErrorMessage error={withdraw.error} />
+        <QueryContent state={pending} loading={t(($) => $.loadingAssignmentRequests)}>
+          {(items) =>
+            items.length ? (
+              <ul className="m-0 list-none divide-y divide-border rounded-xl border border-border bg-card p-0">
+                {items.map((item) => (
+                  <li
+                    id={`assignment-${item.id}`}
+                    key={item.id}
+                    className="flex flex-wrap items-start justify-between gap-3 p-4"
+                  >
+                    <div className="grid min-w-0 gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <time dateTime={item.workDate}>{item.workDate}</time>
+                        <Badge variant="secondary">
+                          {t(($) => $.assignmentRequestStatus[item.status])}
+                        </Badge>
+                      </div>
+                      <p className="m-0 whitespace-pre-wrap wrap-break-word">{item.description}</p>
                     </div>
-                    <p className="m-0 whitespace-pre-wrap wrap-break-word">{item.description}</p>
-                    {item.decisionNote && (
-                      <p className="m-0 text-sm whitespace-pre-wrap wrap-break-word text-muted-foreground">
-                        {item.decisionNote}
-                      </p>
-                    )}
-                  </div>
-                  {item.status === 'Pending' && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -80,15 +80,18 @@ export function MyAssignmentRequests({
                     >
                       {t(($) => $.withdrawAssignmentRequest)}
                     </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="m-0 text-sm text-muted-foreground">{t(($) => $.noAssignmentRequests)}</p>
-          )
-        }
-      </QueryContent>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">
+                {t(($) => $.noPendingAssignmentRequests)}
+              </p>
+            )
+          }
+        </QueryContent>
+      </section>
+      <MyAssignmentRequestHistory organizationSlug={organizationSlug} />
       {editing && (
         <RequestAssignmentPanel
           organizationSlug={organizationSlug}

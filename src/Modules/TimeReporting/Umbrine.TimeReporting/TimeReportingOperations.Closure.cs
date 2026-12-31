@@ -187,6 +187,7 @@ internal sealed partial class TimeReportingOperations
                     )
                     && item.EntryId != null
                     && item.Status == OvertimeStatus.Pending
+                    && item.VoidedAt == null
                 )
                 .Select(item => item.PersonId)
                 .Distinct()

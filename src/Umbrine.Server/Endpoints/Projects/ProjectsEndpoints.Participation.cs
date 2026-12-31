@@ -125,14 +125,26 @@ internal static partial class ProjectsEndpoints
             .ProducesProblem(404);
         employee
             .MapGet(
-                "",
+                "/pending",
                 (
                     string organizationSlug,
                     IProjectAssignmentRequests service,
                     CancellationToken cancellationToken
-                ) => service.ListMineAsync(cancellationToken)
+                ) => service.ListMyPendingAsync(cancellationToken)
             )
-            .WithName("ListMyProjectAssignmentRequests");
+            .WithName("ListMyPendingProjectAssignmentRequests");
+        employee
+            .MapGet(
+                "/history",
+                (
+                    string organizationSlug,
+                    [AsParameters] PageRequest page,
+                    IProjectAssignmentRequests service,
+                    CancellationToken cancellationToken
+                ) => service.ListMyHistoryAsync(page, cancellationToken)
+            )
+            .WithName("ListMyProjectAssignmentRequestHistory")
+            .ProducesProblem(422);
 
         var employeeWrites = employee
             .MapGroup("")

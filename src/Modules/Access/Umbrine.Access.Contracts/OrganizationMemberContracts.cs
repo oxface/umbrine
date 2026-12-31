@@ -1,10 +1,14 @@
 namespace Umbrine.Access.Contracts;
 
+/// <summary>An organization member visible to admitted business modules.</summary>
+/// <param name="AdmissionId">Identifies the member's current admission. Access issues it when the
+/// membership is created and replaces it on readmission. Consumers that bind delegated authority
+/// to an account compare it so neither readmission nor a different account inherits that authority.</param>
 public sealed record OrganizationMember(
     Guid UserId,
     string DisplayName,
     bool IsActive,
-    Guid? ReadmissionId = null
+    Guid AdmissionId
 );
 
 public sealed record OrganizationMembershipAccess(

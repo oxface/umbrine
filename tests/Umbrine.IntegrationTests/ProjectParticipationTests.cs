@@ -215,7 +215,8 @@ public sealed partial class ProjectParticipationTests(FoundationFixture fixture)
         var withdrawn = await requests.RequestAsync(new(date, "Third request"), Token);
         withdrawn = await requests.WithdrawAsync(withdrawn.Id, Token);
         Assert.Equal(AssignmentRequestStatus.Withdrawn, withdrawn.Status);
-        Assert.Equal(3, (await requests.ListMineAsync(Token)).Count);
+        Assert.Empty(await requests.ListMyPendingAsync(Token));
+        Assert.Equal(3, (await requests.ListMyHistoryAsync(new(), Token)).TotalCount);
         var notices = await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
             scope,
             "assignment.",

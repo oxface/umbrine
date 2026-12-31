@@ -121,11 +121,24 @@ internal sealed record WorkEntry
     }
 
     internal bool HasCurrentReallocationPartApproval =>
-        Status == WorkEntryStatus.Submitted
-        && History
+        HasCurrentReallocationPartApprovalIn(Status, History.Select(item => item.Action));
+
+    /// <summary>
+    /// Whether submitted work has a reallocation part approval since its latest submission, given
+    /// its history actions in order.
+    /// </summary>
+    /// <remarks>Only the latest submission and later actions count. While work stays submitted,
+    /// those actions carry its current project and are never private saves, so reviewer-visible
+    /// history gives the same answer as the complete history.</remarks>
+    internal static bool HasCurrentReallocationPartApprovalIn(
+        WorkEntryStatus status,
+        IEnumerable<WorkEntryAction> orderedActions
+    ) =>
+        status == WorkEntryStatus.Submitted
+        && orderedActions
             .Reverse()
-            .TakeWhile(item => item.Action != WorkEntryAction.Submitted)
-            .Any(item => item.Action == WorkEntryAction.ReallocationPartApproved);
+            .TakeWhile(action => action != WorkEntryAction.Submitted)
+            .Any(action => action == WorkEntryAction.ReallocationPartApproved);
 
     internal WorkEntry Submit(DateOnly today, ReportingActor reporter)
     {

@@ -38,13 +38,13 @@ export function ProjectReviewerEditor({
           expectedPersonId: expected.personId,
           substitutePersonId: value.substitutePersonId || null,
           expectedSubstitutePersonId: expected.substitutePersonId ?? null,
-          confirmPrimaryReadmissionId:
+          confirmPrimaryAdmissionId:
             value.reapprovePrimary && value.personId === expected.personId
-              ? expected.primaryReadmissionToApprove
+              ? expected.primaryAdmissionToApprove
               : null,
-          confirmSubstituteReadmissionId:
+          confirmSubstituteAdmissionId:
             value.reapproveSubstitute && value.substitutePersonId === expected.substitutePersonId
-              ? expected.substituteReadmissionToApprove
+              ? expected.substituteAdmissionToApprove
               : null,
         });
         form.reset();
@@ -90,7 +90,7 @@ export function ProjectReviewerEditor({
             />
           )}
         </form.Field>
-        {expected.primaryReadmissionToApprove && primary === expected.personId && (
+        {expected.primaryAdmissionToApprove && primary === expected.personId && (
           <form.Field name="reapprovePrimary">
             {(field) => (
               <label className="flex items-center gap-2 text-sm">
@@ -118,7 +118,7 @@ export function ProjectReviewerEditor({
             />
           )}
         </form.Field>
-        {expected.substituteReadmissionToApprove && substitute === expected.substitutePersonId && (
+        {expected.substituteAdmissionToApprove && substitute === expected.substitutePersonId && (
           <form.Field name="reapproveSubstitute">
             {(field) => (
               <label className="flex items-center gap-2 text-sm">

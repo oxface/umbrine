@@ -16,6 +16,9 @@ internal static partial class ProjectsEndpoints
         services
             .AddOptions<AssignmentRequestLimits>()
             .BindConfiguration("Projects:AssignmentRequestLimits");
+        services
+            .AddOptions<ExpertRequestLimits>()
+            .BindConfiguration("Projects:ExpertRequestLimits");
         return services.AddProjectsModule(connectionString);
     }
 
@@ -212,6 +215,7 @@ internal static partial class ProjectsEndpoints
             {
                 ProjectNotFoundException => (404, "projects.resource.not-found"),
                 ProjectValidationException validation => (422, validation.Code),
+                ProjectLimitExceededException limit => (429, limit.Code),
                 DepartmentOwnershipConflictException => (409, "projects.ownership.conflict"),
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),

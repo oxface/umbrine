@@ -13,8 +13,8 @@ internal sealed class OvertimeRequest
     public Guid? EntryId { get; private init; }
     public Guid? AdvanceRequestId { get; private set; }
     public DateOnly? AdjustmentMonth { get; private init; }
-    public DateOnly WeekStart { get; private init; }
-    public OvertimeWork Work { get; private init; } = null!;
+    public DateOnly WeekStart { get; private set; }
+    public OvertimeWork Work { get; private set; } = null!;
     public decimal Hours { get; private init; }
     public string? Description { get; private init; }
     public OvertimeStatus Status { get; private set; }
@@ -23,6 +23,8 @@ internal sealed class OvertimeRequest
     public Guid? DecidedByUserId { get; private set; }
     public DateTimeOffset? DecidedAt { get; private set; }
     public string? DecisionReason { get; private set; }
+    public Guid? VoidedByUserId { get; private set; }
+    public DateTimeOffset? VoidedAt { get; private set; }
     public long Version { get; private set; } = 1;
 
     internal static OvertimeRequest CreateActual(
@@ -131,7 +133,8 @@ internal sealed class OvertimeRequest
         && Hours == request.Hours
         && Description == ReadNote(request.Description);
 
-    internal bool IsApprovedAdvance => EntryId is null && Status == OvertimeStatus.Approved;
+    internal bool IsApprovedAdvance =>
+        EntryId is null && Status == OvertimeStatus.Approved && VoidedAt is null;
 
     internal bool Authorizes(Guid projectId, DateOnly workDate) =>
         IsApprovedAdvance && Work.ProjectId == projectId && Work.WorkDate == workDate;
@@ -157,9 +160,50 @@ internal sealed class OvertimeRequest
         DecisionReason = approval.DecisionReason;
     }
 
+    /// <summary>
+    /// Keeps a reported-work request bound to its work after the reporter resubmits that work.
+    /// </summary>
+    /// <remarks>
+    /// Work resubmitted on another project voids the request: its decision no longer applies, it
+    /// stops counting toward the week's requested overtime and the new project's approver decides
+    /// any new request. The original work snapshot and decision stay as history. On the same
+    /// project the request keeps its status and follows the current work, including a work date in
+    /// another week and changed hours; added overtime needs its own request.
+    /// </remarks>
+    internal void ReconcileWithResubmittedWork(
+        OvertimeWork current,
+        DateOnly weekStart,
+        ReportingActor reporter
+    )
+    {
+        if (EntryId is null || AdjustmentMonth is not null || VoidedAt is not null)
+            throw new InvalidOperationException(
+                "Only live requests for ordinary reported work follow resubmitted work."
+            );
+
+        if (current.ProjectId != Work.ProjectId)
+        {
+            VoidedAt = reporter.ActedAt;
+            VoidedByUserId = reporter.UserId;
+            Version++;
+            return;
+        }
+
+        if (current == Work && weekStart == WeekStart)
+            return;
+
+        Work = current;
+        WeekStart = weekStart;
+        Version++;
+    }
+
     internal void Decide(DecideOvertime request, ReportingActor approver)
     {
-        if (Version != request.ExpectedVersion || Status != OvertimeStatus.Pending)
+        if (
+            Version != request.ExpectedVersion
+            || Status != OvertimeStatus.Pending
+            || VoidedAt is not null
+        )
             throw new OvertimeConflictException();
 
         var reason = ReadNote(request.Reason);

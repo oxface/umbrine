@@ -114,39 +114,39 @@ internal sealed partial class ProjectCatalogueOperations
         )
             throw new ProjectNotFoundException();
 
-        var primaryReadmissionId = CurrentReadmissionId(next.PersonId, eligible);
-        var substituteReadmissionId = CurrentReadmissionId(next.SubstitutePersonId, eligible);
+        var primaryAdmissionId = CurrentAdmissionId(next.PersonId, eligible);
+        var substituteAdmissionId = CurrentAdmissionId(next.SubstitutePersonId, eligible);
         if (
             (
-                request.ConfirmPrimaryReadmissionId is { } primary
-                && (prior.PersonId != next.PersonId || primaryReadmissionId != primary)
+                request.ConfirmPrimaryAdmissionId is { } primary
+                && (prior.PersonId != next.PersonId || primaryAdmissionId != primary)
             )
             || (
-                request.ConfirmSubstituteReadmissionId is { } substitute
+                request.ConfirmSubstituteAdmissionId is { } substitute
                 && (
                     prior.SubstitutePersonId != next.SubstitutePersonId
-                    || substituteReadmissionId != substitute
+                    || substituteAdmissionId != substitute
                 )
             )
         )
             throw new ProjectReviewerConflictException();
 
-        var nextPrimaryReadmission =
-            prior.PersonId != next.PersonId || request.ConfirmPrimaryReadmissionId.HasValue
-                ? primaryReadmissionId
-                : project.TimeReportReviewerReadmissionId;
-        var nextSubstituteReadmission =
+        var nextPrimaryAdmission =
+            prior.PersonId != next.PersonId || request.ConfirmPrimaryAdmissionId.HasValue
+                ? primaryAdmissionId
+                : project.TimeReportReviewerAdmissionId;
+        var nextSubstituteAdmission =
             prior.SubstitutePersonId != next.SubstitutePersonId
-            || request.ConfirmSubstituteReadmissionId.HasValue
-                ? substituteReadmissionId
-                : project.TimeReportSubstituteReviewerReadmissionId;
+            || request.ConfirmSubstituteAdmissionId.HasValue
+                ? substituteAdmissionId
+                : project.TimeReportSubstituteReviewerAdmissionId;
         var designationId = Guid.CreateVersion7(clock.GetUtcNow());
         if (
             !project.ConfigureTimeReportReviewers(
                 next,
                 expected,
-                nextPrimaryReadmission,
-                nextSubstituteReadmission,
+                nextPrimaryAdmission,
+                nextSubstituteAdmission,
                 designationId
             )
         )
@@ -164,8 +164,8 @@ internal sealed partial class ProjectCatalogueOperations
                     PersonId = next.PersonId,
                     PreviousSubstitutePersonId = prior.SubstitutePersonId,
                     SubstitutePersonId = next.SubstitutePersonId,
-                    project.TimeReportReviewerReadmissionId,
-                    project.TimeReportSubstituteReviewerReadmissionId,
+                    project.TimeReportReviewerAdmissionId,
+                    project.TimeReportSubstituteReviewerAdmissionId,
                 },
                 cancellationToken,
                 occurrenceId: designationId
@@ -190,23 +190,23 @@ internal sealed partial class ProjectCatalogueOperations
         new(
             project.TimeReportReviewerPersonId,
             project.TimeReportSubstituteReviewerPersonId,
-            ReadmissionToApprove(
-                CurrentReadmissionId(project.TimeReportReviewerPersonId, eligible),
-                project.TimeReportReviewerReadmissionId
+            AdmissionToApprove(
+                CurrentAdmissionId(project.TimeReportReviewerPersonId, eligible),
+                project.TimeReportReviewerAdmissionId
             ),
-            ReadmissionToApprove(
-                CurrentReadmissionId(project.TimeReportSubstituteReviewerPersonId, eligible),
-                project.TimeReportSubstituteReviewerReadmissionId
+            AdmissionToApprove(
+                CurrentAdmissionId(project.TimeReportSubstituteReviewerPersonId, eligible),
+                project.TimeReportSubstituteReviewerAdmissionId
             )
         );
 
-    private static Guid? ReadmissionToApprove(Guid? current, Guid? confirmed) =>
+    private static Guid? AdmissionToApprove(Guid? current, Guid? confirmed) =>
         current != confirmed ? current : null;
 
-    private static Guid? CurrentReadmissionId(
+    private static Guid? CurrentAdmissionId(
         Guid? personId,
         Dictionary<Guid, PersonnelDirectoryEntry> eligible
-    ) => personId is { } id ? eligible.GetValueOrDefault(id)?.ReadmissionId : null;
+    ) => personId is { } id ? eligible.GetValueOrDefault(id)?.AdmissionId : null;
 
     private async Task<PersonnelDirectoryEntry[]> ListActiveLinkedPeopleAsync(
         CancellationToken cancellationToken

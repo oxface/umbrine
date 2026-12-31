@@ -32,6 +32,16 @@ to active organization members. Changes apply to existing and future submissions
 managers can also add or rename the project's articles.
 Article renames preserve record identities and reject edits based on stale names.
 
+Reviewer, substitute and overtime-approver designations store the Access admission identifier
+(`AdmissionId`) of the designated person's linked membership in
+`TimeReportReviewerAdmissionId`, `TimeReportSubstituteReviewerAdmissionId` and
+`OvertimeApproverAdmissionId`. The Projects directory grants review and approval scope only while
+the person's current linked membership reports the same identifier. Readmission or a relink to a
+different account changes it and withdraws that scope. The project settings then expose the
+observed identifier (`PrimaryAdmissionToApprove`, `SubstituteAdmissionToApprove`,
+`AdmissionToApprove`). The catalogue manager reapproves by echoing it in the matching confirm
+field. A same-account relink keeps the identifier and the designation.
+
 An assignment manager can select an applied Personnel profile, enter a project responsibility and
 start date, and optionally set an end date. The responsibility is a text label for work on that project.
 A [Growth job profile](../growth/01-domain.md#language) describes career expectations. Business grants
@@ -121,12 +131,49 @@ require the assignment management grant. The history tab uses the shared server-
 pattern and does not search or sort in the browser; an `(OrganizationId, Status, RequestedAt)`
 index supports the page query.
 
+The employee reads follow the same split. Withdrawal frees a pending slot, so repeated
+create/withdraw cycles grow a person's decided history without limit; no employee read returns it
+unpaged. `GET …/employee/project-assignment-requests/pending` returns the caller's pending requests
+(bounded by `MaxPendingPerPerson`). `GET …/employee/project-assignment-requests/history` takes the
+same `pageIndex`/`pageSize` parameters and returns a `PagedResult` of the caller's decided requests
+in the same order. It validates the page before resolving the requester, so invalid paging returns
+`422 collection.page.invalid` even for a caller without a linked Personnel record, who otherwise
+receives empty results. The `(OrganizationId, PersonId, RequestedAt)` index supports the
+per-person page. The Employee view lists pending requests with their withdraw action above the
+server-paged history table; both queries share one cache key prefix, so a request or withdrawal
+refreshes both.
+
 Complete or cancel a project from **General**, review the affected assignment endings, then
 confirm. Completion and cancellation retain distinct states, and cancellation records its reason.
 Closing a customer account is separate and requires all its projects to have ended. Request creation
 and approval share the organization participation lock with assignment writes and project/account
 endings. Existing project, assignment, and reporting history stays readable.
 See the [Projects acceptance cases](02-behavior.md#business-acceptance-cases).
+
+### Expert invitation budget {#expert-invitation-budget}
+
+Each pending expert invitation becomes its own `expert.invited` workflow notice and email, and
+cancelling a request and sending again creates new invitations. A per-organization daily budget
+therefore bounds how many invitations an organization can create, rather than how many are
+outstanding. `ExpertInvitation.SentAt` records when each invitation was created from the injected
+clock, and an `(OrganizationId, SentAt)` index supports the count. `SendAsync` and selecting an
+interested employee (`SelectAsync`) count the invitations created in the current UTC calendar day,
+the same day convention as the Access daily write limits. They take the organization participation
+lock first, so concurrent sends cannot exceed the budget. Cancelled, answered and expired
+invitations still count. A send whose selected people would exceed the budget is refused whole with
+`429 projects.experts.daily-limit`, and no invitation is created.
+
+`ExpertRequestLimits` holds the documented default. A host binds another positive value from the
+`Projects:ExpertRequestLimits` section next to the module registration, and startup validation
+rejects zero or negative values. There is no per-organization override and no E2E override (each
+browser journey creates a handful of invitations in its own organization).
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `Projects:ExpertRequestLimits:InvitationsPerOrganizationPerDay` | 100 | Expert invitations one organization can create per UTC day |
+
+This producer cap does not schedule delivery. Fair sharing of the workflow email worker between
+organizations remains the delivery worker's concern.
 
 ## Baseline CSV imports
 

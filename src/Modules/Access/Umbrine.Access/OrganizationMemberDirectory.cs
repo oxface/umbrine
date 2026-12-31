@@ -25,7 +25,7 @@ internal sealed class OrganizationMemberDirectory(
                 member.Membership.UserId,
                 member.DisplayName,
                 true,
-                member.Membership.ReadmissionId
+                member.Membership.AdmissionId
             )
         ).ToArrayAsync(cancellationToken);
     }
@@ -78,7 +78,7 @@ internal sealed class OrganizationMemberDirectory(
                 member.Membership.UserId,
                 member.DisplayName,
                 member.Membership.IsActiveAt(now),
-                member.Membership.ReadmissionId
+                member.Membership.AdmissionId
             )
         ).SingleOrDefaultAsync(cancellationToken);
     }

@@ -16,6 +16,63 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Unit_EveryAdmission_HasDistinctAdmissionIdReplacedByReadmission()
+    {
+        var owner = await fixture.Account(Guid.NewGuid().ToString("D"));
+        var first = await fixture.Account(Guid.NewGuid().ToString("D"));
+        var second = await fixture.Account(Guid.NewGuid().ToString("D"));
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Admission identity", Token);
+        await using var admin = fixture.Services(owner.Id, organization.Id);
+        var invitations = admin.GetRequiredService<IOrganizationInvitations>();
+        foreach (var account in new[] { first, second })
+        {
+            var email = $"{account.Id:N}@example.test";
+            var invitation = await invitations.CreateAsync(email, Token);
+            await using var invited = fixture.Services(account.Id, null, email);
+            await invited
+                .GetRequiredService<IOrganizationInvitations>()
+                .AcceptAsync(invitation.Token, Token);
+        }
+
+        var members = admin.GetRequiredService<IOrganizationMemberDirectory>();
+        var admissions = new List<Guid>();
+        foreach (var account in new[] { owner, first, second })
+            admissions.Add((await members.FindAsync(account.Id, Token))!.AdmissionId);
+
+        Assert.DoesNotContain(Guid.Empty, admissions);
+        Assert.Equal(3, admissions.Distinct().Count());
+        Assert.Equal(
+            admissions.Order(),
+            (await members.ListActiveAsync(Token))
+                .Where(member =>
+                    member.UserId == owner.Id
+                    || member.UserId == first.Id
+                    || member.UserId == second.Id
+                )
+                .Select(member => member.AdmissionId)
+                .Order()
+        );
+
+        var access = admin.GetRequiredService<IOrganizationAccess>();
+        var membership = (await access.ListMembersAsync(Token)).Single(member =>
+            member.UserId == first.Id
+        );
+        await access.SuspendMembershipAsync(first.Id, membership.Version, Token);
+        membership = (await access.ListMembersAsync(Token)).Single(member =>
+            member.UserId == first.Id
+        );
+        await access.ReadmitMembershipAsync(first.Id, new(membership.Version, "Returned"), Token);
+
+        var readmitted = (await members.FindAsync(first.Id, Token))!.AdmissionId;
+        Assert.NotEqual(Guid.Empty, readmitted);
+        Assert.DoesNotContain(readmitted, admissions);
+        Assert.Equal(admissions[2], (await members.FindAsync(second.Id, Token))!.AdmissionId);
+    }
+
+    [Fact]
     public async Task Readmission_ReturningEmployee_PreservesIdentityAndPersonalWorkWithFreshAuthority()
     {
         const string email = "returning@example.test";
@@ -351,11 +408,11 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
         Assert.True(await readiness.IsReadyAsync(employee.Id, AbsencePermissions.Approve, Token));
 
         var reviewer = await projects.GetTimeReportReviewerAsync(project.Id, Token);
-        Assert.NotNull(reviewer.PrimaryReadmissionToApprove);
+        Assert.NotNull(reviewer.PrimaryAdmissionToApprove);
         await Assert.ThrowsAsync<ProjectReviewerConflictException>(() =>
             projects.ConfigureTimeReportReviewerAsync(
                 project.Id,
-                new(person.Id, person.Id, ConfirmPrimaryReadmissionId: Guid.NewGuid()),
+                new(person.Id, person.Id, ConfirmPrimaryAdmissionId: Guid.NewGuid()),
                 Token
             )
         );
@@ -370,7 +427,7 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
             new(
                 person.Id,
                 person.Id,
-                ConfirmPrimaryReadmissionId: reviewer.PrimaryReadmissionToApprove
+                ConfirmPrimaryAdmissionId: reviewer.PrimaryAdmissionToApprove
             ),
             Token
         );
@@ -380,10 +437,10 @@ public sealed class MembershipReadmissionTests(FoundationFixture fixture)
         );
         Assert.Null(await directory.FindOvertimeApproverAsync(project.Id, Token));
         var overtime = await projects.GetOvertimeApproverAsync(project.Id, Token);
-        Assert.NotNull(overtime.ReadmissionToApprove);
+        Assert.NotNull(overtime.AdmissionToApprove);
         await projects.ConfigureOvertimeApproverAsync(
             project.Id,
-            new(person.Id, person.Id, overtime.ReadmissionToApprove),
+            new(person.Id, person.Id, overtime.AdmissionToApprove),
             Token
         );
         Assert.Equal(person.Id, await directory.FindOvertimeApproverAsync(project.Id, Token));

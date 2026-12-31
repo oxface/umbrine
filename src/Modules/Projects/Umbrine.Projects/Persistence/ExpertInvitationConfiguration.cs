@@ -27,6 +27,9 @@ internal sealed class ExpertInvitationConfiguration : IEntityTypeConfiguration<E
             .IsUnique();
         builder.Property(invite => invite.DisplayName).IsRequired();
         builder.Property(invite => invite.RespondedAt);
+        builder.Property(invite => invite.SentAt);
+        // Supports counting the organization's invitations for the daily budget.
+        builder.HasIndex(invite => new { invite.OrganizationId, invite.SentAt });
         builder
             .HasOne<Assignment>()
             .WithMany()

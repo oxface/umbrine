@@ -35,7 +35,7 @@ export function ProjectOvertimeApprover({
   const people = useProjectReviewerCandidates(organizationSlug);
   const [editor, setEditor] = useState<{
     expected: string | null;
-    readmissionToApprove?: string | null;
+    admissionToApprove?: string | null;
   }>();
   const save = useMutation({
     mutationFn: (request: ConfigureProjectOvertimeApprover) =>
@@ -60,8 +60,7 @@ export function ProjectOvertimeApprover({
         await save.mutateAsync({
           personId: value.personId || null,
           expectedPersonId: editor.expected,
-          confirmReadmissionId:
-            value.personId === editor.expected ? editor.readmissionToApprove : null,
+          confirmAdmissionId: value.personId === editor.expected ? editor.admissionToApprove : null,
         });
         form.reset();
         setEditor(undefined);
@@ -72,7 +71,7 @@ export function ProjectOvertimeApprover({
   });
   const personId = useSelector(form.store, (state) => state.values.personId);
   const selectionChanged = Boolean(editor && personId !== (editor.expected ?? ''));
-  const reapproving = Boolean(editor?.readmissionToApprove) && !selectionChanged;
+  const reapproving = Boolean(editor?.admissionToApprove) && !selectionChanged;
   useUnsavedChanges(selectionChanged || save.isPending);
 
   return (
@@ -84,7 +83,7 @@ export function ProjectOvertimeApprover({
         <p className="m-0 text-sm text-muted-foreground">{t(($) => $.overtimeApproverHelp)}</p>
       </div>
       <QueryContent state={settings} loading={t(($) => $.overtimeLoading)}>
-        {({ personId: current, readmissionToApprove }) => (
+        {({ personId: current, admissionToApprove }) => (
           <QueryContent state={people} loading={projects(($) => $.loadingPeople)}>
             {(candidates) => (
               <>
@@ -96,7 +95,7 @@ export function ProjectOvertimeApprover({
                           projects(($) => $.unavailablePerson))
                         : t(($) => $.noOvertimeApprover)}
                     </p>
-                    {readmissionToApprove && (
+                    {admissionToApprove && (
                       <p className="m-0 text-sm text-muted-foreground">
                         {projects(($) => $.designationRequiresReapproval)}
                       </p>
@@ -108,7 +107,7 @@ export function ProjectOvertimeApprover({
                     onClick={() => {
                       form.reset({ personId: current ?? '' });
                       save.reset();
-                      setEditor({ expected: current, readmissionToApprove });
+                      setEditor({ expected: current, admissionToApprove });
                     }}
                   >
                     {t(($) => $.changeOvertimeApprover)}

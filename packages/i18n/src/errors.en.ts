@@ -586,6 +586,8 @@ export default {
   'projects.experts.interest-note-invalid': 'The interest note can be up to 1,000 characters.',
   'projects.experts.people-required': 'Select at least one expert to invite.',
   'projects.experts.person-unavailable': 'One of the selected experts is no longer available.',
+  'projects.experts.daily-limit':
+    'This organization has reached today’s expert invitation limit. Invite fewer people or try again after midnight UTC.',
   'projects.experts.effort-invalid':
     'Enter a positive number of hours and choose total or per week.',
   'projects.experts.decision-invalid': 'Choose whether to accept or decline this invitation.',
@@ -651,6 +653,8 @@ export default {
     'Enter a valid amount within the available overtime hours.',
   'time-reporting.overtime.approver-required':
     'This project needs an available overtime approver before you can request overtime.',
+  'time-reporting.overtime.too-many-pending':
+    'You have too many planned overtime requests awaiting a decision. Wait for a decision first.',
   'time-reporting.overtime.decision-invalid':
     'Choose an overtime decision and give a reason for refusal.',
   'time-reporting.overtime.note-invalid': 'Use 2,000 characters or fewer.',

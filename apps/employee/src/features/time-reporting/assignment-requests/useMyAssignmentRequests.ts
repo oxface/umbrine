@@ -1,19 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
+import type { ServerPage } from '@umbrine/ui/hooks/use-server-collection';
 import { myAssignmentRequestsApi } from './api';
 
 const inline = { errorDisplay: 'inline' } as const;
 
+// Pending and history queries share this prefix so a request or withdrawal refreshes both.
 function useMyRequestsKey(organizationSlug: string) {
   const { user } = useAccount();
   return ['my-project-assignment-requests', user.id, organizationSlug] as const;
 }
 
-export function useMyAssignmentRequests(organizationSlug: string) {
+export function useMyPendingAssignmentRequests(organizationSlug: string) {
   return useQuery({
-    queryKey: useMyRequestsKey(organizationSlug),
-    queryFn: () => myAssignmentRequestsApi.list(organizationSlug),
+    queryKey: [...useMyRequestsKey(organizationSlug), 'pending'],
+    queryFn: () => myAssignmentRequestsApi.listPending(organizationSlug),
+    retry: false,
+    meta: inline,
+  });
+}
+
+export function useMyAssignmentRequestHistory(organizationSlug: string, page: ServerPage) {
+  return useQuery({
+    queryKey: [...useMyRequestsKey(organizationSlug), 'history', page],
+    queryFn: () => myAssignmentRequestsApi.history(organizationSlug, page),
     retry: false,
     meta: inline,
   });

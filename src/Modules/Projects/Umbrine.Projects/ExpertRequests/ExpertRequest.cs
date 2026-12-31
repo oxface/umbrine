@@ -37,7 +37,31 @@ internal sealed class ExpertRequest
         Guid requesterUserId,
         string requesterName,
         SendExpertRequest request,
-        IReadOnlyList<PersonnelDirectoryEntry> people
+        IReadOnlyList<PersonnelDirectoryEntry> people,
+        DateTimeOffset now
+    )
+    {
+        var row = Create(organizationId, requesterUserId, requesterName, request);
+        foreach (var person in people)
+            row.invitations.Add(
+                ExpertInvitation.Send(
+                    organizationId,
+                    row.Id,
+                    person.Id,
+                    person.UserId!.Value,
+                    person.DisplayName,
+                    now
+                )
+            );
+
+        return row;
+    }
+
+    private static ExpertRequest Create(
+        Guid organizationId,
+        Guid requesterUserId,
+        string requesterName,
+        SendExpertRequest request
     )
     {
         var description = request.Description?.Trim();
@@ -49,7 +73,7 @@ internal sealed class ExpertRequest
             throw new ProjectValidationException("projects.experts.effort-invalid");
 
         var criteria = ExpertMatchCriteria.Parse(request.Criteria);
-        var row = new ExpertRequest
+        return new ExpertRequest
         {
             OrganizationId = organizationId,
             Id = Guid.CreateVersion7(),
@@ -64,19 +88,6 @@ internal sealed class ExpertRequest
             ExpectedEffortHours = effort?.Hours,
             ExpectedEffortCadence = effort?.Cadence,
         };
-
-        foreach (var person in people)
-            row.invitations.Add(
-                ExpertInvitation.Send(
-                    organizationId,
-                    row.Id,
-                    person.Id,
-                    person.UserId!.Value,
-                    person.DisplayName
-                )
-            );
-
-        return row;
     }
 
     internal static ExpertRequest Publish(
@@ -91,7 +102,7 @@ internal sealed class ExpertRequest
         if (request.InterestDeadline < today || request.InterestDeadline > request.EndsOn)
             throw new ProjectValidationException("projects.experts.interest-deadline-invalid");
 
-        var item = Send(
+        var item = Create(
             organizationId,
             requesterUserId,
             requesterName,
@@ -103,8 +114,7 @@ internal sealed class ExpertRequest
                 [],
                 request.Criteria,
                 request.ExpectedEffort
-            ),
-            []
+            )
         );
         item.InterestDeadline = request.InterestDeadline;
         item.OpportunityAudiencePersonIds = audience;
@@ -129,7 +139,7 @@ internal sealed class ExpertRequest
         Version++;
     }
 
-    internal void SelectInterested(ExpertInterest response)
+    internal void SelectInterested(ExpertInterest response, DateTimeOffset now)
     {
         EnsureOpportunityOpen();
         response.Select();
@@ -138,7 +148,8 @@ internal sealed class ExpertRequest
             Id,
             response.PersonId,
             response.UserId,
-            response.DisplayName
+            response.DisplayName,
+            now
         );
         invitation.Answer(ExpertInvitationDecision.Accept);
         invitations.Add(invitation);

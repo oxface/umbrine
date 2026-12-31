@@ -21,7 +21,7 @@ namespace Umbrine.Access.Persistence.Migrations
                 .HasDefaultSchema("access")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:outbox", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -469,6 +469,9 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("AdmissionId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("AdmittedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -480,9 +483,6 @@ namespace Umbrine.Access.Persistence.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
-
-                    b.Property<Guid?>("ReadmissionId")
-                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("ReadmittedAt")
                         .HasColumnType("timestamp with time zone");

@@ -1,12 +1,15 @@
 namespace Umbrine.Personnel.Contracts;
 
+/// <summary>An applied Personnel profile and, when linked, its account.</summary>
+/// <param name="AdmissionId">The linked account's current organization admission, or null when the
+/// person has no active linked member. A relink to a different account or a readmission changes it.</param>
 public sealed record PersonnelDirectoryEntry(
     Guid Id,
     string Slug,
     string DisplayName,
     Guid? UserId,
     bool IsAvailable,
-    Guid? ReadmissionId = null
+    Guid? AdmissionId
 );
 
 /// <summary>Minimal tenant-scoped personnel identities for admitted business-module callers.</summary>

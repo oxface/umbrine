@@ -18,6 +18,10 @@ absence access.
 
 The **Find experts and manage own expert requests** permission makes this workspace available.
 
+Each organization can send up to 100 expert invitations per day (UTC), including participants
+confirmed on published opportunities. Cancelled invitations still count. If a request would go
+over the day's limit, nothing is sent: invite fewer colleagues or try again after midnight UTC.
+
 ## Publish an opportunity {#publish}
 
 In **New expert request**, choose who can see the opportunity and enter the interest deadline.

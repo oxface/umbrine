@@ -18,6 +18,14 @@ internal sealed class OvertimeRequestConfiguration : IEntityTypeConfiguration<Ov
                 OR ("EntryId" IS NOT NULL AND "EntryHours" IS NOT NULL AND "ArticleName" IS NOT NULL)
                 """
             );
+            table.HasCheckConstraint(
+                "CK_overtime_requests_voided_work",
+                """
+                ("VoidedAt" IS NULL AND "VoidedByUserId" IS NULL)
+                OR ("VoidedAt" IS NOT NULL AND "VoidedByUserId" IS NOT NULL
+                    AND "EntryId" IS NOT NULL AND "AdjustmentMonth" IS NULL)
+                """
+            );
         });
         builder.HasKey(request => new { request.OrganizationId, request.Id });
         builder.HasIndex(request => new

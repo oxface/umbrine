@@ -27,6 +27,7 @@ export { ReportingDeadlineBadge, ReportingDeadlineTime } from './ReportingDeadli
 export {
   OvertimeRequestTable,
   OvertimeRequestStatus,
+  isOvertimeDecidable,
   overtimeRequestKind,
 } from './OvertimeRequestTable';
 export { TimeEntryDetails } from './TimeEntryDetails';
