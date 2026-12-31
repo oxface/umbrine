@@ -535,6 +535,9 @@ public sealed class RecordingInvitationEmailSender : IInvitationEmailSender
     public System.Collections.Concurrent.ConcurrentQueue<Guid> DeliveryIds { get; } = new();
     public System.Collections.Concurrent.ConcurrentQueue<InvitationEmail> Messages { get; } = new();
 
+    /// <summary>Gets the emails that the simulated outage refused.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<InvitationEmail> Refused { get; } = new();
+
     public Task SendAsync(
         Guid deliveryId,
         InvitationEmail email,
@@ -542,7 +545,11 @@ public sealed class RecordingInvitationEmailSender : IInvitationEmailSender
     )
     {
         if (!IsAvailable)
+        {
+            Refused.Enqueue(email);
             throw new IOException("Simulated SMTP outage.");
+        }
+
         Messages.Enqueue(email);
         DeliveryIds.Enqueue(deliveryId);
         return Task.CompletedTask;

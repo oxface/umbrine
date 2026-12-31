@@ -135,12 +135,7 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
         var policy = await grant.Content.ReadFromJsonAsync<AllowanceOverview>(Token);
         Assert.Equal(1, policy!.Policy.Version);
 
-        await using var reservationDb = new InferenceUsageDbContext(
-            new DbContextOptionsBuilder<InferenceUsageDbContext>()
-                .UseNpgsql(fixture.ConnectionString)
-                .Options
-        );
-        var reservations = new InferenceAllowance(reservationDb, TimeProvider.System);
+        var reservations = customerServices.GetRequiredService<IInferenceAllowance>();
         await reservations.ReserveAsync(organization.Id, 125, Token);
         var conflict = await staff.PutAsJsonAsync(
             url,
