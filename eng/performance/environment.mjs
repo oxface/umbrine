@@ -48,6 +48,20 @@ export async function findServer(runId) {
   return matches[0];
 }
 
+export async function readCgroupLimits(directory) {
+  const limits = {};
+  for (const name of ['memory.max', 'memory.swap.max', 'pids.max', 'cpu.max']) {
+    try {
+      limits[name] = (await readFile(resolve(directory, name), 'utf8')).trim();
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      limits[name] = null;
+    }
+  }
+
+  return limits;
+}
+
 export async function describeServer(pid) {
   const [status, cgroup, memory, environment] = await Promise.all([
     readFile(`/proc/${pid}/status`, 'utf8'),
@@ -59,13 +73,8 @@ export async function describeServer(pid) {
     .split('\n')
     .find((line) => line.startsWith('0::'))
     ?.slice(3);
-  const limits = {};
-  if (group) {
-    for (const name of ['memory.max', 'memory.swap.max', 'pids.max', 'cpu.max'])
-      limits[name] = (
-        await readFile(resolve('/sys/fs/cgroup', group.slice(1), name), 'utf8')
-      ).trim();
-  }
+  const limits = group ? await readCgroupLimits(resolve('/sys/fs/cgroup', group.slice(1))) : {};
+
   return {
     os: process.platform,
     kernel: release(),
@@ -79,6 +88,6 @@ export async function describeServer(pid) {
         .find((value) => value.startsWith('DOTNET_PROCESSOR_COUNT='))
         ?.split('=')[1] ?? 'runtime default',
     nativeCgroupLimits: limits,
-    note: 'Native API scope limits; infrastructure containers may use separate cgroups.',
+    note: "Limits of the API process's own cgroup; null means the file was not found. A parent cgroup can be stricter. Infrastructure containers may use separate cgroups.",
   };
 }

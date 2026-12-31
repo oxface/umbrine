@@ -1,5 +1,10 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
@@ -730,6 +735,287 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         Assert.Contains(history.Items, entry =>
             entry.Details.ToString().Contains("Revised observation", StringComparison.Ordinal)
         );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterviewNotes_IndependentAuthorsOverlap_StoresBothSaves(bool hasSavedNotes)
+    {
+        var data = await PrepareAsync();
+        var slug = await StartSharedAsync(data);
+        var organizer = new NotesAuthor(data.Data.Owner, Guid.NewGuid(), "Organizer");
+        var participant = new NotesAuthor(data.Interviewer, Guid.NewGuid(), "Participant");
+        NotesAuthor[] authors = [organizer, participant];
+        var version = 0;
+        if (hasSavedNotes)
+        {
+            foreach (var author in authors)
+                Assert.True(await SaveNotesAsync(data, slug, author, version, "first save"));
+            version++;
+        }
+
+        var meeting = new NotesSaveMeeting(authors.Length);
+        var saves = authors
+            .Select(author =>
+                SaveNotesAsync(data, slug, author, version, "overlapping save", meeting)
+            )
+            .ToArray();
+        await meeting.WaitForArrivalsAsync();
+        meeting.Release();
+        var results = await Task.WhenAll(saves);
+
+        Assert.Empty(meeting.RefusalStates);
+        Assert.All(results, Assert.True);
+        foreach (var author in authors)
+        {
+            await using var scope = fixture.Services(author.UserId, data.Data.Organization);
+            var sessions = scope.GetRequiredService<IInterviewSessions>();
+            var notes = await sessions.GetNotesAsync(slug, Token);
+            Assert.Equal(version + 1, notes.Version);
+            Assert.Equal($"{author.Name} overlapping save", notes.GeneralNotes);
+            Assert.Equal(notes.GeneralNotes, Assert.Single(notes.Evidence).Text);
+
+            var accepted = (author, "overlapping save");
+            await AssertNotesHistoryAsync(
+                data,
+                sessions,
+                slug,
+                hasSavedNotes ? [(author, "first save"), accepted] : [accepted]
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData(false, PostgresErrorCodes.UniqueViolation)]
+    [InlineData(true, PostgresErrorCodes.SerializationFailure)]
+    public async Task InterviewNotes_SameAuthorOverlap_StoresExactlyOneSave(
+        bool hasSavedNotes,
+        string refusalState
+    )
+    {
+        var data = await PrepareAsync();
+        var slug = await StartSharedAsync(data);
+        var evidenceId = Guid.NewGuid();
+        var firstTab = new NotesAuthor(data.Data.Owner, evidenceId, "First tab");
+        var secondTab = new NotesAuthor(data.Data.Owner, Guid.NewGuid(), "Second tab");
+        var version = 0;
+        if (hasSavedNotes)
+        {
+            // Both tabs then edit the same stored observation.
+            secondTab = secondTab with { EvidenceId = evidenceId };
+            Assert.True(await SaveNotesAsync(data, slug, firstTab, version, "first save"));
+            version++;
+        }
+
+        NotesAuthor[] tabs = [firstTab, secondTab];
+        var meeting = new NotesSaveMeeting(tabs.Length);
+        var saves = tabs.Select(tab =>
+                SaveNotesAsync(data, slug, tab, version, "overlapping save", meeting)
+            )
+            .ToArray();
+        await meeting.WaitForArrivalsAsync();
+        meeting.Release();
+        var accepted = await Task.WhenAll(saves);
+
+        Assert.Single(accepted, stored => stored);
+        Assert.Equal(refusalState, Assert.Single(meeting.RefusalStates));
+        var winner = tabs[Array.IndexOf(accepted, true)];
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = scope.GetRequiredService<IInterviewSessions>();
+        var notes = await sessions.GetNotesAsync(slug, Token);
+        Assert.Equal(version + 1, notes.Version);
+        Assert.Equal($"{winner.Name} overlapping save", notes.GeneralNotes);
+        var evidence = Assert.Single(notes.Evidence);
+        Assert.Equal(winner.EvidenceId, evidence.Id);
+        Assert.Equal(notes.GeneralNotes, evidence.Text);
+
+        await AssertNotesHistoryAsync(
+            data,
+            sessions,
+            slug,
+            hasSavedNotes
+                ? [(firstTab, "first save"), (winner, "overlapping save")]
+                : [(winner, "overlapping save")]
+        );
+    }
+
+    [Fact]
+    public async Task InterviewNotes_ClockAndSharingChangeDuringSave_StoresSaveAndRefusesTheNext()
+    {
+        var data = await PrepareAsync();
+        var slug = await StartSharedAsync(data);
+        var participant = new NotesAuthor(data.Interviewer, Guid.NewGuid(), "Participant");
+        var meeting = new NotesSaveMeeting(1);
+        var save = SaveNotesAsync(data, slug, participant, 0, "overlapping save", meeting);
+        await meeting.WaitForArrivalsAsync();
+
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = owner.GetRequiredService<IInterviewSessions>();
+        var session = await sessions.GetAsync(slug, Token);
+        session = await owner
+            .GetRequiredService<IInterviewSessionConduct>()
+            .ChangeClockAsync(
+                slug,
+                new(session.Version, InterviewClockAction.Start, "intro", null),
+                Token
+            );
+        session = await sessions.ShareAsync(
+            slug,
+            new(data.PersonId, false, session.Version),
+            Token
+        );
+        Assert.False(save.IsCompleted);
+        meeting.Release();
+
+        Assert.True(await save);
+        Assert.Empty(meeting.RefusalStates);
+        Assert.Equal(InterviewClockStatus.Running, session.Timing.Status);
+        await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+            SaveNotesAsync(data, slug, participant, 1, "save after withdrawal")
+        );
+
+        // Sharing again lets the author read what the overlapping save stored.
+        await sessions.ShareAsync(slug, new(data.PersonId, true, session.Version), Token);
+        await using var scope = fixture.Services(data.Interviewer, data.Data.Organization);
+        var participantSessions = scope.GetRequiredService<IInterviewSessions>();
+        var notes = await participantSessions.GetNotesAsync(slug, Token);
+        Assert.Equal(1, notes.Version);
+        Assert.Equal("Participant overlapping save", notes.GeneralNotes);
+        await AssertNotesHistoryAsync(
+            data,
+            participantSessions,
+            slug,
+            [(participant, "overlapping save")]
+        );
+    }
+
+    private async Task<string> StartSharedAsync(Workspace data)
+    {
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = owner.GetRequiredService<IInterviewSessions>();
+        var session = await sessions.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        await sessions.ShareAsync(session.Slug, new(data.PersonId, true, session.Version), Token);
+        return session.Slug;
+    }
+
+    private async Task<bool> SaveNotesAsync(
+        Workspace data,
+        string slug,
+        NotesAuthor author,
+        int version,
+        string text,
+        NotesSaveMeeting? meeting = null
+    )
+    {
+        await using var scope = fixture.Services(
+            author.UserId,
+            data.Data.Organization,
+            configureServices: services =>
+            {
+                if (meeting is not null)
+                    services.ConfigureDbContext<HiringDbContext>(options =>
+                        options.AddInterceptors(meeting)
+                    );
+            }
+        );
+        var content = $"{author.Name} {text}";
+        try
+        {
+            await scope
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(
+                    slug,
+                    new(version, content, [Evidence(data, author, content)]),
+                    Token
+                );
+            return true;
+        }
+        catch (HiringConflictException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Requires exactly one snapshot for each accepted save, with its version, text and evidence.</summary>
+    private static async Task AssertNotesHistoryAsync(
+        Workspace data,
+        IInterviewSessions sessions,
+        string slug,
+        (NotesAuthor Author, string Text)[] acceptedSaves
+    )
+    {
+        var history = await sessions.GetNotesHistoryAsync(slug, new(), Token);
+        Assert.Equal(acceptedSaves.Length, history.TotalCount);
+        var snapshots = history
+            .Items.Select(entry => entry.Details.Deserialize<InterviewNotes>()!)
+            .OrderBy(snapshot => snapshot.Version)
+            .ToArray();
+        Assert.Equal(acceptedSaves.Length, snapshots.Length);
+        foreach (var (index, (author, text)) in acceptedSaves.Index())
+        {
+            var content = $"{author.Name} {text}";
+            Assert.Equal(index + 1, snapshots[index].Version);
+            Assert.Equal(content, snapshots[index].GeneralNotes);
+            Assert.Equal(Evidence(data, author, content), Assert.Single(snapshots[index].Evidence));
+        }
+    }
+
+    private static InterviewEvidence Evidence(Workspace data, NotesAuthor author, string text) =>
+        new(author.EvidenceId, "tech", data.Data.CriterionSlug, data.Data.Item.Slug, text);
+
+    private sealed record NotesAuthor(Guid UserId, Guid EvidenceId, string Name);
+
+    /// <summary>Holds saves after their reads and before their writes, so that they certainly overlap.</summary>
+    private sealed class NotesSaveMeeting(int expectedSaves)
+        : SaveChangesInterceptor,
+            IDbTransactionInterceptor
+    {
+        private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+        private readonly TaskCompletionSource arrived = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private readonly TaskCompletionSource released = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private int arrivals;
+
+        internal ConcurrentQueue<string?> RefusalStates { get; } = new();
+
+        internal Task WaitForArrivalsAsync() => arrived.Task.WaitAsync(Limit, Token);
+
+        internal void Release() => released.TrySetResult();
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (Interlocked.Increment(ref arrivals) == expectedSaves)
+                arrived.TrySetResult();
+
+            await released.Task.WaitAsync(Limit, cancellationToken);
+            return result;
+        }
+
+        public override Task SaveChangesFailedAsync(
+            DbContextErrorEventData eventData,
+            CancellationToken cancellationToken = default
+        ) => RecordRefusal(eventData.Exception);
+
+        // PostgreSQL can also refuse a serializable transaction when it commits.
+        public Task TransactionFailedAsync(
+            DbTransaction transaction,
+            TransactionErrorEventData eventData,
+            CancellationToken cancellationToken = default
+        ) => RecordRefusal(eventData.Exception);
+
+        private Task RecordRefusal(Exception exception)
+        {
+            RefusalStates.Enqueue((exception.GetBaseException() as PostgresException)?.SqlState);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

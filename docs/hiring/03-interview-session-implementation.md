@@ -85,6 +85,10 @@ follows the [publication contract](03-interview-assessment-drafts-implementation
 Hiring owns session, section, criterion, participant, private-note/evidence and time-slice tables.
 Tenant-scoped relationships and immutable snapshots preserve retained context. Version checks,
 source locks and serializable operations coordinate shared controls; note versions stay independent.
+A notes save reads one snapshot at repeatable read, so authors who save at the same time never refuse
+each other. The notes version and the unique index on organization, session and author refuse a second
+overlapping save by the same author.
+
 Business mutations and typed audit commit together. Session history and own-note history have
 separate read authority. No calendar booking, external ATS update or automatic assessment is implied.
 
