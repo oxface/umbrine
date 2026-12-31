@@ -415,8 +415,8 @@ pnpm deps:nuget:check
 ```
 
 Review the complete solution's lock changes with the package pins. Refresh leaves the index
-unchanged. CI and ordinary builds continue to enforce locked dependencies; refresh is an
-explicit maintenance operation. The Evaluation, Quality and Reporting package pins share
+unchanged. CI and local setup restore in locked mode and fail on a stale lock file; an ordinary
+restore rewrites it instead. The Evaluation, Quality and Reporting package pins share
 `AIEvaluationVersion` so a family update cannot leave the base package pinned to an older release.
 
 ## Backend performance baseline
