@@ -159,11 +159,12 @@ Until [#182](https://github.com/oxface/umbrine/issues/182) adopts the shared CI 
 CI step with these differences:
 
 - The required check is `Repository integrity`, wherever the steps say `ci / required`.
-- No workflow is named `CI`. List the runs with `gh run list --workflow ci.yml --commit <head>`.
+- The workflow named `CI` is the shared one. It reports `ci / required`, which does not block a merge
+  yet. List the runs of the required check with `gh run list --workflow ci.yml --commit <head>`.
 - A draft's skipped run does not report under the name of the required check, so it cannot hide a
   passing one. Wait for it all the same before you mark the pull request ready: the runs of a pull
   request cancel each other, and a late draft run would cancel the one you need. Moving a ready pull
   request back to draft cancels its run too.
-- On an ordinary pull request, CI runs only the architecture tests for a backend change, and no
-  browser journey ([what it selects](docs/architecture/03-testing-and-performance.md#continuous-integration)).
+- On an ordinary pull request, the required check covers only the architecture tests for a backend
+  change, and no browser journey ([what it selects](docs/architecture/03-testing-and-performance.md#continuous-integration)).
   Run the affected suites and journeys yourself, in step 2.
