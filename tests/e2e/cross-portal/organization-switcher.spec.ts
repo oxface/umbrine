@@ -129,6 +129,10 @@ test('each portal selects a sole organization and switches organization without 
   );
   await expect(page.getByText('No people recorded yet.', { exact: true })).toBeVisible();
   await expect(page.getByText('Maple person', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Account menu', exact: true })).not.toHaveCSS(
+    'transition-property',
+    /\ball\b|padding/,
+  );
   await page.setViewportSize({ width: 320, height: 740 });
   await switchOrganization(first);
   await expectScreen(
