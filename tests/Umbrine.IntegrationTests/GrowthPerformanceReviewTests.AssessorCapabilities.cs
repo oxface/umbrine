@@ -143,7 +143,6 @@ public sealed partial class GrowthPerformanceReviewTests
                 new(
                     name,
                     "",
-                    "",
                     [new("basic", "Basic", "", [new("practice", "Demonstrate the skill.", null)])]
                 ),
                 skill.Version

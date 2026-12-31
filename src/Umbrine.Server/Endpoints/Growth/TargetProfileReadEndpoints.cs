@@ -72,5 +72,17 @@ internal static class TargetProfileReadEndpoints
                     )
             )
             .WithName("GetGrowthTargetProfileHistory");
+        reads
+            .MapGet(
+                "/{profileSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string profileSlug,
+                    Guid entryId,
+                    ITargetProfiles service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(profileSlug, entryId, cancellationToken)
+            )
+            .WithName("GetGrowthTargetProfileHistoryEntry");
     }
 }

@@ -8,7 +8,7 @@ import { useAccount } from '@umbrine/auth';
 import { Button } from '@umbrine/ui/components/button';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { api, type ProfileContent } from './api';
+import { api, type ProfileContent, type ProfileRequirementDetail } from './api';
 export function ProfileRequirementPicker({
   organizationSlug,
   requirements,
@@ -20,7 +20,7 @@ export function ProfileRequirementPicker({
   requirements: ProfileContent['requirements'];
   initial?: ProfileContent['requirements'][number];
   disabled?: boolean;
-  onAdd: (requirement: ProfileContent['requirements'][number]) => void;
+  onAdd: (requirement: ProfileRequirementDetail) => void;
 }) {
   const { t } = useTranslation('growth');
   const account = useAccount();
@@ -161,8 +161,15 @@ export function ProfileRequirementPicker({
           requirements.some((requirement) => requirement.skillSlug === skillSlug)
         }
         onClick={() => {
-          if (!revision.data || !levelKey) return;
-          onAdd({ skillSlug, revision: revision.data.number, levelKey });
+          const level = revision.data?.content.levels.find((item) => item.key === levelKey);
+          if (!revision.data || !level) return;
+          onAdd({
+            skillSlug,
+            revision: revision.data.number,
+            levelKey,
+            skillName: revision.data.content.name,
+            levelLabel: level.label,
+          });
           setSkillSlug('');
           setNumber(undefined);
           setLevelKey('');
@@ -174,40 +181,16 @@ export function ProfileRequirementPicker({
     </fieldset>
   );
 }
-export function RequirementLabel({
-  organizationSlug,
-  requirement,
-}: {
-  organizationSlug: string;
-  requirement: ProfileContent['requirements'][number];
-}) {
+/** Formats one pinned requirement from its server-resolved skill name and level label. */
+export function RequirementLabel({ requirement }: { requirement: ProfileRequirementDetail }) {
   const { t } = useTranslation('growth');
-  const account = useAccount();
-  const query = useQuery({
-    queryKey: [
-      'growth-skill-revision',
-      account.user.id,
-      organizationSlug,
-      requirement.skillSlug,
-      requirement.revision,
-    ],
-    queryFn: () =>
-      api.skillRevision(organizationSlug, requirement.skillSlug, Number(requirement.revision)),
-    meta: { errorDisplay: 'inline' },
-  });
   return (
     <div>
-      <ErrorMessage error={query.error} />
-      {query.isPending
-        ? t(($) => $.loading)
-        : query.data &&
-          t(($) => $.requirementReference, {
-            skill: query.data.content.name,
-            revision: requirement.revision,
-            level:
-              query.data.content.levels.find((level) => level.key === requirement.levelKey)
-                ?.label ?? '',
-          })}
+      {t(($) => $.requirementReference, {
+        skill: requirement.skillName,
+        revision: requirement.revision,
+        level: requirement.levelLabel,
+      })}
     </div>
   );
 }

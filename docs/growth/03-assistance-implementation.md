@@ -41,6 +41,21 @@ inference. Business content, native adoption and audit commit atomically through
 cores as manual forms. Apply/Discard invoke no inference; stale sources and repeated adoption conflict.
 Refinement deliberately captures current saved sources.
 
+Retained model context is bound to the source snapshot it was built from. Planning (planning,
+skill, job-profile and skill-tag drafts), objective assistance (objective drafting, completion and
+submitted-claim coverage) and performance-review assistance (preparation, contribution,
+consolidation and both coverage checks) select it through `GrowthRefinementContext`: a refinement
+resumes the selected checkpoint/working history, whose assistant turns hold the previous proposal,
+only while the conversation's recorded source fingerprint equals the one captured for the current
+turn. Otherwise it starts a fresh native session from the currently admitted and authorized input,
+without the previous proposal or earlier turns, and records the new fingerprint. Deselected or
+removed sources therefore cannot return to the provider through history or a carried-forward
+proposal: for example progress removed from a completion claim, a deselected target profile, an
+assessor removed from a review or a definition, assessment or record that left the selection.
+Size reduction is not an authorization filter. The visible transcript keeps every turn and is
+never replayed to the model; a restart keeps the conversation's captured deployment and, like a
+resume, conflicts when the conversation's workflow version is no longer current.
+
 Adoption creates editable content or explicitly shares an advisory report. It never requests agreement,
 submits an assessment/claim, creates a human finding, confirms XP/levels, publishes a definition,
 advances a stage or approves work. Closed targets and accepted/cancelled objectives retain readable
@@ -71,8 +86,9 @@ Selected proposals append through `MyRoadmap` with ordinary requirement validati
 progress, findings or agreement requests. Users edit the saved objectives before requesting agreement.
 
 Skill drafting requires an active editable revision. It preserves substantive wording, examples,
-qualifiers, stable keys and the selected level scale unless the user requests a change. SourceText
-stays unchanged. `Skills.SaveDraftCoreAsync` handles manual and assisted draft saves; publication keeps
+qualifiers, stable keys and the selected level scale unless the user requests a change. Raw source
+text is not part of the agent input or proposal; the server preserves it on the stored revision.
+`Skills.SaveDraftCoreAsync` handles manual and assisted draft saves; publication keeps
 its existing validation and explicit decision. File imports, tags and target-profile agents are not
 introduced by skill drafting.
 
@@ -87,7 +103,9 @@ provenance only for an unchanged retained rating or an exact current approved sn
 A framework maintainer can ask for a proposal against the current editable job profile. The native
 reviewed-draft graph uses only the profile draft and the organization's current published skill
 catalogue with exact rubric revisions and level keys. An exact requirement already pinned in the
-draft can be retained. Questions identify notes the assistant could not confidently map.
+draft can be retained. Questions identify notes the assistant could not confidently map. The model's
+output stays label-free; the server attaches each proposed requirement's exact skill name and level
+label from the captured catalogue and the draft's resolved requirements, without another read.
 
 Proposal generation and refinement remain private. Apply rechecks the profile version, captured
 catalogue and exact admissible requirements. It saves through the ordinary profile draft operation

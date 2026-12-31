@@ -82,7 +82,6 @@ test('Assigned HR confirms a shared historical rating and Personnel shows its re
             content: {
               name: publishedSkill,
               description: 'Operate production Kubernetes clusters.',
-              sourceText: '',
               levels: [
                 {
                   key: 'independent',

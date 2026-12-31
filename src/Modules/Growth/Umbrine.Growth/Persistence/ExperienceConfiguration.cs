@@ -35,11 +35,13 @@ internal sealed class ExperienceConfiguration
             .HasField("evidence")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .AutoInclude();
+        // Workspace totals and review sources read only complete, active entries of one person.
         b.HasIndex(x => new
         {
             x.OrganizationId,
             x.PersonId,
             x.IsArchived,
+            x.IsComplete,
         });
     }
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth.Assistance;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.PerformanceReviews.Assistance;
 using Umbrine.Inference.Allowance;
@@ -174,7 +175,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             throw new GrowthConflictException();
         if (string.IsNullOrWhiteSpace(request.Instruction))
             throw new GrowthValidationException("growth.review.assistance-instruction-required");
-        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(input, ReviewDraftAgent.Message);
+        GrowthDraftRuntime.ValidateInput(input, ReviewDraftAgent.Message);
         var (user, _) = await ActorAsync(cancellationToken);
         var row = new ReviewDraftConversationRow
         {
@@ -308,7 +309,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             throw new GrowthValidationException("growth.assistance.turn-limit");
         if (string.IsNullOrWhiteSpace(request.Instruction))
             throw new GrowthValidationException("growth.review.assistance-instruction-required");
-        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(input, ReviewDraftAgent.Message);
+        GrowthDraftRuntime.ValidateInput(input, ReviewDraftAgent.Message);
         await transcript.AppendAsync(
             "instruction",
             request.Instruction,
@@ -316,9 +317,20 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             clock.GetUtcNow(),
             cancellationToken
         );
+
+        // Earlier turns and the previous proposal can hold sources outside the current selection.
+        var resumes = GrowthRefinementContext.ResumesWorkingHistory(
+            row.SourceKey,
+            input.SourceKey()
+        );
         try
         {
-            await draftRunner.RunAsync(row, input, ReviewDraftDecision.Refine, cancellationToken);
+            await draftRunner.RunAsync(
+                row,
+                input,
+                resumes ? ReviewDraftDecision.Refine : null,
+                cancellationToken
+            );
         }
         catch (Exception error)
             when (error

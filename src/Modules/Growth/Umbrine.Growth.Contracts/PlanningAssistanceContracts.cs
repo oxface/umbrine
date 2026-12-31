@@ -37,6 +37,10 @@ public sealed record GrowthPlanningProposal(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TargetProfileDraft? Profile { get; init; }
 
+    /// <summary>Server-resolved names and labels for <see cref="Profile"/> requirements, in the same order.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ProfileRequirementDetail>? ProfileRequirements { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SuggestedSkillTag>? Tags { get; init; }
 }

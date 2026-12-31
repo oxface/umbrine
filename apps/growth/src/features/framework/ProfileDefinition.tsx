@@ -41,6 +41,7 @@ export function ProfileDefinition({
         <ProfileRequirements
           organizationSlug={organizationSlug}
           requirements={editor.content.requirements}
+          labels={(editor.record.draft ?? editor.record.published)?.requirements ?? []}
           editable={editor.editable}
           onChange={(requirements) => editor.update({ ...editor.content, requirements })}
         />

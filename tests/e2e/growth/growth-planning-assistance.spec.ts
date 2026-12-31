@@ -74,7 +74,6 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
             content: {
               name: 'Rollback practice',
               description: 'Explain and demonstrate rollback.',
-              sourceText: '',
               levels: [
                 {
                   key: 'basic',
@@ -115,7 +114,6 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
             content: {
               name: 'Planning target',
               description: '',
-              sourceText: '',
               requirements: [{ skillSlug: skill.slug, revision: 1, levelKey: 'basic' }],
             },
           },
@@ -328,7 +326,6 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
             content: {
               name: 'Release engineer',
               description: '',
-              sourceText: '',
               requirements: [],
             },
           },

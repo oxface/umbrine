@@ -412,7 +412,6 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
                 new(
                     "Ability",
                     "Single-level ability",
-                    "",
                     [
                         new(
                             "basic",

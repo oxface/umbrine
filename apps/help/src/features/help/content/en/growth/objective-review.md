@@ -13,6 +13,8 @@ A coordinator assigns assessors once in **Mentoring → Manage → Roadmap asses
 
 An assessor must be someone other than the employee, with an active linked account and **Approve assigned Growth objectives** permission. A mentor can also be an assessor through this explicit assignment. Any one eligible assessor can decide; every assessor does not have to approve. Objectives are shown by title in **Shared roadmaps** and **My reviews**.
 
+In a shared roadmap's **Participants**, an assessor sees the assessors of that roadmap. The employee's mentors and readers are shown only to people who are themselves an assigned mentor or reader with roadmap read access.
+
 New roadmaps need their own assignments. Removing an assessor preserves valid agreements and pending submissions. Another assigned assessor can continue without repeating unchanged work.
 
 ## Agree the planned work {#agreement}

@@ -11,7 +11,8 @@ import {
   useUnsavedChanges,
   useUnsavedChangesController,
 } from '@umbrine/ui/components/unsaved-changes';
-import { experienceApi, experienceKey } from './api';
+import { experienceApi } from './api';
+import { experienceKeys } from './keys';
 
 export function ExperiencePolicy({
   organizationSlug,
@@ -24,7 +25,7 @@ export function ExperiencePolicy({
 }) {
   const { t } = useTranslation('experience');
   const query = useQuery({
-    queryKey: [...experienceKey(userId, organizationSlug), 'policy'],
+    queryKey: experienceKeys.policy(userId, organizationSlug),
     queryFn: () => experienceApi.policy(organizationSlug),
     meta: { errorDisplay: 'inline' },
   });
@@ -90,8 +91,8 @@ function PolicyForm({
       setPolicy(result);
       if (replaceEqualDeep(snapshot, form.state.values) === snapshot)
         setReplacement(fields(result));
-      client.setQueryData([...experienceKey(userId, organizationSlug), 'policy'], result);
-      await client.invalidateQueries({ queryKey: experienceKey(userId, organizationSlug) });
+      client.setQueryData(experienceKeys.policy(userId, organizationSlug), result);
+      await client.invalidateQueries({ queryKey: experienceKeys.all(userId, organizationSlug) });
     },
     meta: { errorDisplay: 'inline' },
   });
@@ -100,7 +101,7 @@ function PolicyForm({
     onSuccess: (result) => {
       setPolicy(result);
       setReplacement(fields(result));
-      client.setQueryData([...experienceKey(userId, organizationSlug), 'policy'], result);
+      client.setQueryData(experienceKeys.policy(userId, organizationSlug), result);
       save.reset();
     },
     meta: { errorDisplay: 'inline' },

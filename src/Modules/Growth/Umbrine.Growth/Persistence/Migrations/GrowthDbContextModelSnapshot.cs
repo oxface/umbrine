@@ -22,7 +22,7 @@ namespace Umbrine.Growth.Persistence.Migrations
                 .HasDefaultSchema("growth")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -938,6 +938,9 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsComplete")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
@@ -960,7 +963,7 @@ namespace Umbrine.Growth.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Id");
 
-                    b.HasIndex("OrganizationId", "PersonId", "IsArchived");
+                    b.HasIndex("OrganizationId", "PersonId", "IsArchived", "IsComplete");
 
                     b.ToTable("experience_entries", "growth");
 

@@ -31,7 +31,7 @@ public class ReviewCoverageBenchmarks
                 ]
             ))
             .ToArray();
-        skill = new("Deployment recovery", "Recover safely from a failure.", "", levels);
+        skill = new("Deployment recovery", "Recover safely from a failure.", levels);
         selectedLevel = levels[^1].Key;
         if (ExpandReviewCoverage().Length != Levels * 2)
             throw new InvalidOperationException(

@@ -5,7 +5,9 @@ import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RevisionSelector } from './RevisionSelector';
-export function FrameworkRevisions<C extends { name: string; description: string }>({
+export function FrameworkRevisions<
+  R extends { number: number | string; content: { name: string; description: string } },
+>({
   revisions,
   queryKey,
   load,
@@ -13,8 +15,8 @@ export function FrameworkRevisions<C extends { name: string; description: string
 }: {
   revisions: (number | string)[];
   queryKey: string[];
-  load: (number: number) => Promise<{ number: number | string; content: C }>;
-  render: (content: C) => ReactNode;
+  load: (number: number) => Promise<R>;
+  render: (revision: R) => ReactNode;
 }) {
   const { t } = useTranslation('growth');
   const [selected, setSelected] = useState<number | undefined>(
@@ -51,7 +53,7 @@ export function FrameworkRevisions<C extends { name: string; description: string
                 onChange={() => {}}
                 disabled
               />
-              {render(record.content)}
+              {render(record)}
             </CardContent>
           </Card>
         )}

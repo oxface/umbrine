@@ -163,6 +163,13 @@ public sealed partial class GrowthRoadmapTests
     public async Task SkillAssistance_RefineAndApply_UsesNormalDraftAndNeverPublishesOrRewritesPriorRevision()
     {
         var s = await PlanningSetupAsync();
+        await FrameworkSourceProvenance.SetSkillSourceAsync(
+            fixture,
+            s.Organization,
+            s.Skill.Id,
+            1,
+            "Imported rubric source"
+        );
         await using var scope = fixture.Services(s.Owner, s.Organization);
         var skills = scope.GetRequiredService<ISkills>();
         var skill = await skills.ReviseAsync(s.Skill.Slug, s.Skill.Version, Token);
@@ -190,7 +197,15 @@ public sealed partial class GrowthRoadmapTests
             s.Skill.Published!.Content.Description,
             result.Skill.Published.Content.Description
         );
-        Assert.Equal(s.Skill.Published.Content.SourceText, result.Skill.Draft.Content.SourceText);
+        Assert.Equal(
+            "Imported rubric source",
+            await FrameworkSourceProvenance.SkillSourceAsync(
+                fixture,
+                s.Organization,
+                s.Skill.Id,
+                result.Skill.Draft.Number
+            )
+        );
         Assert.Contains("Observable", result.Skill.Draft.Content.Description);
         Assert.Equal("basic", Assert.Single(result.Skill.Draft.Content.Levels).Key);
         var other = await MemberAsync(s.Owner, s.Organization);
@@ -892,6 +907,153 @@ public sealed partial class GrowthRoadmapTests
         Assert.Equal("growth.assistance.input-too-long", error.Code);
         Assert.Equal(calls, fixture.InferenceClients.Calls);
         Assert.Null(await assistant.LatestAsync(target, Token));
+    }
+
+    private async Task<RoadmapDetail> SelectTargetProfileAsync(PlanningSetup s, string guidance)
+    {
+        await using var setup = fixture.Services(s.Owner, s.Organization);
+        var profiles = setup.GetRequiredService<ITargetProfiles>();
+        var profile = await profiles.CreateAsync(Token);
+        profile = await profiles.SaveDraftAsync(
+            profile.Slug,
+            new(new("Platform lead", guidance, [new(s.Skill.Slug, 1, "basic")]), profile.Version),
+            Token
+        );
+        profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+
+        return await setup
+            .GetRequiredService<IMyRoadmap>()
+            .SaveAsync(
+                s.Roadmap.Id,
+                new(
+                    s.Roadmap.Content with
+                    {
+                        TargetProfile = new(profile.Slug, 1),
+                    },
+                    s.Roadmap.Version,
+                    s.Roadmap.Title
+                ),
+                Token
+            );
+    }
+
+    [Fact]
+    public async Task PlanningRefinement_SourceChangeOnEarlierWorkflowVersion_Conflicts()
+    {
+        var s = await PlanningSetupAsync();
+        var roadmap = await SelectTargetProfileAsync(s, "Retired-workflow-guidance-41d7");
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var conversation = await assistant.GenerateAsync(
+            new(
+                new(GrowthDraftKind.Baseline, roadmap.Id, null),
+                roadmap.Version,
+                "Previous assessment: Basic yesterday, for the selected profile.",
+                []
+            ),
+            Token
+        );
+        await using (var connection = new NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await connection.OpenAsync(Token);
+            await using var retire = new NpgsqlCommand(
+                """
+                UPDATE growth.planning_draft_conversations SET "WorkflowVersion" = 'retired-workflow'
+                WHERE "OrganizationId" = @organization AND "Id" = @id
+                """,
+                connection
+            );
+            retire.Parameters.AddWithValue("organization", s.Organization);
+            retire.Parameters.AddWithValue("id", conversation.Id);
+            Assert.Equal(1, await retire.ExecuteNonQueryAsync(Token));
+        }
+
+        // A source change would restart the session, but the conversation belongs to a retired workflow.
+        await scope
+            .GetRequiredService<IMyRoadmap>()
+            .SaveAsync(
+                roadmap.Id,
+                new(roadmap.Content with { TargetProfile = null }, roadmap.Version, roadmap.Title),
+                Token
+            );
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var before = fixture.InferenceClients.Calls;
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            fresh
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .RefineAsync(
+                    conversation.Id,
+                    new(
+                        conversation.Version,
+                        "Previous assessment: plan from the current roadmap."
+                    ),
+                    Token
+                )
+        );
+        Assert.Equal(before, fixture.InferenceClients.Calls);
+    }
+
+    [Fact]
+    public async Task PlanningRefinement_DeselectedTargetProfile_StartsFreshWorkingHistory()
+    {
+        var s = await PlanningSetupAsync();
+        const string removed = "Deselected-profile-guidance-5c1e";
+        var roadmap = await SelectTargetProfileAsync(s, removed);
+
+        const string firstInstruction =
+            "Previous assessment: Basic yesterday, for the selected profile.";
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var conversation = await scope
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .GenerateAsync(
+                new(
+                    new(GrowthDraftKind.Baseline, roadmap.Id, null),
+                    roadmap.Version,
+                    firstInstruction,
+                    []
+                ),
+                Token
+            );
+        GrowthRefinementContextAssertions.Sends(fixture.InferenceClients.Requests.Last(), removed);
+        // The owner deselects the target profile; its guidance is no longer a planning source.
+        await scope
+            .GetRequiredService<IMyRoadmap>()
+            .SaveAsync(
+                roadmap.Id,
+                new(roadmap.Content with { TargetProfile = null }, roadmap.Version, roadmap.Title),
+                Token
+            );
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var assistant = fresh.GetRequiredService<IGrowthPlanningAssistance>();
+        const string restartInstruction = "Previous assessment: plan from the current roadmap.";
+        var before = fixture.InferenceClients.Calls;
+        conversation = await assistant.RefineAsync(
+            conversation.Id,
+            new(conversation.Version, restartInstruction),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.StartsFreshTurn(restarted, removed, firstInstruction);
+        GrowthRefinementContextAssertions.Sends(restarted[0], s.Skill.Slug);
+        // The visible transcript keeps every submitted instruction.
+        Assert.Contains(conversation.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await assistant.RefineAsync(
+            conversation.Id,
+            new(conversation.Version, "Previous assessment: keep the date."),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        GrowthRefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(removed, StringComparison.Ordinal)
+        );
     }
 
     private async Task<PlanningSetup> PlanningSetupAsync()

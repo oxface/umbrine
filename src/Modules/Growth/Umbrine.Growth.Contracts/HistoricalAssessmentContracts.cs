@@ -122,6 +122,15 @@ public sealed record HistoricalAssessmentDetail(
     IReadOnlyList<HistoricalSkillComparison> Comparisons
 );
 
+/// <summary>One attributable transcription change, without its retained record or reason.</summary>
+public sealed record HistoricalAssessmentHistorySummary(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    string ActorId,
+    string Action
+);
+
+/// <summary>One attributable transcription change with its full retained record and correction reason.</summary>
 public sealed record HistoricalAssessmentHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -175,10 +184,17 @@ public interface IMyAssessmentHistory
         CancellationToken cancellationToken
     );
 
-    /// <summary>Returns attributable full transcription snapshots for the current person’s source record.</summary>
-    Task<PagedResult<HistoricalAssessmentHistoryEntry>> HistoryAsync(
+    /// <summary>Pages attributable change summaries for the current person’s source record; transcription snapshots are read one entry at a time.</summary>
+    Task<PagedResult<HistoricalAssessmentHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one full transcription snapshot and its correction reason after the same own-source admission as <see cref="HistoryAsync"/>; an entry of another record is not found.</summary>
+    Task<HistoricalAssessmentHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

@@ -175,11 +175,17 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       const previous = page
         .locator('details')
         .filter({ has: page.locator('summary', { hasText: 'Historical source recorded' }) });
-      // Open a retained older recording, not the corrected current snapshot.
+      // Open a retained older recording, not the corrected current snapshot. The page carries
+      // summaries only; expanding the entry reads that one snapshot.
+      const snapshotRead = page.waitForResponse(
+        (response) =>
+          /\/history\/[0-9a-f-]{36}$/.test(new URL(response.url()).pathname) && response.ok(),
+      );
       await page
         .getByText(/^Historical source recorded ·/)
         .last()
         .click();
+      await snapshotRead;
       await expect(page.getByText('Previous external assessment', { exact: true })).toBeVisible();
       expect(await previous.count()).toBeGreaterThan(0);
       const stored = await body<Assessment>(await context.request.get(`${api}/${record.slug}`));

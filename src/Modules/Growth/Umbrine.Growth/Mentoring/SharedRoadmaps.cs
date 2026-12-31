@@ -83,8 +83,8 @@ internal sealed partial class SharedRoadmaps(
             .ThenByDescending(x => x.CreatedAt)
             .ThenByDescending(x => x.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        var set = await participants.GetAsync(subject, cancellationToken);
-        return new(subject.Slug, subject.DisplayName, roadmap?.ToDetail(), set.Participants);
+        var set = await VisibleParticipantsAsync(subject, cancellationToken);
+        return new(subject.Slug, subject.DisplayName, roadmap?.ToDetail(), set);
     }
 
     public async Task<PagedResult<RoadmapObjectiveSummary>> ObjectivesAsync(
@@ -113,7 +113,7 @@ internal sealed partial class SharedRoadmaps(
         CancellationToken cancellationToken
     ) => (await RequireObjectiveAsync(personSlug, objectiveSlug, cancellationToken)).ToDetail();
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string personSlug,
         Guid? roadmapId,
         PageRequest page,
@@ -121,10 +121,21 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var roadmap = await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
-        return await audit.HistoryAsync("roadmap", roadmap.Id, page, cancellationToken);
+        return await audit.SummariesAsync("roadmap", roadmap.Id, page, cancellationToken);
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> ObjectiveHistoryAsync(
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string personSlug,
+        Guid? roadmapId,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var roadmap = await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
+        return await audit.EntryAsync("roadmap", roadmap.Id, entryId, cancellationToken);
+    }
+
+    public async Task<PagedResult<GrowthHistorySummary>> ObjectiveHistoryAsync(
         string personSlug,
         string objectiveSlug,
         PageRequest page,
@@ -132,7 +143,28 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var objective = await RequireObjectiveAsync(personSlug, objectiveSlug, cancellationToken);
-        return await audit.HistoryAsync("roadmap-objective", objective.Id, page, cancellationToken);
+        return await audit.SummariesAsync(
+            "roadmap-objective",
+            objective.Id,
+            page,
+            cancellationToken
+        );
+    }
+
+    public async Task<GrowthHistoryEntry> ObjectiveHistoryEntryAsync(
+        string personSlug,
+        string objectiveSlug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var objective = await RequireObjectiveAsync(personSlug, objectiveSlug, cancellationToken);
+        return await audit.EntryAsync(
+            "roadmap-objective",
+            objective.Id,
+            entryId,
+            cancellationToken
+        );
     }
 
     private async Task<Roadmap> RequireRoadmapAsync(
@@ -196,7 +228,22 @@ internal sealed partial class SharedRoadmaps(
     {
         var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
         var roadmap = await RequireRoadmapAsync(personSlug, roadmapId, cancellationToken);
-        var set = await participants.GetAsync(person, cancellationToken);
-        return new(person.Slug, person.DisplayName, roadmap.ToDetail(), set.Participants);
+        var set = await VisibleParticipantsAsync(person, cancellationToken);
+        return new(person.Slug, person.DisplayName, roadmap.ToDetail(), set);
+    }
+
+    // The mentor/reader roster is person-wide, so only a current person-wide relationship reveals it.
+    // A plan-only assessor sees that plan's participants through IRoadmapAssessorReadership instead.
+    private async Task<IReadOnlyList<RoadmapParticipant>> VisibleParticipantsAsync(
+        PersonnelDirectoryEntry subject,
+        CancellationToken cancellationToken
+    )
+    {
+        var reader = await access.RequireReaderAsync(cancellationToken);
+        var personWide = await access.ReaderAssignmentsAsync(reader, cancellationToken);
+        if (!await personWide.AnyAsync(x => x.PersonId == subject.Id, cancellationToken))
+            return [];
+
+        return (await participants.GetAsync(subject, cancellationToken)).Participants;
     }
 }

@@ -147,7 +147,6 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
           content: {
             name: 'Rollback ability',
             description: 'Safely restore a working deployment.',
-            sourceText: '',
             levels: [
               {
                 key: 'basic',
@@ -181,7 +180,6 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
           content: {
             name: 'Probation engineer',
             description: 'Rollback practice.',
-            sourceText: '',
             requirements: [{ skillSlug: skill.slug, revision: 1, levelKey: 'basic' }],
           },
         },

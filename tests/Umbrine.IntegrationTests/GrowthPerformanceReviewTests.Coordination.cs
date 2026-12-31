@@ -28,7 +28,6 @@ public sealed partial class GrowthPerformanceReviewTests
                 new(
                     "Additional ability",
                     "",
-                    "",
                     [
                         new(
                             "basic",
@@ -96,7 +95,6 @@ public sealed partial class GrowthPerformanceReviewTests
             new(
                 new(
                     "Removable ability",
-                    "",
                     "",
                     [
                         new(
@@ -327,6 +325,39 @@ public sealed partial class GrowthPerformanceReviewTests
             .GetRequiredService<IPerformanceReviews>()
             .DecideAsync(review.Id, new(review.Version, combinedVersion, true, ""), Token);
         Assert.Equal(PerformanceReviewState.Closed, review.State);
+    }
+
+    [Fact]
+    public async Task PerformanceReviews_StaleResponsibilitiesVersion_RejectsRestoringReplacedApprover()
+    {
+        var s = await SetupAsync();
+        var review = await StartAsync(s);
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        await hr.GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(s.Second, new(PerformanceReviewPermissions.Approve, true, 0), Token);
+        var service = hr.GetRequiredService<IPerformanceReviews>();
+        var observed = review.Version;
+        Assert.Equal(s.Hr, review.Preparation.ApproverUserId);
+
+        var replaced = await service.ChangeResponsibilitiesAsync(
+            review.Id,
+            new(observed, s.Hr, s.Second, [], "Hand over final approval"),
+            Token
+        );
+        Assert.Equal(s.Second, replaced.Preparation.ApproverUserId);
+
+        // A second editor opened the review at the same version and still shows the old approver.
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            service.ChangeResponsibilitiesAsync(
+                review.Id,
+                new(observed, s.Hr, s.Hr, [], "Keep the original approver"),
+                Token
+            )
+        );
+        var current = await service.GetAsync(review.Id, Token);
+        Assert.Equal(replaced.Version, current.Version);
+        Assert.Equal(s.Second, current.Preparation.ApproverUserId);
+        Assert.Equal(s.Hr, current.Preparation.ConsolidatorUserId);
     }
 
     [Fact]

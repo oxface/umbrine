@@ -158,7 +158,6 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
           content: {
             name: 'Safe rollback',
             description: '',
-            sourceText: '',
             levels: [
               {
                 key: 'basic',
@@ -194,7 +193,6 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
           content: {
             name: 'Backend engineer',
             description: '',
-            sourceText: '',
             requirements: [{ skillSlug: skill.slug, revision: 1, levelKey: 'expert' }],
           },
         },
@@ -291,6 +289,13 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
     await readerPage.getByRole('button', { name: 'View requirements', exact: true }).click();
     const baselinePanel = readerPage.getByRole('dialog', { name: 'Starting levels', exact: true });
     await expect(baselinePanel.getByText('Previous review', { exact: true })).toBeVisible();
+    await expect(baselinePanel.getByText('Self-reported source', { exact: true })).toBeVisible();
+    await expect(
+      baselinePanel.getByText('Provisional · self-reported', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      baselinePanel.getByText('Approved source · planning snapshot', { exact: true }),
+    ).toHaveCount(0);
     await expect(baselinePanel.getByRole('textbox')).toHaveCount(0);
     await baselinePanel.getByRole('button', { name: 'Close', exact: true }).click();
     await readerPage.getByRole('tab', { name: 'Objectives', exact: true }).click();

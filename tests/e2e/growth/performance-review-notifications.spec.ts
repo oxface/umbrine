@@ -146,7 +146,6 @@ test('Review notices follow assessment, consolidation, approval and result relea
           content: {
             name: 'Service recovery',
             description: '',
-            sourceText: '',
             levels: [
               {
                 key: 'basic',

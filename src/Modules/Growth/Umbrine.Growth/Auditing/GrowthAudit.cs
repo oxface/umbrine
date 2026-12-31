@@ -130,7 +130,10 @@ internal sealed class GrowthAudit(
             .Where(row => row.SubjectType == subject && keys.Contains(row.SubjectKey));
     }
 
-    internal async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Pages attributable change summaries without reading or evaluating any retained snapshot.</summary>
+    /// <remarks>The caller must admit the subject first. Only scalar audit columns are selected, so
+    /// PostgreSQL never detoasts the <c>details</c> payloads while counting or paging.</remarks>
+    internal async Task<PagedResult<GrowthHistorySummary>> SummariesAsync(
         string subjectType,
         Guid id,
         PageRequest page,
@@ -138,30 +141,55 @@ internal sealed class GrowthAudit(
     )
     {
         var offset = page.Offset;
-        var key = id.ToString("D");
-        var query = db.Set<AuditRecord>()
-            .AsNoTracking()
-            .Where(x => x.SubjectType == subjectType && x.SubjectKey == key);
+        var query = Subject(subjectType, id);
         var count = await query.CountAsync(cancellationToken);
-        var rows = await query
+        var items = await query
             .OrderByDescending(x => x.OccurredAt)
             .ThenByDescending(x => x.Id)
             .Skip(offset)
             .Take(page.PageSize)
+            .Select(x => new GrowthHistorySummary(
+                x.Id,
+                x.OccurredAt,
+                x.ActorKey!,
+                x.Action,
+                x.SchemaVersion
+            ))
             .ToArrayAsync(cancellationToken);
-        return new(
-            rows.Select(x => new GrowthHistoryEntry(
-                    x.Id,
-                    x.OccurredAt,
-                    x.ActorKey!,
-                    x.Action,
-                    x.SchemaVersion,
-                    x.Details
-                ))
-                .ToArray(),
-            page.PageIndex,
-            page.PageSize,
-            count
-        );
+
+        return new(items, page.PageIndex, page.PageSize, count);
+    }
+
+    /// <summary>Reads one retained snapshot only when it belongs to the already admitted subject.</summary>
+    /// <exception cref="GrowthNotFoundException">The entry is absent, belongs to another subject or organization.</exception>
+    internal async Task<GrowthHistoryEntry> EntryAsync(
+        string subjectType,
+        Guid id,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var entry = await Subject(subjectType, id)
+            .Where(x => x.Id == entryId)
+            .Select(x => new GrowthHistoryEntry(
+                x.Id,
+                x.OccurredAt,
+                x.ActorKey!,
+                x.Action,
+                x.SchemaVersion,
+                x.Details
+            ))
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new GrowthNotFoundException();
+
+        return entry;
+    }
+
+    private IQueryable<AuditRecord> Subject(string subjectType, Guid id)
+    {
+        var key = id.ToString("D");
+        return db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(x => x.SubjectType == subjectType && x.SubjectKey == key);
     }
 }

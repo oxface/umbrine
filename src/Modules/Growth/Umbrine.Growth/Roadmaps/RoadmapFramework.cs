@@ -160,7 +160,9 @@ internal sealed class RoadmapFramework(GrowthDbContext db, RoadmapAuthorization 
                 cancellationToken
             )
             ?? throw new GrowthValidationException("growth.roadmap.reference-invalid");
-        return row.ToDetail();
+        return (await ProfileRequirementLabels.ResolveAsync(db, [row], cancellationToken))[
+            row.Number
+        ];
     }
 
     /// <summary>Validates explicit references in the admitted operation without inferring coverage or adopting newer revisions.</summary>

@@ -185,11 +185,26 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         Assert.Equal(ObjectiveReviewStatus.ClaimPending, handed.Status);
         await using (var coordinator = fixture.Services(setup.Owner, setup.Organization.Id))
         {
-            var history = await coordinator
-                .GetRequiredService<IRoadmapAssessors>()
-                .HistoryAsync(setup.Person.Slug, setup.Objective.RoadmapId, new(), Token);
+            var assessors = coordinator.GetRequiredService<IRoadmapAssessors>();
+            var history = await assessors.HistoryAsync(
+                setup.Person.Slug,
+                setup.Objective.RoadmapId,
+                new(),
+                Token
+            );
             Assert.Equal(3, history.TotalCount);
-            Assert.Contains(history.Items, entry =>
+            var entries = new List<GrowthHistoryEntry>();
+            foreach (var item in history.Items)
+                entries.Add(
+                    await assessors.HistoryEntryAsync(
+                        setup.Person.Slug,
+                        setup.Objective.RoadmapId,
+                        item.Id,
+                        Token
+                    )
+                );
+
+            Assert.Contains(entries, entry =>
                 entry
                     .Details.GetProperty("Snapshot")
                     .GetProperty("Assessors")
@@ -198,7 +213,7 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
                         x.GetProperty("Actor").GetProperty("UserId").GetGuid() == setup.Reviewer
                     )
             );
-            Assert.Contains(history.Items, entry =>
+            Assert.Contains(entries, entry =>
                 entry
                     .Details.GetProperty("Snapshot")
                     .GetProperty("Assessors")
@@ -207,8 +222,26 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
                         x.GetProperty("Actor").GetProperty("UserId").GetGuid() == setup.Replacement
                     )
             );
-            Assert.All(history.Items, entry =>
+            Assert.All(entries, entry =>
                 Assert.DoesNotContain("Rollback objective", entry.Details.ToString())
+            );
+            await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+                assessors.HistoryEntryAsync(
+                    setup.Person.Slug,
+                    setup.Objective.RoadmapId,
+                    Guid.CreateVersion7(),
+                    Token
+                )
+            );
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                replacement
+                    .GetRequiredService<IRoadmapAssessors>()
+                    .HistoryEntryAsync(
+                        setup.Person.Slug,
+                        setup.Objective.RoadmapId,
+                        history.Items[0].Id,
+                        Token
+                    )
             );
         }
 
@@ -789,7 +822,6 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
                 new(
                     "Rollback",
                     "Rollback knowledge and practice",
-                    "",
                     [
                         new(
                             "basic",

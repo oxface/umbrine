@@ -126,14 +126,34 @@ internal sealed partial class ObjectiveReviews
         return await framework.RequireSkillAsync(skillSlug, revision, cancellationToken);
     }
 
-    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         string objectiveSlug,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
         var objective = await AssignedObjectiveAsync(objectiveSlug, cancellationToken);
-        return await audit.HistoryAsync("roadmap-objective", objective.Id, page, cancellationToken);
+        return await audit.SummariesAsync(
+            "roadmap-objective",
+            objective.Id,
+            page,
+            cancellationToken
+        );
+    }
+
+    public async Task<GrowthHistoryEntry> HistoryEntryAsync(
+        string objectiveSlug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var objective = await AssignedObjectiveAsync(objectiveSlug, cancellationToken);
+        return await audit.EntryAsync(
+            "roadmap-objective",
+            objective.Id,
+            entryId,
+            cancellationToken
+        );
     }
 
     private async Task RequireCurrentReviewerAsync(

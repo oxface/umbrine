@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useLayoutEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { CheckIcon, PlusIcon, Trash2Icon, UserRoundPenIcon } from 'lucide-react';
+import { CheckIcon, PlusIcon, RefreshCwIcon, Trash2Icon, UserRoundPenIcon } from 'lucide-react';
+import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
@@ -12,7 +13,10 @@ import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { WorkflowNotice } from '@umbrine/ui/components/workflow-notice';
 import { performanceApi, type Review } from './api';
+import { reviewKey } from './query-keys';
+import { coordinationChanged, coordinationForm, reviewAdvanced } from './review-coordination';
 import { ReviewScopePicker } from './ReviewScopePicker';
 import { useReviewMutation } from './useReviewMutation';
 
@@ -28,22 +32,17 @@ export function ReviewCoordination({
   onClose: () => void;
 }) {
   const { t } = useTranslation('performanceReviews');
+  const cache = useQueryClient();
   const [picking, setPicking] = useState(false);
-  const form = useForm({
-    defaultValues: {
-      reason: '',
-      stageKey: '',
-      userId: '',
-      participantId: '',
-      required: true,
-      consolidatorUserId: review.preparation.consolidatorUserId ?? '',
-      approverUserId: review.preparation.approverUserId ?? '',
-      coordinatorUserIds: review.preparation.coordinatorUserIds,
-      skills: review.preparation.skills,
-    },
-  });
+  // Every action is bound to the review snapshot whose values the panel shows.
+  const [base, setBase] = useState(review);
+  const [replacement, setReplacement] = useState(() => coordinationForm(review));
+  const form = useForm({ defaultValues: replacement });
   const value = useSelector(form.store, (state) => state.values);
   const set = form.setFieldValue;
+  useLayoutEffect(() => {
+    form.reset(replacement);
+  }, [form, replacement]);
   const candidates = useQuery({
     queryKey: ['growth-performance-candidates', userId, organizationSlug],
     queryFn: () => performanceApi.candidates(organizationSlug),
@@ -54,7 +53,7 @@ export function ReviewCoordination({
     userId,
     review.id,
     async (action: 'responsibilities' | 'add' | 'replace' | 'remove' | 'scope') => {
-      const expectedVersion = review.version;
+      const expectedVersion = base.version;
       const reason = value.reason;
       const result =
         action === 'responsibilities'
@@ -95,8 +94,25 @@ export function ReviewCoordination({
       return result;
     },
   );
+  const run = (action: Parameters<typeof mutation.mutate>[0]) =>
+    mutation.mutate(action, {
+      onError: (error) => {
+        // A refused stale save loads the newer review; the reconciliation below keeps the edits.
+        if (error instanceof ApiError && error.status === 409)
+          void cache.invalidateQueries({
+            queryKey: reviewKey(userId, organizationSlug, review.id),
+          });
+      },
+    });
+  const stale = reviewAdvanced(review, base);
+  const loadLatest = () => {
+    setBase(review);
+    setReplacement(coordinationForm(review, value));
+  };
+  // Untouched assignments follow a newer review; edited ones wait for an explicit reload.
+  if (stale && !mutation.isPending && !coordinationChanged(value, base)) loadLatest();
   useUnsavedChanges(!!value.reason || mutation.isPending);
-  const busy = mutation.isPending || !value.reason.trim();
+  const busy = mutation.isPending || !value.reason.trim() || stale;
   const options = [
     { value: '', label: t(($) => $.choose) },
     ...(candidates.data ?? []).map((p) => ({ value: p.userId, label: p.name })),
@@ -111,6 +127,25 @@ export function ReviewCoordination({
           rows={3}
         />
         <ErrorMessage error={mutation.error} />
+        {stale && (
+          <WorkflowNotice
+            title={t(($) => $.coordinationChanged)}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  mutation.reset();
+                  loadLatest();
+                }}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {t(($) => $.loadLatest)}
+              </Button>
+            }
+          >
+            {t(($) => $.coordinationChangedHelp)}
+          </WorkflowNotice>
+        )}
         <QueryContent state={candidates} loading={t(($) => $.loading)}>
           {() => (
             <RecordTabs
@@ -149,7 +184,7 @@ export function ReviewCoordination({
                       </label>
                       <Button
                         disabled={busy || !value.userId || !value.stageKey}
-                        onClick={() => mutation.mutate('add')}
+                        onClick={() => run('add')}
                       >
                         <PlusIcon aria-hidden="true" />
                         {t(($) => $.addPerson)}
@@ -172,7 +207,7 @@ export function ReviewCoordination({
                         <Button
                           variant="outline"
                           disabled={busy || !value.userId || !value.participantId}
-                          onClick={() => mutation.mutate('replace')}
+                          onClick={() => run('replace')}
                         >
                           <UserRoundPenIcon aria-hidden="true" />
                           {t(($) => $.replace)}
@@ -180,7 +215,7 @@ export function ReviewCoordination({
                         <Button
                           variant="destructive"
                           disabled={busy || !value.participantId}
-                          onClick={() => mutation.mutate('remove')}
+                          onClick={() => run('remove')}
                         >
                           <Trash2Icon aria-hidden="true" />
                           {t(($) => $.remove)}
@@ -225,7 +260,7 @@ export function ReviewCoordination({
                       ))}
                       <Button
                         disabled={busy || !value.consolidatorUserId || !value.approverUserId}
-                        onClick={() => mutation.mutate('responsibilities')}
+                        onClick={() => run('responsibilities')}
                       >
                         <CheckIcon aria-hidden="true" />
                         {t(($) => $.save)}
@@ -268,10 +303,7 @@ export function ReviewCoordination({
                           </Button>
                         </div>
                       ))}
-                      <Button
-                        disabled={busy || !value.skills.length}
-                        onClick={() => mutation.mutate('scope')}
-                      >
+                      <Button disabled={busy || !value.skills.length} onClick={() => run('scope')}>
                         <CheckIcon aria-hidden="true" />
                         {t(($) => $.save)}
                       </Button>

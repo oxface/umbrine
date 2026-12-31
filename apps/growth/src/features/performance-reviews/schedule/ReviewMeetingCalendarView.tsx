@@ -5,7 +5,7 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { reviewScheduleApi, type ReviewMeetingCalendar } from './api';
+import { reviewScheduleApi, reviewScheduleKeys, type ReviewMeetingCalendar } from './api';
 
 export function ReviewMeetingCalendarView({
   organizationSlug,
@@ -19,7 +19,7 @@ export function ReviewMeetingCalendarView({
   const { user } = useAccount();
   const { t } = useTranslation('performanceReviews');
   const query = useQuery({
-    queryKey: ['performance-review-schedule', user.id, organizationSlug, 'calendar', month],
+    queryKey: reviewScheduleKeys.calendar(user.id, organizationSlug, month),
     queryFn: () => reviewScheduleApi.calendar(organizationSlug, month),
     meta: { errorDisplay: 'inline' },
   });

@@ -19,7 +19,6 @@ public static class PerformanceReviewEvaluationSuite
         var rubric = new SkillDraft(
             "Rollback",
             "Theory and hands-on practice",
-            "",
             [
                 new(
                     "basic",

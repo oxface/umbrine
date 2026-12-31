@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Umbrine.Growth.Assistance;
 using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
@@ -177,12 +178,18 @@ internal sealed partial class ObjectiveAssistanceConversations(
                 clock.GetUtcNow(),
                 cancellationToken
             );
+
+        // Earlier turns and the previous proposal can hold sources outside the current selection.
+        var resumes = GrowthRefinementContext.ResumesWorkingHistory(
+            row.SourceKey,
+            input.SourceKey()
+        );
         try
         {
             await runner.RunAsync(
                 row,
                 input,
-                ObjectiveAssistanceDecision.Refine,
+                resumes ? ObjectiveAssistanceDecision.Refine : null,
                 cancellationToken
             );
         }
@@ -268,10 +275,7 @@ internal sealed partial class ObjectiveAssistanceConversations(
         if (!clients.IsAvailable)
             throw new ObjectiveAssistanceUnavailableException();
         var input = await sources.CaptureAsync(objective, kind, instruction, cancellationToken);
-        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(
-            input,
-            ObjectiveAssistanceAgent.CreateMessage
-        );
+        GrowthDraftRuntime.ValidateInput(input, ObjectiveAssistanceAgent.CreateMessage);
 
         return input;
     }

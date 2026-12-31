@@ -24,7 +24,10 @@ internal sealed class RoadmapStartingLevels(IConfirmedSkillLevels standing)
             ))
             .ToArray();
 
-    /// <summary>Accepts retained approved snapshots or exact current standing; source labels alone cannot assert provenance.</summary>
+    /// <summary>Accepts an approved entry only when it exactly equals a retained snapshot or current standing.</summary>
+    /// <remarks>Approved attribution (review, date, source label and notes) is server-owned, so neither a source label nor
+    /// edited notes can assert or alter provenance. Owners may keep or remove an approved entry, or replace it with a
+    /// provisional one.</remarks>
     internal async Task ValidateSourcesAsync(
         Guid personId,
         IReadOnlyList<RoadmapBaseline> entries,
@@ -33,19 +36,13 @@ internal sealed class RoadmapStartingLevels(IConfirmedSkillLevels standing)
     )
     {
         var additions = entries
-            .Where(x => x.SourceReviewId != null && !retained.Any(old => SameRating(old, x)))
+            .Where(x => x.SourceReviewId != null && !retained.Contains(x))
             .ToArray();
         if (additions.Length == 0)
             return;
+
         var current = await ListAsync(personId, cancellationToken);
-        if (additions.Any(x => !current.Any(approved => SameRating(approved, x))))
+        if (additions.Any(x => !current.Contains(x)))
             throw new GrowthValidationException("growth.roadmap.reference-invalid");
     }
-
-    private static bool SameRating(RoadmapBaseline a, RoadmapBaseline b) =>
-        a.SourceReviewId == b.SourceReviewId
-        && a.SkillSlug == b.SkillSlug
-        && a.Revision == b.Revision
-        && a.LevelKey == b.LevelKey
-        && a.AssessedOn == b.AssessedOn;
 }

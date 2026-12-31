@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 
@@ -144,6 +145,87 @@ public sealed partial class GrowthObjectiveReviewTests
                 .GetRequiredService<IRoadmapAssessors>()
                 .ChangeAsync(setup.Person.Slug, current.Id, new(setup.Replacement, true, 1), Token)
         );
+    }
+
+    [Fact]
+    public async Task SharedRoadmap_PlanOnlyAssessor_OmitsPersonWideMentorsAndReaders()
+    {
+        var setup = await SetupAsync();
+        await using var owner = fixture.Services(setup.Owner, setup.Organization.Id);
+        var grants = owner.GetRequiredService<IBusinessPermissions>();
+        var mentoring = owner.GetRequiredService<IMentoringAssignments>();
+        await grants.ChangeAsync(
+            setup.Replacement,
+            new(GrowthPermissions.ViewAssignedRoadmaps, true, 0),
+            Token
+        );
+        var roster = await mentoring.GetAsync(setup.Person.Slug, Token);
+        roster = await mentoring.ChangeAsync(
+            setup.Person.Slug,
+            new(setup.Replacement, RoadmapParticipantKind.Mentor, true, roster.Version),
+            Token
+        );
+        // A reader assignment without the read permission is no person-wide relationship.
+        roster = await mentoring.ChangeAsync(
+            setup.Person.Slug,
+            new(setup.Reviewer, RoadmapParticipantKind.Reader, true, roster.Version),
+            Token
+        );
+        var roadmapId = setup.Objective.RoadmapId;
+
+        await using (var reviewer = fixture.Services(setup.Reviewer, setup.Organization.Id))
+        {
+            var shared = reviewer.GetRequiredService<ISharedRoadmaps>();
+            var active = await shared.GetAsync(setup.Person.Slug, Token);
+            Assert.Equal(roadmapId, active.Roadmap!.Id);
+            Assert.Empty(active.Participants);
+            var selected = await shared.GetRoadmapAsync(setup.Person.Slug, roadmapId, Token);
+            Assert.Equal(roadmapId, selected.Roadmap!.Id);
+            Assert.Empty(selected.Participants);
+            Assert.Equal(
+                setup.Reviewer,
+                Assert
+                    .Single(
+                        (
+                            await reviewer
+                                .GetRequiredService<IRoadmapAssessorReadership>()
+                                .SharedAsync(setup.Person.Slug, roadmapId, Token)
+                        ).Assessors
+                    )
+                    .Actor.UserId
+            );
+        }
+
+        await using (var mentor = fixture.Services(setup.Replacement, setup.Organization.Id))
+        {
+            var shared = mentor.GetRequiredService<ISharedRoadmaps>();
+            Assert.Equal(
+                roster.Participants,
+                (await shared.GetAsync(setup.Person.Slug, Token)).Participants
+            );
+            Assert.Equal(
+                roster.Participants,
+                (await shared.GetRoadmapAsync(setup.Person.Slug, roadmapId, Token)).Participants
+            );
+        }
+
+        await grants.ChangeAsync(
+            setup.Reviewer,
+            new(GrowthPermissions.ViewAssignedRoadmaps, true, 0),
+            Token
+        );
+        await using (var both = fixture.Services(setup.Reviewer, setup.Organization.Id))
+        {
+            var shared = both.GetRequiredService<ISharedRoadmaps>();
+            Assert.Equal(
+                roster.Participants,
+                (await shared.GetAsync(setup.Person.Slug, Token)).Participants
+            );
+            Assert.Equal(
+                roster.Participants,
+                (await shared.GetRoadmapAsync(setup.Person.Slug, roadmapId, Token)).Participants
+            );
+        }
     }
 
     [Fact]

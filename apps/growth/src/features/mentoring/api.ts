@@ -42,6 +42,10 @@ export const mentoringApi = {
     client.GET(`${coordination}/{personSlug}/history`, {
       params: { ...subject(organizationSlug, personSlug), query: { pageIndex, pageSize } },
     }),
+  historyEntry: (organizationSlug: string, personSlug: string, entryId: string) =>
+    client.GET(`${coordination}/{personSlug}/history/{entryId}`, {
+      params: { path: { organizationSlug, personSlug, entryId } },
+    }),
 };
 export const sharedRoadmapsApi = {
   list: (organizationSlug: string, query: Page) =>
@@ -91,6 +95,15 @@ export const sharedRoadmapsApi = {
         query: { pageIndex, pageSize, roadmapId },
       },
     }),
+  historyEntry: (
+    organizationSlug: string,
+    personSlug: string,
+    entryId: string,
+    roadmapId?: string,
+  ) =>
+    client.GET(`${workspace}/history/{entryId}`, {
+      params: { path: { organizationSlug, personSlug, entryId }, query: { roadmapId } },
+    }),
   objectiveHistory: (
     organizationSlug: string,
     personSlug: string,
@@ -103,6 +116,15 @@ export const sharedRoadmapsApi = {
         path: { organizationSlug, personSlug, objectiveSlug },
         query: { pageIndex, pageSize },
       },
+    }),
+  objectiveHistoryEntry: (
+    organizationSlug: string,
+    personSlug: string,
+    objectiveSlug: string,
+    entryId: string,
+  ) =>
+    client.GET(`${workspace}/objectives/{objectiveSlug}/history/{entryId}`, {
+      params: { path: { organizationSlug, personSlug, objectiveSlug, entryId } },
     }),
   skill: (
     organizationSlug: string,

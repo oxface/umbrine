@@ -192,6 +192,18 @@ internal static class ObjectiveReviewEndpoints
             .WithName("GetAssignedGrowthObjectiveHistory");
         assigned
             .MapGet(
+                "/{objectiveSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    Guid entryId,
+                    IAssignedObjectiveReviews service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(objectiveSlug, entryId, cancellationToken)
+            )
+            .WithName("GetAssignedGrowthObjectiveHistoryEntry");
+        assigned
+            .MapGet(
                 "/{objectiveSlug}/skills/{skillSlug}/revisions/{revision:int}",
                 (
                     string organizationSlug,
@@ -308,5 +320,18 @@ internal static class ObjectiveReviewEndpoints
                     )
             )
             .WithName("GetGrowthRoadmapAssessorHistory");
+        assignments
+            .MapGet(
+                "/{roadmapId:guid}/assessor-history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid roadmapId,
+                    Guid entryId,
+                    IRoadmapAssessors service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(personSlug, roadmapId, entryId, cancellationToken)
+            )
+            .WithName("GetGrowthRoadmapAssessorHistoryEntry");
     }
 }

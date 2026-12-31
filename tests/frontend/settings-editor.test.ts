@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import * as query from '@tanstack/react-query';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
+import { experienceKeys } from '../../apps/growth/src/features/experience/keys.ts';
 
 class ApiError extends Error {
   readonly status = 409;
@@ -305,11 +306,6 @@ void test('experience policy retains dirty fields and original revision until ex
   const view = screen(t);
   let remote = { revision: 1, activeMonthsPerXp: 6, description: 'Initial policy' };
   let submittedRevision = 0;
-  const experienceKey = (user: string, organization: string) => [
-    'growth-experience',
-    user,
-    organization,
-  ];
   const experienceApi = {
     policy: async () => remote,
     applyPolicy: async (
@@ -327,9 +323,10 @@ void test('experience policy retains dirty fields and original revision until ex
     },
   };
   const View = view.moduleAt('../../apps/growth/src/features/experience/ExperiencePolicy.tsx', {
-    './api': { experienceApi, experienceKey },
+    './api': { experienceApi },
+    './keys': { experienceKeys },
   }).ExperiencePolicy as View;
-  const key = [...experienceKey('editor', 'aster'), 'policy'];
+  const key = experienceKeys.policy('editor', 'aster');
   view.client.setQueryData(key, remote);
   await view.render(View, { organizationSlug: 'aster', userId: 'editor', editable: true });
   await view.edit('policyDescription', 'Unsaved policy');

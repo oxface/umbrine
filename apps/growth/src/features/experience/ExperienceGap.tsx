@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import type { components } from '@umbrine/api-client/schema';
-import { experienceApi, experienceKey } from './api';
+import { experienceApi } from './api';
+import { experienceKeys } from './keys';
 import { requirementLevels } from '../framework/skill-requirements';
 type Skill = components['schemas']['SkillDraft'];
 export function ExperienceGap({
@@ -30,7 +31,7 @@ export function ExperienceGap({
       .map((point) => Number(point.requiredXp ?? 0)),
   );
   const query = useQuery({
-    queryKey: [...experienceKey(user.id, organizationSlug), personSlug ?? 'own', 'workspace'],
+    queryKey: experienceKeys.workspace(user.id, organizationSlug, personSlug),
     queryFn: () => experienceApi.workspace(organizationSlug, personSlug),
     enabled: required > 0,
     meta: { errorDisplay: 'inline' },

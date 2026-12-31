@@ -40,6 +40,15 @@ export const assessorsApi = {
         query: { pageIndex, pageSize },
       },
     }),
+  historyEntry: (
+    organizationSlug: string,
+    personSlug: string,
+    roadmapId: string,
+    entryId: string,
+  ) =>
+    client.GET(`${root}/{roadmapId}/assessor-history/{entryId}`, {
+      params: { path: { organizationSlug, personSlug, roadmapId, entryId } },
+    }),
   own: (organizationSlug: string, roadmapId: string) =>
     client.GET('/api/organizations/{organizationSlug}/growth/me/roadmaps/{roadmapId}/assessors', {
       params: { path: { organizationSlug, roadmapId } },

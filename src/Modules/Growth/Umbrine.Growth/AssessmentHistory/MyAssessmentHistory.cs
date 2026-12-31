@@ -125,39 +125,54 @@ internal sealed class MyAssessmentHistory(
         );
     }
 
-    public async Task<PagedResult<HistoricalAssessmentHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<HistoricalAssessmentHistorySummary>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
-        var row = await GetRequiredAsync(slug, cancellationToken);
-        var history = await audit.HistoryAsync(
+        var id = await GetRequiredIdAsync(slug, cancellationToken);
+        var history = await audit.SummariesAsync(
             "historical-assessment",
-            row.Id,
+            id,
             page,
             cancellationToken
         );
+
         return new(
             history
-                .Items.Select(entry =>
-                {
-                    var snapshot = entry
-                        .Details.GetProperty("Snapshot")
-                        .Deserialize<HistoricalAssessmentAuditSnapshot>()!;
-                    return new HistoricalAssessmentHistoryEntry(
-                        entry.Id,
-                        entry.OccurredAt,
-                        entry.ActorId,
-                        entry.Action,
-                        snapshot.Record,
-                        snapshot.Reason
-                    );
-                })
+                .Items.Select(entry => new HistoricalAssessmentHistorySummary(
+                    entry.Id,
+                    entry.OccurredAt,
+                    entry.ActorId,
+                    entry.Action
+                ))
                 .ToArray(),
             history.PageIndex,
             history.PageSize,
             history.TotalCount
+        );
+    }
+
+    public async Task<HistoricalAssessmentHistoryEntry> HistoryEntryAsync(
+        string slug,
+        Guid entryId,
+        CancellationToken cancellationToken
+    )
+    {
+        var id = await GetRequiredIdAsync(slug, cancellationToken);
+        var entry = await audit.EntryAsync("historical-assessment", id, entryId, cancellationToken);
+        var snapshot = entry
+            .Details.GetProperty("Snapshot")
+            .Deserialize<HistoricalAssessmentAuditSnapshot>()!;
+
+        return new(
+            entry.Id,
+            entry.OccurredAt,
+            entry.ActorId,
+            entry.Action,
+            snapshot.Record,
+            snapshot.Reason
         );
     }
 
@@ -170,6 +185,19 @@ internal sealed class MyAssessmentHistory(
         return await db
             .HistoricalAssessments.AsSplitQuery()
             .SingleOrDefaultAsync(x => x.PersonId == person.Id && x.Slug == slug, cancellationToken)
+            ?? throw new GrowthNotFoundException();
+    }
+
+    /// <summary>Applies the same own-source admission as <see cref="GetRequiredAsync"/> without loading the source text.</summary>
+    private async Task<Guid> GetRequiredIdAsync(string slug, CancellationToken cancellationToken)
+    {
+        var person = await authorization.RequireSelfAsync(cancellationToken);
+        return await db
+            .HistoricalAssessments.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.PersonId == person.Id && x.Slug == slug)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new GrowthNotFoundException();
     }
 

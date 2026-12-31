@@ -20,6 +20,10 @@ public sealed partial class GrowthRoadmapTests
         );
         Assert.Equal("review", conversation.Status);
         Assert.Single(conversation.Proposal!.Profile!.Requirements);
+        Assert.Equal(
+            new ProfileRequirementDetail(setup.Skill.Slug, 1, "basic", ".NET platform", "Basic"),
+            Assert.Single(conversation.Proposal.ProfileRequirements!)
+        );
         Assert.Null(conversation.Proposal.Skill);
         var unchanged = await profiles.GetAsync(profile.Slug, Token);
         Assert.Equal(profile.Version, unchanged.Version);

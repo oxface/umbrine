@@ -1,57 +1,50 @@
 import { Trash2Icon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
-import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { Button } from '@umbrine/ui/components/button';
-import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Empty, EmptyTitle } from '@umbrine/ui/components/empty';
 import { Alert, AlertDescription } from '@umbrine/ui/components/alert';
-import { api, type ProfileContent } from './api';
+import type { ProfileContent, ProfileRequirementDetail } from './api';
 import { ProfileRequirementPicker } from './ProfileRequirementPicker';
 
 type Requirement = ProfileContent['requirements'][number];
+const requirementKey = (requirement: Requirement) =>
+  `${requirement.skillSlug}:${Number(requirement.revision)}:${requirement.levelKey}`;
+
+/** Shows pinned requirements with server-resolved names and labels; it never reads skill revisions per row. */
 export function ProfileRequirements({
   organizationSlug,
   requirements,
+  labels,
   editable,
   onChange,
 }: {
   organizationSlug: string;
   requirements: Requirement[];
+  labels: ProfileRequirementDetail[];
   editable: boolean;
   onChange: (value: Requirement[]) => void;
 }) {
   const { t } = useTranslation('growth');
-  const account = useAccount();
   const [selected, setSelected] = useState<string>();
   const [initial, setInitial] = useState<Requirement>();
-  const sources = useQueries({
-    queries: requirements.map((requirement) => ({
-      queryKey: [
-        'growth-skill-revision',
-        account.user.id,
-        organizationSlug,
-        requirement.skillSlug,
-        Number(requirement.revision),
-      ],
-      queryFn: () =>
-        api.skillRevision(organizationSlug, requirement.skillSlug, Number(requirement.revision)),
-      meta: { errorDisplay: 'inline' },
-    })),
+  // A newly picked row shows the revision the picker already loaded until a save response resolves it.
+  const [picked, setPicked] = useState<ProfileRequirementDetail[]>([]);
+  const resolved = new Map(
+    [...picked, ...labels].map((detail) => [requirementKey(detail), detail] as const),
+  );
+  const rows = requirements.map((requirement) => {
+    const detail = resolved.get(requirementKey(requirement));
+    return {
+      ...requirement,
+      name: detail?.skillName || requirement.skillSlug,
+      level: detail?.levelLabel ?? requirement.levelKey,
+    };
   });
-  const rows = requirements.map((requirement, index) => ({
-    ...requirement,
-    name: sources[index].data?.content.name || requirement.skillSlug,
-    level:
-      sources[index].data?.content.levels.find((level) => level.key === requirement.levelKey)
-        ?.label ?? requirement.levelKey,
-    error: sources[index].error,
-  }));
   type Row = (typeof rows)[number];
   const columns: ColumnDef<typeof collectionTableFeatures, Row>[] = [
     { id: 'name', header: t(($) => $.name), accessorKey: 'name', enableSorting: false },
@@ -116,7 +109,6 @@ export function ProfileRequirements({
           </Button>
         )}
       </div>
-      <ErrorMessage error={sources.find((source) => source.error)?.error ?? null} />
       {rows.length ? (
         <CollectionResults
           selectedRecordId={selected ?? undefined}
@@ -158,8 +150,14 @@ export function ProfileRequirements({
             initial={initial}
             disabled={stale}
             requirements={requirements.filter((item) => item.skillSlug !== initial?.skillSlug)}
-            onAdd={(requirement) => {
+            onAdd={(detail) => {
               if (stale) return;
+              const requirement = {
+                skillSlug: detail.skillSlug,
+                revision: detail.revision,
+                levelKey: detail.levelKey,
+              };
+              setPicked((current) => [...current, detail]);
               onChange(
                 initial
                   ? requirements.map((item) =>

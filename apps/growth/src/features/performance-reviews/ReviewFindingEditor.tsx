@@ -1,12 +1,13 @@
 import { PencilIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
-import { formatDateTime, useTranslation } from '@umbrine/i18n';
+import { useTranslation } from '@umbrine/i18n';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import type { Finding, Scope, Review } from './api';
 import { ReviewExperience } from './ReviewExperience';
+import { PriorSourceLine } from './ReviewReuse';
 
 export function ReviewFindingEditor({
   scope,
@@ -45,16 +46,7 @@ export function ReviewFindingEditor({
               {finding.basis === 'CarriedForward' && (
                 <p className="text-sm">{t(($) => $.carryHelp)}</p>
               )}
-              {finding.priorSourceId &&
-                sources
-                  .filter((source) => source.id === finding.priorSourceId)
-                  .map((source) => (
-                    <p className="text-sm" key={source.id}>
-                      {t(($) => $.previousResult)}: {source.author} ·{' '}
-                      {formatDateTime(source.assessedAt)} ·{' '}
-                      {t(($) => (source.kind === 'standing' ? $.priorStanding : $.provisional))}
-                    </p>
-                  ))}
+              <PriorSourceLine sources={sources} priorSourceId={finding.priorSourceId} />
               {finding.basis === 'CarriedForward' && !disabled && (
                 <Button
                   variant="outline"

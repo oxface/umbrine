@@ -13,7 +13,12 @@ import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
-import { reviewScheduleApi, type ReviewMeetingCalendar, type ScheduleEntry } from './api';
+import {
+  reviewScheduleApi,
+  reviewScheduleKeys,
+  type ReviewMeetingCalendar,
+  type ScheduleEntry,
+} from './api';
 import { RecurrenceSettingsPanel } from './RecurrenceSettingsPanel';
 import { ScheduledReviewPanel } from './ScheduledReviewPanel';
 import { ReviewMeetingPlanner } from './ReviewMeetingPlanner';
@@ -41,15 +46,18 @@ export function ReviewScheduleView({
   const [month, setMonth] = useState<string>();
   const [planningPeople, setPlanningPeople] = useState<string[]>();
   const onPlanned = async (calendar: ReviewMeetingCalendar) => {
-    await cache.invalidateQueries({ queryKey: key });
-    cache.setQueryData([...key, 'calendar', calendar.month], calendar);
+    await cache.invalidateQueries({ queryKey: reviewScheduleKeys.all(user.id, organizationSlug) });
+    cache.setQueryData(
+      reviewScheduleKeys.calendar(user.id, organizationSlug, calendar.month),
+      calendar,
+    );
     setPlanningPeople(undefined);
     setMonth(calendar.month);
     setView('calendar');
     setSaved('meetingDatesSaved');
   };
-  const key = ['performance-review-schedule', user.id, organizationSlug];
-  const settingsKey = [...key, 'settings'];
+  const settingsKey = reviewScheduleKeys.settings(user.id, organizationSlug);
+  const assignedKey = reviewScheduleKeys.assigned(user.id, organizationSlug);
   const query = useQuery({
     queryKey: settingsKey,
     queryFn: () => reviewScheduleApi.settings(organizationSlug),
@@ -138,8 +146,12 @@ export function ReviewScheduleView({
                   schedulingEnabled={schedulingEnabled}
                   onClose={() => onPerson()}
                   onChanged={async (entry) => {
-                    if (entry) cache.setQueryData([...key, personSlug], entry);
-                    await cache.invalidateQueries({ queryKey: [...key, 'assigned'] });
+                    if (entry)
+                      cache.setQueryData(
+                        reviewScheduleKeys.person(user.id, organizationSlug, personSlug),
+                        entry,
+                      );
+                    await cache.invalidateQueries({ queryKey: assignedKey });
                   }}
                 />
               )}
@@ -150,7 +162,7 @@ export function ReviewScheduleView({
                   onClose={() => setEditingSettings(false)}
                   onSaved={async (result) => {
                     cache.setQueryData(settingsKey, result);
-                    await cache.invalidateQueries({ queryKey: [...key, 'assigned'] });
+                    await cache.invalidateQueries({ queryKey: assignedKey });
                     setEditingSettings(false);
                     setSaved('recurrenceSettingsSaved');
                   }}
@@ -191,7 +203,7 @@ function AssignedReviewSchedule({
     });
   };
   const query = useQuery({
-    queryKey: ['performance-review-schedule', user.id, organizationSlug, 'assigned', page],
+    queryKey: reviewScheduleKeys.assignedPage(user.id, organizationSlug, page),
     queryFn: () => reviewScheduleApi.list(organizationSlug, page),
     meta: { errorDisplay: 'inline' },
   });

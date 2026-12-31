@@ -121,11 +121,19 @@ public interface IPracticalExperience
         CancellationToken cancellationToken
     );
 
-    /// <summary>Pages attributable record snapshots under the same read admission.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+    /// <summary>Pages attributable change summaries under the same read admission; snapshots are read one entry at a time.</summary>
+    Task<PagedResult<GrowthHistorySummary>> HistoryAsync(
         Guid id,
         string? personSlug,
         PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns one retained record snapshot after the same own or person-wide read admission as <see cref="HistoryAsync"/>; an entry of another record is not found.</summary>
+    Task<GrowthHistoryEntry> HistoryEntryAsync(
+        Guid id,
+        string? personSlug,
+        Guid entryId,
         CancellationToken cancellationToken
     );
 }

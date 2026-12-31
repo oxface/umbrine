@@ -25,25 +25,26 @@ internal sealed partial class PerformanceReviews
             row.SourceVersion++;
         }
 
+        // Both reads are scoped to the review's skills in SQL; other skills' work is never loaded.
+        var scope = row.Skills.Select(x => x.SkillSlug).ToArray();
         foreach (
             var result in await PracticalExperience.ConfirmedAsync(
                 db,
                 row.PersonId,
+                scope,
                 cancellationToken
             )
         )
         {
-            var scope = row.Skills.SingleOrDefault(x => x.SkillSlug == result.SkillSlug);
-            if (scope is null)
-                continue;
-            var key = $"confirmed-experience:{result.ReviewId:D}:{scope.SkillSlug}";
+            var skill = row.Skills.Single(x => x.SkillSlug == result.SkillSlug);
+            var key = $"confirmed-experience:{result.ReviewId:D}:{skill.SkillSlug}";
             add(
                 key,
                 new(
                     Guid.CreateVersion7(clock.GetUtcNow()),
                     "confirmed-experience",
-                    scope.SkillSlug,
-                    scope.Revision,
+                    skill.SkillSlug,
+                    skill.Revision,
                     null,
                     null,
                     result.SkillName,
@@ -64,6 +65,7 @@ internal sealed partial class PerformanceReviews
         {
             records = await practicalExperience.SourcesAsync(
                 access.Employee ? null : row.PersonSlug,
+                scope,
                 cancellationToken
             );
         }
@@ -75,8 +77,9 @@ internal sealed partial class PerformanceReviews
         foreach (var record in records)
         foreach (var skill in record.Content.Skills)
         {
-            var scope = row.Skills.SingleOrDefault(x => x.SkillSlug == skill.SkillSlug);
-            if (scope is null)
+            // A read entry estimates at least one scoped skill; its other estimates are skipped here.
+            var included = row.Skills.SingleOrDefault(x => x.SkillSlug == skill.SkillSlug);
+            if (included is null)
                 continue;
             var key = $"experience:{record.EntryId:D}:{record.Version}:{skill.SkillSlug}";
             // A per-skill source excludes unrelated skill estimates while retaining its actual work context/evidence.
@@ -93,7 +96,7 @@ internal sealed partial class PerformanceReviews
                     Guid.CreateVersion7(clock.GetUtcNow()),
                     "experience",
                     skill.SkillSlug,
-                    scope.Revision,
+                    included.Revision,
                     null,
                     null,
                     record.Content.Title,
@@ -197,6 +200,9 @@ internal sealed partial class PerformanceReviews
         var confirmed = await PracticalExperience.ConfirmedAsync(
             db,
             row.PersonId,
+            row.Findings.Where(x => x.LevelDecision == ReviewLevelDecision.Confirm)
+                .Select(x => x.SkillSlug)
+                .ToArray(),
             cancellationToken
         );
         var policy = row.ExperiencePolicy?.Deserialize<ExperiencePolicy>();

@@ -19,7 +19,6 @@ public static class PlanningEvaluationSuite
         var rubric = new SkillDraft(
             "Rollback",
             "Explain and demonstrate rollback safely.",
-            "",
             [
                 new(
                     "basic",
@@ -111,7 +110,6 @@ public static class PlanningEvaluationSuite
         var binary = new SkillDraft(
             "Independent troubleshooting",
             "Demonstrate independent troubleshooting.",
-            "",
             [
                 new(
                     "demonstrated",

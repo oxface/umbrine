@@ -18,7 +18,7 @@ public sealed partial class GrowthPerformanceReviewTests
         var profile = await profiles.CreateAsync(Token);
         profile = await profiles.SaveDraftAsync(
             profile.Slug,
-            new(new("Engineer", "", "", [new(s.Skill, 1, "basic")]), profile.Version),
+            new(new("Engineer", "", [new(s.Skill, 1, "basic")]), profile.Version),
             Token
         );
         profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);

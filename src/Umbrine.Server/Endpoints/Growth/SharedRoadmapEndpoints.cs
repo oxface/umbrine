@@ -88,6 +88,19 @@ internal static class SharedRoadmapEndpoints
             .WithName("GetSharedGrowthRoadmapHistory");
         group
             .MapGet(
+                "/{personSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid entryId,
+                    Guid? roadmapId,
+                    ISharedRoadmaps service,
+                    CancellationToken cancellationToken
+                ) => service.HistoryEntryAsync(personSlug, roadmapId, entryId, cancellationToken)
+            )
+            .WithName("GetSharedGrowthRoadmapHistoryEntry");
+        group
+            .MapGet(
                 "/{personSlug}/objectives",
                 (
                     string organizationSlug,
@@ -142,6 +155,25 @@ internal static class SharedRoadmapEndpoints
                     )
             )
             .WithName("GetSharedGrowthObjectiveHistory");
+        group
+            .MapGet(
+                "/{personSlug}/objectives/{objectiveSlug}/history/{entryId:guid}",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    string objectiveSlug,
+                    Guid entryId,
+                    ISharedRoadmaps service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ObjectiveHistoryEntryAsync(
+                        personSlug,
+                        objectiveSlug,
+                        entryId,
+                        cancellationToken
+                    )
+            )
+            .WithName("GetSharedGrowthObjectiveHistoryEntry");
         group
             .MapGet(
                 "/{personSlug}/framework/skills/{skillSlug}/revisions/{revision:int}",

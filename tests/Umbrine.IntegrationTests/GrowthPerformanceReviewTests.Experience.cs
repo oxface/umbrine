@@ -1,9 +1,14 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.PerformanceReviews.Assistance;
+using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -40,24 +45,33 @@ public sealed partial class GrowthPerformanceReviewTests
         );
     }
 
-    private async Task<PerformanceReviewDetail> IncludeExperienceAsync(Setup s, Guid id)
+    private async Task<PerformanceReviewDetail> IncludeExperienceAsync(
+        Setup s,
+        Guid id,
+        Action<IServiceCollection>? configureServices = null
+    )
     {
-        await using var employee = fixture.Services(s.Employee, s.Organization);
-        if (
-            !(
-                await employee.GetRequiredService<IBusinessPermissions>().ListMineAsync(Token)
-            ).Contains(PerformanceReviewPermissions.IncludeSources)
-        )
-        {
-            await using var hr = fixture.Services(s.Hr, s.Organization);
-            await hr.GetRequiredService<IBusinessPermissions>()
-                .ChangeAsync(
-                    s.Employee,
-                    new(PerformanceReviewPermissions.IncludeSources, true, 0),
-                    Token
-                );
-        }
+        await using (var self = fixture.Services(s.Employee, s.Organization))
+            if (
+                !(
+                    await self.GetRequiredService<IBusinessPermissions>().ListMineAsync(Token)
+                ).Contains(PerformanceReviewPermissions.IncludeSources)
+            )
+            {
+                await using var hr = fixture.Services(s.Hr, s.Organization);
+                await hr.GetRequiredService<IBusinessPermissions>()
+                    .ChangeAsync(
+                        s.Employee,
+                        new(PerformanceReviewPermissions.IncludeSources, true, 0),
+                        Token
+                    );
+            }
 
+        await using var employee = fixture.Services(
+            s.Employee,
+            s.Organization,
+            configureServices: configureServices
+        );
         var reviews = employee.GetRequiredService<IPerformanceReviews>();
         var review = await reviews.GetAsync(id, Token);
         return await reviews.IncludeSourcesAsync(id, review.Version, Token);
@@ -110,6 +124,360 @@ public sealed partial class GrowthPerformanceReviewTests
                 .GetRequiredService<IExperiencePolicies>()
                 .ApplyAsync(new(1, 1, "Not allowed"), Token)
         );
+    }
+
+    private sealed class ExperienceReads : DbCommandInterceptor
+    {
+        private readonly List<(string Sql, string[] Fields)> reads = [];
+        private readonly List<(string Sql, RowCountingReader Reader)> counted = [];
+
+        internal IReadOnlyList<(string Sql, string[] Fields)> Reads => reads;
+
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            reads.Add(
+                (
+                    command.CommandText,
+                    Enumerable.Range(0, result.FieldCount).Select(result.GetName).ToArray()
+                )
+            );
+
+            // SaveChanges batches need the provider's own reader; only query reads are counted.
+            if (eventData.CommandSource == CommandSource.SaveChanges)
+                return ValueTask.FromResult(result);
+
+            var reader = new RowCountingReader(result);
+            counted.Add((command.CommandText, reader));
+            return ValueTask.FromResult<DbDataReader>(reader);
+        }
+
+        /// <summary>Rows returned by each executed query whose SQL mentions <paramref name="table" />, in order.</summary>
+        internal int[] RowsFrom(string table) =>
+            counted.Where(x => x.Sql.Contains(table)).Select(x => x.Reader.Rows).ToArray();
+    }
+
+    [Fact]
+    public async Task PracticalExperience_Workspace_ReadsOnlyDatesAndSkillEstimates()
+    {
+        var s = await SetupAsync();
+        await ExperienceAsync(s);
+        await using (var employee = fixture.Services(s.Employee, s.Organization))
+        {
+            var service = employee.GetRequiredService<IPracticalExperience>();
+            var archived = await ExperienceAsync(s);
+            archived = await service.SaveAsync(
+                archived.Id,
+                new(
+                    archived.Version,
+                    archived.Content with
+                    {
+                        StartsOn = new(2025, 7, 1),
+                        EndsOn = new(2025, 12, 31),
+                    }
+                ),
+                Token
+            );
+            await service.ArchiveAsync(archived.Id, new(archived.Version), Token);
+
+            var incomplete = await ExperienceAsync(s);
+            await service.SaveAsync(
+                incomplete.Id,
+                new(
+                    incomplete.Version,
+                    incomplete.Content with
+                    {
+                        StartsOn = new(2024, 1, 1),
+                        EndsOn = new(2024, 6, 30),
+                        Responsibilities = " \t",
+                    }
+                ),
+                Token
+            );
+        }
+
+        var reads = new ExperienceReads();
+        await using var observed = fixture.Services(
+            s.Employee,
+            s.Organization,
+            configureServices: services =>
+                services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads))
+        );
+        var workspace = await observed
+            .GetRequiredService<IPracticalExperience>()
+            .WorkspaceAsync(null, Token);
+
+        var claimed = Assert.Single(workspace.Claimed);
+        Assert.Equal(s.Skill, claimed.SkillSlug);
+        Assert.Equal(6, claimed.ActiveMonths);
+        Assert.Contains(reads.Reads, read => read.Sql.Contains("experience_skills"));
+        Assert.DoesNotContain(reads.Reads, read => read.Sql.Contains("experience_evidence"));
+        string[] text = ["Title", "Context", "Frequency", "Responsibilities", "SuppliedText"];
+        Assert.DoesNotContain(reads.Reads, read =>
+            read.Sql.Contains("experience_")
+            && (
+                read.Fields.Intersect(text).Any()
+                || text.Any(column => read.Sql.Contains($"\"{column}\""))
+            )
+        );
+    }
+
+    private async Task<string> SkillAsync(Setup s, string name)
+    {
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var skills = hr.GetRequiredService<ISkills>();
+        var skill = await skills.CreateAsync(Token);
+        skill = await skills.SaveDraftAsync(
+            skill.Slug,
+            new(
+                new(
+                    name,
+                    "Single-level ability",
+                    [
+                        new(
+                            "basic",
+                            "Demonstrated",
+                            "",
+                            [new("practice", "Demonstrate this ability", null)]
+                        ),
+                    ]
+                ),
+                skill.Version
+            ),
+            Token
+        );
+        await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        return skill.Slug;
+    }
+
+    private static Action<IServiceCollection> Observe(ExperienceReads reads) =>
+        services =>
+            services.AddDbContext<GrowthDbContext>(options => options.AddInterceptors(reads));
+
+    [Fact]
+    public async Task PracticalExperience_SupersededConfirmations_ReadsOnlyLatestPerSkill()
+    {
+        var s = await SetupAsync();
+        const string other = "other-confirmed-skill";
+        var reviews = new Guid[4];
+        await using (var hr = fixture.Services(s.Hr, s.Organization))
+        {
+            var service = hr.GetRequiredService<IPerformanceReviews>();
+            for (var i = 0; i < reviews.Length; i++)
+                reviews[i] = (await service.CreateAsync(new(s.Person.Slug), Token)).Id;
+
+            // Each skill has superseded confirmations carrying full source snapshots and evidence; the second
+            // skill's latest two share a confirmation time, so the greater review ID decides.
+            (Guid Review, string Skill, int Day, decimal Months)[] confirmations =
+            [
+                (reviews[0], s.Skill, 1, 1),
+                (reviews[1], s.Skill, 2, 2),
+                (reviews[2], s.Skill, 3, 3),
+                (reviews[3], s.Skill, 4, 4),
+                (reviews[0], other, 5, 5),
+                (reviews[1], other, 6, 6),
+                (reviews[2], other, 6, 7),
+            ];
+            var db = hr.GetRequiredService<GrowthDbContext>();
+            foreach (var (review, skill, day, months) in confirmations)
+            {
+                var confirmedAt = new DateTimeOffset(2026, 1, day, 0, 0, 0, TimeSpan.Zero);
+                var record = new ExperienceSnapshot(
+                    Guid.NewGuid(),
+                    1,
+                    new(
+                        "Confirmed work",
+                        "Internal product",
+                        new(2025, 1, 1),
+                        new(2025, 6, 30),
+                        "Daily",
+                        "Implemented services",
+                        [new(skill, "Ability", months)],
+                        [new("Work sample", null, $"Evidence confirmed on day {day}")]
+                    )
+                );
+                var content = JsonSerializer.Serialize(
+                    new ConfirmedExperience(
+                        review,
+                        skill,
+                        "Ability",
+                        confirmedAt,
+                        new(1, 1, "Rate"),
+                        months,
+                        months,
+                        [record]
+                    )
+                );
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"INSERT INTO growth.confirmed_experience (\"OrganizationId\", \"ReviewId\", \"PersonId\", \"SkillSlug\", \"ConfirmedAt\", \"Content\") VALUES ({s.Organization}, {review}, {s.Person.Id}, {skill}, {confirmedAt}, CAST({content} AS jsonb))",
+                    Token
+                );
+            }
+        }
+
+        // PostgreSQL orders uuids by their canonical text.
+        var (tied, tiedMonths) =
+            string.CompareOrdinal(reviews[1].ToString("D"), reviews[2].ToString("D")) > 0
+                ? (reviews[1], 6m)
+                : (reviews[2], 7m);
+        var reads = new ExperienceReads();
+        await using var observed = fixture.Services(
+            s.Employee,
+            s.Organization,
+            configureServices: Observe(reads)
+        );
+        var workspace = await observed
+            .GetRequiredService<IPracticalExperience>()
+            .WorkspaceAsync(null, Token);
+
+        Assert.Collection(
+            workspace.Confirmed,
+            latest =>
+            {
+                Assert.Equal(other, latest.SkillSlug);
+                Assert.Equal(tied, latest.ReviewId);
+                Assert.Equal(tiedMonths, latest.ActiveMonths);
+            },
+            latest =>
+            {
+                Assert.Equal(s.Skill, latest.SkillSlug);
+                Assert.Equal(reviews[3], latest.ReviewId);
+                Assert.Equal(4, latest.ActiveMonths);
+            }
+        );
+        Assert.Equal([2], reads.RowsFrom("confirmed_experience"));
+
+        // Positive control: the same interceptor counts every stored confirmation when all are read.
+        var stored = await observed
+            .GetRequiredService<GrowthDbContext>()
+            .Database.SqlQuery<Guid>(
+                $"SELECT \"ReviewId\" AS \"Value\" FROM growth.confirmed_experience WHERE \"PersonId\" = {s.Person.Id}"
+            )
+            .ToArrayAsync(Token);
+        Assert.Equal(7, stored.Length);
+        Assert.Equal([2, 7], reads.RowsFrom("confirmed_experience"));
+
+        // Review source inclusion reads only the latest confirmation of the review's own skill.
+        var started = await StartAsync(s);
+        var included = new ExperienceReads();
+        var detail = await IncludeExperienceAsync(s, started.Id, Observe(included));
+
+        var source = Assert.Single(detail.Sources, x => x.Kind == "confirmed-experience");
+        Assert.Equal(s.Skill, source.SkillSlug);
+        Assert.Equal(reviews[3].ToString("D"), source.ScopeKey);
+        Assert.Equal([1], included.RowsFrom("confirmed_experience"));
+    }
+
+    [Fact]
+    public async Task PerformanceReview_IncludeSources_ReadsOnlyEntriesInReviewSkillScope()
+    {
+        var s = await SetupAsync();
+        var other = await SkillAsync(s, "Unrelated ability");
+        var scoped = await ExperienceAsync(s);
+        var mixed = await ExperienceAsync(s);
+        await using (var employee = fixture.Services(s.Employee, s.Organization))
+        {
+            var service = employee.GetRequiredService<IPracticalExperience>();
+            mixed = await service.SaveAsync(
+                mixed.Id,
+                new(
+                    mixed.Version,
+                    mixed.Content with
+                    {
+                        Title = "Mixed work",
+                        Skills = [new(s.Skill, "Ability", 6), new(other, "Unrelated ability", 2)],
+                    }
+                ),
+                Token
+            );
+            for (var i = 0; i < 3; i++)
+            {
+                var unrelated = await service.CreateAsync(Token);
+                await service.SaveAsync(
+                    unrelated.Id,
+                    new(
+                        unrelated.Version,
+                        scoped.Content with
+                        {
+                            Title = $"Unrelated work {i}",
+                            Skills = [new(other, "Unrelated ability", 3)],
+                            Evidence =
+                            [
+                                new("First", null, "Unrelated evidence"),
+                                new("Second", null, "More unrelated evidence"),
+                            ],
+                        }
+                    ),
+                    Token
+                );
+            }
+        }
+
+        var review = await StartAsync(s);
+        var reads = new ExperienceReads();
+        review = await IncludeExperienceAsync(s, review.Id, Observe(reads));
+
+        var sources = review.Sources.Where(x => x.Kind == "experience").ToArray();
+        Assert.All(sources, x => Assert.Equal(s.Skill, x.SkillSlug));
+        Assert.Equal(
+            new[] { scoped.Id, mixed.Id }.Order(),
+            sources.SelectMany(x => x.Experience!.Records).Select(x => x.EntryId).Order()
+        );
+        var fromMixed = Assert.Single(sources, x => x.ScopeKey == mixed.Id.ToString("D"));
+        var snapshot = Assert.Single(fromMixed.Experience!.Records);
+        Assert.Equal(s.Skill, Assert.Single(snapshot.Content.Skills).SkillSlug);
+        Assert.Equal(
+            "A supplied implementation account",
+            snapshot.Content.Evidence[0].SuppliedText
+        );
+
+        // Split entry, skill and evidence reads cover the two in-scope entries only: two entries, their three
+        // skill estimates and two evidence items. Out-of-scope entries and their evidence are never read.
+        Assert.Equal([2, 2, 3], reads.RowsFrom("experience_entries").Order());
+        Assert.Equal([2], reads.RowsFrom("experience_evidence"));
+
+        // Recorded-work availability reads only the in-scope skill keys.
+        var keys = new ExperienceReads();
+        await using (
+            var observed = fixture.Services(
+                s.Employee,
+                s.Organization,
+                configureServices: Observe(keys)
+            )
+        )
+            Assert.False(
+                (
+                    await observed
+                        .GetRequiredService<IPerformanceReviews>()
+                        .RecordedWorkAsync(review.Id, Token)
+                ).NewExperienceAvailable
+            );
+        Assert.Equal([2], keys.RowsFrom("experience_skills"));
+
+        // Positive control: listing every entry reads all evidence through the same interceptor.
+        var control = new ExperienceReads();
+        await using (
+            var observed = fixture.Services(
+                s.Employee,
+                s.Organization,
+                configureServices: Observe(control)
+            )
+        )
+            Assert.Equal(
+                5,
+                (
+                    await observed
+                        .GetRequiredService<IPracticalExperience>()
+                        .ListAsync(null, new(0, 50), null, false, Token)
+                )
+                    .Items
+                    .Count
+            );
+        Assert.Equal([8], control.RowsFrom("experience_evidence"));
     }
 
     [Fact]

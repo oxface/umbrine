@@ -208,6 +208,7 @@ const performanceReviews = {
   carriedNarrative: 'Carried forward from {{source}}, assessed {{date}}.',
   reaffirmedNarrative: 'The previous {{level}} level ({{date}}) remains my current assessment.',
   CarriedForward: 'Carried forward',
+  Reaffirmed: 'Reaffirmed level',
   selectAllSkills: 'Select all review skills',
   selectSkill: 'Select {{name}}',
 
@@ -253,6 +254,10 @@ const performanceReviews = {
   scopeHelp:
     'Adopt published requirements deliberately. Original submissions retain their rubrics; affected judgments need reconsideration.',
   actor: 'Person',
+  coordinationChanged: 'This review changed since you opened it',
+  coordinationChangedHelp:
+    'Load the latest participants, responsibilities and scope before applying changes. Your reason is kept; unsaved responsibility and scope edits are discarded.',
+  loadLatest: 'Load latest',
 
   provisional: 'Provisional starting level',
   priorStanding: 'Prior approved standing',

@@ -20,6 +20,11 @@ A new roadmap starts with your latest approved skill levels, retaining the origi
 rubric revision and a link to that review. Withdrawn levels are omitted. These are starting snapshots;
 a later review does not silently rewrite the plan you are already working on.
 
+An approved starting level shows **Approved performance review** with its approval date. You can't
+edit that attribution. You can remove the level, or edit it to record a provisional, self-reported
+level in its place; the approved source, notes and approval date are not carried over, so enter the
+date of the assessment you are reporting. Sources you write yourself are labelled **Self-reported**.
+
 **Draft starting levels** can help map previous assessments or pasted assessment facts to published
 skills. Review the suggested date, level and source, select the rows to use, then **Apply**. Unselected
 ratings stay unchanged. Assistant suggestions remain provisional; they never approve your baseline.

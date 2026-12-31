@@ -107,6 +107,11 @@ Findings retain New assessment, Carried forward or Reaffirmed basis and the incl
 policy-pinned calculations and independent consolidated XP confirmations. Final approval persists
 those outcomes atomically with the review result; numeric XP thresholds also constrain full-level
 confirmation. Applied assistant drafts preserve human XP selections and cannot originate them.
+They likewise keep a Reaffirmed finding only when the edited draft (the caller's own unsubmitted
+contribution or the consolidation) already holds it for that skill with the same prior source and
+level; narrative and assessed points stay editable. A proposal that originates a reaffirmation,
+including by copying another participant's submitted one into a contribution or consolidation, is
+rejected as invalid output. The preview shows each finding's basis, prior source and rubric level label.
 
 [Review preparation and coverage](03-assistance-implementation.md#ppr-recorded-work-preparation-and-coverage) adds a bulk XP proposal preview and optional, source-pinned self-assessment/consolidation checks. Explicit report attachment follows normal disclosure and never publishes the private conversation.
 
@@ -116,7 +121,11 @@ The Growth portal provides a collection and one shared tabbed workspace with set
 assessments, result, sources and history. Tables and overlay skill/coordination panels use shared
 Base UI components, TanStack Form, Table and the existing autosave/unsaved-change composition.
 Commands use icons, concise labels and primary/overflow placement. Refused reads or mutations
-remove protected cached content before retrying the current admission.
+remove protected cached content before retrying the current admission. The coordination panel
+binds participant, responsibility and scope actions to the review version it opened. A newer
+review replaces untouched assignment and scope fields and keeps the typed reason; edited fields
+disable every action behind a notice until the coordinator loads the latest review, which
+discards those stale edits. A refused stale save reloads the review detail and keeps the form.
 
 `IPerformanceReviewAssistance` uses the existing native MAF reviewed-draft graph, EF checkpoints,
 working history, visible private transcript and inference allowance. Preparation, contribution and

@@ -185,7 +185,14 @@ export function SharedRoadmapView({
                       readOnly
                       sections={sections}
                       objectiveSlug={objectiveSlug}
-                      participants={<ParticipantList participants={workspace.participants} />}
+                      participants={
+                        // The server returns the person-wide roster only to mentors/readers, who
+                        // always appear in it; a plan-only assessor gets none and sees the
+                        // roadmap's assessors below instead of a misleading empty roster.
+                        workspace.participants.length > 0 && (
+                          <ParticipantList participants={workspace.participants} />
+                        )
+                      }
                     />
                   </>
                 ) : (

@@ -105,6 +105,10 @@ export const reviewApi = {
     client.GET(`${assigned}/{objectiveSlug}/history`, {
       params: { ...subject(organizationSlug, objectiveSlug), query: { pageIndex, pageSize } },
     }),
+  historyEntry: (organizationSlug: string, objectiveSlug: string, entryId: string) =>
+    client.GET(`${assigned}/{objectiveSlug}/history/{entryId}`, {
+      params: { path: { organizationSlug, objectiveSlug, entryId } },
+    }),
 };
 
 export type ReviewScope =

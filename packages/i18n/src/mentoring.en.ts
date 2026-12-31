@@ -58,6 +58,8 @@ export default {
   added: 'Participant added',
   removed: 'Participant removed',
   noHistory: 'No assignment changes yet.',
-  historyAttribution: '{{date}} · {{actor}} · Version {{version}}',
+  historySummary: '{{date}} · {{actor}}',
+  historyVersion: 'Version {{version}}',
+  snapshot: 'View saved assignment',
   view: 'Open',
 };

@@ -111,6 +111,69 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task ReviewDefinitionReads_StoredSourceText_OmittedFromScopeRubricAndPreparerReads()
+    {
+        var s = await SetupAsync();
+        Guid skillId;
+        TargetProfileDetail profile;
+        await using (var scope = fixture.Services(s.Hr, s.Organization))
+        {
+            skillId = (await scope.GetRequiredService<ISkills>().GetAsync(s.Skill, Token)).Id;
+            var profiles = scope.GetRequiredService<ITargetProfiles>();
+            profile = await profiles.CreateAsync(Token);
+            profile = await profiles.SaveDraftAsync(
+                profile.Slug,
+                new(
+                    profile.Draft!.Content with
+                    {
+                        Name = "Senior Engineer",
+                        Requirements = [new(s.Skill, 1, "basic")],
+                    },
+                    profile.Version
+                ),
+                Token
+            );
+            profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+        }
+
+        await FrameworkSourceProvenance.SetSkillSourceAsync(
+            fixture,
+            s.Organization,
+            skillId,
+            1,
+            "Imported rubric spreadsheet"
+        );
+        await FrameworkSourceProvenance.SetProfileSourceAsync(
+            fixture,
+            s.Organization,
+            profile.Id,
+            1,
+            "Imported job description"
+        );
+        var review = await StartAsync(s);
+        Assert.Equal("Ability", Assert.Single(review.Skills).Rubric.Name);
+
+        var reviews = $"/api/organizations/{s.OrganizationSlug}/growth/performance-reviews";
+        using var client = fixture.Client(s.HrSubject);
+        foreach (
+            var route in new[]
+            {
+                $"{reviews}/{review.Id}",
+                $"{reviews}/framework/skills/{s.Skill}/revisions/1",
+                $"{reviews}/framework/profiles/{profile.Slug}/revisions/1",
+            }
+        )
+        {
+            var response = await client.GetAsync(route, Token);
+            response.EnsureSuccessStatusCode();
+            FrameworkSourceProvenance.AssertNoSourceText(
+                await response.Content.ReadAsStringAsync(Token),
+                route
+            );
+        }
+    }
+
+    [Fact]
     public async Task JobProfiles_DatedAssignments_RetainPublishedRevisionAndRequireSeparateAuthority()
     {
         var s = await SetupAsync();
@@ -120,7 +183,7 @@ public sealed partial class GrowthPerformanceReviewTests
         profile = await profiles.SaveDraftAsync(
             profile.Slug,
             new(
-                new("Senior Engineer", "Expectations", "", [new(s.Skill, 1, "basic")]),
+                new("Senior Engineer", "Expectations", [new(s.Skill, 1, "basic")]),
                 profile.Version
             ),
             Token
@@ -162,11 +225,11 @@ public sealed partial class GrowthPerformanceReviewTests
         var review = await reviews.CreateAsync(new(s.Person.Slug), Token);
         Assert.Equal(assigned.Profile.Slug, review.Preparation.CurrentProfile!.Slug);
         Assert.Equal(1, review.Preparation.CurrentProfile.Revision);
+        var published = await reviews.ProfileAsync(profile.Slug, 1, Token);
+        Assert.Equal(s.Skill, Assert.Single(published.Content.Requirements).SkillSlug);
         Assert.Equal(
-            s.Skill,
-            Assert
-                .Single((await reviews.ProfileAsync(profile.Slug, 1, Token)).Content.Requirements)
-                .SkillSlug
+            new ProfileRequirementDetail(s.Skill, 1, "basic", "Ability", "Demonstrated"),
+            Assert.Single(published.Requirements)
         );
         Assert.Empty(
             await scope.GetRequiredService<IConfirmedSkillLevels>().ListAsync(s.Person.Id, Token)
