@@ -261,7 +261,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
-            IsolationLevel.Serializable,
+            IsolationLevel.RepeatableRead,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -309,7 +309,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
-            IsolationLevel.Serializable,
+            IsolationLevel.RepeatableRead,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -342,7 +342,7 @@ internal sealed class InterviewSessions(
         CancellationToken cancellationToken
     ) =>
         MutateAsync(
-            IsolationLevel.Serializable,
+            IsolationLevel.RepeatableRead,
             async () =>
             {
                 var session = await access.GetAsync(slug, cancellationToken);
@@ -582,9 +582,10 @@ internal sealed class InterviewSessions(
     {
         try
         {
-            // Shared session changes are serializable. A notes save needs only one snapshot of the session,
-            // its grants and the author's own notes: the notes version and the unique index on the author
-            // refuse a second save, while serializable reads would also refuse independent authors.
+            // Starting is serializable, because it reads the preparation and its sources without locks.
+            // Every other change needs only one snapshot: the session version refuses a second control of
+            // the session, and the notes version and the unique index on the author a second notes save.
+            // Serializable reads would also refuse independent organizations and authors.
             // The admitted Personnel directory independently checks the current account link and membership.
             await using var transaction = await db.Database.BeginTransactionAsync(
                 isolationLevel,

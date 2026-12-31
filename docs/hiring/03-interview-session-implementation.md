@@ -83,8 +83,12 @@ follows the [publication contract](03-interview-assessment-drafts-implementation
 ## Persistence and transactions
 
 Hiring owns session, section, criterion, participant, private-note/evidence and time-slice tables.
-Tenant-scoped relationships and immutable snapshots preserve retained context. Version checks,
-source locks and serializable operations coordinate shared controls; note versions stay independent.
+Tenant-scoped relationships and immutable snapshots preserve retained context. Starting an interview
+is serializable, because it reads the preparation and its sources without locks. The clock, sharing and
+reference read one snapshot at repeatable read, and the session version refuses a second overlapping
+control of the same session. Controls of different sessions never refuse each other. Note versions
+stay independent.
+
 A notes save reads one snapshot at repeatable read, so authors who save at the same time never refuse
 each other. The notes version and the unique index on organization, session and author refuse a second
 overlapping save by the same author.
