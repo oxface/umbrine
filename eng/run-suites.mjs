@@ -9,13 +9,13 @@ const [command, ...options] = process.argv.slice(2);
 const suite = command === 'k6-with-cleanup' ? 'k6' : command;
 const root = resolve(import.meta.dirname, '..');
 const nx = () => fileURLToPath(import.meta.resolve('nx'));
-const unit = ['Umbrine.InferenceTests', 'Umbrine.TimeReportingTests'];
+const unit = ['Umbrine.Inference.Tests', 'Umbrine.TimeReporting.Tests'];
 const backend = [
   ...unit,
   'Umbrine.IntegrationTests',
-  'Umbrine.ArchitectureTests',
-  'Umbrine.AppHostTests',
-  'Umbrine.HostedEvalTests',
+  'Umbrine.Architecture.Tests',
+  'Umbrine.AppHost.Tests',
+  'Umbrine.HostedEvals.Tests',
 ];
 const noBuild = options.includes('--no-build');
 const forwarded = options.filter((arg) => arg !== '--no-build' && arg !== '--no-restore');

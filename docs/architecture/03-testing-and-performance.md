@@ -238,7 +238,7 @@ upload error.
 
 ### Hosted browser runner
 
-`Umbrine.BrowserTests` uses `DistributedApplicationTestingBuilder` to start the E2E AppHost
+`Umbrine.Browser.SystemTests` uses `DistributedApplicationTestingBuilder` to start the E2E AppHost
 with its portals stopped. Once Aspire has allocated the public origins, the runner builds the
 selected portals serially into a private run directory. The native Vite preview servers serve
 those bundles over the same HTTPS endpoints and API/OIDC proxies as before; a browser never

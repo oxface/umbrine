@@ -23,9 +23,9 @@
       "cache": false,
       "parallelism": false,
       "options": {
-        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --configuration Release --no-build --no-restore --explicit only --show-live-output on"
+        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.Browser.SystemTests/Umbrine.Browser.SystemTests.csproj --configuration Release --no-build --no-restore --explicit only --show-live-output on"
       },
-      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.BrowserTests"] }]
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.Browser.SystemTests"] }]
     },
     "test-web-unit": {
       "executor": "nx:run-commands",
@@ -88,9 +88,9 @@
       "cache": false,
       "parallelism": false,
       "options": {
-        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.HostedEvalTests/Umbrine.HostedEvalTests.csproj --configuration Release --no-build --no-restore --explicit only --filter-class Umbrine.HostedEvalTests.HostedEvaluationTests --show-live-output on"
+        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.HostedEvals.Tests/Umbrine.HostedEvals.Tests.csproj --configuration Release --no-build --no-restore --explicit only --filter-class Umbrine.HostedEvalTests.HostedEvaluationTests --show-live-output on"
       },
-      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.HostedEvalTests"] }]
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.HostedEvals.Tests"] }]
     },
     "evals-offline": {
       "executor": "nx:run-commands",

@@ -269,7 +269,7 @@ pnpm test:e2e
 
 On a clean Linux runner, install Chromium system dependencies with `pnpm test:e2e:install`
 and trust the .NET development certificate with `pnpm test:certs`. The explicit xUnit test in
-`Umbrine.BrowserTests` starts Aspire, waits for healthy portals and the worker, then invokes
+`Umbrine.Browser.SystemTests` starts Aspire, waits for healthy portals and the worker, then invokes
 Playwright directly. Failure status and native reports come from Playwright. Async disposal
 cleans up the disposable host on success, failure and cancellation. Browser reports are under
 `.artifacts/test-runs/<run-id>/browser/`. See the [testing guide](../docs/architecture/03-testing-and-performance.md#hosted-browser-runner).

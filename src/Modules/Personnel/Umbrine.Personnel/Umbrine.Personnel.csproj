@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="Umbrine.InferenceEvals" />
-    <InternalsVisibleTo Include="Umbrine.InferenceTests" />
+    <InternalsVisibleTo Include="Umbrine.Inference.Tests" />
     <PackageReference Include="Gloaming.ActorIdentity" />
     <PackageReference Include="Gloaming.Tenancy" />
     <PackageReference Include="Gloaming.Tenancy.EntityFrameworkCore" />

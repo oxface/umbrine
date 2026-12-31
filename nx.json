@@ -36,7 +36,7 @@
       "{workspaceRoot}/eng/**/*",
       "{workspaceRoot}/orchestration/**/*",
       "{workspaceRoot}/src/**/*",
-      "{workspaceRoot}/tests/Umbrine.BrowserTests/**/*",
+      "{workspaceRoot}/tests/Umbrine.Browser.SystemTests/**/*",
       "{workspaceRoot}/tests/Support/**/*",
       "{workspaceRoot}/tests/e2e/*"
     ],
@@ -138,12 +138,12 @@
       "dependsOn": [
         {
           "target": "compile",
-          "projects": ["Umbrine.BrowserTests"]
+          "projects": ["Umbrine.Browser.SystemTests"]
         }
       ],
       "options": {
         "cwd": ".",
-        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --configuration Release --no-build --no-restore --explicit only --show-live-output on"
+        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.Browser.SystemTests/Umbrine.Browser.SystemTests.csproj --configuration Release --no-build --no-restore --explicit only --show-live-output on"
       },
       "metadata": {
         "description": "Run this journey group through the native Aspire test host."
