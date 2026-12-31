@@ -246,7 +246,7 @@ npm --prefix orchestration/local run aspire -- wait server --timeout 60 --apphos
 
 ## Local email and existing realms
 
-Both AppHosts include a separate `worker`, using the module outbox and its restricted database role. The server and worker share the Azurite customer keyring so protected invitation payloads survive restarts. The finite migrator owns schema changes and provisions both runtime credentials before either host starts. No broker is needed for this SMTP delivery path.
+Both AppHosts include a separate `worker`, using the module outbox and its restricted database role. The server and worker share only the Azurite invitation keyring (`invitation-protection`, container `invitation-keys`) so protected invitation payloads survive restarts; the customer web keyring (`data-protection`, container `customer-keys`) is referenced by the server alone. The finite migrator owns schema changes, creates both containers and provisions both runtime credentials before either host starts. No broker is needed for this SMTP delivery path.
 
 Mailpit receives application invitations and workflow notifications. Open `http://localhost:17025` locally or the `mail` resource in the dashboard; E2E receives a dynamic inbox URL through its endpoint reference. No external mail delivery/forwarding is configured. The worker receives `Email` settings for host/port, TLS, credentials, sender and trusted HTTPS portal origin. Queueing is confirmed immediately; SMTP failures retry without failing the already committed invitation. The server uses the same Mailpit relay for workflow notifications and receives the customer portal origins used in workflow links. The E2E host shortens the notification scan interval to two seconds.
 

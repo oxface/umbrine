@@ -82,7 +82,29 @@ Private route files live below the pathless `_authenticated` layout. Its `before
 `@umbrine/auth/router` with the portal's QueryClient, supplied through typed root context.
 Customer and Workforce adapters use separate session endpoints/clients and query keys. Session
 hooks, guards and CSRF requests share their owning portal's cache, with a 60-second freshness
-window and no retries. Backend authorization remains authoritative on every request.
+window and no retries. Returning to a document (the visibility/focus event) always revalidates
+the session, even inside that window. Backend authorization remains authoritative on every request.
+
+Each portal binds its QueryClient to the cookie session's lifecycle once at startup
+(`configureCustomerSession`/`configureStaffSession`, implemented by `@umbrine/auth`'s
+`session-lifecycle.ts`). When the session ends, is refused (4xx other than 408/429) or is replaced
+by another identity, every other cached query and mutation result is removed, which also cancels
+reads still in flight. A transient failure keeps the confirmed identity. Open documents of the
+same portal exchange lifecycle signals over a per-portal `BroadcastChannel`:
+
+- Submitting sign-out announces it. Other documents purge protected state and show the sign-in
+  state without requesting the session, so their request cannot overtake the sign-out; returning to
+  such a document revalidates it.
+- A document that observes a refused session announces sign-out; one that observes a signed-in
+  identity announces it, and documents showing a different identity reload their session.
+- A document restored from the back/forward cache, or resumed after the browser froze it, keeps its
+  authenticated content mounted but hidden (React `Activity`) until a fresh session response
+  arrives. Unsaved work survives a confirmed session; a refusal unmounts it.
+
+`BroadcastChannel` is scoped to one origin. Portals on another origin, including local portals on
+other ports that share the host cookie, learn of a sign-out when they next revalidate (focus,
+resume, navigation or a refused request). Vite's default browser targets all support it, so there
+is no storage-event fallback.
 
 Only a 401 during actual navigation starts a document navigation to `/auth/login`, preserving
 the requested local path/search. Speculative preloads never start sign-in. A 403 or unavailable
@@ -144,7 +166,11 @@ of guide accuracy. Help does not carry organization slugs, account data or a ret
 If the Help origin is absent, controls remain unavailable rather than guessing an application-local route.
 
 The current `Markdown` component skips raw HTML and uses an element allowlist and safe URL
-transformation. Help adds an opt-in remark transform with IDs prefixed `help-`; ordinary business
+transformation. Its `links` option chooses link behavior: `navigable` (default) renders ordinary
+anchors; `destination-text` renders each link as its text followed by its destination in
+parentheses, with no anchor. Use `destination-text` when the reader sits outside the author's
+trust boundary, as Workforce does for tenant-authored Handbook pages in support reads. Help adds
+an opt-in remark transform with IDs prefixed `help-`; ordinary business
 Markdown is unaffected. Authors use headings such as `## Agree planned work {#agreement}` for stable
 targets. Headings without an explicit ID get a text-derived ID with suffixes for duplicates; renaming
 those headings can change their targets. The same parsed-heading logic supplies rendering IDs and
@@ -336,6 +362,17 @@ affiliations and supplies the affiliation effective on each holiday date. Employ
 and checklist date offsets compose those records with the calendar. Time Reporting uses the same
 dates for capacity and full-day absence hours, and captures the applied day-by-day basis at month
 closure. Organization-wide deadlines use the shared calendar.
+
+A save counts the shared and location lists against the host's
+[working calendar size budget](implementation/03-foundation-implementation.md#working-calendar-size-budget)
+right after the administrator check. It does this before checking dates, observed days or location
+references, and an over-budget save writes no calendar, version or audit change. The save endpoint
+also limits its request body to the size a calendar at that budget can need.
+
+Readers that evaluate several people use `WorkingCalendar.ResolveHolidays(startsOn, endsOn)`. It
+indexes the shared and location holidays inside the requested period once; each person then looks
+up dates with their own dated location, and shared holidays still win over a location holiday on
+the same day. Lookups outside the resolved period fail rather than reporting an ordinary day.
 
 Microsoft distinguishes instants represented by DateTimeOffset from DateOnly business dates, which remain the same date rather than shifting with a time-zone conversion. A numeric UTC offset also does not identify a named zone or capture its daylight-saving rules. These support the proposed distinction without selecting an additional date/time library. [Microsoft: choosing date/time types](https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime)
 

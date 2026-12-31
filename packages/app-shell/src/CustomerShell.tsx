@@ -8,12 +8,12 @@ import {
 import { useRouter } from '@tanstack/react-router';
 import { PortalAccountMenu } from './PortalAccountMenu';
 import { useTranslation } from '@umbrine/i18n';
-import { useState, type ReactNode } from 'react';
+import { Activity, useState, type ReactNode } from 'react';
 import type { ApplicationMenuItem } from './useCustomerApplications';
 import { AppShell } from './AppShell';
 import { usePortalContentLayout } from './content-layout';
 import { ApiError } from '@umbrine/api-client';
-import { AccountProvider, useSession } from '@umbrine/auth';
+import { AccountProvider, useSession, useSessionLifecycle } from '@umbrine/auth';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import {
@@ -47,6 +47,7 @@ export function CustomerShell({
   const contentLayout = usePortalContentLayout();
 
   const session = useSession();
+  const lifecycle = useSessionLifecycle();
   const refused =
     session.error instanceof ApiError &&
     session.error.status >= 400 &&
@@ -107,11 +108,15 @@ export function CustomerShell({
       }
       account={
         account && (
-          <PortalAccountMenu name={account.user.displayName} csrfToken={account.csrfToken} />
+          <PortalAccountMenu
+            name={account.user.displayName}
+            csrfToken={account.csrfToken}
+            onSignOut={lifecycle.announceSignOut}
+          />
         )
       }
     >
-      {session.isPending ? (
+      {session.isPending || (account && lifecycle.held) ? (
         <div
           role="status"
           className="grid min-h-[40vh] place-content-center justify-items-center gap-4 text-sm text-muted-foreground"
@@ -120,7 +125,9 @@ export function CustomerShell({
             aria-hidden="true"
             className="size-6 animate-spin motion-reduce:animate-none"
           />
-          {t(($) => $['customerShell.openingYourWorkspace'])}
+          {session.isPending
+            ? t(($) => $['customerShell.openingYourWorkspace'])
+            : t(($) => $['customerShell.confirmingSession'])}
         </div>
       ) : null}
       {session.error && (
@@ -153,7 +160,12 @@ export function CustomerShell({
           )}
         </section>
       )}
-      {account && <AccountProvider session={account}>{children}</AccountProvider>}
+      {/* A resumed document keeps unsaved work mounted but hidden until the session is confirmed. */}
+      {account && (
+        <Activity mode={lifecycle.held ? 'hidden' : 'visible'}>
+          <AccountProvider session={account}>{children}</AccountProvider>
+        </Activity>
+      )}
     </AppShell>
   );
 }

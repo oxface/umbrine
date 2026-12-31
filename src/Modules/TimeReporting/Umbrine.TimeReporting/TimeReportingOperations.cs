@@ -37,6 +37,7 @@ internal sealed partial class TimeReportingOperations(
 
     private async Task<Dictionary<Guid, CalendarWorkingHours>> ReadWorkingHoursAsync(
         WorkingCalendar calendar,
+        ReportingDateRange range,
         ReportingPolicy policy,
         Guid[] personIds,
         CancellationToken cancellationToken
@@ -52,14 +53,13 @@ internal sealed partial class TimeReportingOperations(
             ? await personnelLocations.ReadAsync(personIds, cancellationToken)
             : null;
 
-        return personIds.ToDictionary(
-            id => id,
-            id => new CalendarWorkingHours(
-                calendar,
-                policy.WeeklyHoursFor(id),
-                locations?.GetValueOrDefault(id),
-                periods[id].ToArray()
-            )
+        return CalendarWorkingHours.ForPeople(
+            calendar,
+            range,
+            policy,
+            personIds,
+            locations,
+            periods
         );
     }
 
@@ -103,15 +103,17 @@ internal sealed partial class TimeReportingOperations(
         if (closing is null)
         {
             var settings = await ReadReportingSettingsAsync(cancellationToken);
+            var range = ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate);
             var workingHours = await ReadWorkingHoursAsync(
                 calendar,
+                range,
                 settings.Policy,
                 [person.Id],
                 cancellationToken
             );
             absence = await absenceReporting.ProjectAsync(
                 [person],
-                ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate),
+                range,
                 today,
                 now,
                 calendar,

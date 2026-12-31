@@ -12,7 +12,16 @@ import {
 } from '@umbrine/ui/components/dropdown-menu';
 
 // Presentation only: each host owns its account state, session and sign-out endpoint.
-export function PortalAccountMenu({ name, csrfToken }: { name: string; csrfToken: string }) {
+// `onSignOut` runs as the sign-out form submits, before the document leaves.
+export function PortalAccountMenu({
+  name,
+  csrfToken,
+  onSignOut,
+}: {
+  name: string;
+  csrfToken: string;
+  onSignOut?: () => void;
+}) {
   const { t } = useTranslation('common');
   return (
     <DropdownMenu>
@@ -30,7 +39,7 @@ export function PortalAccountMenu({ name, csrfToken }: { name: string; csrfToken
         <DropdownMenuGroup>
           <DropdownMenuLabel className="wrap-break-word px-3 py-2">{name}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <form method="post" action="/auth/logout">
+          <form method="post" action="/auth/logout" onSubmit={onSignOut}>
             <input type="hidden" name="__RequestVerificationToken" value={csrfToken} />
             <DropdownMenuItem
               nativeButton

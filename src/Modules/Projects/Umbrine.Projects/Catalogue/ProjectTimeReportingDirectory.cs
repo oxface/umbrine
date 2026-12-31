@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Contracts;
@@ -333,81 +334,174 @@ internal sealed class ProjectTimeReportingDirectory(
         var unavailable = rows.SelectMany(row =>
                 new[]
                 {
-                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerReadmissionId),
-                    (
+                    new DesignatedRole(
+                        row.Id,
+                        row.TimeReportReviewerDesignationId,
+                        ProjectHistory.TimeReportReviewerConfigured,
+                        PersonField,
+                        nameof(ProjectDefinition.TimeReportReviewerReadmissionId),
+                        row.TimeReportReviewerPersonId,
+                        row.TimeReportReviewerReadmissionId
+                    ),
+                    new DesignatedRole(
+                        row.Id,
+                        row.TimeReportReviewerDesignationId,
+                        ProjectHistory.TimeReportReviewerConfigured,
+                        SubstituteField,
+                        nameof(ProjectDefinition.TimeReportSubstituteReviewerReadmissionId),
                         row.TimeReportSubstituteReviewerPersonId,
                         row.TimeReportSubstituteReviewerReadmissionId
                     ),
-                    (row.OvertimeApproverPersonId, row.OvertimeApproverReadmissionId),
+                    new DesignatedRole(
+                        row.Id,
+                        row.OvertimeApproverDesignationId,
+                        ProjectHistory.OvertimeApproverConfigured,
+                        PersonField,
+                        nameof(ProjectDefinition.OvertimeApproverReadmissionId),
+                        row.OvertimeApproverPersonId,
+                        row.OvertimeApproverReadmissionId
+                    ),
                 }
             )
-            .Where(role => EligiblePerson(role.Item1, role.Item2, eligible) is null)
-            .Select(role => role.Item1)
-            .OfType<Guid>()
-            .ToHashSet();
-        var notBefore = rows.SelectMany(row =>
-                new[] { row.ReviewersConfiguredAt, row.OvertimeApproverConfiguredAt }
+            .Where(role =>
+                role.PersonId is not null
+                && role.OccurrenceId is not null
+                && EligiblePerson(role.PersonId, role.ReadmissionId, eligible) is null
             )
-            .Min();
-        var losses =
-            unavailable.Count != 0 && notBefore is { } earliest
-                ? await personnel.ListAccountAvailabilityLossesAsync(
-                    [.. unavailable],
-                    earliest,
+            .ToArray();
+        var bindings =
+            unavailable.Length == 0
+                ? new Dictionary<(Guid, string, string), PersonnelAccountBinding>()
+                : await ListAccountBindingsAsync(history, unavailable, cancellationToken);
+        IReadOnlyDictionary<PersonnelAccountBinding, DateTimeOffset> losses =
+            bindings.Count == 0
+                ? new Dictionary<PersonnelAccountBinding, DateTimeOffset>()
+                : await personnel.ListAccountAvailabilityLossesAsync(
+                    bindings.Values.Distinct().ToArray(),
                     cancellationToken
-                )
-                : null;
+                );
         return rows.ToDictionary(
             row => row.Id,
             row => new ProjectDesignationTimes(
                 Timing(
+                    row.Id,
+                    ProjectHistory.TimeReportReviewerConfigured,
                     row.TimeReportReviewerDesignationId,
                     row.ReviewersConfiguredAt,
-                    (row.TimeReportReviewerPersonId, row.TimeReportReviewerReadmissionId),
-                    (
-                        row.TimeReportSubstituteReviewerPersonId,
-                        row.TimeReportSubstituteReviewerReadmissionId
-                    )
+                    PersonField,
+                    SubstituteField
                 ),
                 Timing(
+                    row.Id,
+                    ProjectHistory.OvertimeApproverConfigured,
                     row.OvertimeApproverDesignationId,
                     row.OvertimeApproverConfiguredAt,
-                    (row.OvertimeApproverPersonId, row.OvertimeApproverReadmissionId)
+                    PersonField
                 )
             )
         );
 
         ProjectDesignationTiming? Timing(
+            Guid projectId,
+            string action,
             Guid? occurrence,
             DateTimeOffset? configuredAt,
-            params (Guid? PersonId, Guid? ReadmissionId)[] roles
+            params string[] personFields
         )
         {
             if (occurrence is not { } id || configuredAt is not { } configured)
                 return null;
 
             var effectiveAt = configured;
-            foreach (var (personId, readmissionId) in roles)
+            foreach (var field in personFields)
             {
+                // Personnel dates the start of the unavailable designation's current episode, so
+                // readmission or a link to another account cannot redate an unchanged block.
                 if (
-                    personId is not { } person
-                    || EligiblePerson(personId, readmissionId, eligible) is not null
+                    bindings.TryGetValue((projectId, action, field), out var binding)
+                    && losses.TryGetValue(binding, out var lostAt)
+                    && lostAt > effectiveAt
                 )
-                    continue;
-
-                // Readmission does not restore a designation. Use the first loss after the
-                // configuration, so repeated suspension of that unconfirmed member cannot redate it.
-                var lostAt = losses
-                    ?[person].Where(at => at >= configured)
-                    .Select(at => (DateTimeOffset?)at)
-                    .Min();
-                if (lostAt is { } loss && loss > effectiveAt)
-                    effectiveAt = loss;
+                    effectiveAt = lostAt;
             }
 
             return new(id, effectiveAt);
         }
     }
+
+    // Property names of the designation details written by catalogue configuration history.
+    private const string PersonField = "PersonId";
+    private const string SubstituteField = "SubstitutePersonId";
+
+    // A designation keeps the admission confirmed when its person was chosen or reconfirmed; saves
+    // without confirmation copy it. The run of matching saves up to the current occurrence therefore
+    // starts at the save that took the admission from the person's then-linked account.
+    private static async Task<
+        Dictionary<(Guid, string, string), PersonnelAccountBinding>
+    > ListAccountBindingsAsync(
+        IQueryable<AuditRecord> history,
+        DesignatedRole[] roles,
+        CancellationToken cancellationToken
+    )
+    {
+        var keys = roles.Select(role => role.ProjectId.ToString("D")).Distinct().ToArray();
+        var actions = roles.Select(role => role.Action).Distinct().ToArray();
+        var configurations = (
+            await history
+                .AsNoTracking()
+                .Where(change =>
+                    keys.Contains(change.SubjectKey) && actions.Contains(change.Action)
+                )
+                .Select(change => new
+                {
+                    change.Id,
+                    change.SubjectKey,
+                    change.Action,
+                    change.OccurredAt,
+                    change.Details,
+                })
+                .ToArrayAsync(cancellationToken)
+        )
+            .OrderBy(change => change.OccurredAt)
+            .ThenBy(change => change.Id)
+            .ToLookup(change => (Guid.Parse(change.SubjectKey!), change.Action));
+
+        var bindings = new Dictionary<(Guid, string, string), PersonnelAccountBinding>();
+        foreach (var role in roles)
+        {
+            var run = configurations[(role.ProjectId, role.Action)]
+                .Reverse()
+                .SkipWhile(change => change.Id != role.OccurrenceId)
+                .TakeWhile(change =>
+                    ReadId(change.Details, role.PersonField) == role.PersonId
+                    && ReadId(change.Details, role.AdmissionField) == role.ReadmissionId
+                )
+                .LastOrDefault();
+            if (run is not null && role.PersonId is { } personId)
+                bindings.Add(
+                    (role.ProjectId, role.Action, role.PersonField),
+                    new(personId, run.OccurredAt)
+                );
+        }
+
+        return bindings;
+
+        static Guid? ReadId(JsonElement details, string property) =>
+            details.TryGetProperty(property, out var value)
+            && value.ValueKind == JsonValueKind.String
+                ? value.GetGuid()
+                : null;
+    }
+
+    private sealed record DesignatedRole(
+        Guid ProjectId,
+        Guid? OccurrenceId,
+        string Action,
+        string PersonField,
+        string AdmissionField,
+        Guid? PersonId,
+        Guid? ReadmissionId
+    );
 
     public async Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(
         Guid personId,

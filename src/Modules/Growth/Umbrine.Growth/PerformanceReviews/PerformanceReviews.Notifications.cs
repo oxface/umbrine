@@ -17,12 +17,14 @@ internal sealed partial class PerformanceReviews
         var canApprove = grants.Contains(PerformanceReviewPermissions.Approve);
         var canPrepare = grants.Contains(PerformanceReviewPermissions.Prepare);
         var ownPerson = await people.FindByUserAsync(userId, cancellationToken);
-        var ownId = ownPerson?.Id;
+        var subjectPersonIds = (
+            await people.ListSubjectPersonIdsAsync(userId, cancellationToken)
+        ).ToArray();
         var decisions = await db
             .PerformanceReviews.AsNoTracking()
             .IgnoreAutoIncludes()
             .Where(row =>
-                row.PersonId != ownId
+                !subjectPersonIds.Contains(row.PersonId)
                 && (
                     (
                         canConsolidate
@@ -95,7 +97,6 @@ internal sealed partial class PerformanceReviews
                 .Where(row =>
                     row.Status == PerformanceReviewRequestStatus.AwaitingHr
                     && row.RequestedBy != userId
-                    && row.PersonId != ownId
                     && assigned.Contains(row.PersonId)
                 )
                 .OrderByDescending(row => row.RequestedAt)

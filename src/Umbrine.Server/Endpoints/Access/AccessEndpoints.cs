@@ -11,6 +11,9 @@ internal static class AccessEndpoints
     {
         services.AddExceptionHandler<AccessExceptionHandler>();
         services.AddOptions<AccessWriteLimits>().BindConfiguration("Access:WriteLimits");
+        services
+            .AddOptions<WorkingCalendarLimits>()
+            .BindConfiguration("Access:WorkingCalendarLimits");
         return services.AddAccessModule(connectionString);
     }
 

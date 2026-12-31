@@ -171,7 +171,7 @@ test('Operator manages a demo, inspects inference outcomes, and opens a customer
       section: 'Finance',
       position: 0,
       markdown:
-        '## Requesting reimbursement\n\nSubmit receipts within 14 days. Attach the approved purchase reference.',
+        '## Requesting reimbursement\n\nSubmit receipts within 14 days. Attach the approved purchase reference from the [finance portal](https://finance.example.com/receipts).',
     });
     await expect(draft).toBeOK();
     const pageDraft: Schema['HandbookPageDraft'] = await draft.json();
@@ -211,6 +211,9 @@ test('Operator manages a demo, inspects inference outcomes, and opens a customer
     await expect(
       view.getByRole('heading', { name: 'Requesting reimbursement', exact: true }),
     ).toBeVisible();
+    // Tenant-authored links show their destination but cannot take staff out of the portal.
+    await expect(view.getByText('(https://finance.example.com/receipts)')).toBeVisible();
+    await expect(view.getByRole('link', { name: 'finance portal' })).toHaveCount(0);
     await staff.screenshot({
       path: testInfo.outputPath('operator-read-only-support.png'),
       animations: 'disabled',

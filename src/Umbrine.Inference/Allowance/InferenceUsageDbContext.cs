@@ -7,7 +7,8 @@ using Npgsql;
 namespace Umbrine.Inference.Allowance;
 
 // Internal installation accounting has explicit scope keys, independent of business tenancy.
-// No customer endpoint reads another organization's usage.
+// No customer endpoint reads another organization's usage. Its audit table records only
+// customer-origin organization preference changes; staff funding history is in AllowancePolicyDbContext.
 public sealed class InferenceUsageDbContext(DbContextOptions<InferenceUsageDbContext> options)
     : DbContext(options)
 {
@@ -39,10 +40,18 @@ public sealed class InferenceUsageDbContext(DbContextOptions<InferenceUsageDbCon
         modelBuilder.ApplyConfiguration(new InferenceRunConfiguration());
         modelBuilder.ApplyConfiguration(new InferenceLimitConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationInferenceSettingConfiguration());
-        modelBuilder
-            .ConfigureAudit("inference", "history")
-            .Property(x => x.Details)
-            .HasColumnType("jsonb");
+        var audit = modelBuilder.ConfigureAudit("inference", "organization_setting_history");
+        audit.Property(x => x.Details).HasColumnType("jsonb");
+        audit
+            .HasIndex(x => new
+            {
+                x.TenantKey,
+                x.SubjectType,
+                x.SubjectKey,
+                x.OccurredAt,
+                x.Id,
+            })
+            .HasDatabaseName("ix_organization_setting_history_timeline");
     }
 }
 
@@ -92,8 +101,14 @@ public static class InferenceDatabaseSetup
     {
         await using var db = InferenceUsageDesignTimeFactory.Create(setupConnectionString);
         await db.Database.MigrateAsync(token);
+        await using var policies = AllowancePolicyDbContext.Create(setupConnectionString);
+        await policies.Database.MigrateAsync(token);
+
         if (!provisionRuntime)
             return;
+
+        // Customer preference audit is append-only and separate from the staff funding history,
+        // which this login is never granted.
         await using var connection = new NpgsqlConnection(setupConnectionString);
         await connection.OpenAsync(token);
         await using var grants = new NpgsqlCommand(
@@ -102,8 +117,7 @@ public static class InferenceDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON inference.usage TO umbrine_customer;
             GRANT SELECT ON inference.limits TO umbrine_customer;
             GRANT SELECT, INSERT ON inference.runs, inference.organization_settings TO umbrine_customer;
-            REVOKE SELECT ON inference.history FROM umbrine_customer;
-            GRANT INSERT ON inference.history TO umbrine_customer;
+            GRANT INSERT ON inference.organization_setting_history TO umbrine_customer;
             GRANT UPDATE ("IsEnabled", "Version") ON inference.organization_settings TO umbrine_customer;
             GRANT UPDATE ("FinishedAt", "Status", "ReportedTokens") ON inference.runs TO umbrine_customer;
             """,
@@ -120,7 +134,12 @@ public static class InferenceDatabaseSetup
         await using var connection = new NpgsqlConnection(setupConnectionString);
         await connection.OpenAsync(token);
         await using var grants = new NpgsqlCommand(
-            "GRANT USAGE ON SCHEMA inference TO umbrine_operator; GRANT SELECT, INSERT, UPDATE ON inference.limits TO umbrine_operator; GRANT SELECT ON inference.usage, inference.runs TO umbrine_operator; GRANT SELECT, INSERT ON inference.history TO umbrine_operator;",
+            """
+            GRANT USAGE ON SCHEMA inference TO umbrine_operator;
+            GRANT SELECT, INSERT, UPDATE ON inference.limits TO umbrine_operator;
+            GRANT SELECT ON inference.usage, inference.runs TO umbrine_operator;
+            GRANT SELECT, INSERT ON inference.allowance_history TO umbrine_operator;
+            """,
             connection
         );
         await grants.ExecuteNonQueryAsync(token);

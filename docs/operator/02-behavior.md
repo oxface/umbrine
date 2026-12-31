@@ -85,7 +85,9 @@ checks the recorded scope, the current memberships, organization availability, e
 revocation on each read. Effective suspension stops reads. Readmission of either the
 approver or effective member requires a new request and approval, as does a later published
 revision. The support view
-renders the approved content read-only, and the customer **Support read history** records
+renders the approved content read-only. Links in the customer page appear as their text and
+destination and cannot be followed from Workforce, so a tenant-authored link cannot take staff out
+of the portal. The customer **Support read history** records
 the actual workforce operator, the effective member, the authorizer, and the published revision.
 An authorized customer can revoke pending or approved requests from the same screen.
 

@@ -64,6 +64,7 @@ public static class AccessRegistration
         services.AddScoped<IBusinessResponsibilityReadiness, BusinessPermissions>();
         services.AddScoped<IBusinessRoles, BusinessRoles>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
+        services.AddSingleton<ICustomerSessions, CustomerSessions>();
         services.AddScoped<INotificationAudience, NotificationAudience>();
         services.AddScoped<IWorkflowNoticeReceipts, WorkflowNoticeReceipts>();
         services.AddScoped<IWorkflowEmailPreferences, WorkflowEmailPreferences>();
@@ -74,6 +75,15 @@ public static class AccessRegistration
                     limits.OrganizationChangesPerAccount > 0
                     && limits.InvitationsPerOrganization > 0,
                 "Access write limits must be positive."
+            )
+            .ValidateOnStart();
+        services
+            .AddOptions<WorkingCalendarLimits>()
+            .Validate(
+                limits =>
+                    limits.HolidaysPerList > 0
+                    && limits.HolidaysPerOrganization >= limits.HolidaysPerList,
+                "Working calendar limits must be positive, and the organization limit must allow a full holiday list."
             )
             .ValidateOnStart();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();

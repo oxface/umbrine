@@ -128,7 +128,8 @@ No provider key is forwarded to portals, invitation Worker or E2E.
 Allowance ceilings are persisted in `inference.limits`, independently of provider configuration.
 `installation` identifies the global ceiling; an internal organization GUID identifies each
 organization grant. The customer Server has SELECT access to policies and can reserve usage;
-it cannot INSERT, UPDATE or DELETE allowance policy. No migration seeds a funded grant.
+it cannot INSERT, UPDATE or DELETE allowance policy or write the staff allowance history.
+No migration seeds a funded grant.
 
 Use the separate [Umbral workforce portal](../operator/03-first-administration-slice.md) for
 explicit installation/organization grants, adjustments and revocation with reasons and audit.

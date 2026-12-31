@@ -55,6 +55,8 @@ export default {
   supportExpires: 'Expires {{date}}',
   openSupportPage: 'Open approved page',
   supportReadOnly: 'Read-only customer-approved support view. Opening this page is recorded.',
+  supportLinksAsText:
+    'Links in the customer page are shown as text with their destination and cannot be opened here.',
   noSupportRequests: 'You have no support requests.',
   editLimits: 'Edit limits',
   usageLimit: '{{used}} used / {{limit}} limit',

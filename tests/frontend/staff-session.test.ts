@@ -68,9 +68,13 @@ void test('staff identity switches isolate cached reads and reset drafts even wi
   const sessionModule = moduleAt('../../packages/auth/src/staff-session.ts', {
     '@umbrine/api-client/operator': { operatorClient: transport },
     '@umbrine/api-client': { createCsrfMiddleware: () => ({}) },
+    './session-lifecycle': moduleAt('../../packages/auth/src/session-lifecycle.ts', {
+      '@umbrine/api-client': { ApiError: class extends Error {} },
+    }),
   });
   const configure = sessionModule.configureStaffSession as (
     client: query.QueryClient,
+    environment: { createChannel: () => undefined },
   ) => () => void;
   const useAllowance = moduleAt('../../apps/operator/src/features/allowances/useAllowance.ts', {
     '@umbrine/api-client/operator': { operatorClient: transport },
@@ -91,7 +95,7 @@ void test('staff identity switches isolate cached reads and reset drafts even wi
   });
   client.setQueryData(['staff-session'], session(principal));
   client.setQueryData(['allowance', principal, 'installation'], { marker: 'private-first' });
-  const stop = configure(client);
+  const stop = configure(client, { createChannel: () => undefined });
   let current!: {
     draft: string;
     setDraft: (value: string) => void;
@@ -201,6 +205,9 @@ void test('installation allowance and an organization named installation retain 
   const sessionModule = moduleAt('../../packages/auth/src/staff-session.ts', {
     '@umbrine/api-client/operator': { operatorClient: transport },
     '@umbrine/api-client': {},
+    './session-lifecycle': moduleAt('../../packages/auth/src/session-lifecycle.ts', {
+      '@umbrine/api-client': {},
+    }),
   });
   type ReadState = {
     data?: Snapshot;

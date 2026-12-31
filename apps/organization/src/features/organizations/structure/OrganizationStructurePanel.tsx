@@ -13,6 +13,7 @@ import {
   type StructureDefinition,
   type StructureDefinitionKind,
   type StructureVersion,
+  type StructureWorkspace,
 } from './api';
 import { StructureDefinitionsTable } from './StructureDefinitionsTable';
 import { StructureEditor } from './StructureEditor';
@@ -27,6 +28,23 @@ type Editor = {
   kind: StructureDefinitionKind;
   version: StructureVersion;
 };
+
+// The general draft's version must describe the definition it was opened against. A lead change
+// may advance it only while that unit is unchanged; otherwise the opened version stays, so the
+// server refuses a save that would overwrite a colleague's name or parent change.
+function afterLeadChange(editor: Editor, next: StructureWorkspace): Editor {
+  const opened = editor.definition;
+  const current = next.definitions.find((row) => row.id === opened?.id);
+  const unchanged =
+    opened &&
+    current &&
+    current.kind === opened.kind &&
+    current.name === opened.name &&
+    current.parentId === opened.parentId &&
+    current.archivedAt === opened.archivedAt;
+
+  return unchanged ? { ...editor, version: next.version } : editor;
+}
 
 export function OrganizationStructurePanel({
   organizationSlug,
@@ -194,7 +212,7 @@ function StructureCollection({
                   canAssign={canAssignLeads}
                   accept={async (next) => {
                     await state.accept(next);
-                    setEditor((current) => current && { ...current, version: next.version });
+                    setEditor((current) => current && afterLeadChange(current, next));
                   }}
                 />
               )

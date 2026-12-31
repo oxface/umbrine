@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ApiError, createDataClient } from '../../packages/api-client/src/data-client.ts';
+import errors from '../../packages/i18n/src/errors.en.ts';
 import {
   calendarMonths,
   organizationYear,
@@ -8,6 +10,44 @@ import {
   dateInYear,
   nextAvailableWorkingDay,
 } from '../../apps/organization/src/features/organizations/calendar/calendar-dates.ts';
+
+void test('working calendar budget refusals explain which holiday list to shorten', async () => {
+  type CalendarPath = {
+    '/working-calendar': {
+      put: { responses: { 200: { content: { 'application/json': { version: number } } } } };
+    };
+  };
+  const message = (code?: string) =>
+    code && Object.hasOwn(errors, code)
+      ? errors[code as keyof typeof errors]
+      : errors['request.failed'];
+  const refusal = async (code: string) => {
+    const client = createDataClient<CalendarPath>(
+      {
+        baseUrl: 'https://organization.example.test',
+        fetch: async () => Response.json({ type: `urn:umbrine:problem:${code}` }, { status: 422 }),
+      },
+      message,
+    );
+    return client.PUT('/working-calendar').then(
+      () => assert.fail('The over-budget save must be refused.'),
+      (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.code, code);
+        return error.message;
+      },
+    );
+  };
+
+  assert.match(
+    await refusal('organization.working-calendar.holiday-limit'),
+    /across the shared list and all locations/,
+  );
+  assert.match(
+    await refusal('organization.working-calendar.list-holiday-limit'),
+    /The shared holidays or one location/,
+  );
+});
 
 void test('working calendar chooses the year in the organization time zone', () => {
   const now = new Date('2026-12-31T22:30:00Z');

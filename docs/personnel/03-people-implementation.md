@@ -89,6 +89,31 @@ version, actor/time and unlink reason. They commit atomically with the person ch
 profile/history payloads remain readable. Live account names and membership activity in the
 profile are resolved through Access; they do not rewrite past audit snapshots.
 
+Separation-of-duties checks identify the subject from that history, not only from the mutable
+`LinkedUserId`. `PeopleQueries` treats the current link and every account named by a
+`person.account-linked` entry as the person. The customer database role can only insert and
+select `personnel.history`, so an unlink cannot erase the association. The same predicate refuses
+the subject as a correction proposer or approver, hides correction evidence from them, and
+excludes them from employment-end recording, departure details, onboarding and offboarding
+coordination, the probation HR subject list, HR case reads and decisions, HR probation notices
+and probation mentor, consolidator or approver assignments. Self-service features keep using
+the current link, so a former account loses the employee view without gaining HR authority.
+
+The same predicate refuses a subject account as a leave approver: request validation rejects it
+(`personnel.absence.approvers-invalid`), approver options and project-manager suggestions omit it,
+`DecideLeaveAsync` refuses it and pending approval work is not projected to it. Other modules use
+the contracts. `IPersonnelResponsibilities` never reports an account as responsible HR for a person
+it is or was linked to, so every consumer of the HR assignment inherits the rule.
+`IPersonnelDirectory.ListSubjectPersonIdsAsync` exposes the predicate as the people an account is
+or was linked to. Growth uses it for performance review roles, mentors and roadmap assessors, and
+Time Reporting for time and overtime approval and for counting pending leave at month closure.
+
+Consumers that bind delegated authority to an account admission ask the Personnel directory when
+that binding became unavailable. The directory reads the full link history: the bound account is
+the one linked when the consumer confirmed the admission, and the binding is available only while
+that account is linked and has no effective suspension since then. It returns the start of the
+current unavailable episode, so links to other accounts never redate it.
+
 ## Dated job-profile storage
 
 Dated job-profile assignments use relational child rows owned by the person's tenant-scoped key.
@@ -189,6 +214,16 @@ Preference/filter IDs and API status codes remain language-independent.
 Profile and History tabs reuse the common record UI; typed person-event adapters feed the shared audit timeline. A compact save-status indicator distinguishes draft persistence from profile application. The draft hook remains mounted above tab panels.
 
 The editor debounces autosave by 700 milliseconds and permits one save at a time. New typing during a request is retained for a subsequent save. Explicit application waits until the draft is saved. Failed saves preserve local input; conflicts require a deliberate refresh, with unsaved input copied first. Navigation warns while local work is unsaved. Refreshed server snapshots replace editor state only when no local work needs preservation.
+
+Active checklist reassignment binds the coordinator's selection to the case version and activity
+assignee that were current when the activity was chosen, and submits that reviewed version.
+Joining-date, last-day and deadline-override edits likewise bind the typed date to the case
+version and date that were current when the edit began or its activity was chosen. When a refresh
+or a `409` conflict brings a newer case, the panel keeps the input, shows the reviewed, current and
+proposed values in `ChecklistChangeReview`, and blocks saving until the coordinator continues
+explicitly. Only that confirmation rebases the input onto the current version; the server's exact
+case-version check refuses any older write. **Apply proposed deadlines** submits the version of
+the proposal set displayed when it is selected.
 
 The finite Migrator explicitly composes both module setups. Generic login creation remains host
 infrastructure; modules own schema/table grants. Both contexts use the customer Server's single

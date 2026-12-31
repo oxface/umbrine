@@ -73,29 +73,35 @@ internal sealed partial class PerformanceReviews(
         if (employee && row.EmployeePreparationPrivate)
             throw new AccessDeniedException();
 
-        // The subject never acts as responsible HR on their own review, even when assigned to themselves.
+        // Only the current link acts as the employee. Every account that is or was linked to the
+        // person is the subject, which never acts as HR or reviewer on their own review, even
+        // when assigned to themselves.
+        var subject =
+            employee || await IsSubjectAccountAsync(row.PersonId, user, cancellationToken);
         var hr =
-            !employee
+            !subject
             && await responsibilities.IsResponsibleHrAsync(row.PersonId, user, cancellationToken);
         async Task<bool> AllowedAsync(string permission) =>
             await permissions.IsAllowedAsync(permission, cancellationToken);
         var prepare = hr && await AllowedAsync(PerformanceReviewPermissions.Prepare);
         var contribute =
-            row.Participants.Any(x =>
+            (employee || !subject)
+            && row.Participants.Any(x =>
                 x.IsActive
                 && x.UserId == user
                 && (row.State == PerformanceReviewState.Draft || x.IsSelfAssessment == employee)
-            ) && await AllowedAsync(ContributionPermission(employee));
+            )
+            && await AllowedAsync(ContributionPermission(employee));
         var consolidate =
-            !employee
+            !subject
             && row.ConsolidatorUserId == user
             && await AllowedAsync(PerformanceReviewPermissions.Consolidate);
         var approve =
-            !employee
+            !subject
             && row.ApproverUserId == user
             && await AllowedAsync(PerformanceReviewPermissions.Approve);
         var returns =
-            !employee
+            !subject
             && (row.CoordinatorUserIds.Contains(user) || row.ConsolidatorUserId == user || hr)
             && await AllowedAsync(PerformanceReviewPermissions.ReturnStage);
         var cancel = hr && await AllowedAsync(PerformanceReviewPermissions.Cancel);
@@ -132,6 +138,28 @@ internal sealed partial class PerformanceReviews(
             .PerformanceReviews.AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
         ?? throw new GrowthNotFoundException();
+
+    // Separation-of-duties checks: true for every account that is or was linked to the person.
+    private async Task<bool> IsSubjectAccountAsync(
+        Guid personId,
+        Guid user,
+        CancellationToken cancellationToken
+    ) => (await people.ListSubjectPersonIdsAsync(user, cancellationToken)).Contains(personId);
+
+    private async Task<bool> AnySubjectAccountAsync(
+        Guid personId,
+        IEnumerable<Guid?> users,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var user in users.OfType<Guid>().Distinct())
+        {
+            if (await IsSubjectAccountAsync(personId, user, cancellationToken))
+                return true;
+        }
+
+        return false;
+    }
 
     // All mutations hold the header lock, including independently versioned drafts. No draft save advances the header version.
     private async Task<PerformanceReview> LockAsync(Guid id, CancellationToken cancellationToken)
@@ -175,6 +203,9 @@ internal sealed partial class PerformanceReviews(
         var (user, _) = await ActorAsync(cancellationToken);
         var granted = await permissions.ListMineAsync(cancellationToken);
         var ownPersonId = (await people.FindByUserAsync(user, cancellationToken))?.Id;
+        var subjectPersonIds = (
+            await people.ListSubjectPersonIdsAsync(user, cancellationToken)
+        ).ToArray();
         var manageOwn = granted.Contains(GrowthPermissions.ManageOwnRoadmap);
         var prepare = granted.Contains(PerformanceReviewPermissions.Prepare);
         var contribute = granted.Contains(PerformanceReviewPermissions.Contribute);
@@ -184,9 +215,9 @@ internal sealed partial class PerformanceReviews(
         var cancel = granted.Contains(PerformanceReviewPermissions.Cancel);
         var hrPersonIds =
             prepare || returns || cancel
-                ? (await responsibilities.ListResponsiblePersonIdsAsync(user, cancellationToken))
-                    .Where(personId => personId != ownPersonId)
-                    .ToArray()
+                ? (
+                    await responsibilities.ListResponsiblePersonIdsAsync(user, cancellationToken)
+                ).ToArray()
                 : [];
 
         // Match detail admission before counting/paging; private assessment graphs are never list inputs.
@@ -197,7 +228,7 @@ internal sealed partial class PerformanceReviews(
             .Where(row =>
                 manageOwn && row.PersonId == ownPersonId
                 || (prepare || cancel) && hrPersonIds.Contains(row.PersonId)
-                || (ownPersonId == null || row.PersonId != ownPersonId)
+                || !subjectPersonIds.Contains(row.PersonId)
                     && (
                         returns
                             && (

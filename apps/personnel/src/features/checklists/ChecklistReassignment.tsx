@@ -13,8 +13,13 @@ import {
   type ChecklistCase,
   type ChecklistWorkspace,
 } from './api';
+import { ChecklistChangeReview } from './ChecklistChangeReview';
 
+// A selection stays bound to the case version and activity owner the coordinator reviewed when
+// choosing the activity, so a newer assignment is never replaced without a fresh confirmation.
 type Assignment = {
+  reviewedVersion: ChecklistCase['version'];
+  reviewedAssigneeId: string | null;
   activityId: string;
   assigneeId: string;
 };
@@ -47,6 +52,12 @@ export function ChecklistReassignment({
     },
     meta: { errorDisplay: 'inline' },
   });
+  const names = new Map(members.map((member) => [member.userId, member.name]));
+  const owner = (userId: string | null) =>
+    userId
+      ? (names.get(userId) ?? t(($) => $['onboarding.inactiveAssignee']))
+      : t(($) => $['onboarding.unassigned']);
+
   const available = item.activities.filter(
     (activity) =>
       !activity.completedAt && members.some((member) => member.userId !== activity.assigneeId),
@@ -56,6 +67,8 @@ export function ChecklistReassignment({
     ? members.filter((member) => member.userId !== activity.assigneeId)
     : [];
   const ready = replacements.some((member) => member.userId === edit?.assigneeId);
+  const live = item.activities.find((row) => row.id === edit?.activityId);
+  const stale = Boolean(edit?.activityId && String(edit.reviewedVersion) !== String(item.version));
   const disabled = busy || mutation.isPending;
   useUnsavedChanges(Boolean(edit?.assigneeId) || mutation.isPending);
 
@@ -70,7 +83,12 @@ export function ChecklistReassignment({
         disabled={disabled}
         onClick={() => {
           mutation.reset();
-          setEdit({ activityId: '', assigneeId: '' });
+          setEdit({
+            reviewedVersion: item.version,
+            reviewedAssigneeId: null,
+            activityId: '',
+            assigneeId: '',
+          });
         }}
       >
         {t(($) => $['checklistAssignment.reassign'])}
@@ -85,9 +103,12 @@ export function ChecklistReassignment({
             className="grid gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              // Submit against the case as currently displayed, so a retry after a conflicting
-              // refetch is checked against the refreshed version, not the one seen on opening.
-              if (ready && !disabled) mutation.mutate({ ...edit, expectedVersion: item.version });
+              if (ready && !stale && !disabled)
+                mutation.mutate({
+                  activityId: edit.activityId,
+                  assigneeId: edit.assigneeId,
+                  expectedVersion: edit.reviewedVersion,
+                });
             }}
           >
             <FieldSelect
@@ -95,7 +116,15 @@ export function ChecklistReassignment({
               value={edit.activityId}
               disabled={disabled}
               options={available.map((row) => ({ value: row.id, label: row.title }))}
-              onChange={(activityId) => setEdit({ ...edit, activityId, assigneeId: '' })}
+              onChange={(activityId) =>
+                setEdit({
+                  reviewedVersion: item.version,
+                  reviewedAssigneeId:
+                    available.find((row) => row.id === activityId)?.assigneeId ?? null,
+                  activityId,
+                  assigneeId: '',
+                })
+              }
             />
             <FieldSelect
               label={t(($) => $['onboarding.assignee'])}
@@ -104,8 +133,45 @@ export function ChecklistReassignment({
               options={replacements.map((member) => ({ value: member.userId, label: member.name }))}
               onChange={(assigneeId) => setEdit({ ...edit, assigneeId })}
             />
-            <ErrorMessage error={mutation.error} />
-            <Button type="submit" className="w-fit" disabled={disabled || !ready}>
+            {stale && (
+              <ChecklistChangeReview
+                disabled={disabled}
+                rows={[
+                  {
+                    label: t(($) => $['checklistAssignment.reviewedAssignee']),
+                    value: owner(edit.reviewedAssigneeId),
+                  },
+                  {
+                    label: t(($) => $['checklistAssignment.currentAssignee']),
+                    value: !live
+                      ? t(($) => $['checklistAssignment.activityUnavailable'])
+                      : live.completedAt
+                        ? t(($) => $['onboarding.completed'])
+                        : owner(live.assigneeId),
+                  },
+                  ...(edit.assigneeId
+                    ? [
+                        {
+                          label: t(($) => $['checklistAssignment.proposedAssignee']),
+                          value: owner(edit.assigneeId),
+                        },
+                      ]
+                    : []),
+                ]}
+                onConfirm={() => {
+                  // Rebase onto the case just reviewed; a choice it no longer admits is cleared.
+                  mutation.reset();
+                  setEdit({
+                    reviewedVersion: item.version,
+                    reviewedAssigneeId: live?.assigneeId ?? null,
+                    activityId: activity ? edit.activityId : '',
+                    assigneeId: ready ? edit.assigneeId : '',
+                  });
+                }}
+              />
+            )}
+            {!stale && <ErrorMessage error={mutation.error} />}
+            <Button type="submit" className="w-fit" disabled={disabled || stale || !ready}>
               {t(($) => $['checklistAssignment.save'])}
             </Button>
           </form>

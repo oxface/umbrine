@@ -95,8 +95,9 @@ public sealed partial class GrowthPerformanceReviewTests
             new("Review ownership changed", person.Version),
             Token
         );
-        // A retained self-assessment assignment admits a former employee only while preparation is a draft.
-        await AssertReviewListAsync(s, s.Employee, all, [draft.Id]);
+        // Every account ever linked to the person is the subject: a former employee account keeps
+        // no access through its retained self-assessment assignment, even while preparing.
+        await AssertReviewListAsync(s, s.Employee, all, []);
 
         await people.LinkAccountAsync(person.Slug, new(s.Second, person.Version), Token);
         // Becoming the employee cannot turn a retained assessor assignment into self-assessment authority.

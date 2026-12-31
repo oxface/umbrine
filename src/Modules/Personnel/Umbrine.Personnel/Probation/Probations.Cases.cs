@@ -400,7 +400,7 @@ internal sealed partial class Probations
         )
         {
             if (
-                subject.UserId == userId
+                subject.IsRepresentedBy(userId)
                 || await members.FindAsync(userId, cancellationToken) is not { IsActive: true }
             )
                 throw new PersonnelValidationException("personnel.probation.member-unavailable");

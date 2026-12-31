@@ -25,6 +25,7 @@ internal sealed partial class PersonnelAbsences
             Guid.CreateVersion7(clock.GetUtcNow()),
             personId,
             UserId,
+            await PeopleQueries.SubjectAccountIdsAsync(db, personId, cancellationToken),
             ToWindow(request.Period),
             request.IsPaid,
             request.ApproverUserIds,

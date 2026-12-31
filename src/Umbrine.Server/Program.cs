@@ -3,6 +3,7 @@ using Gloaming.ActorIdentity.AspNetCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
+using Umbrine.Hosting;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Server;
 using Umbrine.Server.Endpoints;
@@ -42,6 +43,7 @@ var customerConnection = generatingOpenApi
     : builder.Configuration.GetConnectionString("Customer")
         ?? throw new InvalidOperationException("Configure ConnectionStrings:Customer.");
 builder.Services.AddAccessHttp(customerConnection);
+InvitationProtection.Configure(builder, generatingOpenApi);
 builder.Services.AddPersonnelHttp(customerConnection);
 builder.Services.AddHiringHttp(customerConnection);
 builder.Services.AddHandbookHttp(customerConnection);

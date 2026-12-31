@@ -17,6 +17,7 @@
     <ProjectReference Include="../../src/Umbrine.Server/Umbrine.Server.csproj" />
     <ProjectReference Include="../../src/Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <ProjectReference Include="../../src/Umbrine.Operator/Umbrine.Operator.csproj" />
+    <ProjectReference Include="../../src/Umbrine.Worker/Umbrine.Worker.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

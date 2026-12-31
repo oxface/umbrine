@@ -19,7 +19,10 @@ internal static class CustomerApplications
 
         worker
             .WithReference(infrastructure.WorkerConnection, connectionName: "Access")
-            .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithReference(
+                infrastructure.InvitationProtection,
+                connectionName: "InvitationProtection"
+            )
             .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
             .WaitForCompletion(migrator);
     }
@@ -32,11 +35,16 @@ internal static class CustomerApplications
         migrator
             .WithReference(infrastructure.Database, connectionName: "Setup")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithReference(
+                infrastructure.InvitationProtection,
+                connectionName: "InvitationProtection"
+            )
             .WithEnvironment("Runtime__OperatorPassword", infrastructure.OperatorPassword)
             .WithEnvironment("Runtime__CustomerPassword", infrastructure.RuntimePassword)
             .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
             .WaitFor(infrastructure.Database)
-            .WaitFor(infrastructure.DataProtection);
+            .WaitFor(infrastructure.DataProtection)
+            .WaitFor(infrastructure.InvitationProtection);
     }
 
     internal static void ConfigureServer(
@@ -49,6 +57,10 @@ internal static class CustomerApplications
         server
             .WithReference(infrastructure.RuntimeConnection, connectionName: "Customer")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithReference(
+                infrastructure.InvitationProtection,
+                connectionName: "InvitationProtection"
+            )
             .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
             .WithEnvironment(
                 "BrowserReview__Environment",

@@ -127,10 +127,13 @@ internal sealed partial class PerformanceReviews
             throw new GrowthConflictException();
         var content = request.Content;
         ValidatePreparation(content);
-        var subject = (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-            x.Id == row.PersonId
-        );
-        if (content.CoordinatorUserIds.Any(x => x == subject?.UserId))
+        if (
+            await AnySubjectAccountAsync(
+                row.PersonId,
+                content.CoordinatorUserIds.Select(x => (Guid?)x),
+                cancellationToken
+            )
+        )
             throw new GrowthValidationException("growth.review.independent-reviewers-required");
 
         row.Title = content.Title;
@@ -348,7 +351,18 @@ internal sealed partial class PerformanceReviews
                 participant.UserId == subject.UserId
                     ? GrowthPermissions.ManageOwnRoadmap
                     : PerformanceReviewPermissions.Contribute;
-            if (!await readiness.IsReadyAsync(participant.UserId, permission, cancellationToken))
+            // Only the current link self-assesses; a formerly linked account cannot assess the person.
+            if (
+                (
+                    !participant.IsSelfAssessment
+                    && await IsSubjectAccountAsync(
+                        row.PersonId,
+                        participant.UserId,
+                        cancellationToken
+                    )
+                )
+                || !await readiness.IsReadyAsync(participant.UserId, permission, cancellationToken)
+            )
                 throw new GrowthValidationException("growth.review.participant-not-ready");
             if (
                 participant.UserId == subject.UserId
@@ -360,9 +374,15 @@ internal sealed partial class PerformanceReviews
         }
 
         if (
-            row.ConsolidatorUserId == subject.UserId
-            || row.ApproverUserId == subject.UserId
-            || row.CoordinatorUserIds.Any(x => x == subject.UserId)
+            await AnySubjectAccountAsync(
+                row.PersonId,
+                [
+                    row.ConsolidatorUserId,
+                    row.ApproverUserId,
+                    .. row.CoordinatorUserIds.Select(x => (Guid?)x),
+                ],
+                cancellationToken
+            )
             || !await readiness.IsReadyAsync(
                 row.ConsolidatorUserId.Value,
                 PerformanceReviewPermissions.Consolidate,

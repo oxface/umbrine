@@ -11,11 +11,15 @@ internal sealed partial class PerformanceReviews
     {
         var (user, _) = await ActorAsync(cancellationToken);
         var ownPersonId = (await people.FindByUserAsync(user, cancellationToken))?.Id;
+        var subjectPersonIds = (
+            await people.ListSubjectPersonIdsAsync(user, cancellationToken)
+        ).ToArray();
         var grants = await permissions.ListMineAsync(cancellationToken);
         var canAssessSelf = grants.Contains(ContributionPermission(employee: true));
         var canAssessOthers = grants.Contains(ContributionPermission(employee: false));
         var reviews = db.PerformanceReviews.AsNoTracking().IgnoreAutoIncludes();
 
+        // Match AdmitAsync: a formerly linked account never assesses the person.
         var mine =
             from review in reviews
             from participant in review.Participants
@@ -28,7 +32,9 @@ internal sealed partial class PerformanceReviews
                         ? canAssessSelf
                             && participant.IsSelfAssessment
                             && !review.EmployeePreparationPrivate
-                        : canAssessOthers && !participant.IsSelfAssessment
+                        : canAssessOthers
+                            && !participant.IsSelfAssessment
+                            && !subjectPersonIds.Contains(review.PersonId)
                 )
             select new ContributionWork
             {

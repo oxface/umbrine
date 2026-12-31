@@ -15,7 +15,15 @@ internal sealed partial class PersonnelAbsences
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetRowAsync(id, cancellationToken);
         var userId = UserId;
-        if (!grants.Contains(AbsencePermissions.Approve))
+        if (
+            !grants.Contains(AbsencePermissions.Approve)
+            || await PeopleQueries.IsSubjectAccountAsync(
+                db,
+                row.PersonId,
+                userId,
+                cancellationToken
+            )
+        )
             throw new AbsenceNotFoundException();
 
         row.DecideLeave(userId, request, clock.GetUtcNow());

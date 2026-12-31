@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 
 namespace Umbrine.Hosting;
 
-internal sealed class InvitationEmailProtector(IDataProtectionProvider provider)
-    : IInvitationEmailProtector
+internal sealed class InvitationEmailProtector(
+    [FromKeyedServices(InvitationProtection.Name)] IDataProtectionProvider provider
+) : IInvitationEmailProtector
 {
     private readonly IDataProtector protector = provider.CreateProtector(
         "Umbrine.Access.InvitationEmail.v1"

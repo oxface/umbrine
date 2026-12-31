@@ -40,6 +40,16 @@ destination year retains the holiday name. Choose observed dates again for the n
 The [shared calendar rules](../platform/02-shared-conventions.md#dates-business-time-and-calendars)
 govern how other workflows use it.
 
+The calendar keeps a bounded number of holidays so every workflow that reads it stays fast. By
+default the shared list and each location's list hold up to 400 holidays, roughly 20 years at 20
+holidays a year. The organization holds up to 4,000 holidays across all lists, for example the full
+shared list plus 30 locations with 8 years of 15 local holidays. An observed day off belongs to its
+holiday and does not count separately. A save over either limit changes nothing and says whether
+one list or the organization total is too large; remove holidays that are no longer needed and save
+again. The
+[host configuration](../architecture/implementation/03-foundation-implementation.md#working-calendar-size-budget)
+can set other limits.
+
 ## Organization structure
 
 Organization Structure owns organizational-unit and location definitions and their structural relationships. [Personnel owns each person's dated affiliations with those units/locations and reporting relationships](../personnel/02-people-and-relationships.md#organization-structure). [Team definitions and membership belong to Projects](../projects/02-behavior.md#team-and-individual-participation). These business ownership boundaries are agreed; exact module packaging and contracts remain focused design.
@@ -54,6 +64,12 @@ allows creating, editing, and archiving them. An organizational unit is a depart
 business unit, with an optional parent unit of either kind. Locations are separate definitions.
 Names are unique among active definitions of the same kind. Archive keeps the definition and
 its stable identity in history. Move or archive active child units before archiving their parent.
+
+Saving or archiving from an open unit is checked against the structure as it was when the unit
+was opened. If another change was saved since, the action reports the conflict and keeps the
+draft; refresh and review the current values before trying again. A lead change made from the
+same unit keeps its general details saveable only while the unit's name, parent and status still
+match what was opened. A colleague's change to that unit is never overwritten without review.
 
 The **Structure tree** shows active units, containment and the current lead. Expand a branch or
 select a unit to view its schedule. The table also provides access to archived definitions.

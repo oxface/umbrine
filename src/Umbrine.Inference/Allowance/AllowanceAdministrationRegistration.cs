@@ -15,6 +15,9 @@ public static class AllowanceAdministrationRegistration
                 pg.MigrationsHistoryTable("__migrations", "inference")
             )
         );
+        services.AddDbContext<AllowancePolicyDbContext>(options =>
+            AllowancePolicyDbContext.Configure(options, connection)
+        );
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IAllowanceAdministration, AllowanceAdministration>();
         services.AddScoped<IInferenceRunDirectory, InferenceRunDirectory>();

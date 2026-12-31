@@ -26,8 +26,9 @@ internal sealed partial class Probations
     {
         var actor = await GetActorAsync(cancellationToken);
         actor.Require(ProbationPermissions.Prepare);
+        var ownRecords = PeopleQueries.SubjectPersonIds(db, actor.Id);
         var subjects = RecordedPeople.Where(x =>
-            x.LinkedUserId != actor.Id && x.ResponsibleHrUserIds.Contains(actor.Id)
+            x.ResponsibleHrUserIds.Contains(actor.Id) && !ownRecords.Contains(x.Id)
         );
         var employment = db.Set<EmploymentPeriodRow>().AsNoTracking();
         var openPeriods = employment.Where(x => x.EndOn == null);

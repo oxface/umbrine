@@ -605,7 +605,10 @@ ceilings, missing/disabled policy, and oversized transport input. Native workflo
 the originating policy code through execution failure; the frontend owns its human-readable text.
 A funded organization can still be refused by the installation-wide ceiling. Retained token units
 are conservative reservations, not provider-reported usage; failed reservations do not consume
-usage. Policy changes preserve usage and record before/after values and actor attribution in audit.
+usage. Policy changes preserve usage and record before/after values and actor attribution in the
+staff-only `inference.allowance_history` audit, separate from the customer opt-out audit in
+`inference.organization_setting_history`. Database grants enforce that split, as described in
+[inference and data](../03-inference-and-data.md#funded-inference).
 
 Local policy is persisted operator data. Inspect current installation and organization limits in
 the workforce portal rather than treating an earlier development allowance as a code default.

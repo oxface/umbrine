@@ -33,7 +33,7 @@ The initial scope is recording absence dates and hour quantities and coordinatin
 
 Support full-day and hour-based sickness and leave where the organization allows them. Retain the date and explicit hour quantity for an hour-based absence. A two-hour dentist visit can use the organization's applicable absence category without a dedicated appointment process or special rules. The ordinary planned-leave or sickness lifecycle still applies; specifying hours does not introduce another approval flow. These source quantities supply the corresponding [Time Reporting entries](../time-reporting/02-behavior.md#absence-derived-reporting).
 
-The requester selects eligible approvers and one covering colleague; authorized coordinators can adjust those selections. Planned time off may require several named approvers, and every selected approver must approve. When the requester enters the dates, Leave finds
+The requester selects eligible approvers and one covering colleague; authorized coordinators can adjust those selections. Planned time off may require several named approvers, and every selected approver must approve. No account that is or has ever been linked to the requester's Personnel record can be selected as an approver or approve the request, so unlinking or relinking an account never lets a person approve their own leave. When the requester enters the dates, Leave finds
 [designated project managers](../projects/03-catalogue-and-assignments-implementation.md)
 from assignments that overlap those dates, including either boundary. A manager must be linked
 to an active member with effective leave approval permission. Each eligible manager appears once

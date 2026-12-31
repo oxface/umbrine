@@ -137,7 +137,9 @@ authorized reporting coordinator can explicitly count submitted, pending leave a
 hours for closure, but not for their own month. A coordinator may close their own month only
 if all normal checks pass without counting pending leave. Otherwise a different authorized
 coordinator must close it, subject to the same readiness checks. The closure review offers
-counting pending leave only for other people's months. Personnel approval and
+counting pending leave only for other people's months. A month is the coordinator's own when the
+coordinator's account is or has ever been linked to that person's Personnel record; the same rule
+applies to time-report and overtime approval. Personnel approval and
 coverage continue independently. After closing,
 a matching confirmation resolves the pending source in history. Rejection or a changed quantity
 uses the later-adjustment workflow. Closure does not confirm that the expected work has happened; retain that distinction and reconcile with actual work afterward. Handle later differences through the agreed adjustment flow.

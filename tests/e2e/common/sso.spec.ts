@@ -88,8 +88,16 @@ test('Keycloak SSO restores a customer session through each portal without anoth
     'data-closed',
     '',
   );
+  const signedIn = await page.request.get('/api/session');
+  expect(signedIn.status()).toBe(200);
+  const retained = (await context.cookies()).find((cookie) => cookie.name === '__Host-umbrine');
+  if (!retained) throw new Error('The signed-in browser holds no application cookie.');
   await signOut(page);
   await expect(page.getByRole('link', { name: 'Sign in or create an account' })).toBeVisible();
+  // Logout ends the server-side session: a copy of the cookie taken before it no longer works.
+  await context.addCookies([retained]);
+  expect((await page.request.get('/api/session')).status()).toBe(401);
+  await context.clearCookies({ name: '__Host-umbrine' });
   await page.goto(personnelOrigin);
   await page.getByRole('link', { name: 'Sign in or create an account' }).click();
   await expect(page.locator('#username')).toBeVisible();

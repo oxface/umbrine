@@ -182,8 +182,11 @@ internal sealed partial class TimeReportingOperations
             item => item.Id == requestId,
             cancellationToken
         ) ?? throw new OvertimeNotFoundException();
+        // An approver never decides overtime of a person any of their accounts is or was linked to.
         if (
-            overtime.PersonId == approver.Id
+            (await personnel.ListSubjectPersonIdsAsync(UserId, cancellationToken)).Contains(
+                overtime.PersonId
+            )
             || await projects.FindOvertimeApproverAsync(overtime.Work.ProjectId, cancellationToken)
                 != approver.Id
         )
@@ -217,6 +220,7 @@ internal sealed partial class TimeReportingOperations
         var range = week.Range;
         var calendars = await ReadWorkingHoursAsync(
             week.Calendar,
+            range,
             week.Settings.Policy,
             [person.Id],
             cancellationToken

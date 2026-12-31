@@ -192,6 +192,7 @@ export default {
   'customerShell.accountMenu': 'Account menu',
   'customerShell.signOut': 'Sign out',
   'customerShell.openingYourWorkspace': 'Opening your workspace…',
+  'customerShell.confirmingSession': 'Confirming that you are still signed in…',
   'customerShell.signInOrCreateAnAccount': 'Sign in or create an account',
   'customerShell.tryAgain': 'Try again',
   'organizationSwitcher.switchOrganization': 'Switch organization',

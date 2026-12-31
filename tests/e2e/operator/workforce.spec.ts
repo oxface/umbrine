@@ -172,6 +172,15 @@ test('Workforce administration isolates identities and audits allowance edits on
     await expect(
       workforce.getByRole('heading', { name: 'Organizations', exact: true }),
     ).toBeVisible();
+    // A second document of the same portal must not keep protected data after this sign-out.
+    const retained = await staff.newPage();
+    await retained.goto(`${operatorOrigin}/installation`);
+    const retainedAllowance = retained.getByRole('heading', {
+      name: 'Installation allowance',
+      exact: true,
+    });
+    await expect(retainedAllowance).toBeVisible();
+    await workforce.bringToFront();
     await openPopup(
       workforce.getByRole('button', { name: 'Account menu', exact: true, includeHidden: true }),
       workforce.getByRole('menu'),
@@ -179,6 +188,10 @@ test('Workforce administration isolates identities and audits allowance edits on
     await workforce.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
     await expect(
       workforce.getByRole('button', { name: 'Sign in with workforce account', exact: true }),
+    ).toBeVisible();
+    await expect(retainedAllowance).toHaveCount(0);
+    await expect(
+      retained.getByRole('button', { name: 'Sign in with workforce account', exact: true }),
     ).toBeVisible();
   } finally {
     await staff.close();

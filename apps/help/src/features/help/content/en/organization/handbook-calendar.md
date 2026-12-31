@@ -16,6 +16,11 @@ Use **Copy holidays between years** to preview dates in another year. Select the
 need, adjust proposed dates and resolve conflicts, then choose **Copy selected holidays**.
 Holiday names carry over. Choose observed days again for the new year and save the calendar.
 
+The calendar can hold a limited number of holidays, both in each list (shared or one location) and
+across the organization. If saving reports that a limit was reached, nothing is saved. The message
+says whether one list or the organization total is too large. Remove holidays you no longer need,
+then save again.
+
 ## Draft and publish a Handbook page {#publishing}
 
 1. In Organization, open **Handbook authoring** and choose **New page**. Creating or editing

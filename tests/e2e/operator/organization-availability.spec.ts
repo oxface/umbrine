@@ -26,8 +26,11 @@ test('workforce suspends and restores organization access with retained audit hi
     const workforce = await staff.newPage();
     await signInWorkforce(workforce);
     await workforce.getByLabel('Search organizations', { exact: true }).fill(name);
-    const link = workforce.getByRole('link', { name, exact: true });
-    const row = workforce.getByRole('row').filter({ has: link });
+    // Other journeys create organizations with the same name; the slug identifies this one.
+    const row = workforce
+      .getByRole('row')
+      .filter({ has: workforce.getByRole('cell', { name: slug, exact: true }) });
+    const link = row.getByRole('link', { name, exact: true });
     await expect(row.getByText('Active', { exact: true })).toBeVisible();
     await link.click();
     const availability = workforce.getByRole('tab', { name: 'Availability', exact: true });

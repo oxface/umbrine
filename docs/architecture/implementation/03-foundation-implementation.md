@@ -61,10 +61,12 @@ and source checks, durable delivery receipts and organization email preferences.
 
 ## Identity, admission and accountable writes
 
-Native ASP.NET Core validates OIDC and issues an encrypted secure HttpOnly cookie. Access
-maps the validated issuer and subject to a global user ID, without email-based identity linking.
-Only the ID token is retained in the encrypted authentication ticket for native RP-initiated
-logout; access and refresh tokens are not retained. The SPA receives a user summary and CSRF
+Native ASP.NET Core validates OIDC and issues a secure HttpOnly cookie that carries only a random
+session key; the authentication ticket is stored server-side in `access.customer_sessions`
+([ADR 0014](../adr/0014-server-side-customer-sessions.md)). Access maps the validated issuer and
+subject to a global user ID, without email-based identity linking. Only the ID token is retained
+in the protected stored ticket for native RP-initiated logout; access and refresh tokens are not
+retained. The SPA receives a user summary and CSRF
 request token, and mutations require the native matching antiforgery cookie/token pair.
 
 Tenancy is selected by the `/api/organizations/{organizationSlug}` route, not an organization
@@ -119,6 +121,30 @@ The defaults are the approved limits. `AccessWriteLimits` lets a host bind other
 validation rejects zero or negative values. Only the isolated E2E AppHost overrides the organization
 limit, because each fixture-backed journey seeds its own organization with the shared review owner.
 
+### Working calendar size budget
+
+[Working calendars](../../organization/02-behavior.md#working-calendar) have a size budget.
+`WorkingCalendarLimits` binds from `Access:WorkingCalendarLimits`:
+
+| Option | Default | Counts |
+| --- | --- | --- |
+| `HolidaysPerList` | 400 | Holidays in the shared list or in one location's list |
+| `HolidaysPerOrganization` | 4000 | Holidays across the shared list and every location list |
+
+A holiday with an observed day off is one entry. A country typically has 10 to 20 public holidays
+a year, so a list at the default holds about 20 years. The organization default fits the full
+shared list plus 30 locations, each with 8 years of 15 local holidays. Startup validation requires
+a positive list limit and an organization limit at least as large as one list.
+
+`SaveWorkingCalendarAsync` counts the lists right after the administrator check. When the request
+omits location holidays, the stored location lists count instead. The check runs before entry,
+observed-date and location validation. An over-budget save throws `AccessValidationException`
+without changing the calendar, version or audit history. The host maps it to HTTP 422 with
+`urn:umbrine:problem:organization.working-calendar.holiday-limit` (organization total) or
+`urn:umbrine:problem:organization.working-calendar.list-holiday-limit` (one list). The save endpoint
+also sets a request body limit of 16 KiB plus 1.5 KiB per allowed holiday: an entry whose name has
+every character JSON-escaped still fits. No host overrides these defaults.
+
 The finite Migrator explicitly composes Access, Personnel, Hiring, Handbook, Growth, Projects,
 Time Reporting and inference persistence setup. Modules own their migrations and schema/table
 grants. The host creates/updates the customer, invitation-worker and Operator logins when
@@ -154,12 +180,16 @@ may retain previously provisioned module logins; this composition no longer supp
 Server or uses them for runtime operations.
 
 Data Protection uses the `customer-keys/key-ring.xml` blob in persistent Azurite locally.
-The customer application's replicas must share one keyring and application discriminator.
-Production uses `DataProtection:BlobUri` with managed identity, in storage isolated from local,
-test and other environments. Operator uses its own `operator-keys/key-ring.xml` blob and
-`Umbrine.Operator` application name, separate from the `Umbrine.Customer` keyring discriminator.
-Only test hosts and native build-time OpenAPI use ephemeral keys. Production key wrapping,
-storage permissions and provisioning remain deployment work.
+The customer application's replicas must share one keyring and application discriminator;
+only the customer Server holds it. Production uses `DataProtection:BlobUri` with managed
+identity, in storage isolated from local, test and other environments. Operator uses its own
+`operator-keys/key-ring.xml` blob and `Umbrine.Operator` application name, separate from the
+`Umbrine.Customer` keyring discriminator. Queued invitation content uses a third ring,
+`Umbrine.Invitations`, in `invitation-keys/key-ring.xml` (`ConnectionStrings:InvitationProtection`
+or `InvitationProtection:BlobUri`), which the customer Server and the invitation Worker share.
+The AppHosts give the Worker only that store. Only test hosts and native build-time OpenAPI use
+ephemeral keys. Production key wrapping, per-container storage permissions and provisioning
+remain deployment work.
 
 ## Organization address resolution
 

@@ -3,7 +3,12 @@
 `@umbrine/auth` owns customer session transport/loading (`useSession`) and the authenticated
 account context (`AccountProvider`, `useAccount`). It uses the native backend cookie and CSRF
 session result; it stores no bearer tokens. Each portal supplies its own TanStack Query client,
-so private account caches and lifecycle remain local to that portal.
+so private account caches and lifecycle remain local to that portal. `configureCustomerSession`
+and `configureStaffSession` bind that client to the session lifecycle: ending, refusing or
+replacing the session purges other cached results, same-origin documents of the portal share
+sign-out and identity signals, and a resumed document holds its content until the session is
+confirmed. The shells read that state through `useSessionLifecycle`; see
+[authentication and request proof](../../docs/architecture/03-ui-and-calendar.md#authentication-and-request-proof).
 
 `@umbrine/app-shell` exports a presentation-only `AppShell` with brand, account, footer and
 content slots. Its separate `@umbrine/app-shell/customer` export composes auth with the common
