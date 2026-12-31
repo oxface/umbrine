@@ -130,20 +130,28 @@ internal sealed class InterviewContentBatches(
             >= AuthoringHistoryPolicy.MaximumConversationTurns
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
-        row.InputSourceVersion = InterviewContentLibraryContext.Version(
-            input.Criteria,
-            input.Library
+
+        // Earlier turns and the latest proposal may carry removed library or rubric text.
+        var sourceVersion = InterviewContentLibraryContext.Version(input.Criteria, input.Library);
+        var retained = AuthoringRefinementContext.Select(
+            row.InputSourceVersion,
+            sourceVersion,
+            row.Proposal
         );
+        input = input with { CurrentDraft = retained.PreviousProposal };
+        row.InputSourceVersion = sourceVersion;
         await PrepareTurnAsync(row, request.Instruction, cancellationToken);
         await RunProposalAsync(
             row,
             request.Instruction,
             () =>
-                workflow.RunDecisionAsync(
-                    row,
-                    new(AuthoringReviewDecision.Refine, input),
-                    cancellationToken
-                ),
+                retained.ResumesWorkingHistory
+                    ? workflow.RunDecisionAsync(
+                        row,
+                        new(AuthoringReviewDecision.Refine, input),
+                        cancellationToken
+                    )
+                    : workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
         await FinishTurnAsync(row, cancellationToken);

@@ -83,6 +83,45 @@ internal sealed class OrganizationMemberDirectory(
         ).SingleOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<OrganizationMember>> ListByUserIdAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        if (userIds.Count == 0)
+            return [];
+
+        var ids = userIds.Distinct().ToArray();
+        var now = clock.GetUtcNow();
+        return await (
+            from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
+            where ids.Contains(member.Membership.UserId)
+            orderby member.DisplayName, member.Membership.UserId
+            select new OrganizationMember(
+                member.Membership.UserId,
+                member.DisplayName,
+                member.Membership.IsActiveAt(now),
+                member.Membership.ReadmissionId
+            )
+        ).ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListInactiveUserIdsAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        return await db
+            .Memberships.AsNoTracking()
+            .InactiveAt(clock.GetUtcNow())
+            .Where(membership => membership.OrganizationId == caller.OrganizationId)
+            .Select(membership => membership.UserId)
+            .ToArrayAsync(cancellationToken);
+    }
+
     public async Task<OrganizationMembershipAccess?> FindAccessAsync(
         Guid userId,
         CancellationToken cancellationToken

@@ -129,6 +129,11 @@ public interface IConsiderationsService
         ArchiveHiringRecord request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Pages the case's attributable history, newest first.</summary>
+    /// <remarks>Requires case visibility plus criterion and Opening-type viewing. Interview-preparation events
+    /// keep their event, actor and time for every case viewer, but carry details only when the caller can
+    /// currently view both the interviewer registry and interview content, like the live preparation read.</remarks>
     Task<PagedResult<CandidateHistoryEntry>> GetHistoryAsync(
         string considerationSlug,
         PageRequest page,

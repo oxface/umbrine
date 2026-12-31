@@ -19,13 +19,16 @@ internal sealed class CriterionAuthorization(
     /// <summary>Requires criterion viewing or maintenance authority; technical administration grants neither.</summary>
     internal async Task EnsureCanViewCriteriaAsync(CancellationToken cancellationToken)
     {
+        if (!await CanViewCriteriaAsync(cancellationToken))
+            throw new AccessDeniedException();
+    }
+
+    /// <summary>Reports criterion viewing or maintenance authority for reads that withhold, rather than refuse, linked material.</summary>
+    internal async Task<bool> CanViewCriteriaAsync(CancellationToken cancellationToken)
+    {
         var effective = await permissions.ListMineAsync(cancellationToken);
-        if (
-            effective.Contains(HiringPermissions.Maintain)
-            || effective.Contains(HiringPermissions.View)
-        )
-            return;
-        throw new AccessDeniedException();
+        return effective.Contains(HiringPermissions.Maintain)
+            || effective.Contains(HiringPermissions.View);
     }
 
     /// <summary>Requires criterion maintenance authority, including proposal adoption and publication.</summary>

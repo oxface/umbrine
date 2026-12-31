@@ -13,6 +13,11 @@ internal static class MembershipQueries
             item.IsActive && (item.SuspensionAt == null || item.SuspensionAt > now)
         );
 
+    internal static IQueryable<MembershipRow> InactiveAt(
+        this IQueryable<MembershipRow> memberships,
+        DateTimeOffset now
+    ) => memberships.Where(item => !item.IsActive || item.SuspensionAt <= now);
+
     // Membership transitions and permission writes take the same tenant-scoped row lock.
     internal static async Task<MembershipRow?> FindForUpdateAsync(
         AccessDbContext db,

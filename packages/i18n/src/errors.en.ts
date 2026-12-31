@@ -342,6 +342,8 @@ export default {
     'A selected criterion is unavailable in this organization. Refresh the selection.',
 
   'hiring.opening.invalid': 'Check the opening fields and selected requirements.',
+  'hiring.opening.target-invalid':
+    'A changed target must be a level of its criterion’s current rubric. Review the target and choose a current level.',
   'hiring.opening.not-found': 'This opening could not be found.',
 
   'hiring.opening-type.not-found': 'This opening type or revision is unavailable.',

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
@@ -151,6 +152,75 @@ public sealed class InterviewPreparationConversationTests(FoundationFixture fixt
             new(0, conversation.Version),
             Token
         );
+    }
+
+    [Fact]
+    public async Task PreparationRefinement_RemovedBackground_StartsFreshWorkingHistory()
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var cases = scope.GetRequiredService<IConsiderationsService>();
+        var record = await cases.GetAsync(data.CaseSlug, Token);
+        var selected = await cases.SelectBackgroundAsync(
+            data.CaseSlug,
+            new(true, record.Version, record.CandidateVersion),
+            Token
+        );
+        var background = selected.Context.BackgroundNotes;
+        Assert.NotEmpty(background);
+        const string firstInstruction = "Prepare from the selected background.";
+        var conversations = scope.GetRequiredService<IInterviewPreparationConversations>();
+        var conversation = await conversations.GenerateProposalAsync(
+            data.CaseSlug,
+            new(0, firstInstruction, [data.PersonId]),
+            Token
+        );
+        Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+            message.Text.Contains(background, StringComparison.Ordinal)
+        );
+        await cases.SelectBackgroundAsync(
+            data.CaseSlug,
+            new(false, selected.Version, selected.CandidateVersion),
+            Token
+        );
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        conversations = fresh.GetRequiredService<IInterviewPreparationConversations>();
+        const string restartInstruction = "Prepare from the current case only.";
+        var before = fixture.InferenceClients.Calls;
+        conversation = await conversations.RefineProposalAsync(
+            data.CaseSlug,
+            conversation.Id,
+            new(0, conversation.Version, restartInstruction, [data.PersonId]),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, background, firstInstruction);
+        Assert.Null(ReadInput(restarted[0]).PreviousProposal);
+        Assert.Contains(conversation.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        await conversations.RefineProposalAsync(
+            data.CaseSlug,
+            conversation.Id,
+            new(0, conversation.Version, "Keep time for discussing failures.", [data.PersonId]),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(background, StringComparison.Ordinal)
+        );
+        Assert.NotNull(ReadInput(resumed[0]).PreviousProposal);
+
+        static InterviewPreparationDraftInput ReadInput(ChatMessage[] request) =>
+            JsonSerializer.Deserialize<InterviewPreparationDraftInput>(
+                request.Last(message => message.Role == ChatRole.User).Text,
+                JsonSerializerOptions.Web
+            )!;
     }
 
     [Fact]

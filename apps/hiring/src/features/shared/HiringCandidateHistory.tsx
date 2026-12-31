@@ -61,9 +61,12 @@ export function HiringCandidateHistory({
               ? t(($) => $[eventKeys[entry.action as keyof typeof eventKeys]])
               : t(($) => $['unknownEvent']),
           details:
-            Number(entry.schemaVersion) === 1 ? (
+            Number(entry.schemaVersion) !== 1 ? undefined : entry.details == null ? (
+              // The server withholds snapshots guarded by permissions this viewer lacks.
+              <p className="m-0 italic">{t(($) => $['history.detailsWithheld'])}</p>
+            ) : (
               <CandidateHistorySnapshot payload={entry.details} />
-            ) : undefined,
+            ),
         })}
       />
       <CollectionPagination

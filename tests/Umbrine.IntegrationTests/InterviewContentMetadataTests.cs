@@ -30,7 +30,7 @@ public sealed class InterviewContentMetadataTests(FoundationFixture fixture)
                     .ListAsync(new(), null, Token)
             ).Items
         );
-        Assert.Null(exclusion.Content.Text.TechnologyContext);
+        Assert.Null(exclusion.Content!.Text.TechnologyContext);
         Assert.Equal(data.Item.Draft!.Content.Text.Prompt, exclusion.Content.Text.Prompt);
     }
 

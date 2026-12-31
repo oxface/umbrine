@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
@@ -34,10 +35,22 @@ internal sealed class CandidateAudit(
         );
     }
 
+    internal Task<PagedResult<CandidateHistoryEntry>> ReadAsync(
+        string subjectType,
+        Guid id,
+        PageRequest page,
+        CancellationToken cancellationToken
+    ) => ReadAsync(subjectType, id, page, FrozenSet<string>.Empty, cancellationToken);
+
+    /// <summary>Reads one authorized subject's history page, newest first.</summary>
+    /// <remarks>Callers authorize the subject before reading. Entries whose action is in
+    /// <paramref name="withheldActions"/> keep their event, actor and time but carry no details; callers pass
+    /// the actions whose snapshots are guarded by permissions the current viewer lacks. Stored audit is unchanged.</remarks>
     internal async Task<PagedResult<CandidateHistoryEntry>> ReadAsync(
         string subjectType,
         Guid id,
         PageRequest page,
+        IReadOnlySet<string> withheldActions,
         CancellationToken cancellationToken
     )
     {
@@ -60,7 +73,7 @@ internal sealed class CandidateAudit(
                     x.ActorKey!,
                     x.Action,
                     x.SchemaVersion,
-                    x.Details
+                    withheldActions.Contains(x.Action) ? null : x.Details
                 ))
                 .ToArray(),
             page.PageIndex,

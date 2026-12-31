@@ -43,13 +43,16 @@ public sealed record SaveCandidate(CandidateProfile Profile, long ExpectedVersio
 
 public sealed record ArchiveHiringRecord(bool IsArchived, long ExpectedVersion);
 
+/// <summary>One attributable event in a candidate, case or interview history.</summary>
+/// <param name="Details">The event snapshot, or <see langword="null"/> when the caller may see that the event
+/// happened but lacks the separate permissions that guard its recorded content.</param>
 public sealed record CandidateHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
     string ActorId,
     string Action,
     int SchemaVersion,
-    JsonElement Details
+    JsonElement? Details
 );
 
 /// <summary>Owns shared organization candidate identity, independent of application accounts and private Opening considerations.</summary>

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Gloaming.Auditing.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -786,6 +788,193 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         // Each read uses a new scope so tracked pipeline rows cannot hide committed changes.
         ServiceProvider ApproverServices() =>
             fixture.Services(stage.Workspace.Interviewer, data.Organization);
+    }
+
+    [Theory]
+    [InlineData(HiringPipelineAction.KeepPriorDecision)]
+    [InlineData(HiringPipelineAction.DeclineAfterCorrection)]
+    public async Task HiringPipelineCorrection_SupersedingPublicationAfterReview_RejectsStaleResolution(
+        HiringPipelineAction action
+    )
+    {
+        var stage = await PrepareApprovalStageAsync();
+        var data = stage.Workspace.Data;
+        await using (var approver = ApproverServices())
+        {
+            var approverPipeline = approver.GetRequiredService<IHiringPipeline>();
+            var assigned = (await approverPipeline.GetAsync(data.CaseSlug, Token))!;
+            await approverPipeline.RecordAsync(
+                data.CaseSlug,
+                new(
+                    assigned.Version,
+                    HiringPipelineAction.Approve,
+                    "",
+                    assigned.EvidenceVersion,
+                    null,
+                    null
+                ),
+                Token
+            );
+        }
+
+        await using (var recruiter = fixture.Services(data.Owner, data.Organization))
+        {
+            var pipeline = recruiter.GetRequiredService<IHiringPipeline>();
+            var approved = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+            await pipeline.RecordAsync(
+                data.CaseSlug,
+                new(
+                    approved.Version,
+                    HiringPipelineAction.Advance,
+                    "",
+                    approved.EvidenceVersion,
+                    null,
+                    null
+                ),
+                Token
+            );
+        }
+
+        await ReviseAsync();
+        HiringPipelineDetail reviewed;
+        await using (var reviewer = ApproverServices())
+            reviewed = (
+                await reviewer.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+            )!;
+        Assert.True(reviewed.CorrectionPending);
+        Assert.Contains(action, reviewed.AvailableActions);
+
+        // The report author publishes again after the reviewer loaded the correction.
+        var latest = await ReviseAsync();
+        var transitions = await CountTransitionsAsync();
+        await using (var reviewer = ApproverServices())
+            await Assert.ThrowsAsync<HiringConflictException>(() =>
+                reviewer
+                    .GetRequiredService<IHiringPipeline>()
+                    .RecordAsync(
+                        data.CaseSlug,
+                        new(
+                            reviewed.Version,
+                            action,
+                            "Reviewed the earlier correction.",
+                            reviewed.EvidenceVersion,
+                            null,
+                            null
+                        ),
+                        Token
+                    )
+            );
+
+        HiringPipelineDetail current;
+        await using (var reviewer = ApproverServices())
+            current = (
+                await reviewer.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+            )!;
+        Assert.Equal(reviewed.Version, current.Version);
+        Assert.Equal(HiringPipelineState.Active, current.State);
+        Assert.True(current.CorrectionPending);
+        Assert.NotEqual(reviewed.EvidenceVersion, current.EvidenceVersion);
+        Assert.Equal(transitions, await CountTransitionsAsync());
+
+        await using (var reviewer = ApproverServices())
+        {
+            var resolved = await reviewer
+                .GetRequiredService<IHiringPipeline>()
+                .RecordAsync(
+                    data.CaseSlug,
+                    new(
+                        current.Version,
+                        action,
+                        "Reviewed the latest correction.",
+                        current.EvidenceVersion,
+                        null,
+                        null
+                    ),
+                    Token
+                );
+            Assert.False(resolved.CorrectionPending);
+            Assert.Equal(
+                action == HiringPipelineAction.DeclineAfterCorrection
+                    ? HiringPipelineState.Declined
+                    : HiringPipelineState.Active,
+                resolved.State
+            );
+        }
+
+        Assert.Equal(
+            (transitions.Decisions + 1, transitions.Audits + 1),
+            await CountTransitionsAsync()
+        );
+        var (recordedAction, evidenceVersion, evidenceIds) = await ReadLatestDecisionAsync();
+        Assert.Equal((int)action, recordedAction);
+        Assert.Equal(current.EvidenceVersion, evidenceVersion);
+        Assert.Equal([latest], evidenceIds);
+
+        // Each read uses a new scope so tracked pipeline rows cannot hide committed changes.
+        ServiceProvider ApproverServices() =>
+            fixture.Services(stage.Workspace.Interviewer, data.Organization);
+
+        async Task<Guid> ReviseAsync()
+        {
+            await using var publisher = fixture.Services(data.Owner, data.Organization);
+            var completions = publisher.GetRequiredService<IInterviewReportCompletions>();
+            var report = await publisher
+                .GetRequiredService<IInterviewReports>()
+                .GetAsync(stage.SessionSlug, Token);
+            var revision = await completions.StartRevisionAsync(
+                stage.SessionSlug,
+                new(report.Version),
+                Token
+            );
+            var completed = await completions.CompleteAsync(
+                stage.SessionSlug,
+                new(revision.Version, revision.SourceVersion),
+                Token
+            );
+            return completed.LatestCompletion!.Id;
+        }
+
+        async Task<(int Decisions, int Audits)> CountTransitionsAsync()
+        {
+            await using var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString);
+            await connection.OpenAsync(Token);
+            await using var command = new Npgsql.NpgsqlCommand(
+                "SELECT count(*) FROM hiring.pipeline_decisions WHERE \"OrganizationId\" = @org",
+                connection
+            );
+            command.Parameters.AddWithValue("org", data.Organization);
+            var decisions = (int)(long)(await command.ExecuteScalarAsync(Token))!;
+            await using var scope = fixture.Services(data.Owner, data.Organization);
+            var audits = await scope
+                .GetRequiredService<HiringDbContext>()
+                .Set<AuditRecord>()
+                .AsNoTracking()
+                .CountAsync(
+                    row =>
+                        row.TenantKey == data.Organization.ToString("D")
+                        && row.Action == "consideration.workflow-transitioned",
+                    Token
+                );
+            return (decisions, audits);
+        }
+
+        async Task<(
+            int Action,
+            string EvidenceVersion,
+            Guid[] EvidenceIds
+        )> ReadLatestDecisionAsync()
+        {
+            await using var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString);
+            await connection.OpenAsync(Token);
+            await using var command = new Npgsql.NpgsqlCommand(
+                "SELECT \"Action\", \"EvidenceVersion\", \"EvidenceIds\" FROM hiring.pipeline_decisions WHERE \"OrganizationId\" = @org ORDER BY \"Version\" DESC LIMIT 1",
+                connection
+            );
+            command.Parameters.AddWithValue("org", data.Organization);
+            await using var reader = await command.ExecuteReaderAsync(Token);
+            Assert.True(await reader.ReadAsync(Token));
+            return (reader.GetInt32(0), reader.GetString(1), reader.GetFieldValue<Guid[]>(2));
+        }
     }
 
     [Fact]

@@ -40,9 +40,13 @@ internal sealed class Opening
             throw new HiringConflictException();
     }
 
-    internal void Save(OpeningDraft content)
+    /// <summary>Adopts a validated draft whose selected sources resolve to <paramref name="source"/>.</summary>
+    /// <remarks>A target retained unchanged can be stale after a revision, type or live rubric change and
+    /// stays visible for review. A new or changed target must be an exact level of its effective rubric.</remarks>
+    internal void Save(OpeningDraft content, OpeningSource source)
     {
         Validate(content);
+        EnsureTargetsResolve(content, source);
         Code = content.Code;
         CodeSlug = OpeningCode.ToAlias(Code);
         if (CodeSlug is { } alias && !addresses.Any(x => x.Slug == alias))
@@ -65,6 +69,26 @@ internal sealed class Opening
             .ToList();
 
         Version++;
+    }
+
+    private void EnsureTargetsResolve(OpeningDraft content, OpeningSource source)
+    {
+        foreach (var requirement in content.Requirements)
+        {
+            if (
+                requirement.TargetLevelKey is not { } key
+                || requirements.Any(x =>
+                    x.CriterionSlug == requirement.CriterionSlug && x.TargetLevelKey == key
+                )
+            )
+                continue;
+
+            var criterion = source.Criteria.SingleOrDefault(x =>
+                x.CriterionSlug == requirement.CriterionSlug
+            );
+            if (criterion is null || !criterion.Content.Levels.Any(x => x.Key == key))
+                throw new HiringValidationException("hiring.opening.target-invalid");
+        }
     }
 
     internal static void Validate(OpeningDraft content)

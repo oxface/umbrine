@@ -29,6 +29,13 @@ can still use it. Rejected unsaved proposals have no shared library item to hide
 single-item proposal or a bulk proposal and leaving items unselected at Apply remember the rejected
 content privately. Removing an exclusion does not restore archived organizational content.
 
+An exclusion is not an alternate read path. Excluding saved content resolves its working revision's
+linked criteria through the ordinary Criterion-authorized reader, so a member who cannot read that
+revision cannot snapshot it. The list returns a snapshot that links criteria only while its owner
+can still view criteria; otherwise the entry carries no content, only its identity, the owner's own
+reason and date, and it remains restorable. Assistance context is unaffected: it is assembled only
+after the selected criterion sources resolve for the same author.
+
 ## Bulk drafting and native composition
 
 The criterion workspace offers Library, Draft several items and My exclusions tabs. Maintainers
@@ -72,6 +79,11 @@ even when the library later exceeds that bound; pending work is marked stale. To
 larger libraries remains later work. Criterion sources and library/exclusion snapshots contribute
 to the proposal source fingerprint. Apply locks sources and library writes, reloads the permitted
 context and rejects stale proposals before adopting anything. Refinement refreshes those inputs.
+Refinement resumes the working history, and a batch also supplies its latest proposal, only while
+that fingerprint is unchanged. After a source change, such as an unlinked rubric or a library item
+that was deleted, the refinement starts a fresh native session from the current sources without the
+earlier proposal or turns, so removed text never reaches the provider again. The visible transcript
+is retained but not replayed.
 The library lock serializes short business/exclusion writes, not model generation.
 
 Hiring owns typed JSONB proposal documents, [relational exclusion snapshots](03-relational-business-state.md) and the additional
@@ -90,6 +102,13 @@ without resuming or rewriting native workflow state. An older workflow definitio
 checkpoint or changed sources therefore cannot prevent cancellation. Ownership, permissions,
 expected version and review-state checks still apply; a closed review cannot be resumed. Apply
 and refinement continue to require the matching native workflow definition and checkpoint.
+
+Reading retained work and acknowledging closure never admit new model input. Single-item and bulk
+reads compute source staleness only for an open review, and an assistance context over the
+200-entry bound marks that review stale instead of failing the read. A discard therefore returns
+the closed review, and its transcript stays readable, however large the library or the author's
+exclusions grow. Generation, refinement and Apply keep strict source admission and refuse an
+oversized context.
 
 ## Contextual generation and navigation
 

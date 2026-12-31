@@ -1,12 +1,16 @@
+using System.Data.Common;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Access.Persistence;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -155,8 +159,10 @@ public sealed class OpeningPreparationTests(FoundationFixture fixture)
             .ToArray();
         Assert.Equal(2, reviews.Length);
         Assert.Contains(reviews, item =>
-            item.Details.GetProperty("Opening").GetProperty("Draft").GetProperty("Name").GetString()
-            == "Engineer"
+            item.Details!.Value.GetProperty("Opening")
+                .GetProperty("Draft")
+                .GetProperty("Name")
+                .GetString() == "Engineer"
         );
     }
 
@@ -347,5 +353,244 @@ public sealed class OpeningPreparationTests(FoundationFixture fixture)
             ).Items,
             item => item.Action == "opening.preparation-reviewed"
         );
+    }
+
+    [Fact]
+    public async Task OpeningPreparation_DetailAndTeamWrites_ReadOnlyAssignedPeople()
+    {
+        var data = await PrepareAsync();
+        await using var setup = fixture.Services(data.Owner, data.Organization);
+        var people = setup.GetRequiredService<IPeople>();
+        var coordinator = await RecordPersonAsync(people, "Coordinator");
+        var bystander = await RecordPersonAsync(people, "Bystander");
+        var linkedBystander = await RecordPersonAsync(people, "Linked bystander");
+        var bystanderAccount = await JoinAsync(setup);
+        linkedBystander = await people.LinkAccountAsync(
+            linkedBystander.Slug,
+            new(bystanderAccount, linkedBystander.Version),
+            Token
+        );
+        var unrelated = new[] { bystander.Id, linkedBystander.Id, bystanderAccount };
+
+        var reads = new ReadRecorder();
+        await using var measured = Measured(data, reads);
+
+        // Positive control: the recorder observes every row of a full directory read.
+        var directory = await measured.GetRequiredService<IPersonnelDirectory>().ListAsync(Token);
+        Assert.Contains(directory, person => person.Id == linkedBystander.Id && person.IsAvailable);
+        Assert.Contains(reads.From("personnel.people"), read =>
+            read.ReadCalls == directory.Count + 1
+        );
+        Assert.Contains(reads.From("access.memberships"), read => read.ReadCalls >= 3);
+        reads.Clear();
+
+        var service = measured.GetRequiredService<IOpeningPreparationService>();
+        var assigned = await service.SaveTeamAsync(
+            data.Opening.Slug,
+            new(0, coordinator.Id, data.Person.Id),
+            Token
+        );
+        Assert.Equal("Coordinator", assigned.Coordinator!.DisplayName);
+        AssertAssignedReads();
+
+        var detail = await service.GetAsync(data.Opening.Slug, Token);
+        Assert.Equal("Opening reviewer", detail.Reviewer!.DisplayName);
+        Assert.True(detail.Reviewer.IsAvailable);
+        Assert.True(detail.Reviewer.HasAccount);
+        Assert.False(detail.Coordinator!.HasAccount);
+        Assert.True(detail.CanReview);
+        AssertAssignedReads();
+
+        var reviewed = await service.RecordReviewAsync(data.Opening.Slug, Request(detail), Token);
+        Assert.Equal(OpeningPreparationStatus.Reviewed, reviewed.Status);
+        AssertAssignedReads();
+
+        void AssertAssignedReads()
+        {
+            var personReads = reads.From("personnel.people").ToArray();
+            Assert.NotEmpty(personReads);
+            Assert.All(personReads, read =>
+            {
+                Assert.InRange(read.ReadCalls, 0, 3);
+                Assert.Contains(data.Person.Id, read.Parameters);
+                Assert.Contains(coordinator.Id, read.Parameters);
+            });
+            var membershipReads = reads.From("access.memberships").ToArray();
+            Assert.NotEmpty(membershipReads);
+            Assert.All(membershipReads, read => Assert.InRange(read.ReadCalls, 0, 2));
+            Assert.All(reads.All, read =>
+                Assert.DoesNotContain(read.Parameters, value => unrelated.Contains(value))
+            );
+            reads.Clear();
+        }
+    }
+
+    [Fact]
+    public async Task OpeningTeamCandidates_SearchedPage_MaterializesOnlyThePageInScope()
+    {
+        var data = await PrepareAsync();
+        var other = await PrepareAsync();
+        await using (var foreign = fixture.Services(other.Owner, other.Organization))
+            await RecordPersonAsync(foreign.GetRequiredService<IPeople>(), "Alpha foreign");
+        await using var setup = fixture.Services(data.Owner, data.Organization);
+        var people = setup.GetRequiredService<IPeople>();
+        var ann = await RecordPersonAsync(people, "Alpha Ann");
+        var bob = await RecordPersonAsync(people, "alpha Bob");
+        var cid = await RecordPersonAsync(people, "Alpha Cid");
+        var suspended = await RecordPersonAsync(people, "Alpha Dee");
+        var account = await JoinAsync(setup);
+        await people.LinkAccountAsync(suspended.Slug, new(account, suspended.Version), Token);
+        await people.CreateAsync(new("Alpha draft", null), Token);
+        var underscore = await RecordPersonAsync(people, "Alpha_underscore");
+        var access = setup.GetRequiredService<IOrganizationAccess>();
+        var membership = (await access.ListMembersAsync(Token)).Single(x => x.UserId == account);
+        await access.SuspendMembershipAsync(account, membership.Version, Token);
+
+        var reads = new ReadRecorder();
+        await using var measured = Measured(data, reads);
+        var service = measured.GetRequiredService<IOpeningPreparationService>();
+
+        // Positive control: the directory projection materializes every recorded person.
+        var directory = await measured.GetRequiredService<IPersonnelDirectory>().ListAsync(Token);
+        Assert.Contains(reads.From("personnel.people"), read =>
+            read.ReadCalls == directory.Count + 1
+        );
+        Assert.Equal(6, directory.Count);
+        reads.Clear();
+
+        var first = await service.ListPeopleAsync(new(0, 2), " alpha ", Token);
+        Assert.Equal([ann.Id, bob.Id], first.Items.Select(person => person.PersonId));
+        Assert.Equal(4, first.TotalCount);
+        AssertPageReads(2);
+
+        var second = await service.ListPeopleAsync(new(1, 2), "ALPHA", Token);
+        Assert.Equal([cid.Id, underscore.Id], second.Items.Select(person => person.PersonId));
+        Assert.Equal(4, second.TotalCount);
+        Assert.All(second.Items, person => Assert.True(person.IsAvailable));
+        AssertPageReads(2);
+
+        // Search text is literal: LIKE wildcards in the term match only themselves.
+        var literal = await service.ListPeopleAsync(new(0, 25), "_", Token);
+        Assert.Equal(underscore.Id, Assert.Single(literal.Items).PersonId);
+        Assert.Equal(1, literal.TotalCount);
+        reads.Clear();
+
+        var all = await service.ListPeopleAsync(new(0, 3), null, Token);
+        Assert.Equal(5, all.TotalCount);
+        Assert.Equal([ann.Id, bob.Id, cid.Id], all.Items.Select(person => person.PersonId));
+        AssertPageReads(3);
+
+        var last = await service.ListPeopleAsync(new(1, 3), null, Token);
+        Assert.Equal([underscore.Id, data.Person.Id], last.Items.Select(person => person.PersonId));
+        Assert.True(last.Items[1].HasAccount);
+        Assert.DoesNotContain(last.Items, person => person.PersonId == suspended.Id);
+        AssertPageReads(3);
+
+        void AssertPageReads(int pageSize)
+        {
+            var personReads = reads.From("personnel.people").ToArray();
+            Assert.NotEmpty(personReads);
+            Assert.All(personReads, read => Assert.InRange(read.ReadCalls, 0, pageSize + 1));
+            Assert.All(reads.From("access.memberships"), read =>
+                Assert.InRange(read.ReadCalls, 0, 2)
+            );
+            reads.Clear();
+        }
+    }
+
+    private ServiceProvider Measured(Workspace data, ReadRecorder reads) =>
+        fixture.Services(data.Owner, data.Organization, configureServices: services =>
+        {
+            services.ConfigureDbContext<AccessDbContext>(
+                options => options.AddInterceptors(reads),
+                ServiceLifetime.Singleton
+            );
+            services.ConfigureDbContext<PersonnelDbContext>(options =>
+                options.AddInterceptors(reads)
+            );
+        });
+
+    private async Task<Guid> JoinAsync(IServiceProvider administrator)
+    {
+        var account = await fixture.Account(Guid.NewGuid().ToString());
+        var email = $"{Guid.NewGuid():N}@example.test";
+        var invitation = await administrator
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, Token);
+        await using var recipient = fixture.Services(account.Id, null, email);
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invitation.Token, Token);
+        return account.Id;
+    }
+
+    private static async Task<PersonDetail> RecordPersonAsync(IPeople people, string name)
+    {
+        var draft = await people.CreateAsync(new(name, null), Token);
+        return await people.ApplyAsync(draft.Slug, draft.Version, Token);
+    }
+
+    // ReadCalls counts DbDataReader.Read calls, so a fully read result reports its rows plus one.
+    private sealed record Read(string Sql, Guid[] Parameters, int ReadCalls);
+
+    // Records each completed reader with its parameter identities and read calls.
+    private sealed class ReadRecorder : DbCommandInterceptor
+    {
+        private readonly List<Read> reads = [];
+
+        public IReadOnlyList<Read> All
+        {
+            get
+            {
+                lock (reads)
+                    return reads.ToArray();
+            }
+        }
+
+        public IEnumerable<Read> From(string relation) =>
+            All.Where(read => read.Sql.Contains($"{relation} ", StringComparison.Ordinal));
+
+        public void Clear()
+        {
+            lock (reads)
+                reads.Clear();
+        }
+
+        public override ValueTask<InterceptionResult> DataReaderClosingAsync(
+            DbCommand command,
+            DataReaderClosingEventData eventData,
+            InterceptionResult result
+        )
+        {
+            Record(command, eventData.ReadCount);
+            return ValueTask.FromResult(result);
+        }
+
+        public override InterceptionResult DataReaderClosing(
+            DbCommand command,
+            DataReaderClosingEventData eventData,
+            InterceptionResult result
+        )
+        {
+            Record(command, eventData.ReadCount);
+            return result;
+        }
+
+        private void Record(DbCommand command, int readCalls)
+        {
+            var parameters = command
+                .Parameters.Cast<DbParameter>()
+                .SelectMany(parameter =>
+                    parameter.Value switch
+                    {
+                        Guid value => [value],
+                        Guid[] values => values,
+                        _ => Array.Empty<Guid>(),
+                    }
+                )
+                .ToArray();
+            lock (reads)
+                reads.Add(new(command.CommandText, parameters, readCalls));
+        }
     }
 }

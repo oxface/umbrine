@@ -18,10 +18,11 @@ internal static partial class OpeningAuthoringWorkflow
     public static AuthoringExecutionRevision ExecutionRevision { get; } =
         new(
             CheckpointVersion,
-            1,
+            2,
             [OpeningDraftAgent.PromptVersion, CriterionDraftAgent.PromptVersion]
         );
 
+    // Production graphs supply sources so scope validation applies saved revision selections.
     public static Workflow Build(
         IChatClient client,
         string model,
@@ -30,7 +31,8 @@ internal static partial class OpeningAuthoringWorkflow
         IList<AITool>? tools = null,
         OpeningScopeReferences? references = null,
         ChatHistoryProvider? criterionHistory = null,
-        int maximumCriterionDrafts = CriterionDraftBatchSteps.MaximumDrafts
+        int maximumCriterionDrafts = CriterionDraftBatchSteps.MaximumDrafts,
+        OpeningSources? sources = null
     )
     {
         references ??= new([], []);
@@ -51,7 +53,7 @@ internal static partial class OpeningAuthoringWorkflow
             criterionHistory,
             maximumCriterionDrafts
         );
-        var assemble = new AssembleProposal(references);
+        var assemble = new AssembleProposal(references, sources);
         var review = RequestPort.Create<
             OpeningReviewRequest,
             AuthoringReviewResponse<OpeningDraftInput>

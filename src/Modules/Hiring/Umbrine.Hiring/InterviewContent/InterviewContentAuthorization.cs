@@ -19,13 +19,16 @@ internal sealed class InterviewContentAuthorization(
     /// <summary>Requires interview content viewing or maintenance authority; technical administration grants neither.</summary>
     internal async Task EnsureCanViewContentAsync(CancellationToken cancellationToken)
     {
+        if (!await CanViewContentAsync(cancellationToken))
+            throw new AccessDeniedException();
+    }
+
+    /// <summary>Returns whether the caller currently holds interview content viewing or maintenance authority.</summary>
+    internal async Task<bool> CanViewContentAsync(CancellationToken cancellationToken)
+    {
         var effective = await permissions.ListMineAsync(cancellationToken);
-        if (
-            effective.Contains(InterviewContentPermissions.Maintain)
-            || effective.Contains(InterviewContentPermissions.View)
-        )
-            return;
-        throw new AccessDeniedException();
+        return effective.Contains(InterviewContentPermissions.Maintain)
+            || effective.Contains(InterviewContentPermissions.View);
     }
 
     /// <summary>Requires interview content maintenance authority, including proposal adoption and publication.</summary>

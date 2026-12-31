@@ -94,7 +94,9 @@ priority labels are Low, Normal and High, expressing assessment emphasis rather 
 rejection thresholds. Leaving a target unspecified differs from selecting a rubric's None level.
 Inherited criteria can be excluded; additional existing criteria can be selected and removed
 explicitly. Changing the type or scale retains unmatched settings and invalidated targets for
-human review. These settings never rewrite the reusable definitions.
+human review. These settings never rewrite the reusable definitions. A new or changed target must
+be a level of the criterion's effective rubric. An interview started while a retained target is
+still invalid records it as unresolved instead of assessing against it.
 
 The assistant tailors selected criteria and can propose assessment scope from the Opening's
 description and management notes. Saved Background notes remain human-controlled context.

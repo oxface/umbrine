@@ -36,14 +36,21 @@ An inherited criterion stores its optional `RevisionOverride` with the Opening-s
 its source remains inherited and the reusable type is unchanged. “Use Opening type revision”
 clears the override. Additional criteria change their existing reference directly. Targets, notes,
 priorities and exclusions survive either action; unknown target keys remain visible for review.
+A save may retain such a target unchanged, but it cannot set or change a target to a key that is
+not a level of that criterion's effective rubric (`hiring.opening.target-invalid`): the type
+default revision or the Opening's saved `RevisionOverride`. A requirement outside the effective
+scope cannot gain a new target. Assisted adoption applies the same check to the adopted draft.
 These changes use ordinary autosave, authorization, optimistic/source-version checks and audit.
 
 AI-generated requirements cannot set `RevisionOverride`; adoption preserves the human's existing
 selection. A scoped proposal compares its observed type against the unmodified reusable type,
-then resolves the Opening's effective rubric under the existing source locks. Overrides do not
-change shared definitions or bypass source viewing. The optional revision scalar now lives on the
-relational requirement row. `OpeningCriterionRevisionOverrides` remains the earlier metadata-only
-change in migration history.
+then resolves the Opening's effective rubric under the existing source locks. Validation and the
+review snapshot use that effective prospective rubric: the observed type revision with this
+Opening's saved revision selections applied. Apply resolves it again under the source locks and
+refuses with a conflict, before any change, unless it matches the reviewed snapshot exactly; the
+proposal then needs refinement or regeneration. Overrides do not change shared definitions or
+bypass source viewing. The optional revision scalar now lives on the relational requirement row.
+`OpeningCriterionRevisionOverrides` remains the earlier metadata-only change in migration history.
 
 Each criterion has an optional target level key, optional Low/Normal/High emphasis, assessment
 notes and an exclusion flag. No target differs from a deliberate None target; priorities do not
@@ -146,11 +153,19 @@ after subsequent definition edits.
 
 The composer starts generation when there is no active conversation or the user selects New
 conversation. In a conversation awaiting review or already applied, sending further instructions
-calls `RefineProposalAsync`, restoring its native checkpoint and agent history with the current
-saved Opening, selected source snapshot and previous proposal. Apply adopts the proposal without
-inference and leaves a native review request available for another refinement. Discard closes
-that conversation; a later send starts a new one. Refinement generates another reviewable proposal
-and does not change saved Background notes or automatically apply business changes.
+calls `RefineProposalAsync`. While the Opening source fingerprint is unchanged, it restores its
+native checkpoint and agent history with the current saved Opening, selected source snapshot and
+previous proposal. After a source change, such as an unlinked Opening type or a removed additional
+criterion, it starts a fresh native session from the currently resolved Opening only, without the
+previous proposal, earlier turns or earlier catalogue observations, so removed rubric text never
+reaches the provider again. This includes an Apply that changed the Opening's sources: the
+conversation keeps the fingerprint its working history was built from, so its next refinement starts
+fresh, while staleness compares the adopted proposal with the current sources. The visible
+transcript is retained but not replayed. Apply adopts the
+proposal without inference and leaves a native review request available for another refinement.
+Discard closes that conversation; a later send starts a new one. Refinement generates another
+reviewable proposal and does not change saved Background notes or automatically apply business
+changes.
 
 ## Specialist handoff, typed state and forms
 

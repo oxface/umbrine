@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
@@ -58,7 +60,10 @@ public sealed class CandidateReuseTests(FoundationFixture fixture)
         var history = await cases.GetHistoryAsync(data.Case.Slug, new(), Token);
         Assert.Contains(history.Items, x => x.Action == "consideration.cv-refreshed");
         Assert.Contains(history.Items, x =>
-            x.Details.ToString().Contains(data.Case.Context.CvText, StringComparison.Ordinal)
+            (x.Details?.GetRawText() ?? "").Contains(
+                data.Case.Context.CvText,
+                StringComparison.Ordinal
+            )
         );
         Assert.DoesNotContain(
             "Ask for examples of failure testing.",
@@ -398,5 +403,75 @@ public sealed class CandidateReuseTests(FoundationFixture fixture)
         );
         Assert.Equal("", applied.Context.BackgroundNotes);
         Assert.Equal(data.Case.Context.ScreeningNotes, applied.Context.ScreeningNotes);
+    }
+
+    [Fact]
+    public async Task CandidateBriefRefinement_RemovedBackground_StartsFreshWorkingHistory()
+    {
+        var data = await new CandidateBriefTests(fixture).PrepareAsync();
+        await fixture.SetInferenceLimit(data.Organization.ToString("D"), 20, 1000000);
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var cases = scope.GetRequiredService<IConsiderationsService>();
+        var selected = await cases.SelectBackgroundAsync(
+            data.Case.Slug,
+            new(true, data.Case.Version, data.Candidate.Version),
+            Token
+        );
+        var background = data.Candidate.Sources.BackgroundNotes;
+        const string firstInstruction = "Draft from the selected background.";
+        var conversations = scope.GetRequiredService<ICandidateBriefConversations>();
+        var conversation = await conversations.GenerateProposalAsync(
+            data.Case.Slug,
+            new(selected.Version, firstInstruction),
+            Token
+        );
+        Assert.Contains(fixture.InferenceClients.Requests.Last(), message =>
+            message.Text.Contains(background, StringComparison.Ordinal)
+        );
+        var removed = await cases.SelectBackgroundAsync(
+            data.Case.Slug,
+            new(false, selected.Version, data.Candidate.Version),
+            Token
+        );
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        conversations = fresh.GetRequiredService<ICandidateBriefConversations>();
+        const string restartInstruction = "Use only the current sources.";
+        var before = fixture.InferenceClients.Calls;
+        conversation = await conversations.RefineProposalAsync(
+            data.Case.Slug,
+            conversation.Id,
+            new(removed.Version, conversation.Version, restartInstruction),
+            Token
+        );
+
+        var restarted = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.StartsFreshTurn(restarted, background, firstInstruction);
+        Assert.Null(ReadInput(restarted[^1]).PreviousProposal);
+        // The visible transcript keeps every submitted instruction.
+        Assert.Equal(2, conversation.Messages.Count(message => message.Role == "user"));
+        Assert.Contains(conversation.Messages, message => message.Text == firstInstruction);
+
+        // Unchanged sources keep the conversation's working history and latest proposal.
+        before = fixture.InferenceClients.Calls;
+        conversation = await conversations.RefineProposalAsync(
+            data.Case.Slug,
+            conversation.Id,
+            new(removed.Version, conversation.Version, "Add a discussion reminder."),
+            Token
+        );
+
+        var resumed = fixture.InferenceClients.Requests.Skip(before).ToArray();
+        RefinementContextAssertions.ResumesTurn(resumed, restartInstruction);
+        Assert.DoesNotContain(resumed[0], message =>
+            message.Text.Contains(background, StringComparison.Ordinal)
+        );
+        Assert.NotNull(ReadInput(resumed[^1]).PreviousProposal);
+
+        static CandidateBriefDraftInput ReadInput(ChatMessage[] request) =>
+            JsonSerializer.Deserialize<CandidateBriefDraftInput>(
+                request.Last(message => message.Role == ChatRole.User).Text,
+                JsonSerializerOptions.Web
+            )!;
     }
 }

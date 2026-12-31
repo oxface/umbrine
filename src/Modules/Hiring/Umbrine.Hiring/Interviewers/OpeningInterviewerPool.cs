@@ -34,4 +34,13 @@ internal sealed class OpeningInterviewerPool
         )
             throw new HiringValidationException("hiring.interviewer.pool-invalid");
     }
+
+    // Register-and-add needs at least one person; the resulting pool is validated when replaced.
+    internal static void Validate(RegisterOpeningInterviewers request)
+    {
+        if (request.PersonIds is not { Count: > 0 })
+            throw new HiringValidationException("hiring.interviewer.pool-invalid");
+
+        Validate(new SaveOpeningInterviewerPool(request.ExpectedVersion, request.PersonIds));
+    }
 }

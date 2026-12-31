@@ -46,7 +46,10 @@ technical administrators or existing users. Named participants and per-considera
 later work, with the existing private boundary retained until that assignment slice.
 
 All business writes stage attributable audit snapshots inside a native EF transaction. Context
-history and brief snapshots are read through the same consideration access boundary. Brief writes
+history and brief snapshots are read through the same consideration access boundary. A case-history
+event whose snapshot belongs to a separately permissioned area, currently
+[interview preparation](03-interview-preparation-implementation.md#delivered-flow), keeps its
+event, actor and time but carries no snapshot for viewers without that area's viewing grants. Brief writes
 retain their source version, used context, candidate name/version, Opening requirements and optional
 proposal origin. Candidate profile history retains its own shared CV/background notes, never private Opening screening.
 
@@ -83,8 +86,9 @@ checkpoint restoration. Gloaming supplies EF checkpoint/working-history storage,
 and the separate visible transcript. There is no bespoke agent scheduler or provider adapter.
 
 Inputs contain the candidate display name, this consideration's explicitly selected CV/background and supplied screening
-notes, effective Opening requirements, saved brief, current instruction and latest pending proposal
-when refining. Contact details/external references, other considerations, other authors' private
+notes, effective Opening requirements, saved brief, current instruction and, when refining against
+an unchanged source fingerprint, the latest pending proposal. Contact details/external references,
+other considerations, other authors' private
 conversations, reusable blueprints and private interviewer feedback are not supplied. Initial
 generation can use the saved context without an extra instruction. Refinement changes the proposal,
 not its sources; the author must explicitly Apply to change the saved brief.
@@ -100,8 +104,13 @@ source text. Semantic faithfulness is assessed by the task-specific judge, not k
 An expected consideration version and source fingerprint protect saved manual edits and changes to
 candidate identity/selected context, the Opening and its selected definitions. Apply locks the consideration,
 candidate, Opening and definition sources, rereads current state and rejects stale proposals.
-Refinement can explicitly use the new saved inputs. Business adoption, native state and visible
-history commit together. Failed inference rolls back advanced native state before recording its
+Refinement can explicitly use the new saved inputs. When the source fingerprint changed since the
+conversation's latest turn (for example, deselected background), refinement starts a fresh native
+session from the currently admitted sources only. Neither earlier working history nor the previous
+proposal reaches the provider; the private visible transcript is retained but not replayed
+([working-context binding](../architecture/implementation/03-inference-evals-implementation.md#working-context-retention)).
+Business adoption, native state and visible history commit together. Failed inference rolls back
+advanced native state before recording its
 visible failure. Conversations stay private to their author even with view-all consideration access.
 Shared Opening scope and locking helpers live with Openings, independently of either assistant.
 

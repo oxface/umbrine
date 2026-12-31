@@ -165,7 +165,13 @@ internal sealed class SessionCriterionConfiguration : IEntityTypeConfiguration<S
 {
     public void Configure(EntityTypeBuilder<SessionCriterion> builder)
     {
-        builder.ToTable("interview_session_criteria");
+        // An unresolved Opening target is never also the comparable target.
+        builder.ToTable("interview_session_criteria", table =>
+            table.HasCheckConstraint(
+                "ck_interview_session_criteria_target",
+                """("TargetLevelKey" IS NULL OR "UnresolvedTargetLevelKey" IS NULL)"""
+            )
+        );
         builder.HasKey(x => new
         {
             x.OrganizationId,
@@ -176,6 +182,7 @@ internal sealed class SessionCriterionConfiguration : IEntityTypeConfiguration<S
         builder.Property(x => x.Name).HasMaxLength(200);
         builder.Property(x => x.Description).HasMaxLength(8000);
         builder.Property(x => x.TargetLevelKey).HasMaxLength(100);
+        builder.Property(x => x.UnresolvedTargetLevelKey).HasMaxLength(100);
         builder.Property(x => x.AssessmentNotes).HasMaxLength(8000);
         builder
             .HasMany(x => x.Levels)

@@ -6,6 +6,8 @@ namespace Umbrine.InferenceTests.Hiring.Openings;
 
 public sealed class OpeningCodeTests
 {
+    private static readonly OpeningSource Unlinked = new(null, null, false, []);
+
     [Theory]
     [InlineData("EG4090", "eg4090")]
     [InlineData("  EG / 4090  ", "eg-4090")]
@@ -25,14 +27,14 @@ public sealed class OpeningCodeTests
     {
         var opening = Opening.Create(Guid.NewGuid(), DateTimeOffset.UtcNow);
         var identity = opening.Slug;
-        opening.Save(opening.ToDraft() with { Code = "EG4090" });
-        opening.Save(opening.ToDraft() with { Code = "EG4091" });
-        opening.Save(opening.ToDraft() with { Code = "EG4090" });
+        opening.Save(opening.ToDraft() with { Code = "EG4090" }, Unlinked);
+        opening.Save(opening.ToDraft() with { Code = "EG4091" }, Unlinked);
+        opening.Save(opening.ToDraft() with { Code = "EG4090" }, Unlinked);
         Assert.Equal(2, opening.Addresses.Count);
         Assert.Throws<NotSupportedException>(() =>
             ((IList<OpeningAddress>)opening.Addresses).Clear()
         );
-        opening.Save(opening.ToDraft() with { Code = "" });
+        opening.Save(opening.ToDraft() with { Code = "" }, Unlinked);
         Assert.Equal(identity, opening.UrlSlug);
         Assert.Equal(identity, opening.Slug);
         Assert.Equal(["eg4090", "eg4091"], opening.Addresses.Select(x => x.Slug));
@@ -45,7 +47,7 @@ public sealed class OpeningCodeTests
     {
         var opening = Opening.Create(Guid.NewGuid(), DateTimeOffset.UtcNow);
         var error = Assert.Throws<HiringValidationException>(() =>
-            opening.Save(opening.ToDraft() with { Code = code })
+            opening.Save(opening.ToDraft() with { Code = code }, Unlinked)
         );
         Assert.Equal("hiring.opening.code-invalid", error.Code);
         Assert.Empty(opening.Addresses);

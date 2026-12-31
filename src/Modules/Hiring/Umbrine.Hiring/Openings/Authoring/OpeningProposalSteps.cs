@@ -84,8 +84,10 @@ internal static partial class OpeningAuthoringWorkflow
     }
 
     [SendsMessage(typeof(OpeningReviewRequest))]
-    private sealed class AssembleProposal(OpeningScopeReferences references)
-        : Executor<CriterionDraftBatchResult>("opening-assemble")
+    private sealed class AssembleProposal(
+        OpeningScopeReferences references,
+        OpeningSources? sources
+    ) : Executor<CriterionDraftBatchResult>("opening-assemble")
     {
         public override async ValueTask HandleAsync(
             CriterionDraftBatchResult batch,
@@ -127,7 +129,9 @@ internal static partial class OpeningAuthoringWorkflow
                 plan.Requirements.ToArray(),
                 scope
             );
-            var source = scope is null ? input.Source : references.ResolveProposalSource(scope);
+            var source = scope is null
+                ? input.Source
+                : await ResolveScopeSourceAsync(scope, input, cancellationToken);
             OpeningProposalRules.Validate(proposal, source, input.RatingScale);
             await context.QueueStateUpdateAsync(
                 "proposal",
@@ -139,6 +143,30 @@ internal static partial class OpeningAuthoringWorkflow
                 new OpeningReviewRequest(proposal),
                 cancellationToken: cancellationToken
             );
+        }
+
+        /// <summary>Targets are checked against the rubric adoption keeps, including saved revision selections.</summary>
+        private async Task<OpeningSource> ResolveScopeSourceAsync(
+            OpeningScopeProposal scope,
+            OpeningDraftInput input,
+            CancellationToken cancellationToken
+        )
+        {
+            if (sources is not null)
+                return await sources.ResolveProposalAsync(
+                    references,
+                    scope,
+                    input.CurrentDraft.Requirements,
+                    cancellationToken
+                );
+
+            // Evaluation graphs have no Hiring sources; refuse rather than review a selection-free rubric.
+            if (input.CurrentDraft.Requirements.Any(x => x.RevisionOverride is not null))
+                throw new InvalidOperationException(
+                    "Saved revision selections need Opening source resolution."
+                );
+
+            return references.ResolveProposalSource(scope);
         }
     }
 }

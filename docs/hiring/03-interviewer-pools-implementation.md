@@ -77,6 +77,14 @@ selection additionally requires Opening maintenance, but not registry maintenanc
 selected Opening type preserves its source-view checks. Organization roles bundle these grants
 through the existing administration UI. Technical administration and registry membership grant none.
 
+**Register people and add them to this Opening** is one server command, not a registration
+sequence followed by a pool save. It requires both registry and Opening maintenance and the pool
+version the selection was made against. The registrations, the pool change and their
+`interviewer.registered` and `opening.interviewer-pool-saved` audit entries commit in one
+transaction or not at all. A stale version or an ineligible person therefore leaves no partial
+registration, and the portal keeps the selection, shows the refusal and refreshes the pool for a
+retry. Someone registered in the meantime is reused without another registration entry.
+
 `IInterviewersService` separates registry, pool and history operations into corresponding service
 files. The aggregate mutates through `UpdateExpertise` and the pool through `ReplaceMembers`;
 application services own persistence. The owning Hiring context maps `interviewers` and
@@ -87,7 +95,13 @@ arrays have read-only public views. Opaque agent history/checkpoints are unaffec
 Writes commit business state and typed audit snapshots in the same transaction. Duplicate
 registrations, foreign/unavailable identities, invalid levels, stale versions and competing
 registrations are refused. New qualification assertions must match the current rubric fingerprint.
-Opening history retains its pool snapshots; profile history is separately paged and attributed.
+Opening history retains its pool snapshots: each member's identity, display name and active state,
+plus the resulting criterion coverage. Registry profile content (notes, technology labels and
+qualification context) stays in the separately paged, attributed profile history, which requires
+registry viewing. A pool snapshot follows the live pool read's audience: Opening history readers
+who cannot currently view the registry keep the `opening.interviewer-pool-saved` event, actor and
+time, but receive no details, so neither membership nor qualification-derived coverage reaches
+them. Revoking registry viewing also withholds earlier snapshots; stored audit is unchanged.
 
 Registry identities refer to Personnel records, independently of application-account linking.
 The current Hiring model is created directly by the module's initial migration, under the

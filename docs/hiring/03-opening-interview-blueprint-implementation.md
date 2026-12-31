@@ -52,7 +52,12 @@ The module owns its migration, tenant guards in both save paths and runtime gran
 
 The standalone blueprint agent receives the saved Opening requirements, saved blueprint,
 Background notes, current instruction and (on refinement) its latest pending proposal. Opening
-and rubric data are context rather than instructions. It may propose section objectives, ordering,
+and rubric data are context rather than instructions. Refinement resumes the working history and
+supplies that proposal only while the Opening source fingerprint is unchanged. After a source change,
+such as an unlinked rubric, it starts a fresh native session from the currently resolved and
+authorized Opening, so retained rubric text never reaches the provider again, even after the author
+loses criterion viewing. The visible transcript is retained but not replayed. It may propose
+section objectives, ordering,
 budgets and role handoffs; it cannot change criteria, select named participants/library questions,
 assess a candidate or publish content. A narrow edit preserves protected sections and unknown
 estimates. Saved Background notes change only through explicit human edits.

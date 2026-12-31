@@ -12,12 +12,22 @@ internal sealed record InterviewSessionSnapshot(
     string OpeningName,
     InterviewPreparation Preparation,
     string SourceVersion,
-    IReadOnlyList<InterviewCriterion> Criteria,
+    IReadOnlyList<InterviewCriterionSnapshot> Criteria,
     IReadOnlyList<InterviewParticipantIdentity> Participants
 )
 {
     public string OpeningDescription { get; init; } = "";
 }
+
+/// <summary>An Opening criterion's resolved rubric at session start, with the Opening's saved target,
+/// which can be stale for this rubric.</summary>
+internal sealed record InterviewCriterionSnapshot(
+    string Slug,
+    int Revision,
+    CriterionDraft Content,
+    string? OpeningTargetLevelKey,
+    string AssessmentNotes
+);
 
 internal sealed record InterviewParticipantIdentity(Guid PersonId, string DisplayName);
 
@@ -84,16 +94,7 @@ internal sealed class InterviewSession
             .Sections.Select(section => SessionSection.Create(session, section))
             .ToList();
         session.criteria = snapshot
-            .Criteria.Select(source =>
-                SessionCriterion.Create(
-                    session,
-                    source.Slug,
-                    source.Revision,
-                    source.Content,
-                    source.TargetLevelKey,
-                    source.AssessmentNotes
-                )
-            )
+            .Criteria.Select(source => SessionCriterion.Create(session, source))
             .ToList();
         session.participants = snapshot
             .Participants.Select(person =>
@@ -295,34 +296,40 @@ internal sealed class SessionCriterion
     public string Name { get; private set; } = "";
     public string Description { get; private set; } = "";
     public string? TargetLevelKey { get; private set; }
+    public string? UnresolvedTargetLevelKey { get; private set; }
     public string AssessmentNotes { get; private set; } = "";
     private List<SessionRubricLevel> levels = [];
     public IReadOnlyList<SessionRubricLevel> Levels => levels.AsReadOnly();
 
+    /// <remarks>Only an exact level of the retained rubric becomes the assessment target. A stale Opening
+    /// target stays visible as unresolved and is never compared; null still means no target.</remarks>
     internal static SessionCriterion Create(
         InterviewSession session,
-        string slug,
-        int revision,
-        CriterionDraft content,
-        string? targetLevelKey,
-        string notes
-    ) =>
-        new()
+        InterviewCriterionSnapshot source
+    )
+    {
+        var target = source.OpeningTargetLevelKey;
+        var resolved = target is not null && source.Content.Levels.Any(x => x.Key == target);
+
+        return new()
         {
             OrganizationId = session.OrganizationId,
             SessionId = session.Id,
-            Slug = slug,
-            Revision = revision,
-            Name = content.Name,
-            Description = content.Description,
-            TargetLevelKey = targetLevelKey,
-            AssessmentNotes = notes,
-            levels = content
-                .Levels.Select(
-                    (level, position) => SessionRubricLevel.Create(session, slug, level, position)
+            Slug = source.Slug,
+            Revision = source.Revision,
+            Name = source.Content.Name,
+            Description = source.Content.Description,
+            TargetLevelKey = resolved ? target : null,
+            UnresolvedTargetLevelKey = resolved ? null : target,
+            AssessmentNotes = source.AssessmentNotes,
+            levels = source
+                .Content.Levels.Select(
+                    (level, position) =>
+                        SessionRubricLevel.Create(session, source.Slug, level, position)
                 )
                 .ToList(),
         };
+    }
 }
 
 internal sealed class SessionRubricLevel

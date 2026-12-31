@@ -14,50 +14,42 @@ internal sealed class OpeningProposalApplication(
     CriterionSuggestionApplication criteria
 )
 {
+    /// <remarks><paramref name="reviewed"/> is the source snapshot shown with the proposal. Apply resolves the effective
+    /// rubric again under source locks and refuses a different one, so no target adopts a meaning that was not
+    /// reviewed. Throws <see cref="HiringConflictException"/> before any change when the proposal needs a new review.</remarks>
     internal async Task<OpeningProposalApplicationResult> ApplyAsync(
         OpeningAuthoringTarget target,
         OpeningConversationRow conversation,
+        OpeningSource reviewed,
         CancellationToken cancellationToken
     )
     {
         var proposal = conversation.Proposal ?? throw new HiringConflictException();
         var draft = target.Opening.ToDraft();
         var requirements = proposal.Requirements.ToList();
-        var source = target.Detail.Source;
+        var scale = conversation.RatingScale.ToArray();
         if (proposal.Scope is { } scope)
         {
             var references = new OpeningScopeReferences(
                 conversation.Catalogue,
                 conversation.TypeCatalogue
             );
-            source = references.ResolveProposalSource(scope);
-            var scale = conversation.RatingScale.ToArray();
-            OpeningProposalRules.Validate(proposal, source, scale);
             if (scope.OpeningType is { } selection)
-            {
-                var currentVersion = await definitionLocks.LockOpeningTypeForReadAsync(
-                    selection.Slug,
+                await EnsureObservedTypeAsync(
+                    draft,
+                    selection,
+                    references.ResolveProposalSource(scope),
                     cancellationToken
                 );
-                if (currentVersion != selection.ExpectedVersion)
-                    throw new HiringConflictException();
-                // A criterion draft can change without advancing the type aggregate's version.
-                var currentDraft = draft with
-                {
-                    OpeningType = new(selection.Slug, selection.Revision),
-                    AdditionalCriteria = [],
-                    // Compare the observed type itself; manual revision selections belong to this Opening.
-                    Requirements = [],
-                };
-                await sources.LockAsync([currentDraft], cancellationToken);
-                var currentSource = await sources.ResolveAsync(currentDraft, cancellationToken);
-                var observedSource = source with
-                {
-                    Criteria = source.Criteria.Where(x => x.IsInherited).ToArray(),
-                };
-                if (OpeningSources.Version(currentSource) != OpeningSources.Version(observedSource))
-                    throw new HiringConflictException();
-            }
+
+            // Saved selections resolve under the locks above, exactly as adoption keeps them.
+            var source = await sources.ResolveProposalAsync(
+                references,
+                scope,
+                draft.Requirements,
+                cancellationToken
+            );
+            EnsureReviewed(proposal, source, reviewed, scale);
 
             var applied = await criteria.ApplyAsync(
                 scope.AdditionalCriteria.Select(x => x.Criterion).ToArray(),
@@ -105,7 +97,7 @@ internal sealed class OpeningProposalApplication(
         }
         else
         {
-            OpeningProposalRules.Validate(proposal, source);
+            EnsureReviewed(proposal, target.Detail.Source, reviewed, scale);
         }
 
         var content = draft with
@@ -135,6 +127,53 @@ internal sealed class OpeningProposalApplication(
             cancellationToken
         );
         return new(detail, proposal);
+    }
+
+    /// <summary>Locks the proposed type and its criteria, then compares them with the observed revision.</summary>
+    private async Task EnsureObservedTypeAsync(
+        OpeningDraft draft,
+        OpeningTypeSuggestion selection,
+        OpeningSource observed,
+        CancellationToken cancellationToken
+    )
+    {
+        var currentVersion = await definitionLocks.LockOpeningTypeForReadAsync(
+            selection.Slug,
+            cancellationToken
+        );
+        if (currentVersion != selection.ExpectedVersion)
+            throw new HiringConflictException();
+
+        // A criterion draft can change without advancing the type aggregate's version.
+        var currentDraft = draft with
+        {
+            OpeningType = new(selection.Slug, selection.Revision),
+            AdditionalCriteria = [],
+            // Compare the observed type itself; manual revision selections belong to this Opening.
+            Requirements = [],
+        };
+        await sources.LockAsync([currentDraft], cancellationToken);
+        var currentSource = await sources.ResolveAsync(currentDraft, cancellationToken);
+        var observedType = observed with
+        {
+            Criteria = observed.Criteria.Where(x => x.IsInherited).ToArray(),
+        };
+        if (OpeningSources.Version(currentSource) != OpeningSources.Version(observedType))
+            throw new HiringConflictException();
+    }
+
+    /// <summary>Adopts only the exact rubric shown for review; a changed rubric needs a new review.</summary>
+    private static void EnsureReviewed(
+        OpeningProposal proposal,
+        OpeningSource source,
+        OpeningSource reviewed,
+        IReadOnlyList<RatingScaleLevel> scale
+    )
+    {
+        if (OpeningSources.Version(source) != OpeningSources.Version(reviewed))
+            throw new HiringConflictException();
+
+        OpeningProposalRules.Validate(proposal, source, scale);
     }
 }
 

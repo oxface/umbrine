@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.Hiring.InterviewContent;
@@ -8,17 +9,20 @@ namespace Umbrine.Hiring.InterviewContent;
 internal sealed class InterviewContentExclusions(
     HiringDbContext db,
     InterviewContentAuthorization authorization,
+    CriterionAuthorization criterionAuthorization,
+    InterviewContentSources sources,
     TimeProvider clock,
     InterviewContentLibraryLocks libraryLocks
 ) : IInterviewContentExclusions
 {
-    public async Task<PagedResult<InterviewContentExclusion>> ListAsync(
+    public async Task<PagedResult<InterviewContentExclusionEntry>> ListAsync(
         PageRequest page,
         string? criterionSlug,
         CancellationToken cancellationToken
     )
     {
         await authorization.EnsureCanViewContentAsync(cancellationToken);
+        var canViewCriteria = await criterionAuthorization.CanViewCriteriaAsync(cancellationToken);
         var query = db
             .InterviewContentExclusions.AsNoTracking()
             .Where(x => x.OwnerId == authorization.CurrentUserId);
@@ -33,7 +37,12 @@ internal sealed class InterviewContentExclusions(
             .Skip(page.Offset)
             .Take(page.PageSize)
             .ToArrayAsync(cancellationToken);
-        return new(rows.Select(x => x.ToDetail()).ToArray(), page.PageIndex, page.PageSize, count);
+        return new(
+            rows.Select(x => x.ToEntry(canViewCriteria)).ToArray(),
+            page.PageIndex,
+            page.PageSize,
+            count
+        );
     }
 
     public async Task ExcludeAsync(
@@ -54,6 +63,9 @@ internal sealed class InterviewContentExclusions(
             x => x.ItemId == item.Id && x.Number == (item.DraftNumber ?? item.PublishedNumber),
             cancellationToken
         );
+
+        // Snapshot only what the ordinary revision reader would return to this author.
+        await sources.ResolveAsync(revision.ToDraft(), cancellationToken);
         if (
             !await db.InterviewContentExclusions.AnyAsync(
                 x => x.OwnerId == authorization.CurrentUserId && x.ItemId == item.Id,

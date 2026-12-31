@@ -3,7 +3,7 @@ import type { components } from '@umbrine/api-client/schema';
 export { ApiError } from '@umbrine/api-client';
 export type ContentItem = components['schemas']['InterviewContentDetail'];
 export type Batch = components['schemas']['InterviewContentBatch'];
-export type Exclusion = components['schemas']['InterviewContentExclusion'];
+export type Exclusion = components['schemas']['InterviewContentExclusionEntry'];
 export type Kind = components['schemas']['InterviewContentKind'];
 export type ContentText = components['schemas']['InterviewContentText'];
 export type Draft = components['schemas']['InterviewContentDraft'];

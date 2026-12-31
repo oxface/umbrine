@@ -18,6 +18,11 @@ linked Umbrine account. Source Criterion/Opening type viewing remains separately
 Technical administrators and coordinators do not implicitly receive review authority. Review does
 not change an Opening's authoring version, grant maintenance or publish reusable definitions.
 
+Preparation reads, team assignment and review resolve only the assigned coordinator and reviewer
+through `IPersonnelDirectory`, including their linked accounts' current membership. The team picker
+searches, filters available people and pages in Personnel persistence, so neither path loads the
+organization's whole directory.
+
 TanStack Form owns the assignment/comment state; shared Base UI controls, query feedback and the
 unsaved-change guard provide interaction. Preparation refreshes every ten seconds. A review form
 pins the observed setup rather than silently accepting background changes. Review current setup

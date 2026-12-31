@@ -9,6 +9,10 @@ publication and copying. [Assessment behavior](02-assessment.md) owns business s
 The candidate case's Interviews tab starts from current, explicitly saved preparation. The session
 retains candidate/Opening names and description, preparation version, section order/text/budgets,
 participant assignments, published material revisions and criterion/target/rubric snapshots.
+A snapshotted target is always an exact level key of the retained rubric. An Opening target that
+the retained rubric does not define, such as one kept for review after a revision, type or live
+draft change, is retained separately as unresolved. The workspace shows it for review; report
+comparisons, below-target findings and report assistance never use it. It does not block starting.
 Later source edits do not rewrite it; archived published material remains referencable. One case
 can have several explicitly started standalone sessions. Starting from a candidate workflow
 activity attaches its session in the start transaction and shares the saved plan with the

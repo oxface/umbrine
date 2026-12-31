@@ -93,13 +93,16 @@ public sealed record SaveOpeningDraft(
     string ExpectedSourceVersion
 );
 
+/// <summary>One attributable event in an Opening's history.</summary>
+/// <param name="Details">The event snapshot, or <see langword="null"/> when the caller may see that the event
+/// happened but lacks the separate permission that guards its recorded content.</param>
 public sealed record OpeningHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
     string ActorId,
     string Action,
     int SchemaVersion,
-    JsonElement Details
+    JsonElement? Details
 );
 
 /// <summary>Owns organization-scoped Opening preparation, its live source revisions and audit history.</summary>
@@ -122,6 +125,11 @@ public interface IOpeningsService
         SaveOpeningDraft request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Pages the Opening's attributable history, newest first.</summary>
+    /// <remarks>Requires Opening, criterion and Opening-type viewing. Interviewer-pool events keep their event,
+    /// actor and time for every Opening history reader, but carry details only when the caller can currently
+    /// view the interviewer registry, like the live pool read.</remarks>
     Task<PagedResult<OpeningHistoryEntry>> GetHistoryAsync(
         string slug,
         PageRequest page,

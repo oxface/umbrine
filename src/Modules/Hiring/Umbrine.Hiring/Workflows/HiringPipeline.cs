@@ -258,17 +258,30 @@ internal sealed class HiringPipeline(
                     return row;
 
                 row.CheckVersion(request.ExpectedVersion);
-                var view = await ProjectAsync(consideration, row, access, cancellationToken);
+                // The projection, the stale check and the recorded basis share one correction read.
+                var correction = await corrections.FindAsync(row, cancellationToken);
+                var view = await ProjectAsync(
+                    consideration,
+                    row,
+                    access,
+                    correction,
+                    cancellationToken
+                );
                 if (!view.AvailableActions.Contains(request.Action))
                     throw new HiringValidationException("hiring.workflow.action-unavailable");
+
+                var (evidenceVersion, evidenceIds) = reviewingCorrection
+                    ? (correction!.EvidenceVersion, correction.Publications)
+                    : (view.EvidenceVersion, view.Reports.Select(x => x.PublicationId).ToArray());
                 if (
                     (
                         request.Action
                         is HiringPipelineAction.Approve
                             or HiringPipelineAction.Advance
                             or HiringPipelineAction.KeepPriorDecision
+                            or HiringPipelineAction.DeclineAfterCorrection
                     )
-                    && view.EvidenceVersion != request.EvidenceVersion
+                    && evidenceVersion != request.EvidenceVersion
                 )
                     throw new HiringConflictException();
 
@@ -289,15 +302,7 @@ internal sealed class HiringPipeline(
                     row.SnapshotHireIdentity(identity.Name, identity.Email);
                 }
 
-                row.Record(
-                    request,
-                    actor,
-                    clock.GetUtcNow(),
-                    view.EvidenceVersion,
-                    reviewingCorrection
-                        ? (await corrections.FindAsync(row, cancellationToken))!.Publications
-                        : view.Reports.Select(x => x.PublicationId).ToArray()
-                );
+                row.Record(request, actor, clock.GetUtcNow(), evidenceVersion, evidenceIds);
                 audit.Stage(
                     "consideration",
                     consideration.Id,
@@ -355,6 +360,21 @@ internal sealed class HiringPipeline(
         Consideration consideration,
         HiringPipelineCase row,
         ConsiderationAccess access,
+        CancellationToken cancellationToken
+    ) =>
+        await ProjectAsync(
+            consideration,
+            row,
+            access,
+            await corrections.FindAsync(row, cancellationToken),
+            cancellationToken
+        );
+
+    private async Task<HiringPipelineDetail> ProjectAsync(
+        Consideration consideration,
+        HiringPipelineCase row,
+        ConsiderationAccess access,
+        PendingWorkflowCorrection? correction,
         CancellationToken cancellationToken
     )
     {
@@ -496,7 +516,6 @@ internal sealed class HiringPipeline(
             screeningReview is { IsBasisChanged: false },
             approvals
         );
-        var correction = await corrections.FindAsync(row, cancellationToken);
         if (correction is not null)
         {
             actions.RemoveAll(action =>

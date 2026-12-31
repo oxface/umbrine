@@ -7,6 +7,7 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings.Authoring;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.Persistence;
@@ -19,6 +20,7 @@ internal sealed class OpeningsService(
     OpeningSources sources,
     CriterionAuthorization criterionAuthorization,
     OpeningTypeAuthorization typeAuthorization,
+    InterviewerAuthorization interviewerAuthorization,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : IOpeningsService, IOpeningAuthoring
@@ -107,7 +109,7 @@ internal sealed class OpeningsService(
         )
             throw new HiringValidationException("hiring.opening.code-in-use");
 
-        opening.Save(request.Content);
+        opening.Save(request.Content, source);
         var detail = ToDetail(opening, source);
         StageHistory(opening, detail, "opening.draft-saved");
         await SaveChangesAsync(cancellationToken);
@@ -137,6 +139,9 @@ internal sealed class OpeningsService(
             .Skip(offset)
             .Take(page.PageSize)
             .ToArrayAsync(cancellationToken);
+
+        // Pool snapshots follow the live pool read's audience, not the broader Opening-history one.
+        var withholdsPool = !await interviewerAuthorization.CanViewAsync(cancellationToken);
         return new(
             rows.Select(x => new OpeningHistoryEntry(
                     x.Id,
@@ -144,7 +149,9 @@ internal sealed class OpeningsService(
                     x.ActorKey!,
                     x.Action,
                     x.SchemaVersion,
-                    x.Details
+                    withholdsPool && x.Action == InterviewerAuthorization.PoolHistoryAction
+                        ? null
+                        : x.Details
                 ))
                 .ToArray(),
             page.PageIndex,
@@ -173,8 +180,9 @@ internal sealed class OpeningsService(
         await authorization.EnsureCanMaintainOpeningsAsync(cancellationToken);
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Opening adoption requires a transaction.");
-        await sources.ResolveAsync(content, cancellationToken);
-        target.Opening.Save(content with { Code = target.Opening.Code });
+        // The adopted draft's effective rubric, under the caller's source locks, decides its targets.
+        var source = await sources.ResolveAsync(content, cancellationToken);
+        target.Opening.Save(content with { Code = target.Opening.Code }, source);
         var detail = await GetDetailAsync(target.Opening, cancellationToken);
         StageHistory(target.Opening, detail, "opening.proposal-applied", conversationId);
         await SaveChangesAsync(cancellationToken);
