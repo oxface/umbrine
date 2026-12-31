@@ -11,7 +11,7 @@ Shared product behavior, admission/availability and cross-application convention
 | [02-organizations-and-access.md](02-organizations-and-access.md) | Organizations, independent controls, membership suspension/readmission and wind-down |
 | [02-foundation-acceptance.md](02-foundation-acceptance.md) | Working acceptance criteria for registration, organization creation/admission, personal invitations, initial grants and separate business authority, roles, Personnel linking and independent availability/funding |
 | [02-personal-work.md](02-personal-work.md) | Inbox, responsibility readiness, notifications and reminders |
-| [02-data-and-content.md](02-data-and-content.md) | Attachments, required baseline imports/repeat corrections and IMP acceptance cases, export direction, definition history and removal |
+| [02-data-and-content.md](02-data-and-content.md) | Attachments, required baseline imports/repeat corrections and IMP acceptance cases, export rules, definition history and removal |
 | [02-ai-assistance.md](02-ai-assistance.md) | Core AI direction, manual/AI-assisted authoring, saved context, refinement/resumption, private dialogue, human authority and inference privacy/funding |
 | [02-shared-conventions.md](02-shared-conventions.md) | Interaction, contextual people selection, independent assessments, language, calendars, views, service and audit expectations |
 | [02-product-help.md](02-product-help.md) | Dedicated global Markdown Help slice, shared catalogue/reader, contextual controls, article ownership and acceptance |

@@ -21,6 +21,26 @@ Use the same source key to change a previously imported profile. Omitted profile
 are, and existing draft edits must be reviewed before importing changes. Account links stay under
 the **Application account** tab. Imported changes appear in the person's History.
 
+## Export people to CSV {#export}
+
+With **Manage people**, choose **Export all people (CSV)** in **People** to download one file. It
+has one row for each person with a recorded profile: an ID, the source key from the import if there
+is one, the name and the contact email.
+
+The file always holds all of these people. Search, filters and hidden columns do not change it.
+These are left out:
+
+- Draft changes that were not applied. The file shows the last recorded values.
+- People whose profile was never applied.
+
+A value that starts with a character such as `=` or `+` gets a leading apostrophe, so that a
+spreadsheet does not run it as a formula. One file holds up to 5,000 people. Above that, no file
+is created. You cannot import the exported file again. Use the [import template](#help-import) instead.
+
+The file contains personal data. After the download, Umbrine cannot protect, correct or delete it.
+Keep it where only the right people can open it, share it only when necessary and delete it when
+you no longer need it. Umbrine records who exported people and when, but not the content.
+
 ## Import verified employment {#employment-import}
 
 Use bulk employment import to import employment start dates for existing employees. To bulk

@@ -130,15 +130,44 @@ These expected outcomes exercise the selected baseline/import-correction directi
 
 These cases do not expand the separately scoped [Hiring content transfer](../hiring/02-v1-scope.md#internal-workflow-and-deferred-direction), historical/in-flight migration or export implementation. The owning open questions retain exact supported corrections and operational/error-repair behavior.
 
-## Export direction and pending research
+## Exports
 
-Reading results within Umbrine is sufficient initially; broad export implementation is not a launch prerequisite. Establish a finite file-format direction early: CSV for structured imports and tabular exports; Markdown for selected readable record/report exports later; TXT/Markdown and extracted PDF/DOCX text for inference sources. PDF/DOCX report generation, native spreadsheets and additional structured interchange formats are not selected.
+Reading results within Umbrine is sufficient initially. An export is added when someone needs it, and it is not a condition for launch. The first one is [people profiles](../personnel/03-people-implementation.md#people-export).
 
-The export direction is a consistent action on business lists and relevant record forms: CSV for intentionally designed datasets, optionally authored Markdown presentation for a record/result. A complex export may be a package of related CSV files with explicit reference fields. Umbrine defines these structures and evolves them through customer feedback. This is a product convention to investigate, not a requirement to automatically serialize every object graph or deliver every export in the first release. Sharing an export format does not automatically promise that all exports can be reimported without conversion.
+Use CSV for tables. Markdown for selected readable records comes later. PDF and DOCX reports, native spreadsheets and other structured formats are not selected.
 
-Add an early export-capabilities research slice covering common UI behavior, module ownership of exported fields/relationships, access-controlled rows and fields, list filter/page semantics, source identifiers, compatibility with supported import templates and readable Markdown outputs. Select the smallest useful convention through concrete examples; no universal export engine is chosen.
+### Export rules
 
-Export research is planned, not completed. It does not make broad export implementation a launch prerequisite.
+These rules apply to every export. The owning module implements them for its own datasets; there is no universal export engine and no general report builder.
+
+1. **Dataset.** The owning module defines a name, a version and a fixed list of columns. It designs the dataset on purpose instead of serializing an object. Hidden columns, column order and sorting on the screen do not change it.
+2. **Rows.** The file holds every row the caller may read, not the visible page. Search and filters do not apply, and the button says so, as in "Export all people". A value that defines the dataset, such as the month of a report, does apply.
+3. **Authority.** The caller needs permission to read every exported row and field. The module may demand a stronger existing permission. The server checks it, also when the button is hidden. There is no separate export permission.
+4. **Record.** Each export writes one history event in the owning module: who, when, organization, dataset and version, parameters and number of rows. The event never holds the content. It is committed before the file is sent, and without it there is no file. A refused export writes no event.
+5. **Identifiers.** Each row has the record's ID, and its import source key when it has one. A reference to another record uses the same two columns, and a readable name where the caller may read it. Rule 3 applies to these columns too.
+6. **No import promise.** An export does not promise that its file can be imported again. Its header differs from every [import template](#import-and-onboarding), so the import refuses it instead of creating duplicates.
+7. **Size.** An export is one request without a background job. Above 5,000 rows the server refuses with a clear error. It never cuts the file silently.
+
+A complex export may later become several related CSV files with reference fields.
+
+### Who may export what
+
+| Dataset | Personal data | Authority | Status |
+| --- | --- | --- | --- |
+| People profiles | Name, contact email | **Manage people** | Available |
+| Reporting coverage of a month | Name, worked hours, absence hours | At least **View reporting coverage**, decided with that export | Later |
+| Project assignments | Name, project, period | At least **Manage project assignments and teams**, decided with that export | Later |
+| Candidates, reviews, HR cases, absence reasons | Sensitive | Nobody. Each needs its own decision | Not planned |
+
+After the download, Umbrine cannot protect, correct or delete the file. The Help article of each export says so.
+
+### CSV format
+
+- UTF-8 with a byte order mark, commas, CRLF line ends, and quotes where a value needs them.
+- English `snake_case` headers and stable codes for states, independent of the display language. Yes/no values are `true` and `false`.
+- Dates as `YYYY-MM-DD`, timestamps in UTC, and decimals with a point.
+- A text value that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, because a spreadsheet could run it as a formula. Numbers and dates written by the server stay as they are.
+- The file name is `umbrine-<dataset>-<date>.csv` with the UTC date. It never names a person or an organization.
 
 ## Historical definitions and removal
 
@@ -150,4 +179,4 @@ The owning module defines removal eligibility and reports whether removal delete
 
 ## Open questions
 
-Upload formats/limits and extraction variants, timing and correction behavior remain detailed design. Repeat-import correction and omitted-row behavior are agreed [above](#repeat-imports-and-corrections); exact supported corrections, import columns, related datasets, cross-file dependencies, transaction/batch boundaries and operational ownership remain undecided. Export research must establish concrete datasets, filters/page semantics, field/row permissions, identifiers and supported import compatibility before selecting a shared convention.
+Upload formats/limits and extraction variants, timing and correction behavior remain detailed design. Repeat-import correction and omitted-row behavior are agreed [above](#repeat-imports-and-corrections); exact supported corrections, import columns, related datasets, cross-file dependencies, transaction/batch boundaries and operational ownership remain undecided.
