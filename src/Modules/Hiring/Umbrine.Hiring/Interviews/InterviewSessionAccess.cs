@@ -43,6 +43,18 @@ internal sealed class InterviewSessionAccess(
             ?? throw new InterviewSessionNotFoundException();
     }
 
+    /// <summary>Finds a visible session without reading its content into the change tracker.</summary>
+    internal async Task<Guid> GetIdAsync(string slug, CancellationToken cancellationToken)
+    {
+        var personIds = await SharedPersonIdsAsync(cancellationToken);
+        return await InterviewSessionQueries
+            .Visible(db, CurrentUserId, personIds)
+            .Where(x => x.Slug == slug)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new InterviewSessionNotFoundException();
+    }
+
     internal async Task<bool> CanManageAsync(
         InterviewSession session,
         CancellationToken cancellationToken

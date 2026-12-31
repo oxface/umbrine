@@ -1,9 +1,12 @@
+using System.Data.Common;
 using System.Text.Json;
 using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Gloaming.Conversations.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Contracts.Interviews;
@@ -580,22 +583,418 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
         Assert.Equal("Edited again", (await reports.GetAsync(slug, Token)).Content.Summary);
     }
 
-    [Fact]
-    public async Task InterviewReport_ConcurrentSameAuthorSaves_AcceptsOneDraftVersion()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterviewReport_IndependentAuthorsOverlap_StoresBothDrafts(bool hasSavedDraft)
     {
         var (data, slug) = await PrepareAsync();
-        InterviewReportDetail initial;
-        await using (var scope = fixture.Services(data.Data.Owner, data.Data.Organization))
-            initial = await scope.GetRequiredService<IInterviewReports>().GetAsync(slug, Token);
-
-        async Task<bool> SaveAsync(string summary)
+        (Guid UserId, string Name)[] authors =
+        [
+            (data.Data.Owner, "Organizer"),
+            (data.Interviewer, "Participant"),
+        ];
+        var reports = new List<InterviewReportDetail>();
+        foreach (var (userId, name) in authors)
         {
-            await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+            if (hasSavedDraft)
+                Assert.True(
+                    await SaveDraftAsync(
+                        data,
+                        userId,
+                        slug,
+                        await ReadAsync(data, userId, slug),
+                        $"{name} first draft"
+                    )
+                );
+
+            reports.Add(await ReadAsync(data, userId, slug));
+        }
+
+        var meeting = new SaveMeeting(authors.Length);
+        var accepted = await meeting.OverlapAsync(
+            authors
+                .Zip(reports, (author, report) =>
+                    SaveDraftAsync(
+                        data,
+                        author.UserId,
+                        slug,
+                        report,
+                        $"{author.Name} overlapping draft",
+                        meeting.Join
+                    )
+                )
+                .ToArray()
+        );
+
+        Assert.Empty(meeting.RefusalStates);
+        Assert.All(accepted, Assert.True);
+        foreach (var (userId, name) in authors)
+        {
+            var report = await ReadAsync(data, userId, slug);
+            Assert.Equal(hasSavedDraft ? 2 : 1, report.Version);
+            Assert.Equal($"{name} overlapping draft", report.Content.Summary);
+            await AssertHistoryAsync(
+                data,
+                userId,
+                slug,
+                hasSavedDraft
+                    ? [$"{name} first draft", $"{name} overlapping draft"]
+                    : [$"{name} overlapping draft"]
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterviewReport_ConcurrentSameAuthorSaves_AcceptsOneDraftVersion(
+        bool hasSavedDraft
+    )
+    {
+        var (data, slug) = await PrepareAsync();
+        var author = data.Data.Owner;
+        var initial = await ReadAsync(data, author, slug);
+        if (hasSavedDraft)
+        {
+            Assert.True(await SaveDraftAsync(data, author, slug, initial, "First draft"));
+            initial = await ReadAsync(data, author, slug);
+        }
+
+        string[] summaries = ["First tab", "Second tab"];
+        var meeting = new SaveMeeting(summaries.Length);
+        var accepted = await meeting.OverlapAsync(
+            summaries
+                .Select(summary =>
+                    SaveDraftAsync(data, author, slug, initial, summary, meeting.Join)
+                )
+                .ToArray()
+        );
+
+        Assert.Single(accepted, stored => stored);
+        var winner = summaries[Array.IndexOf(accepted, true)];
+        var report = await ReadAsync(data, author, slug);
+        Assert.Equal(initial.Version + 1, report.Version);
+        Assert.Equal(winner, report.Content.Summary);
+        await AssertHistoryAsync(
+            data,
+            author,
+            slug,
+            hasSavedDraft ? ["First draft", winner] : [winner]
+        );
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InterviewReport_OwnNotesChangeBeforeLocks_RefusesSave(
+        bool hasSavedNotes,
+        bool afterSessionLock
+    )
+    {
+        var (data, slug) = await PrepareAsync();
+        var author = data.Interviewer;
+        if (hasSavedNotes)
+            await SaveNotesAsync(0, "Notes the author saw");
+
+        var report = await ReadAsync(data, author, slug);
+        var change = new ChangeDuringSave(
+            afterSessionLock ? DraftSaveMoment.BeforeNotesLock : DraftSaveMoment.BeforeTransaction,
+            () => SaveNotesAsync(hasSavedNotes ? 1 : 0, "Notes from another tab")
+        );
+        var accepted = await SaveDraftAsync(
+            data,
+            author,
+            slug,
+            report,
+            "Draft from the old notes",
+            services => Intercept(services, change)
+        );
+
+        Assert.True(change.IsMade);
+        Assert.False(accepted);
+        var current = await ReadAsync(data, author, slug);
+        Assert.Equal(0, current.Version);
+        Assert.Equal("Notes from another tab", current.Notes.GeneralNotes);
+        await AssertHistoryAsync(data, author, slug, []);
+
+        async Task SaveNotesAsync(int version, string text)
+        {
+            await using var scope = fixture.Services(author, data.Data.Organization);
+            await scope
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(slug, new(version, text, []), Token);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterviewReport_MethodChangesBeforeLocks_RefusesSave(bool isPersonal)
+    {
+        var (data, slug) = await PrepareAsync();
+        var author = data.Data.Owner;
+        await SaveMethodAsync(0, "Method the author saw");
+        var report = await ReadAsync(data, author, slug);
+        var change = new ChangeDuringSave(DraftSaveMoment.BeforeTransaction, () =>
+            SaveMethodAsync(1, "Method from another tab")
+        );
+        var accepted = await SaveDraftAsync(
+            data,
+            author,
+            slug,
+            report,
+            "Draft from the old method",
+            services => Intercept(services, change)
+        );
+
+        Assert.True(change.IsMade);
+        Assert.False(accepted);
+        Assert.Equal(0, (await ReadAsync(data, author, slug)).Version);
+
+        async Task SaveMethodAsync(int version, string instructions)
+        {
+            await using var scope = fixture.Services(author, data.Data.Organization);
+            var methods = scope.GetRequiredService<IInterviewMethods>();
+            if (isPersonal)
+                await methods.SavePersonalAsync(new(version, instructions), Token);
+            else
+                await methods.SaveOrganizationAsync(new(version, instructions), Token);
+        }
+    }
+
+    [Fact]
+    public async Task InterviewReport_OtherTabRemovesMissingEvidenceDuringSave_RefusesSaveAsConflict()
+    {
+        var (data, slug) = await PrepareAsync();
+        var author = data.Data.Owner;
+        var evidenceId = Guid.NewGuid();
+        await SaveNotesAsync(0, [new(evidenceId, "tech", null, null, "Selected observation")]);
+        var initial = await ReadAsync(data, author, slug);
+        Assert.Equal([evidenceId], initial.Sources.EvidenceIds);
+        Assert.True(await SaveDraftAsync(data, author, slug, initial, "First draft"));
+
+        // The draft still selects the observation that the notes no longer contain.
+        await SaveNotesAsync(1, []);
+        var report = await ReadAsync(data, author, slug);
+        var change = new ChangeDuringSave(DraftSaveMoment.AfterReportRead, async () =>
+            Assert.True(
+                await SaveDraftAsync(
+                    data,
+                    author,
+                    slug,
+                    report with
+                    {
+                        Sources = report.Sources with { EvidenceIds = [] },
+                    },
+                    "Draft without the observation"
+                )
+            )
+        );
+        var accepted = await SaveDraftAsync(
+            data,
+            author,
+            slug,
+            report,
+            "Draft with the observation",
+            services => Intercept(services, change)
+        );
+
+        Assert.True(change.IsMade);
+        Assert.False(accepted);
+        var current = await ReadAsync(data, author, slug);
+        Assert.Equal(report.Version + 1, current.Version);
+        Assert.Empty(current.Sources.EvidenceIds);
+        await AssertHistoryAsync(
+            data,
+            author,
+            slug,
+            ["First draft", "Draft without the observation"]
+        );
+
+        async Task SaveNotesAsync(int version, InterviewEvidence[] evidence)
+        {
+            await using var scope = fixture.Services(author, data.Data.Organization);
+            await scope
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(slug, new(version, "Own notes", evidence), Token);
+        }
+    }
+
+    [Fact]
+    public async Task InterviewReport_UncommittedClockChange_WaitsAndStoresDraft()
+    {
+        var (data, slug) = await PrepareAsync();
+        var report = await ReadAsync(data, data.Interviewer, slug);
+        var hold = new CommitHold();
+        var clock = StartClockAsync(data, slug, services => Intercept(services, hold));
+
+        var save = await hold.OverlapAsync(fixture.SetupConnectionString, clock, () =>
+            SaveDraftAsync(data, data.Interviewer, slug, report, "Draft during the clock")
+        );
+
+        Assert.Equal(InterviewClockStatus.Running, (await clock).Timing.Status);
+        Assert.True(await save);
+        var current = await ReadAsync(data, data.Interviewer, slug);
+        Assert.Equal("Draft during the clock", current.Content.Summary);
+        Assert.False(current.IsSourceChanged);
+        Assert.Equal(InterviewClockStatus.Running, current.Interview.Timing.Status);
+    }
+
+    [Fact]
+    public async Task InterviewReport_ClockChangeDuringUncommittedSave_WaitsAndStoresBoth()
+    {
+        var (data, slug) = await PrepareAsync();
+        var report = await ReadAsync(data, data.Interviewer, slug);
+        var hold = new CommitHold();
+        var save = SaveDraftAsync(
+            data,
+            data.Interviewer,
+            slug,
+            report,
+            "Draft before the clock",
+            services => Intercept(services, hold)
+        );
+
+        var clock = await hold.OverlapAsync(fixture.SetupConnectionString, save, () =>
+            StartClockAsync(data, slug)
+        );
+
+        Assert.True(await save);
+        Assert.Equal(InterviewClockStatus.Running, (await clock).Timing.Status);
+        var current = await ReadAsync(data, data.Interviewer, slug);
+        Assert.Equal("Draft before the clock", current.Content.Summary);
+        Assert.False(current.IsSourceChanged);
+    }
+
+    [Fact]
+    public async Task InterviewReport_UncommittedSharingWithdrawal_WaitsAndFindsNoInterview()
+    {
+        var (data, slug) = await PrepareAsync();
+        var report = await ReadAsync(data, data.Interviewer, slug);
+        var hold = new CommitHold();
+        var withdrawal = ShareAsync(false, services => Intercept(services, hold));
+
+        var save = await hold.OverlapAsync(fixture.SetupConnectionString, withdrawal, () =>
+            SaveDraftAsync(data, data.Interviewer, slug, report, "Draft without access")
+        );
+
+        await withdrawal;
+        await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() => save);
+
+        // Sharing again shows that the refused save stored nothing.
+        await ShareAsync(true);
+        Assert.Equal(0, (await ReadAsync(data, data.Interviewer, slug)).Version);
+        await AssertHistoryAsync(data, data.Interviewer, slug, []);
+
+        async Task ShareAsync(bool isShared, Action<IServiceCollection>? configureServices = null)
+        {
+            await using var owner = fixture.Services(
+                data.Data.Owner,
+                data.Data.Organization,
+                configureServices: configureServices
+            );
+            var sessions = owner.GetRequiredService<IInterviewSessions>();
+            var session = await sessions.GetAsync(slug, Token);
+            await sessions.ShareAsync(slug, new(data.PersonId, isShared, session.Version), Token);
+        }
+    }
+
+    [Fact]
+    public async Task InterviewReport_PublicationDuringSave_RefusesSaveAndKeepsPublishedResult()
+    {
+        var (data, slug) = await PrepareAsync();
+        var author = data.Data.Owner;
+        await using var scope = fixture.Services(author, data.Data.Organization);
+        var initial = await ReadAsync(data, author, slug);
+        var draft = await scope
+            .GetRequiredService<IInterviewReports>()
+            .SaveAsync(
+                slug,
+                Save(initial, "Reviewed assessment") with
+                {
+                    OverallRating = InterviewOverallRating.StrongYes,
+                },
+                Token
+            );
+        var meeting = new SaveMeeting(1);
+        var save = SaveDraftAsync(data, author, slug, draft, "Late edit", meeting.Join);
+        await meeting.WaitForArrivalsAsync();
+
+        var completions = scope.GetRequiredService<IInterviewReportCompletions>();
+        var published = await completions.CompleteAsync(
+            slug,
+            new(draft.Version, draft.SourceVersion),
+            Token
+        );
+        Assert.False(save.IsCompleted);
+        meeting.Release();
+
+        Assert.False(await save);
+        var current = await ReadAsync(data, author, slug);
+        Assert.Equal(InterviewReportState.Completed, current.State);
+        Assert.Equal(published.Version, current.Version);
+        Assert.Equal("Reviewed assessment", current.Content.Summary);
+        var completion = await completions.GetAsync(slug, published.LatestCompletion!.Id, Token);
+        Assert.Equal("Reviewed assessment", completion.Content.Summary);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterviewReport_ApplyDuringSave_RefusesOnlyTheSameAuthor(bool isSameAuthor)
+    {
+        var (data, slug) = await PrepareAsync();
+        var applying = data.Data.Owner;
+        var saving = isSameAuthor ? applying : data.Interviewer;
+        InterviewReportConversation proposal;
+        await using (var scope = fixture.Services(applying, data.Data.Organization))
+            proposal = await scope
+                .GetRequiredService<IInterviewReportConversations>()
+                .GenerateProposalAsync(slug, new(0, ""), Token);
+
+        var report = await ReadAsync(data, saving, slug);
+        var meeting = new SaveMeeting(2);
+        var accepted = await meeting.OverlapAsync(
+            SaveDraftAsync(data, saving, slug, report, "Typed draft", meeting.Join),
+            ApplyAsync()
+        );
+
+        var saved = await ReadAsync(data, saving, slug);
+        var applied = await ReadAsync(data, applying, slug);
+        if (isSameAuthor)
+        {
+            Assert.Single(accepted, stored => stored);
+            Assert.Equal(
+                accepted[0] ? "Typed draft" : proposal.Proposal!.Summary,
+                saved.Content.Summary
+            );
+        }
+        else
+        {
+            Assert.Empty(meeting.RefusalStates);
+            Assert.All(accepted, Assert.True);
+            Assert.Equal("Typed draft", saved.Content.Summary);
+            Assert.Equal(proposal.Proposal!.Summary, applied.Content.Summary);
+        }
+
+        Assert.Equal(1, saved.Version);
+        Assert.Equal(1, applied.Version);
+
+        async Task<bool> ApplyAsync()
+        {
+            await using var scope = fixture.Services(
+                applying,
+                data.Data.Organization,
+                configureServices: meeting.Join
+            );
             try
             {
                 await scope
-                    .GetRequiredService<IInterviewReports>()
-                    .SaveAsync(slug, Save(initial, summary), Token);
+                    .GetRequiredService<IInterviewReportConversations>()
+                    .ApplyProposalAsync(slug, proposal.Id, new(0, proposal.Version), Token);
                 return true;
             }
             catch (HiringConflictException)
@@ -603,10 +1002,228 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
                 return false;
             }
         }
+    }
 
-        Assert.Single(await Task.WhenAll(SaveAsync("First"), SaveAsync("Second")), success =>
-            success
+    private async Task<InterviewReportDetail> ReadAsync(
+        InterviewSessionTests.Workspace data,
+        Guid author,
+        string slug
+    )
+    {
+        await using var scope = fixture.Services(author, data.Data.Organization);
+        return await scope.GetRequiredService<IInterviewReports>().GetAsync(slug, Token);
+    }
+
+    private async Task<bool> SaveDraftAsync(
+        InterviewSessionTests.Workspace data,
+        Guid author,
+        string slug,
+        InterviewReportDetail report,
+        string summary,
+        Action<IServiceCollection>? configureServices = null
+    )
+    {
+        await using var scope = fixture.Services(
+            author,
+            data.Data.Organization,
+            configureServices: configureServices
         );
+        try
+        {
+            await scope
+                .GetRequiredService<IInterviewReports>()
+                .SaveAsync(slug, Save(report, summary), Token);
+            return true;
+        }
+        catch (HiringConflictException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<InterviewSessionDetail> StartClockAsync(
+        InterviewSessionTests.Workspace data,
+        string slug,
+        Action<IServiceCollection>? configureServices = null
+    )
+    {
+        await using var owner = fixture.Services(
+            data.Data.Owner,
+            data.Data.Organization,
+            configureServices: configureServices
+        );
+        var session = await owner.GetRequiredService<IInterviewSessions>().GetAsync(slug, Token);
+        return await owner
+            .GetRequiredService<IInterviewSessionConduct>()
+            .ChangeClockAsync(
+                slug,
+                new(session.Version, InterviewClockAction.Start, "intro", null),
+                Token
+            );
+    }
+
+    /// <summary>Requires exactly one history entry for each accepted save, with its summary.</summary>
+    private async Task AssertHistoryAsync(
+        InterviewSessionTests.Workspace data,
+        Guid author,
+        string slug,
+        string[] acceptedSummaries
+    )
+    {
+        await using var scope = fixture.Services(author, data.Data.Organization);
+        var history = await scope
+            .GetRequiredService<IInterviewReports>()
+            .GetHistoryAsync(slug, new(), Token);
+        Assert.Equal(acceptedSummaries.Length, history.TotalCount);
+        Assert.Equal(
+            acceptedSummaries,
+            history
+                .Items.OrderBy(entry => entry.Details.GetProperty("Version").GetInt64())
+                .Select(entry =>
+                    entry.Details.GetProperty("Content").GetProperty("Summary").GetString()
+                )
+        );
+    }
+
+    private static void Intercept(IServiceCollection services, IInterceptor interceptor) =>
+        services.ConfigureDbContext<HiringDbContext>(options =>
+            options.AddInterceptors(interceptor)
+        );
+
+    private enum DraftSaveMoment
+    {
+        BeforeTransaction = 1,
+        BeforeNotesLock = 2,
+        AfterReportRead = 3,
+    }
+
+    /// <summary>Commits another change once, at a chosen moment of a draft save.</summary>
+    private sealed class ChangeDuringSave(DraftSaveMoment moment, Func<Task> change)
+        : DbCommandInterceptor,
+            IDbTransactionInterceptor
+    {
+        internal bool IsMade { get; private set; }
+
+        public async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection,
+            TransactionStartingEventData eventData,
+            InterceptionResult<DbTransaction> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            await MakeAtAsync(DraftSaveMoment.BeforeTransaction);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (
+                command.CommandText.Contains("hiring.interview_notes", StringComparison.Ordinal)
+                && command.CommandText.EndsWith("FOR SHARE", StringComparison.Ordinal)
+            )
+                await MakeAtAsync(DraftSaveMoment.BeforeNotesLock);
+
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            // The save reads the author's method after the current report, and before it loads the
+            // report again to change it.
+            if (
+                eventData.Context?.Database.CurrentTransaction is not null
+                && command.CommandText.Contains(
+                    "hiring.personal_interview_methods",
+                    StringComparison.Ordinal
+                )
+            )
+                await MakeAtAsync(DraftSaveMoment.AfterReportRead);
+
+            return result;
+        }
+
+        private async Task MakeAtAsync(DraftSaveMoment current)
+        {
+            if (current != moment || IsMade)
+                return;
+
+            await change();
+            IsMade = true;
+        }
+    }
+
+    /// <summary>Holds a change that is written but not committed until another operation waits for it.</summary>
+    private sealed class CommitHold : DbTransactionInterceptor
+    {
+        private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+        private readonly TaskCompletionSource<int> written = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private readonly TaskCompletionSource released = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            written.TrySetResult(((NpgsqlConnection)transaction.Connection!).ProcessID);
+            await released.Task.WaitAsync(Limit, cancellationToken);
+            return result;
+        }
+
+        /// <summary>Starts the second operation and returns it after both have ended.</summary>
+        internal async Task<Task<T>> OverlapAsync<T>(
+            string setupConnectionString,
+            Task held,
+            Func<Task<T>> startSecond
+        )
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            deadline.CancelAfter(Limit);
+            await using var monitor = new NpgsqlConnection(setupConnectionString);
+            await monitor.OpenAsync(deadline.Token);
+            await using var query = new NpgsqlCommand(
+                """
+                SELECT EXISTS (
+                    SELECT FROM pg_stat_activity
+                    WHERE datname = current_database() AND @blocker = ANY(pg_blocking_pids(pid))
+                )
+                """,
+                monitor
+            );
+            query.Parameters.AddWithValue("blocker", await written.Task.WaitAsync(deadline.Token));
+
+            var second = startSecond();
+            try
+            {
+                while (await query.ExecuteScalarAsync(deadline.Token) is not true)
+                {
+                    Assert.False(second.IsCompleted, "The second operation did not wait.");
+                    await Task.Delay(TimeSpan.FromMilliseconds(25), deadline.Token);
+                }
+            }
+            finally
+            {
+                released.TrySetResult();
+            }
+
+            await Task.WhenAny(Task.WhenAll(held, second)).WaitAsync(deadline.Token);
+            return second;
+        }
     }
 
     [Fact]
