@@ -240,7 +240,9 @@ its version, 17.0.2. The build takes the orchestrator from this bundle and compi
 AppHosts. An older bundle there is used without a warning, so after an Aspire update run the setup
 first and then build again. All checkouts of a user share the bundle, also those that still use an
 older Aspire version. To leave it unchanged, build with the environment variable `AspireCliBundlePath`
-set to the folder of another 17.0.2 bundle.
+set to the folder of another 17.0.2 bundle. The build variable alone is not enough for `pnpm dev` and other
+Aspire commands: they install the runtime of the pinned CLI as `aspire setup` does and point the shared
+bundle at it. Set `ASPIRE_HOME` to another folder for those commands as well.
 
 Nx discovers frontend and .NET targets after restore. `pnpm build:dotnet` performs a serialized,
 uncached Release solution build; `pnpm build:web` discovers frontend builds separately.

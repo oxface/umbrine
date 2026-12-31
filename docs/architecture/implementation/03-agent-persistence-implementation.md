@@ -14,9 +14,10 @@ owns the current immutable package pins; the [API reference](03-agent-framework-
 | `Gloaming.Conversations.EntityFrameworkCore.EfConversationTranscript<HiringDbContext>` | Ordered visible entries with stable ID, application-defined type, schema version, timestamp and generic JSON payload | Application adapter, independent of model history |
 
 The module [DbContext](../../../src/Modules/Hiring/Umbrine.Hiring/Persistence/HiringDbContext.cs)
-composes all three independent mappings and their save guards in both synchronous and asynchronous
-save paths; the Growth [DbContext](../../../src/Modules/Growth/Umbrine.Growth/Persistence/GrowthDbContext.cs)
-composes the same three for its assistants. Gloaming's EF packages contain provider-neutral relational mappings; PostgreSQL is
+composes all three independent mappings; the Growth [DbContext](../../../src/Modules/Growth/Umbrine.Growth/Persistence/GrowthDbContext.cs)
+composes the same three for its assistants. The contexts do not install the save guards. The module's
+service registrations do, for synchronous and asynchronous saves
+([registering a context](03-gloaming-adoption.md#package-updates)). Gloaming's EF packages contain provider-neutral relational mappings; PostgreSQL is
 our verified provider. Opaque native payloads remain text, preserving metadata/property order.
 `Umbrine.Inference` owns Foundry integration, organization allowance policy and the shared
 agent-authoring pieces: `AgentHistoryPolicy`, `ReviewedAgentWorkflow` and `TextFormattingAgent`.
@@ -52,8 +53,11 @@ can SELECT/INSERT checkpoint, history and transcript rows, but cannot UPDATE/DEL
 Application operations still authorize organization, author and criterion access. A storage key
 or a native checkpoint ID does not grant access.
 
-All three writers require the caller's existing EF transaction. They flush through its DbContext
-without independently committing it. The consumer must serialize writes to a conversation;
+Each store writes through a context of its own, which it gets from the registered context factory, and
+saves only its own rows. It never saves changes that the caller's DbContext tracks, so Umbrine saves
+those itself. Umbrine also opens the transaction on its DbContext before the stores write; their rows
+then commit or roll back with it. The transcript requires that transaction. The history and
+checkpoint stores also write without one, and then commit at once. The consumer must serialize writes to a conversation;
 Hiring retains its NOWAIT row lock and optimistic versions. Initial generation commits an
 authorized preparing conversation and its initial instruction in a short transaction before
 calling the provider. This releases the parent record's foreign-key lock so ordinary business
@@ -66,8 +70,8 @@ last committed checkpoint before retrying. There is no exactly-once provider/too
 Hiring's typed `AuthoringTranscript<TPayload>` owns visible-entry type/schema admission, JSON
 serialization, role mapping and paged reads. Feature adapters retain their payload shapes, schema
 versions (including candidate briefs' distinct version), source fields and execution provenance.
-This composition uses the existing Gloaming writer and retains its transaction/flush obligations;
-it does not change native graph/checkpoint identities or serialization contracts.
+This composition uses the existing Gloaming writer, so an append still needs the caller's open
+transaction and leaves the caller's tracked changes unsaved; it does not change native graph/checkpoint identities or serialization contracts.
 
 
 ## Native start and resume helpers
