@@ -1,8 +1,4 @@
-using System.Collections.Concurrent;
-using System.Data.Common;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
@@ -13,7 +9,6 @@ using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
-using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -755,7 +750,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
             version++;
         }
 
-        var meeting = new NotesSaveMeeting(authors.Length);
+        var meeting = new SaveMeeting(authors.Length);
         var saves = authors
             .Select(author =>
                 SaveNotesAsync(data, slug, author, version, "overlapping save", meeting)
@@ -809,7 +804,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         }
 
         NotesAuthor[] tabs = [firstTab, secondTab];
-        var meeting = new NotesSaveMeeting(tabs.Length);
+        var meeting = new SaveMeeting(tabs.Length);
         var saves = tabs.Select(tab =>
                 SaveNotesAsync(data, slug, tab, version, "overlapping save", meeting)
             )
@@ -846,7 +841,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         var data = await PrepareAsync();
         var slug = await StartSharedAsync(data);
         var participant = new NotesAuthor(data.Interviewer, Guid.NewGuid(), "Participant");
-        var meeting = new NotesSaveMeeting(1);
+        var meeting = new SaveMeeting(1);
         var save = SaveNotesAsync(data, slug, participant, 0, "overlapping save", meeting);
         await meeting.WaitForArrivalsAsync();
 
@@ -905,25 +900,13 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         NotesAuthor author,
         int version,
         string text,
-        NotesSaveMeeting? meeting = null
+        SaveMeeting? meeting = null
     )
     {
         await using var scope = fixture.Services(
             author.UserId,
             data.Data.Organization,
-            configureServices: services =>
-            {
-                if (meeting is not null)
-                    services.ConfigureDbContext<HiringDbContext>(options =>
-                        options
-                            .AddInterceptors(meeting)
-                            .LogTo(
-                                (eventId, _) =>
-                                    eventId == CoreEventId.OptimisticConcurrencyException,
-                                meeting.RecordConcurrencyFailure
-                            )
-                    );
-            }
+            configureServices: meeting is null ? null : meeting.Join
         );
         var content = $"{author.Name} {text}";
         try
@@ -972,61 +955,162 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
 
     private sealed record NotesAuthor(Guid UserId, Guid EvidenceId, string Name);
 
-    /// <summary>Holds saves after their reads and before their writes, so that they certainly overlap.</summary>
-    private sealed class NotesSaveMeeting(int expectedSaves)
-        : SaveChangesInterceptor,
-            IDbTransactionInterceptor
+    [Theory]
+    [InlineData(SessionControl.StartClock)]
+    [InlineData(SessionControl.WithdrawSharing)]
+    [InlineData(SessionControl.UpdateReference)]
+    public async Task InterviewConduct_IndependentOrganizationsOverlap_StoresBothChanges(
+        SessionControl control
+    )
     {
-        private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
-        private readonly TaskCompletionSource arrived = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        private readonly TaskCompletionSource released = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        private int arrivals;
+        Workspace[] organizations = [await PrepareAsync(), await PrepareAsync()];
+        var sessions = new List<InterviewSessionDetail>();
+        foreach (var data in organizations)
+            sessions.Add(await ReadAsync(data, await StartSharedAsync(data)));
 
-        internal ConcurrentQueue<string?> RefusalStates { get; } = new();
-
-        internal Task WaitForArrivalsAsync() => arrived.Task.WaitAsync(Limit, Token);
-
-        internal void Release() => released.TrySetResult();
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData,
-            InterceptionResult<int> result,
-            CancellationToken cancellationToken = default
-        )
+        // With statistics PostgreSQL reads a small table as a whole, as it does in a running
+        // installation. A serializable transaction then depends on every row of it.
+        await using (var setup = new NpgsqlConnection(fixture.SetupConnectionString))
         {
-            if (Interlocked.Increment(ref arrivals) == expectedSaves)
-                arrived.TrySetResult();
-
-            await released.Task.WaitAsync(Limit, cancellationToken);
-            return result;
+            await setup.OpenAsync(Token);
+            await using var analyze = new NpgsqlCommand("ANALYZE hiring.interview_sessions", setup);
+            await analyze.ExecuteNonQueryAsync(Token);
         }
 
-        public override Task SaveChangesFailedAsync(
-            DbContextErrorEventData eventData,
-            CancellationToken cancellationToken = default
-        ) => RecordRefusal(eventData.Exception);
+        var meeting = new SaveMeeting(organizations.Length);
+        var accepted = await meeting.OverlapAsync(
+            organizations
+                .Zip(sessions, (data, session) => ControlAsync(data, session, control, meeting))
+                .ToArray()
+        );
 
-        // PostgreSQL can also refuse a serializable transaction when it commits.
-        public Task TransactionFailedAsync(
-            DbTransaction transaction,
-            TransactionErrorEventData eventData,
-            CancellationToken cancellationToken = default
-        ) => RecordRefusal(eventData.Exception);
-
-        // Npgsql reports a serialization failure as DbUpdateConcurrencyException, and EF logs that
-        // exception without calling SaveChangesFailedAsync.
-        internal void RecordConcurrencyFailure(EventData eventData) =>
-            RecordRefusal(((DbContextErrorEventData)eventData).Exception);
-
-        private Task RecordRefusal(Exception exception)
+        Assert.Empty(meeting.RefusalStates);
+        Assert.All(accepted, Assert.True);
+        foreach (var (data, session) in organizations.Zip(sessions))
         {
-            RefusalStates.Enqueue((exception.GetBaseException() as PostgresException)?.SqlState);
-            return Task.CompletedTask;
+            var current = await ReadAsync(data, session.Slug);
+            Assert.Equal(session.Version + 1, current.Version);
+            AssertControls(data, current, control);
         }
+    }
+
+    [Theory]
+    [InlineData(SessionControl.StartClock, SessionControl.FinishClock)]
+    [InlineData(SessionControl.StartClock, SessionControl.WithdrawSharing)]
+    [InlineData(SessionControl.StartClock, SessionControl.UpdateReference)]
+    public async Task InterviewConduct_SameSessionOverlap_StoresExactlyOneChange(
+        SessionControl first,
+        SessionControl second
+    )
+    {
+        var data = await PrepareAsync();
+        var session = await ReadAsync(data, await StartSharedAsync(data));
+        SessionControl[] controls = [first, second];
+        var meeting = new SaveMeeting(controls.Length);
+        var accepted = await meeting.OverlapAsync(
+            controls.Select(control => ControlAsync(data, session, control, meeting)).ToArray()
+        );
+
+        Assert.Single(accepted, stored => stored);
+        var current = await ReadAsync(data, session.Slug);
+        Assert.Equal(session.Version + 1, current.Version);
+        AssertControls(data, current, controls[Array.IndexOf(accepted, true)]);
+    }
+
+    /// <summary>Requires the state that exactly one control leaves behind.</summary>
+    private static void AssertControls(
+        Workspace data,
+        InterviewSessionDetail session,
+        SessionControl stored
+    )
+    {
+        Assert.Equal(
+            stored switch
+            {
+                SessionControl.StartClock => InterviewClockStatus.Running,
+                SessionControl.FinishClock => InterviewClockStatus.Finished,
+                _ => InterviewClockStatus.NotStarted,
+            },
+            session.Timing.Status
+        );
+        Assert.Equal(
+            stored == SessionControl.StartClock ? 1 : 0,
+            session.Timing.Slices.Count(slice => slice.EndedAt is null)
+        );
+        Assert.Equal(
+            stored != SessionControl.WithdrawSharing,
+            session.Participants.Single(person => person.PersonId == data.PersonId).IsShared
+        );
+        Assert.Equal(
+            stored == SessionControl.UpdateReference
+                ? "Overlapping reference"
+                : "Explicit shared candidate context",
+            session.SharedContext
+        );
+    }
+
+    private async Task<InterviewSessionDetail> ReadAsync(Workspace data, string slug)
+    {
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        return await owner.GetRequiredService<IInterviewSessions>().GetAsync(slug, Token);
+    }
+
+    private async Task<bool> ControlAsync(
+        Workspace data,
+        InterviewSessionDetail session,
+        SessionControl control,
+        SaveMeeting meeting
+    )
+    {
+        await using var owner = fixture.Services(
+            data.Data.Owner,
+            data.Data.Organization,
+            configureServices: meeting.Join
+        );
+        var sessions = owner.GetRequiredService<IInterviewSessions>();
+        var conduct = owner.GetRequiredService<IInterviewSessionConduct>();
+        try
+        {
+            await (
+                control switch
+                {
+                    SessionControl.StartClock => conduct.ChangeClockAsync(
+                        session.Slug,
+                        new(session.Version, InterviewClockAction.Start, "intro", null),
+                        Token
+                    ),
+                    SessionControl.FinishClock => conduct.ChangeClockAsync(
+                        session.Slug,
+                        new(session.Version, InterviewClockAction.Finish, null, null),
+                        Token
+                    ),
+                    SessionControl.WithdrawSharing => sessions.ShareAsync(
+                        session.Slug,
+                        new(data.PersonId, false, session.Version),
+                        Token
+                    ),
+                    SessionControl.UpdateReference => conduct.UpdateReferenceAsync(
+                        session.Slug,
+                        new(session.Version, "Overlapping reference"),
+                        Token
+                    ),
+                    _ => throw new ArgumentOutOfRangeException(nameof(control)),
+                }
+            );
+            return true;
+        }
+        catch (HiringConflictException)
+        {
+            return false;
+        }
+    }
+
+    public enum SessionControl
+    {
+        StartClock = 1,
+        FinishClock = 2,
+        WithdrawSharing = 3,
+        UpdateReference = 4,
     }
 
     [Fact]
