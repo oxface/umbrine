@@ -23,6 +23,6 @@ hook behaviour live in the [foundation guide](../docs/architecture/implementatio
 `pnpm test:repository` runs every `eng/**/*.test.mjs`. Automatic CI selects affected type checks,
 frontend unit tests and Debug architecture smoke tests; the ready release PR, the nightly run and
 manual Full validation run Release builds and hosted journeys through the nine native Aspire
-browser projects in `tests/e2e/`, executed by `Umbrine.BrowserTests`. `Umbrine.HostedEvalTests`
+browser projects in `tests/e2e/`, executed by `Umbrine.Browser.SystemTests`. `Umbrine.HostedEvals.Tests`
 owns the hosted evaluation lifecycle; the native evaluator remains in `Umbrine.InferenceEvals`.
 Local setup and CI restore NuGet packages from committed dependency locks.
