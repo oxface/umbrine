@@ -23,7 +23,6 @@ const fixtureTests = [
   'ci/verify.test.mjs',
   'hooks/check-staged.test.mjs',
   'hooks/commit-history.test.mjs',
-  'nuget-locks/nuget-lockfiles.test.mjs',
 ];
 
 void test('Git fixture tests leave the repository that runs a hook untouched', () => {

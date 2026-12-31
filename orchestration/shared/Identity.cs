@@ -122,6 +122,7 @@ internal static class Identity
                 port: profile.IdentityHttpPort,
                 adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
             )
+            // renovate: datasource=github-releases depName=keycloak/keycloak
             .WithImageTag("26.8.0")
             .WithEndpoint("management", endpoint => endpoint.Port = profile.IdentityManagementPort);
 

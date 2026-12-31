@@ -53,9 +53,9 @@ never stop the developer stack or unrelated projects without authorization.
 
 ## Continuous integration
 
-The [Validate pull requests and main workflow](../../.github/workflows/ci.yml) validates ready PRs, `main` pushes and
-the `ci` dispatch used by Dependabot lock repair. Draft events allocate no CI runners;
-marking a draft ready starts validation, and returning it to draft cancels superseded work.
+The [Validate pull requests and main workflow](../../.github/workflows/ci.yml) validates ready PRs and `main` pushes.
+Draft events allocate no CI runners; marking a draft ready starts validation, and returning it to
+draft cancels superseded work.
 Use the exact GitHub Actions check `Repository integrity` as the merge signal on `main`. The workflow does
 not configure branch protection. The check fails when selection or a selected check fails,
 is cancelled or is unexpectedly skipped.
@@ -390,42 +390,24 @@ The shared suite launcher supplies the .NET trust directory for OpenSSL and expo
 development certificate for Node. Aspire supplies trust for Vite's outgoing API proxy, and the
 k6 container mounts the same public certificate. These clients verify the endpoint hostname and chain.
 
-Dependabot version proposals follow the [Gloaming release-age policy](https://github.com/oxface/gloaming/blob/main/.github/dependabot.yml):
-weekly Monday checks, seven-day minimum release age, thirty days for major updates and thirty days
-for GitHub Actions. It covers NuGet, the .NET SDK, the root pnpm workspace, the independently npm-locked
-Aspire CLI and Actions. Related dependency families are grouped; other dependencies stay individual,
-with at most three open version PRs per update entry. Security updates are not delayed by cooldowns.
-Minor/patch NuGet updates group Agent Framework and AI Evaluation separately from .NET servicing;
-the servicing group includes the framework-versioned cryptography packages. Gloaming is pre-1.0, so
-Dependabot proposes only its patch updates; a minor or major release is adopted manually on a separate
-adaptation card once it publishes. Aspire and OpenTelemetry
-retain their own groups. Major upgrades remain individual proposals with the longer cooldown.
+### Dependency updates
+
+Renovate proposes version updates, and the maintainer reviews and merges each one. The
+[shared Renovate guide](https://github.com/oxface/workflows/blob/main/docs/renovate.md) owns the
+common policy and [`.github/renovate.json`](../../.github/renovate.json) holds Umbrine's own rules.
 Review Aspire SDK/integration/CLI compatibility together and apply the
-[Gloaming upgrade checks](implementation/03-gloaming-adoption.md) to its package updates. This policy controls automated proposals, not developer install commands.
+[Gloaming upgrade checks](implementation/03-gloaming-adoption.md) to its package updates.
+
+CI on an update pull request runs no integration or browser suite. The affected suites run locally
+or in the nightly Full validation, which starts after the merge. Container versions in C# carry a
+`// renovate:` comment so that Renovate reads them: run the affected suite before merging an update
+of one. For k6 that is `pnpm test:performance:smoke`, which the nightly run does not cover.
 
 ### NuGet lock maintenance
 
-Dependabot can miss downstream `ProjectReference` lock files; see
-[issue #13950](https://github.com/dependabot/dependabot-core/issues/13950). The
-`Repair Dependabot NuGet locks` workflow refreshes the complete solution on same-repository
-Dependabot NuGet proposals when locked restore reports `NU1004`. It verifies locked restore
-again before publishing. Network failures, unavailable packages and unsatisfiable version
-constraints remain errors; the workflow does not choose replacement package versions.
+Renovate refreshes the affected `packages.lock.json` files in the update's own pull request.
 
-Restore runs in a separate job with read-only contents permission, no secrets, persisted
-credentials or shared cache. The write job executes only trusted base-branch code. It accepts
-JSON changes to known tracked `packages.lock.json` paths, checks the PR author/repository and
-original head, and updates only its Dependabot branch without force. Concurrent PR updates
-leave the newer head intact. A failed CI dispatch can be retried without another repair commit.
-
-The writer dispatches CI's `ci` mode on the repaired branch, preserving the ordinary automatic
-frontend/Debug smoke policy and strict locked restore. Explicit Release/browser modes retain
-their separate opt-in policy. This avoids depending on approval-gated CI events from
-`GITHUB_TOKEN` pushes. The automation becomes active after its trusted workflow and helper
-are merged into `main`; it requires no additional bot credentials. Repository Actions policy
-must permit the workflow's scoped contents/actions write permissions.
-
-For local dependency updates, use the same native restore implementation:
+For local dependency updates, refresh and check the complete solution:
 
 ```bash
 pnpm deps:nuget:refresh
@@ -435,9 +417,7 @@ pnpm deps:nuget:check
 Review the complete solution's lock changes with the package pins. Refresh leaves the index
 unchanged. CI and ordinary builds continue to enforce locked dependencies; refresh is an
 explicit maintenance operation. The Evaluation, Quality and Reporting package pins share
-`AIEvaluationVersion` so a family update cannot leave the base package pinned to an older
-release. Regression coverage includes a real offline NuGet/CPM fixture with a stale downstream
-consumer lock, repeatable refresh, publication races and rejection of unrelated artifact paths.
+`AIEvaluationVersion` so a family update cannot leave the base package pinned to an older release.
 
 ## Backend performance baseline
 

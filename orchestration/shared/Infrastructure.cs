@@ -17,6 +17,7 @@ internal static class Infrastructure
                 password: AddSecret(builder, "postgres-password", profile),
                 port: profile.PostgresPort
             )
+            // renovate: datasource=docker depName=postgres
             .WithImageTag("18.6");
 
         if (profile.PersistData)
