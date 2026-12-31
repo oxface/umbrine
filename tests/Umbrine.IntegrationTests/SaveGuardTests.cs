@@ -8,15 +8,20 @@ using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Umbrine.Access.Availability;
+using Umbrine.Access.Contracts;
 using Umbrine.Access.Operations;
 using Umbrine.Access.Persistence;
 using Umbrine.Growth.Persistence;
 using Umbrine.Handbook.Persistence;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
+using Umbrine.Projects.Contracts;
 using Umbrine.Projects.Persistence;
+using Umbrine.TimeReporting;
 using Umbrine.TimeReporting.Persistence;
 
 namespace Umbrine.IntegrationTests;
@@ -157,6 +162,48 @@ public sealed class SaveGuardTests(FoundationFixture fixture)
 
             await AssertRefusedAsync(db, "The record belongs to another partition.");
         }
+    }
+
+    // The writer builds its own context options, so no host registration covers them.
+    [Fact]
+    public async Task AbsenceReportingWriter_ServicesWithoutGuards_RefusesTheSave()
+    {
+        await using var services = fixture.Services(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            configureServices: collection =>
+                collection.AddTimeReportingModule(fixture.ConnectionString)
+        );
+        await using var unguarded = new ServiceCollection().BuildServiceProvider();
+        var writer = new AbsenceReportingWriter(
+            services.GetRequiredService<ITenantContextAccessor>(),
+            services.GetRequiredService<IOrganizationAccess>(),
+            services.GetRequiredService<IProjectTimeReportingDirectory>(),
+            TimeProvider.System,
+            unguarded
+        );
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        var day = new DateOnly(2030, 6, 10);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            writer.RecordAsync(
+                new(
+                    Guid.NewGuid(),
+                    Guid.NewGuid(),
+                    AbsenceKind.Leave,
+                    AbsenceStatus.Pending,
+                    new(day, day, null),
+                    true,
+                    1
+                ),
+                transaction,
+                Token
+            )
+        );
+
+        Assert.Contains($"capability for {nameof(TimeReportingDbContext)}", refused.Message);
     }
 
     private static async Task AssertRefusedAsync(DbContext db, string message)
