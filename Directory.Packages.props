@@ -25,7 +25,7 @@
     <!-- Aspire CLI parses this as a semantic version; dependency locks pin the resolved version. -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="[17.0.2]" />
-    <PackageVersion Include="BenchmarkDotNet" Version="[0.15.8]" />
+    <PackageVersion Include="BenchmarkDotNet" Version="[0.16.0-preview.2]" />
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.k6" Version="[17.0.0]" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="[17.0.2]" />
     <PackageVersion Include="Aspire.Hosting.Keycloak" Version="[17.0.2-preview.1.26615.6]" />
