@@ -542,7 +542,7 @@ for JSON.
 Artifacts under `.artifacts/test-runs/<run-id>/performance/k6/<attempt-id>/` include:
 
 - `warmup.html` / `measured.html`: native interactive k6 time-series reports, separately from their JSON summaries.
-- `metadata.json`: selected workload, exact dataset counts, revision/dirty state, harness SHA256, runtime versions, machine/CPU affinity, actual native cgroup limits, timestamps and outcome.
+- `metadata.json`: selected workload, exact dataset counts, revision/dirty state, harness SHA256, runtime versions, machine/CPU affinity, limits of the API process's own cgroup (`null` where the file does not exist; a parent cgroup can be stricter), timestamps and outcome.
 - `host-outcome.json`: attempt ID, host stage and overall result, including startup and cleanup.
 - `*-outcome.json`: actual native k6 exit code, or null when no completed process result was available.
 - `measured-dashboard.json`: optional live native dashboard URL while k6 is running.
