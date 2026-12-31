@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Inference.Allowance;
 
@@ -9,18 +10,14 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private InferenceUsageDbContext Context() =>
-        new(
-            new DbContextOptionsBuilder<InferenceUsageDbContext>()
-                .UseNpgsql(fixture.ConnectionString)
-                .Options
-        );
+    // Each provider supplies its own context, with the save guards of the customer host.
+    private ServiceProvider Services() => fixture.Services(Guid.NewGuid(), null);
 
     [Fact]
     public async Task InferenceAllowance_UnlistedOrganization_IsDeniedWithoutUsage()
     {
-        await using var db = Context();
-        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        await using var services = Services();
+        var allowance = services.GetRequiredService<IInferenceAllowance>();
         var organization = Guid.NewGuid();
         Assert.False(await allowance.IsConfiguredAsync(organization, Token));
         await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
@@ -38,14 +35,12 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
                 .Range(0, 4)
                 .Select(async _ =>
                 {
-                    await using var db = Context();
+                    await using var services = Services();
                     try
                     {
-                        await new InferenceAllowance(db, TimeProvider.System).ReserveAsync(
-                            organization,
-                            100,
-                            Token
-                        );
+                        await services
+                            .GetRequiredService<IInferenceAllowance>()
+                            .ReserveAsync(organization, 100, Token);
                         return true;
                     }
                     catch (InferenceAllowanceException)
@@ -62,8 +57,8 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
     {
         var organization = Guid.NewGuid();
         await fixture.SetInferenceLimit(organization.ToString("D"), 10, 100);
-        await using var db = Context();
-        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        await using var services = Services();
+        var allowance = services.GetRequiredService<IInferenceAllowance>();
         await allowance.ReserveAsync(organization, 80, Token);
         var error = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
             allowance.ReserveAsync(organization, 21, Token)
@@ -81,8 +76,8 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
     {
         var organization = Guid.NewGuid();
         await fixture.SetInferenceLimit(organization.ToString("D"), 10, 1000);
-        await using var db = Context();
-        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        await using var services = Services();
+        var allowance = services.GetRequiredService<IInferenceAllowance>();
         Assert.True(await allowance.IsConfiguredAsync(organization, Token));
         await allowance.ReserveAsync(organization, 100, Token);
 
@@ -107,8 +102,8 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
         await fixture.SetInferenceLimit("installation", 0, 0);
         try
         {
-            await using var db = Context();
-            var allowance = new InferenceAllowance(db, TimeProvider.System);
+            await using var services = Services();
+            var allowance = services.GetRequiredService<IInferenceAllowance>();
             Assert.False(await allowance.IsConfiguredAsync(organization, Token));
             await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
                 allowance.ReserveAsync(organization, 100, Token)
@@ -130,14 +125,15 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
     {
         var organization = Guid.NewGuid();
         await fixture.SetInferenceLimit(organization.ToString("D"), 10, 1000);
-        await using var db = Context();
-        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        await using var services = Services();
+        var allowance = services.GetRequiredService<IInferenceAllowance>();
         await allowance.ReserveAsync(organization, 1, Token);
         var month = TimeProvider
             .System.GetUtcNow()
             .ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
         async Task<AllowanceUsage> ReadUsageAsync(string scope) =>
-            await db
+            await services
+                .GetRequiredService<InferenceUsageDbContext>()
                 .Database.SqlQuery<AllowanceUsage>(
                     $"SELECT \"Month\", \"Calls\", \"Tokens\" AS \"ReservedTokens\" FROM inference.usage WHERE \"Scope\" = {scope} AND \"Month\" = {month}"
                 )

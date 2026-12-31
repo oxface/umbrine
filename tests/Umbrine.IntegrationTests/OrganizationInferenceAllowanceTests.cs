@@ -88,8 +88,7 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
         );
 
         await fixture.SetInferenceLimit(organization.Id.ToString("D"), 10, 100000);
-        await using var db = Context();
-        var admission = new InferenceAllowance(db, TimeProvider.System);
+        var admission = scope.GetRequiredService<IInferenceAllowance>();
         await admission.ReserveAsync(organization.Id, 8000, Token);
         var funded = await ReadAsync(customer, path);
         Assert.True(funded.IsAvailable);
@@ -215,15 +214,10 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
         Assert.True(overview.IsEnabled);
         Assert.False(overview.IsAvailable);
         Assert.Equal(0, overview.MonthlyTokenCredits);
-        await using var db = Context();
-        Assert.False(
-            await new InferenceAllowance(db, TimeProvider.System).IsConfiguredAsync(
-                organization.Id,
-                Token
-            )
-        );
+        var admission = global.GetRequiredService<IInferenceAllowance>();
+        Assert.False(await admission.IsConfiguredAsync(organization.Id, Token));
         var error = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
-            new InferenceAllowance(db, TimeProvider.System).ReserveAsync(organization.Id, 1, Token)
+            admission.ReserveAsync(organization.Id, 1, Token)
         );
         Assert.Equal("inference.allowance-unconfigured", error.Code);
     }
@@ -281,13 +275,6 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
                 response.Dispose();
         }
     }
-
-    private InferenceUsageDbContext Context() =>
-        new(
-            new DbContextOptionsBuilder<InferenceUsageDbContext>()
-                .UseNpgsql(fixture.ConnectionString)
-                .Options
-        );
 
     private static HttpClient Client(WebApplicationFactory<Program> app, string subject)
     {

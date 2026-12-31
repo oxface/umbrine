@@ -649,6 +649,7 @@ public sealed class InvitationTests(FoundationFixture fixture)
                         await FoundationFixture.DispatchNextEmailAsync(scope.ServiceProvider, Token)
                     ).FailuresRecorded
                 );
+            Assert.Single(fixture.Emails.Refused, message => message.Token == created.Token);
             Assert.Equal(64, created.Token.Length);
             Assert.DoesNotContain(fixture.Emails.Messages, message => message.Recipient == address);
             await using var admin = fixture.Services(session.User.Id, organization.Id);

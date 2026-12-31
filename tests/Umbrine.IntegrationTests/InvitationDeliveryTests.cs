@@ -248,6 +248,7 @@ public sealed class InvitationDeliveryTests(FoundationFixture fixture)
             await using var delivery = fixture.DeliveryServices();
             await using var scope = delivery.CreateAsyncScope();
             Assert.Equal(1, (await DispatchAsync(scope)).FailuresRecorded);
+            Assert.Single(fixture.Emails.Refused, message => message.Token == invitation.Token);
 
             var queued = await OutboxStateAsync(organization.Id);
             Assert.Null(queued.DispatchedAt);
