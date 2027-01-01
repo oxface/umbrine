@@ -482,11 +482,11 @@ Its existing `UserSecretsId` is retained so saved parameters remain available; n
 copying script or additional secret store is introduced. Native test disposal removes temporary
 resources; result artifacts are retained.
 
-CI invokes the same pnpm commands after pinned npm CLI and .NET setup. Provide live credentials
+CI invokes the same pnpm commands. Provide live credentials
 as environment-backed Aspire parameters (`Parameters__openai-api-key` for OpenAI, or the
 Foundry parameters above when explicitly selected) from CI secrets; a hosted runner does not inherit the developer machine's
-user-secret store. No key goes to ordinary E2E. Current CI exercises profile tests, direct offline fixtures, and the native-hosted Playwright suite. Paid runs remain explicit;
-no nightly job is configured.
+user-secret store. No key goes to ordinary E2E. CI runs the profile tests, the direct offline fixtures and the native-hosted Playwright suite on every
+ready pull request. Paid runs remain explicit, and nothing runs on a schedule.
 
 Normal judged runs compose native relevance/coherence evaluators with `CriterionQualityEvaluator`.
 The latter uses a native MAF typed judge response and emits a standard BooleanMetric, short
