@@ -35,8 +35,26 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         await AddOvertimeApproverReassignmentNoticesAsync(notices, cancellationToken);
-        await AddReviewerDesignationNoticesAsync(notices, cancellationToken);
+        await AddReviewerDesignationNoticesAsync(notices, null, cancellationToken);
         return notices.DistinctBy(item => item.Key).ToArray();
+    }
+
+    async Task<WorkflowNotice?> IWorkflowNoticeSource.FindCurrentAsync(
+        WorkflowNoticeKey key,
+        CancellationToken cancellationToken
+    )
+    {
+        if (key.Kind != TimeReportingNoticeKinds.ReviewDesignation)
+        {
+            return (
+                await ((IWorkflowNoticeSource)this).ListCurrentAsync(cancellationToken)
+            ).SingleOrDefault(item => item.Key == key);
+        }
+
+        // The subject of this kind is the project.
+        var notices = new List<WorkflowNotice>();
+        await AddReviewerDesignationNoticesAsync(notices, key.SubjectId, cancellationToken);
+        return notices.SingleOrDefault(item => item.Key == key);
     }
 
     private async Task AddEntryNoticesAsync(
@@ -248,9 +266,11 @@ internal sealed partial class TimeReportingOperations
     }
 
     /// <summary>Tells catalogue managers about submissions that only the project's sole reviewer could review.</summary>
-    /// <remarks>The notice stays until another reviewer is designated or the entries are decided.</remarks>
+    /// <remarks>The notice stays until another reviewer is designated or the entries are decided.
+    /// A <paramref name="projectId"/> limits the projects and entries read to that one; null covers all projects.</remarks>
     private async Task AddReviewerDesignationNoticesAsync(
         List<WorkflowNotice> notices,
+        Guid? projectId,
         CancellationToken cancellationToken
     )
     {
@@ -259,9 +279,21 @@ internal sealed partial class TimeReportingOperations
         )
             return;
 
+        var soleReviewers = projectId is { } only
+            ? await ReadSoleReviewersAsync([only], cancellationToken)
+            : await ListSoleReviewersAsync(cancellationToken);
+        if (soleReviewers.Count == 0)
+            return;
+
+        var reviewedProjects = soleReviewers.Keys.ToArray();
+        var reviewers = soleReviewers.Values.Distinct().ToArray();
         var submitted = await db
             .Entries.AsNoTracking()
-            .Where(row => row.Status == WorkEntryStatus.Submitted)
+            .Where(row =>
+                row.Status == WorkEntryStatus.Submitted
+                && reviewers.Contains(row.PersonId)
+                && reviewedProjects.Contains(row.Details.Attribution.ProjectId)
+            )
             .Select(row => new
             {
                 row.PersonId,
@@ -274,10 +306,7 @@ internal sealed partial class TimeReportingOperations
                     .FirstOrDefault(),
             })
             .ToArrayAsync(cancellationToken);
-        var soleReviewers = await ReadSoleReviewersAsync(
-            submitted.Select(row => row.ProjectId),
-            cancellationToken
-        );
+        // The query also matches a reviewer's entries in another reviewer's project.
         var blocked = submitted
             .Where(row =>
                 row.SubmittedAt is not null

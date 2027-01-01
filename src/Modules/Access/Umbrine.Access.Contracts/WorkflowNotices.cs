@@ -6,6 +6,17 @@ namespace Umbrine.Access.Contracts;
 public interface IWorkflowNoticeSource
 {
     Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns the notice only while its exact key, including the occurrence, is current.</summary>
+    /// <remarks>
+    /// Delivery calls this for each email it has claimed. The default selects the key from
+    /// <see cref="ListCurrentAsync"/>. An override that reads less must give the same answer: same
+    /// permission checks, same occurrence.
+    /// </remarks>
+    async Task<WorkflowNotice?> FindCurrentAsync(
+        WorkflowNoticeKey key,
+        CancellationToken cancellationToken
+    ) => (await ListCurrentAsync(cancellationToken)).SingleOrDefault(item => item.Key == key);
 }
 
 /// <summary>

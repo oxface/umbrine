@@ -177,9 +177,7 @@ internal sealed partial class WorkflowNotices(
             if (lease is null)
                 continue;
 
-            var current = (await source.ListCurrentAsync(cancellationToken)).SingleOrDefault(
-                notice => notice.Key == item.Key
-            );
+            var current = await source.FindCurrentAsync(item.Key, cancellationToken);
             if (current is null)
                 continue;
 

@@ -59,6 +59,12 @@ for each occurrence. The sender checks verified email, organization membership a
 organization-specific email preference before each send. Each source controls when an assignment
 or reminder clears. A source error does not pause delivery for other sources.
 
+After claiming an email, delivery asks the source for that one notice again through
+`IWorkflowNoticeSource.FindCurrentAsync`. A notice that has cleared, or that now has another
+occurrence, is not sent. By default, the source lists its current notices and selects the exact key.
+A source can answer with a smaller read instead, with the same permission checks and the same
+occurrence as its listing. Time Reporting does so for `time.review-designation`.
+
 Each source declares the notice kinds it can emit as constants in a module-owned catalogue
 (`WorkflowNoticeKinds`), and the server maps every kind to an email subject. Delivery resolves the
 subject before it claims the email lease. A notice whose kind has no subject is skipped with a
