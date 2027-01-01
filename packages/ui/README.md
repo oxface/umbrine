@@ -101,9 +101,13 @@ Server-side search can later debounce requests without delaying the input or key
 ## Navigation guards and feedback
 
 Mount `UnsavedChangesProvider` once beneath the portal router (the shared app-shell adapter
-handles this). Editors call `useUnsavedChanges(dirtyOrPending)`; modal close calls the shared
-controller's `confirm()` and closes only on acceptance. The provider owns the sole dialog, while
-the router adapter owns route and native before-unload integration.
+handles this). Editors pass `useUnsavedChanges` their dirty or in-flight state; modal close calls
+the shared controller's `confirm()` and closes only on acceptance. The provider owns the sole
+dialog, while the router adapter owns route and native before-unload integration.
+
+In-flight ends when the server has accepted the save. A mutation stays pending until the refreshes
+its `onSuccess` awaits have ended, so use `useRefreshPhase` to tell the two apart:
+`useUnsavedChanges(dirty || (save.isPending && !refresh.isActive(save)))`.
 
 `NotificationsProvider` renders Base UI Toast primitives. The shared portal query client reports
 unowned failures there; forms with inline validation/recovery mark their requests accordingly.
