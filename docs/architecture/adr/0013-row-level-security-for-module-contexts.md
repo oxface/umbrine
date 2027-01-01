@@ -68,7 +68,8 @@ PgBouncer in those modes. Connection scope keeps the organization in the Postgre
 pooler hands the same session to other clients, which would then work as that organization, and
 Gloaming cannot detect it. Npgsql's own pool is safe: it resets a session before the next use, and
 Gloaming refuses a value that is still there. A deployment that needs a transaction or statement
-pooler must first switch to transaction scope, where every read needs a transaction too.
+pooler must first switch to transaction scope. There every command needs a transaction: reads, and also
+bulk statements that run without one today, such as `WorkflowNotificationReceipts.CompleteEmailAsync`.
 
 Enforcement fails closed. Without an organization, Gloaming refuses the command before it reaches the
 database. With the setting absent or empty, the policies compare to `NULL`, so reads return no rows
@@ -76,11 +77,16 @@ and writes are refused. A save path without a transaction fails with an error. N
 another organization's rows.
 
 **Verification.** The migrator deploys the policies of each protected module. Then it connects as
-`umbrine_customer` and compares the policies and the rights of that login with the models. A
-difference fails the migrator, and the server does not start after a failed migrator. When no customer
-password is configured, the migrator skips the check and says so. The integration tests make the same
-check and prove the isolation with raw SQL. The server does not verify at its start; reconsider that
-with the deployment work.
+`umbrine_customer` and compares the policies with the models. It also checks that this login holds none
+of the rights that get around the policies, such as `BYPASSRLS`, ownership or `TRUNCATE`. It does not
+check ordinary grants or membership in a role without those rights; [operations](../03-operations.md#database-connections-and-poolers)
+lists what it covers. A failed check fails the migrator, and the server does not start after a failed
+migrator. When no customer password is configured, the migrator skips the check and says so.
+
+The integration tests make the same check and prove the isolation with raw SQL. In the protected
+schemas they also refuse views without `security_invoker`, and materialized views and
+`SECURITY DEFINER` functions that the customer login may use, because these read past the policies. The
+server does not verify at its start; reconsider that with the deployment work.
 
 ## Source rules
 

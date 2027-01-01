@@ -352,6 +352,103 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChecklistAssistant_ConversationChangedDuringTheModelCall_KeepsTheOtherTurn(
+        bool hasConversation
+    )
+    {
+        var token = TestContext.Current.CancellationToken;
+        var owner = await fixture.Account(Guid.NewGuid().ToString());
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Overlapping checklist", token);
+        await using var hr = fixture.Services(owner.Id, organization.Id);
+        await using var otherWindow = fixture.Services(owner.Id, organization.Id);
+        var permissions = hr.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var permission in new[]
+            {
+                PersonnelPermissions.Manage,
+                PersonnelPermissions.AssignHr,
+                OnboardingPermissions.MaintainPresets,
+                OnboardingPermissions.Manage,
+            }
+        )
+            await permissions.ChangeAsync(owner.Id, new(permission, true, 0), token);
+
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+        var onboarding = hr.GetRequiredService<IOnboarding>();
+        var preset = await onboarding.CreatePresetAsync(
+            new("New employee", [new("Prepare workspace", 0, ChecklistActivityKind.External)], 0),
+            token
+        );
+        var period = await hr.GetRequiredService<IConfirmedHireEmployment>()
+            .RecordAsync(
+                new(Guid.NewGuid(), new("Riley Morgan", null), new DateOnly(2025, 1, 13)),
+                null,
+                token
+            );
+        var people = hr.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(period.PersonSlug, token);
+        await people.ChangeResponsibleHrAsync(
+            person.Slug,
+            new(owner.Id, true, person.Version),
+            token
+        );
+        var draft = (
+            await onboarding.CreateDraftAsync(
+                person.Slug,
+                new(period.Id, preset.Id, preset.Version),
+                token
+            )
+        ).Case!;
+        var request = new DraftChecklistActivities("Losing turn", draft.Version, 0, false);
+        if (hasConversation)
+        {
+            var first = await SendAsync(hr, request);
+            request = request with { ExpectedConversationVersion = first!.Version };
+        }
+
+        // The version check before the model call has passed, so only the database can refuse.
+        ChecklistDraftConversation? winner = null;
+        fixture.InferenceClients.BeforeResponse = async _ =>
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+            winner = await SendAsync(otherWindow, request with { Instruction = "Winning turn" });
+        };
+        try
+        {
+            await Assert.ThrowsAsync<PersonnelConflictException>(() => SendAsync(hr, request));
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await using var observer = fixture.Services(owner.Id, organization.Id);
+        var stored = (
+            await observer
+                .GetRequiredService<IChecklistDraftAssistant>()
+                .GetAsync(person.Slug, ChecklistPurpose.Onboarding, period.Id, token)
+        ).Conversation;
+        Assert.NotNull(winner);
+        Assert.Equal("Winning turn", stored!.Turns[^1].Instruction);
+        Assert.Equivalent(winner, stored, strict: true);
+
+        async Task<ChecklistDraftConversation?> SendAsync(
+            IServiceProvider window,
+            DraftChecklistActivities turn
+        ) =>
+            (
+                await window
+                    .GetRequiredService<IChecklistDraftAssistant>()
+                    .SendAsync(person.Slug, ChecklistPurpose.Onboarding, period.Id, turn, token)
+            ).Conversation;
+    }
+
     private async Task<Guid> AdmitAsync(ServiceProvider hr, CancellationToken token)
     {
         var actor = await fixture.Account(Guid.NewGuid().ToString());
