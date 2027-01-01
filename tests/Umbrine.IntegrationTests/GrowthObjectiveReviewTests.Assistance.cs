@@ -1,5 +1,7 @@
+using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
@@ -747,7 +749,7 @@ public sealed partial class GrowthObjectiveReviewTests
     {
         var setup = await AssistanceSetupAsync();
 
-        await RevokeDuringFailingTurnAsync(setup, assistant =>
+        await RevokeDuringFailingTurnAsync<AccessDeniedException>(setup, assistant =>
             assistant.GenerateAsync(
                 setup.Objective.Slug,
                 ObjectiveAssistanceKind.Objective,
@@ -782,7 +784,7 @@ public sealed partial class GrowthObjectiveReviewTests
                     Token
                 );
 
-        await RevokeDuringFailingTurnAsync(setup, assistant =>
+        await RevokeDuringFailingTurnAsync<AccessDeniedException>(setup, assistant =>
             assistant.RefineAsync(
                 setup.Objective.Slug,
                 usable.Id,
@@ -806,11 +808,83 @@ public sealed partial class GrowthObjectiveReviewTests
         );
     }
 
+    [Fact]
+    public async Task ObjectiveAssistance_LockedAndPermissionRevokedDuringFailingRefinement_ReportsConflictWithoutWrites()
+    {
+        var setup = await AssistanceSetupAsync();
+        ObjectiveAssistanceConversation usable;
+        await using (var scope = fixture.Services(setup.Owner, setup.Organization.Id))
+            usable = await scope
+                .GetRequiredService<IMyObjectiveAssistance>()
+                .GenerateAsync(
+                    setup.Objective.Slug,
+                    ObjectiveAssistanceKind.Objective,
+                    new("Initial proposal", setup.Objective.Version),
+                    Token
+                );
+
+        await using (var competing = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await competing.OpenAsync(Token);
+            await using var competingTransaction = await competing.BeginTransactionAsync(Token);
+            await using var rowLock = new Npgsql.NpgsqlCommand(
+                """
+                SELECT "Id" FROM growth.objective_assistance_conversations
+                WHERE "Id" = @conversation FOR UPDATE
+                """,
+                competing,
+                competingTransaction
+            );
+            rowLock.Parameters.AddWithValue("conversation", usable.Id);
+
+            await RevokeDuringFailingTurnAsync<GrowthConflictException>(
+                setup,
+                assistant =>
+                    assistant.RefineAsync(
+                        setup.Objective.Slug,
+                        usable.Id,
+                        new("Failed refinement", usable.Version, setup.Objective.Version),
+                        Token
+                    ),
+                new AfterRollback(async token =>
+                    Assert.Equal(usable.Id, await rowLock.ExecuteScalarAsync(token))
+                )
+            );
+        }
+
+        await using var fresh = fixture.Services(setup.Owner, setup.Organization.Id);
+        var retained = (
+            await fresh
+                .GetRequiredService<IMyObjectiveAssistance>()
+                .LatestAsync(setup.Objective.Slug, ObjectiveAssistanceKind.Objective, Token)
+        )!;
+        Assert.Equal(usable.Id, retained.Id);
+        Assert.Equal("review", retained.Status);
+        Assert.Equal(usable.Version, retained.Version);
+        Assert.Equal(
+            usable.Messages.Select(x => (x.Role, x.Text)),
+            retained.Messages.Select(x => (x.Role, x.Text))
+        );
+    }
+
+    // Lets a competing request act after the failed turn releases its row lock, before the failure is recorded.
+    private sealed class AfterRollback(Func<CancellationToken, Task> action)
+        : DbTransactionInterceptor
+    {
+        public override Task TransactionRolledBackAsync(
+            DbTransaction transaction,
+            TransactionEndEventData eventData,
+            CancellationToken cancellationToken = default
+        ) => action(cancellationToken);
+    }
+
     // Revokes own-roadmap access before the provider fails, then restores it for inspection.
-    private async Task RevokeDuringFailingTurnAsync(
+    private async Task RevokeDuringFailingTurnAsync<TError>(
         Setup setup,
-        Func<IMyObjectiveAssistance, Task> operation
+        Func<IMyObjectiveAssistance, Task> operation,
+        params IInterceptor[] interceptors
     )
+        where TError : Exception
     {
         await using var administrator = fixture.Services(setup.Owner, setup.Organization.Id);
         var grants = administrator.GetRequiredService<IBusinessPermissions>();
@@ -827,8 +901,15 @@ public sealed partial class GrowthObjectiveReviewTests
         };
         try
         {
-            await using var scope = fixture.Services(setup.Owner, setup.Organization.Id);
-            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            await using var scope = fixture.Services(
+                setup.Owner,
+                setup.Organization.Id,
+                configureServices: services =>
+                    services.AddDbContext<GrowthDbContext>(options =>
+                        options.AddInterceptors(interceptors)
+                    )
+            );
+            await Assert.ThrowsAsync<TError>(() =>
                 operation(scope.GetRequiredService<IMyObjectiveAssistance>())
             );
         }
