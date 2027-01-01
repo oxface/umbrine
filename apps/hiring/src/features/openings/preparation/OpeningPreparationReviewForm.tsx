@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -31,6 +32,7 @@ export function OpeningPreparationReviewForm({
     basis.sourceVersion !== preparation.sourceVersion;
   const form = useForm({ defaultValues: { comment: '' } });
   const comment = useSelector(form.store, (state) => state.values.comment);
+  const refresh = useRefreshPhase();
   const review = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () =>
@@ -41,19 +43,22 @@ export function OpeningPreparationReviewForm({
         expectedFingerprint: basis.currentFingerprint,
         comment,
       }),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _variables, run) => {
       client.setQueryData(
         ['opening-preparation', account.user.id, organizationSlug, openingSlug],
         result,
       );
       form.reset();
       setBasis(result);
+      refresh.enter(run);
+
       await client.invalidateQueries({
         queryKey: ['opening-history', account.user.id, organizationSlug, openingSlug],
       });
     },
   });
-  useUnsavedChanges(!!comment.trim() || review.isPending);
+  useUnsavedChanges(!!comment.trim() || (review.isPending && !refresh.isActive(review)));
   if (!preparation.canReview && !comment.trim())
     return (
       <p className="m-0 text-sm text-muted-foreground">

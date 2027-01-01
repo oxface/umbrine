@@ -3,6 +3,7 @@ import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-q
 import { useEffect, useState } from 'react';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { preparationApi, type InterviewPreparation, type PreparedSection } from './api';
 
 export function useInterviewPreparationEditor(
@@ -35,6 +36,7 @@ export function useInterviewPreparationEditor(
     setReviewedSources(!result.isSourceChanged);
     client.setQueryData(key, result);
   };
+  const refresh = useRefreshPhase();
   const save = useMutation({
     meta: { errorDisplay: 'inline', activity: 'work' },
     mutationFn: () =>
@@ -48,8 +50,11 @@ export function useInterviewPreparationEditor(
         },
         activityKey,
       ),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _variables, run) => {
       replace(result);
+      refresh.enter(run);
+
       await client.invalidateQueries({
         queryKey: [
           'consideration-history',
@@ -84,7 +89,9 @@ export function useInterviewPreparationEditor(
     setReplacement(initial.sections);
     setReviewedSources(!initial.isSourceChanged);
   }
-  useUnsavedChanges(dirty || pending);
+  useUnsavedChanges(
+    dirty || (save.isPending && !refresh.isActive(save)) || discard.isPending || assistantPending,
+  );
   const update = (index: number, next: PreparedSection) =>
     form.setFieldValue('sections', (previous) => previous.map((x, i) => (i === index ? next : x)));
   return {

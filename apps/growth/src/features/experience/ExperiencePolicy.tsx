@@ -11,6 +11,7 @@ import {
   useUnsavedChanges,
   useUnsavedChangesController,
 } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { experienceApi, experienceKey } from './api';
 
 export function ExperiencePolicy({
@@ -79,6 +80,7 @@ function PolicyForm({
   useLayoutEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
+  const refresh = useRefreshPhase();
   const save = useMutation({
     mutationFn: (value: typeof values) =>
       experienceApi.applyPolicy(organizationSlug, {
@@ -86,11 +88,14 @@ function PolicyForm({
         activeMonthsPerXp: Number(value.months),
         description: value.description,
       }),
-    onSuccess: async (result, snapshot) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, snapshot, run) => {
       setPolicy(result);
       if (replaceEqualDeep(snapshot, form.state.values) === snapshot)
         setReplacement(fields(result));
       client.setQueryData([...experienceKey(userId, organizationSlug), 'policy'], result);
+      refresh.enter(run);
+
       await client.invalidateQueries({ queryKey: experienceKey(userId, organizationSlug) });
     },
     meta: { errorDisplay: 'inline' },
@@ -117,7 +122,9 @@ function PolicyForm({
     setPolicy(incomingPolicy);
     setReplacement(fields(incomingPolicy));
   }
-  useUnsavedChanges(editable && (pending || dirty));
+  useUnsavedChanges(
+    editable && (dirty || (save.isPending && !refresh.isActive(save)) || reload.isPending),
+  );
   return (
     <form
       onSubmit={(event) => {

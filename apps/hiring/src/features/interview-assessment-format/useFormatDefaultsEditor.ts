@@ -5,6 +5,7 @@ import {
   useUnsavedChanges,
   useUnsavedChangesController,
 } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { assessmentFormatApi, type InterviewReportFormatDefaults } from './api';
 
@@ -53,6 +54,7 @@ export function useFormatDefaultsEditor({
   const dirty =
     values.overallSummary !== persisted.overallSummary ||
     values.criterionFinding !== persisted.criterionFinding;
+  const refresh = useRefreshPhase();
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: (snapshot: ReturnType<typeof formatValues>) =>
@@ -60,14 +62,17 @@ export function useFormatDefaultsEditor({
         ...snapshot,
         expectedVersion: saved.version,
       }),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _values, run) => {
       setSaved(result);
+      refresh.enter(run);
+
       // A write response is not a read admission. Do not cancel an in-flight refusal.
       await client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
     },
   });
   const pending = save.isPending || reloading;
-  useUnsavedChanges(dirty || pending);
+  useUnsavedChanges(dirty || (save.isPending && !refresh.isActive(save)) || reloading);
   if (!dirty && !pending && BigInt(initial.version) > BigInt(saved.version)) {
     setSaved(initial);
   }

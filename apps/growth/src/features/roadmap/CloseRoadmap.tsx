@@ -5,6 +5,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges, useHasUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -50,10 +51,14 @@ export function CloseRoadmap({
     enabled: open,
     meta: { errorDisplay: 'inline' },
   });
+  const refresh = useRefreshPhase();
   const close = useMutation({
     mutationFn: () => roadmapApi.close(organizationSlug, roadmap),
-    onSuccess: async () => {
+    onMutate: refresh.newRun,
+    onSuccess: async (_result, _variables, run) => {
       setOpen(false);
+      refresh.enter(run);
+
       await Promise.all([
         client.invalidateQueries({
           queryKey: ['growth-roadmap-workspace', userId, organizationSlug],
@@ -64,7 +69,7 @@ export function CloseRoadmap({
     },
     meta: { errorDisplay: 'inline' },
   });
-  useUnsavedChanges(close.isPending);
+  useUnsavedChanges(close.isPending && !refresh.isActive(close));
   return (
     <>
       <Button

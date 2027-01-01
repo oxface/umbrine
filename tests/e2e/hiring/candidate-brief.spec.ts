@@ -504,6 +504,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
     descriptionPreview.getByRole('heading', { name: 'Safe preview', exact: true }),
   ).toBeVisible();
   await expect(descriptionPreview.locator('script, img, [href^="javascript:"]')).toHaveCount(0);
+  await expectSaved(hiring.getByRole('tabpanel', { name: 'Definition', exact: true }));
   await hiring.getByRole('tab', { name: 'Candidates', exact: true }).click();
   await expect(hiring.getByRole('link', { name: 'Morgan Rivera', exact: true })).toBeVisible();
   await hiring.getByRole('button', { name: 'Add candidate', exact: true }).click();

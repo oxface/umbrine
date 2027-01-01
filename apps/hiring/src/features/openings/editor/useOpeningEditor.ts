@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { openingWorkflowKey } from '../../workflows/api';
 import { openingsApi, type Opening, type OpeningDraft } from '../api';
 import type { components } from '@umbrine/api-client/schema';
@@ -31,7 +32,13 @@ export function useOpeningEditor(
   }, [form, replacement]);
   const dirty = replaceEqualDeep(saved, content) !== saved;
   const key = ['opening', account.user.id, organizationSlug, openingSlug];
-  const recordSavedRevision = async (result: Opening, snapshot?: OpeningDraft) => {
+  const saveRefresh = useRefreshPhase();
+  const reloadRefresh = useRefreshPhase();
+  const recordSavedRevision = async (
+    result: Opening,
+    snapshot?: OpeningDraft,
+    onAccepted?: () => void,
+  ) => {
     if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     await client.cancelQueries({ queryKey: key });
     if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
@@ -42,6 +49,8 @@ export function useOpeningEditor(
     const next = result.draft;
     setRecord(result);
     setSaved(next);
+    onAccepted?.();
+
     await Promise.all([
       client.invalidateQueries({
         queryKey: openingWorkflowKey(account.user.id, organizationSlug, openingSlug),
@@ -65,7 +74,7 @@ export function useOpeningEditor(
     ]);
   };
   const replaceFromSavedRecord = async (result: Opening, snapshot: OpeningDraft) => {
-    // Reload and Apply may finish after another edit; acknowledge without discarding that edit.
+    // Apply may finish after another edit; acknowledge without discarding that edit.
     await recordSavedRevision(result, snapshot);
   };
   const save = useMutation({
@@ -75,14 +84,16 @@ export function useOpeningEditor(
       expectedVersion: Opening['version'];
       expectedSourceVersion: string;
     }) => openingsApi.saveDraft(organizationSlug, openingSlug, request),
-    onSuccess: (result, request) => recordSavedRevision(result, request.content),
+    onMutate: saveRefresh.newRun,
+    onSuccess: (result, request, run) =>
+      recordSavedRevision(result, request.content, () => saveRefresh.enter(run)),
   });
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingsApi.get(organizationSlug, openingSlug),
-    onMutate: () => form.state.values.content,
-    onSuccess: async (result, _variables, snapshot) => {
-      await replaceFromSavedRecord(result, snapshot!);
+    onMutate: () => ({ snapshot: form.state.values.content }),
+    onSuccess: async (result, _variables, run) => {
+      await recordSavedRevision(result, run.snapshot, () => reloadRefresh.enter(run));
       save.reset();
     },
   });
@@ -101,7 +112,12 @@ export function useOpeningEditor(
     );
     return () => window.clearTimeout(timeout);
   }, [dirty, canMaintain, record, pending, saveError, content, mutate]);
-  useUnsavedChanges(dirty || pending);
+  // Refreshes after an accepted save or reload leave nothing to lose, so only `pending` covers them.
+  useUnsavedChanges(
+    dirty ||
+      (save.isPending && !saveRefresh.isActive(save)) ||
+      (reload.isPending && !reloadRefresh.isActive(reload)),
+  );
   if (
     initial !== record &&
     BigInt(initial.version) >= BigInt(record.version) &&

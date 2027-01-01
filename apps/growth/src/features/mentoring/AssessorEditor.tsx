@@ -8,6 +8,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import {
   AlertDialog,
@@ -79,12 +80,16 @@ export function AssessorEditor({
     enabled: query.data?.state === 'active',
     meta: { errorDisplay: 'inline' },
   });
+  const refresh = useRefreshPhase();
   const change = useMutation({
     mutationFn: (body: Parameters<typeof assessorsApi.change>[3]) =>
       assessorsApi.change(organizationSlug, personSlug, roadmapId, body),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _variables, run) => {
       client.setQueryData(queryKey, result);
       setRemoving(null);
+      refresh.enter(run);
+
       await Promise.all([
         client.invalidateQueries({
           queryKey: ['growth-assessor-roadmaps', userId, organizationSlug, personSlug],
@@ -104,7 +109,10 @@ export function AssessorEditor({
     },
     meta: { errorDisplay: 'inline' },
   });
-  useUnsavedChanges(!!chosen || change.isPending);
+  const refreshing = refresh.isActive(change);
+  // A removal keeps a person chosen for the next assignment; an accepted assignment has used them up.
+  const assigned = refreshing && change.variables?.isAssigned;
+  useUnsavedChanges((!!chosen && !assigned) || (change.isPending && !refreshing));
   return (
     <QueryContent state={query} loading={t(($) => $.loading)}>
       {(set) => (

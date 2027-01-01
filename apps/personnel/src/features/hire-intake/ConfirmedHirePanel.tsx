@@ -9,6 +9,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { api, ApiError } from '../people/api';
 import { confirmedHiresApi, type ConfirmedHire } from './api';
 
@@ -41,15 +42,19 @@ export function ConfirmedHirePanel({
       !hire.data.sourceWithdrawn,
     meta: { errorDisplay: 'inline' },
   });
+  const refresh = useRefreshPhase();
   const save = useMutation({
     mutationFn: ({ record, personSlug }: { record: ConfirmedHire; personSlug: string }) =>
       confirmedHiresApi.record(organizationSlug, considerationSlug, {
         expectedVersion: record.version,
         existingPersonSlug: personSlug || null,
       }),
-    onSuccess: async (record) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (record, _variables, run) => {
       form.reset();
       client.setQueryData(key, record);
+      refresh.enter(run);
+
       await Promise.all([
         client.invalidateQueries({ queryKey: ['confirmed-hires', user.id, organizationSlug] }),
         client.invalidateQueries({ queryKey: ['people', user.id, organizationSlug] }),
@@ -78,7 +83,7 @@ export function ConfirmedHirePanel({
   });
   const selectedPerson = useSelector(form.store, (state) => state.values.personSlug);
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
-  useUnsavedChanges(dirty || save.isPending);
+  useUnsavedChanges(dirty || (save.isPending && !refresh.isActive(save)));
   const candidateName = hire.data?.candidateName.toLocaleLowerCase(locale);
   const personOptions = (people.data ?? [])
     .filter((person) => person.status === 'Registered')

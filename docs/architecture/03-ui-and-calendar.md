@@ -373,7 +373,9 @@ keys and authored role names rather than translated prose.
 
 `UnsavedChangesProvider` owns one registration set and one translated shadcn Alert Dialog per
 portal. Forms register their dirty/in-flight state through `useUnsavedChanges`; they do not
-create their own route blocker or dialog. `PortalNavigationGuard` adapts that state to TanStack
+create their own route blocker or dialog. In-flight ends when the server has accepted the save:
+the refreshes that a mutation awaits afterwards keep its controls disabled, but do not warn.
+`useRefreshPhase` tells the two apart. `PortalNavigationGuard` adapts that state to TanStack
 Router inside the root route. Sheet close uses the same confirmation controller. Native reload,
 window close, sign-out and cross-portal document navigation use the browser's before-unload
 confirmation, whose wording and rendering the application cannot customize.

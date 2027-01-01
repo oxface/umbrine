@@ -11,6 +11,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { projectsApi, type ConfigureProjectOvertimeApprover } from './api';
 import { useProjectReviewerCandidates } from './useProjectReviewer';
 
@@ -37,11 +38,15 @@ export function ProjectOvertimeApprover({
     expected: string | null;
     readmissionToApprove?: string | null;
   }>();
+  const refresh = useRefreshPhase();
   const save = useMutation({
     mutationFn: (request: ConfigureProjectOvertimeApprover) =>
       projectsApi.configureOvertimeApprover(organizationSlug, projectId, request),
-    onSuccess: (approver) => {
+    onMutate: refresh.newRun,
+    onSuccess: (approver, _request, run) => {
       client.setQueryData(queryKey, approver);
+      refresh.enter(run);
+
       return client.invalidateQueries({
         queryKey: timeReportingQueryKey(user.id, organizationSlug),
       });
@@ -73,7 +78,8 @@ export function ProjectOvertimeApprover({
   const personId = useSelector(form.store, (state) => state.values.personId);
   const selectionChanged = Boolean(editor && personId !== (editor.expected ?? ''));
   const reapproving = Boolean(editor?.readmissionToApprove) && !selectionChanged;
-  useUnsavedChanges(selectionChanged || save.isPending);
+  // The accepted selection stays visible, and disabled, until the refreshes end and the panel closes.
+  useUnsavedChanges(!refresh.isActive(save) && (selectionChanged || save.isPending));
 
   return (
     <section aria-labelledby={titleId} className="grid gap-3 border-t border-border pt-4">
