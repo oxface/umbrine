@@ -16,6 +16,7 @@ public sealed partial class GrowthObjectiveReviewTests
     [Fact]
     public async Task ObjectiveAssistance_RefineAndSelectApply_RestoresNativeHistoryAndPreservesOtherFields()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var setup = await AssistanceSetupAsync();
         ObjectiveAssistanceConversation conversation;
         await using (var scope = fixture.Services(setup.Owner, setup.Organization.Id))
@@ -28,6 +29,7 @@ public sealed partial class GrowthObjectiveReviewTests
                     Token
                 );
         var calls = fixture.InferenceClients.Calls;
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         await using var fresh = fixture.Services(setup.Owner, setup.Organization.Id);
         var service = fresh.GetRequiredService<IMyObjectiveAssistance>();
         var restored = await service.LatestAsync(
@@ -46,6 +48,7 @@ public sealed partial class GrowthObjectiveReviewTests
             ),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
         Assert.Contains("rollback", conversation.Proposal!.Objective!.Activities);
         await service.ApplyAsync(
@@ -578,7 +581,9 @@ public sealed partial class GrowthObjectiveReviewTests
             .ChangeTracker.Entries()
             .Single(x => x.Metadata.ClrType.Name == "ObjectiveAssistanceResultRow");
         entry.Property("SourceKey").CurrentValue = "tampered";
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
+        await using (await db.Database.BeginTransactionAsync(Token))
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
+
         entry.State = EntityState.Unchanged;
         var roadmap = own.GetRequiredService<IMyRoadmap>();
         var plan = (await roadmap.GetAsync(Token)).Roadmap!;

@@ -26,6 +26,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
         var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
         await using var scope = fixture.Services(owner, organization);
         var db = scope.GetRequiredService<HiringDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
         var foreign = Guid.NewGuid().ToString("D");
         object[] records =
         [

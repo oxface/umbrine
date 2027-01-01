@@ -715,6 +715,7 @@ public sealed class OpeningsTests(FoundationFixture fixture)
     [Fact]
     public async Task OpeningConversation_RefineAfterRestoration_AdoptsWithoutChangingSourcesOrBackgroundNotes()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await PrepareAsync();
         OpeningDetail opening;
         OpeningConversation conversation;
@@ -737,6 +738,7 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                     .Draft
                     .Requirements
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
         }
 
         await using (var scope = fixture.Services(data.Owner, data.Organization))
@@ -753,6 +755,7 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                 ),
                 Token
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
             var before = fixture.InferenceClients.Calls;
             opening = await service.ApplyProposalAsync(

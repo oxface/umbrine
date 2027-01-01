@@ -438,6 +438,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
                     db.Remove(row);
             }
 
+            await using var transaction = await db.Database.BeginTransactionAsync(Token);
             if (asynchronous)
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     db.SaveChangesAsync(Token)

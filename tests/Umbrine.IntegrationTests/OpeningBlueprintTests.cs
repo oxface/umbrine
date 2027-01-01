@@ -103,6 +103,7 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
     [Fact]
     public async Task BlueprintConversation_RestartRefineApply_RetainsPrivateNativeHistoryAndExplicitAdoption()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await PrepareAsync();
         OpeningBlueprintConversation conversation;
         await using (var scope = fixture.Services(data.Owner, data.Organization))
@@ -111,6 +112,7 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
                 .GetRequiredService<IOpeningBlueprintConversations>()
                 .GenerateProposalAsync(data.Opening.Slug, new(0, ""), Token);
             Assert.Equal(4, conversation.Proposal!.Sections.Count);
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Contains(
                 "saved Opening",
                 Assert.Single(conversation.Messages, x => x.Role == "user").Text
@@ -133,6 +135,7 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
             new(0, conversation.Version, "Preserve all sections and improve the plan description."),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
         var calls = fixture.InferenceClients.Calls;
         var result = await conversations.ApplyProposalAsync(

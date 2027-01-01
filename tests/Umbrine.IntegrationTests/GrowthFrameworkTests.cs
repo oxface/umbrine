@@ -501,6 +501,7 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         var db = scope.GetRequiredService<GrowthDbContext>();
         var entry = db.ChangeTracker.Entries().First(x => x.Metadata.ClrType.Name == type);
         entry.Property(property).CurrentValue = "Unexpected mutation";
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
     }
 

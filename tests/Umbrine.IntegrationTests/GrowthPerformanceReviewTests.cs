@@ -42,7 +42,9 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
 
             var db = scope.GetRequiredService<GrowthDbContext>();
             Assert.False(db.ChangeTracker.HasChanges());
+            await using var transaction = await db.Database.BeginTransactionAsync(Token);
             Assert.Equal(0, await db.SaveChangesAsync(Token));
+            await transaction.CommitAsync(Token);
         }
 
         var unchanged = await GetAsync(s, s.Hr, review.Id);
@@ -78,7 +80,12 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
 
         var contributionDb = contributionScope.GetRequiredService<GrowthDbContext>();
         Assert.False(contributionDb.ChangeTracker.HasChanges());
-        Assert.Equal(0, await contributionDb.SaveChangesAsync(Token));
+        await using (var transaction = await contributionDb.Database.BeginTransactionAsync(Token))
+        {
+            Assert.Equal(0, await contributionDb.SaveChangesAsync(Token));
+            await transaction.CommitAsync(Token);
+        }
+
         var persisted = await GetAsync(s, s.First, assessing.Id);
         var persistedDraft = Assert.Single(persisted.Contributions, x => x.SubmittedAt is null);
         Assert.Equal(

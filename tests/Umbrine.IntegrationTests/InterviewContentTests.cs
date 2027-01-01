@@ -215,6 +215,7 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
     [Fact]
     public async Task InterviewContentConversation_RestartRefineAndApply_PreservesManualFieldsSourcesAndVisibleHistory()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await PrepareAsync();
         InterviewContentConversation conversation;
         await using (var scope = fixture.Services(data.Owner, data.Organization))
@@ -227,6 +228,7 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
                     Token
                 );
             Assert.Equal("review", conversation.Status);
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(
                 data.Item.Version,
                 (
@@ -271,6 +273,7 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
             ),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal("My exact title", conversation.Proposal!.Text.Name);
         Assert.Contains(
             "failure",
@@ -508,6 +511,7 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
             .ChangeTracker.Entries()
             .Single(row => row.Metadata.ClrType.Name == "InterviewContentRevisionRow");
         revision.ComplexProperty("Text").Property("Name").CurrentValue = "Tampered";
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
         if (asynchronous)
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
         else

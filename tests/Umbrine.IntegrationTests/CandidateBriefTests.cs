@@ -163,6 +163,7 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
     [Fact]
     public async Task CandidateBrief_RestartRefineAndApply_PreservesNativeReviewAndRequiresExplicitAdoption()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await PrepareAsync();
         CandidateBriefConversation conversation;
         await using (var scope = fixture.Services(data.Owner, data.Organization))
@@ -171,6 +172,7 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
                 .GetRequiredService<ICandidateBriefConversations>()
                 .GenerateProposalAsync(data.Case.Slug, new(data.Case.Version, ""), Token);
             Assert.NotNull(conversation.Proposal);
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Single(conversation.Proposal.Findings);
             Assert.Equal(
                 CandidateBriefWarningKind.MissingEvidence,
@@ -206,6 +208,7 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             ),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
         Assert.Equal(2, conversation.Messages.Count(x => x.Proposal is not null));
         var result = await conversations.ApplyProposalAsync(

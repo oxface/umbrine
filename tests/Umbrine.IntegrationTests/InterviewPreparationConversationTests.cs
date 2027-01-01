@@ -19,6 +19,7 @@ public sealed class InterviewPreparationConversationTests(FoundationFixture fixt
     [Fact]
     public async Task PreparationConversation_RestartRefineAndApply_RetainsNativeStateAndOnlyChangesGuide()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await new InterviewPreparationTests(fixture).PrepareAsync();
         InterviewPreparationConversation conversation;
         long caseVersion;
@@ -33,6 +34,7 @@ public sealed class InterviewPreparationConversationTests(FoundationFixture fixt
                 .GetRequiredService<IInterviewPreparationConversations>()
                 .GenerateProposalAsync(data.CaseSlug, new(0, "", [data.PersonId]), Token);
             Assert.Equal("review", conversation.Status);
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(
                 data.Item.Slug,
                 Assert.Single(conversation.Proposal!.Sections[1].Materials).Slug
@@ -61,6 +63,7 @@ public sealed class InterviewPreparationConversationTests(FoundationFixture fixt
                 new(0, conversation.Version, "Keep time for discussing failures.", [data.PersonId]),
                 Token
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(2, conversation.Messages.Count(x => x.Proposal is not null));
             Assert.False(conversation.IsStale);
         }

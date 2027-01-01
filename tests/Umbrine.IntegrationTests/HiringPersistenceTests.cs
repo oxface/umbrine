@@ -755,9 +755,12 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
 
     private static async Task SaveAsync(HiringDbContext db, bool asynchronous)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
         if (asynchronous)
             await db.SaveChangesAsync(Token);
         else
             db.SaveChanges();
+
+        await transaction.CommitAsync(Token);
     }
 }
