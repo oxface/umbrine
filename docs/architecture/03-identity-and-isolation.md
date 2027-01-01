@@ -133,7 +133,7 @@ Other addressable business objects should follow the same separation between pub
 
 The current Gloaming HTTP composition establishes tenancy after native authorization middleware. Tenant-aware resource checks belong after admission inside module operations; earlier native authorization handlers cannot assume established tenancy. The actor adapter's earlier actor establishment is a separate contract.
 
-PostgreSQL row-level security is a second layer under the ownership filters and save guards ([ADR 0013](adr/0013-row-level-security-for-module-contexts.md)). It is enforced for the Handbook, Personnel, Projects and Time Reporting contexts. Growth and Hiring are accepted for it too but not yet protected; [#188](https://github.com/oxface/umbrine/issues/188) adds them. In a protected context the database itself limits the customer login to the rows of the current organization, also for raw SQL and bulk statements. One setting, `umbrine.organization_id`, serves every protected context. Gloaming sets it whenever EF opens a connection or begins a transaction, and a command without an organization fails. Access and Inference stay without policies, as the ADR explains.
+PostgreSQL row-level security is a second layer under the ownership filters and save guards ([ADR 0013](adr/0013-row-level-security-for-module-contexts.md)). It is enforced for the Personnel, Growth, Hiring, Handbook, Projects and Time Reporting contexts. In these contexts the database itself limits the customer login to the rows of the current organization, also for raw SQL and bulk statements. One setting, `umbrine.organization_id`, serves every protected context. Gloaming sets it whenever EF opens a connection or begins a transaction, and a command without an organization fails. Access and Inference stay without policies, as the ADR explains.
 
 The policies isolate organizations. They authenticate nobody and decide nothing about permissions inside an organization: whoever holds the customer login can set any organization. The setup login is a superuser and bypasses them. No transaction or statement pooler may stand between the application and the database ([operations](03-operations.md#database-connections-and-poolers)).
 
@@ -220,7 +220,7 @@ Principals selected through a relationship, such as the team leads on a particul
 
 ## Evidence and open questions
 
-Identity admission/linking, cloud federation, RLS adoption and cross-host session revocation
+Identity admission/linking, cloud federation, row-level security policies and cross-host session revocation
 remain consumer obligations. The selected Gloaming packages supply reusable mechanisms;
 [package adoption](implementation/03-gloaming-adoption.md) owns package updates and required consumer verification. [Delivery status](../coverage.md) distinguishes local implementation
 from pending production rehearsal.

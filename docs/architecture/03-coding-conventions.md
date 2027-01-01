@@ -157,12 +157,11 @@ shared feedback/guards. Separate acknowledging an autosave from replacing editab
 newer unsaved edits survive an earlier save response. Use established query/mutation and error
 metadata patterns rather than creating another feedback mechanism.
 
-## Tenant isolation readiness
+## Tenant isolation rules
 
-[ADR 0013](adr/0013-row-level-security-for-module-contexts.md) accepts PostgreSQL row-level
-security for the Personnel, Growth, Hiring, Handbook, Projects and Time Reporting contexts. It is
-enforced for Handbook, Personnel, Projects and Time Reporting. Growth and Hiring follow with
-[#188](https://github.com/oxface/umbrine/issues/188). Keep these rules in all six:
+PostgreSQL row-level security protects the Personnel, Growth, Hiring, Handbook, Projects and Time
+Reporting contexts ([ADR 0013](adr/0013-row-level-security-for-module-contexts.md)). Keep these rules
+in all six:
 
 - Do not add `UseTransaction` or `UseTransactionAsync`. `AbsenceReportingWriter` is the one
   exception: it joins the Personnel transaction of the same organization.
@@ -172,19 +171,20 @@ enforced for Handbook, Personnel, Projects and Time Reporting. Growth and Hiring
 - Do not use `IgnoreQueryFilters`.
 - Filter new raw SQL on module tables by organization (`"OrganizationId" = {db.RequiredOrganization}`).
   The policies are a second layer and do not replace the condition, which also lets a query use the
-  index. In Growth and Hiring, also run it inside its own context's transaction.
+  index.
 - Pass `tenantKey:` for every module audit entry, never a literal `null`; the history policy hides a
   row with a null tenant key. The guard rejects a missing or literal-null argument but
   cannot see a nullable variable, so review those.
 - Tests that inspect stored rows with raw SQL use the setup login, not the customer login. Keep
   the customer login for checks of privileges and policies.
-
-In a protected context also:
-
 - Select every new table: `.HasRls()` after `HasTenantOwnership(…)`, or `HasRlsPolicy(nameof(…))` for a
   table that another package configures. The catalog test fails for a table without a policy.
 - Hold a transaction for every save. Without one it fails with "Begin the owning native PostgreSQL
-  transaction…". Begin it after a model call has returned, never before. Reads need none.
+  transaction…". Reads need none. A save that gets its own transaction begins it after a model call
+  has returned. The Growth and Hiring assistants keep theirs across the call, as
+  [ADR 0011](adr/0011-bound-request-driven-inference-before-transactions.md) decides.
+- Begin a transaction also in a test that expects an `InvalidOperationException` from a save. Without
+  one, row-level security throws the same type, so the test could pass without the guard it checks.
 - Drop the policy `gloaming_tenant` first in a migration that drops or retypes its column. The
   migrator deploys it again after the migrations.
 - Set `umbrine.organization_id` before a test proves a missing `INSERT` grant with raw SQL. A refused
