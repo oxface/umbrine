@@ -37,12 +37,22 @@ export async function portalScreen(t: TestContext, stubs: Modules) {
 
   const packages: Modules = {
     '@tanstack/react-query': query,
-    '@umbrine/auth': { useAccount: () => ({ user: { id: 'editor' } }) },
+    '@umbrine/auth': {
+      useAccount: () => ({ user: { id: 'editor' } }),
+      useSession: () => ({ data: { user: { id: 'editor' } } }),
+    },
     '@umbrine/i18n': {
       useLocale: () => 'en',
+      problemMessage: () => 'problem',
       useTranslation: () => ({
         t: (select: (keys: object) => string) => select(new Proxy({}, { get: (_, key) => key })),
       }),
+    },
+  };
+  // This document has no layout: without a width, a record panel takes itself for a hidden one.
+  const measured: Modules = {
+    'packages/ui/src/hooks/use-element-width': {
+      useElementWidth: () => ({ ref: { current: null }, width: 800 }),
     },
   };
   const loaded = new Map<string, Modules>();
@@ -69,10 +79,12 @@ export async function portalScreen(t: TestContext, stubs: Modules) {
       const [, name, entry = 'index'] = /^@umbrine\/([^/]+)(?:\/(.+))?$/.exec(id) ?? [];
       const local = name
         ? `packages/${name}/src/${entry}`
-        : id.startsWith('.') && new URL(id, source).href.slice(root.href.length);
+        : id.startsWith('@/')
+          ? id.replace('@', path.split('/', 2).join('/') + '/src')
+          : id.startsWith('.') && new URL(id, source).href.slice(root.href.length);
       return local && sourcePath(local) ? load(local) : require(id);
     }, exports);
-    Object.assign(exports, stubs[path]);
+    Object.assign(exports, measured[path], stubs[path]);
     return exports;
   }
 

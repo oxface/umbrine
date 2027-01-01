@@ -104,6 +104,7 @@ export function PipelineAssignments({
               ...people.map((member) => ({ value: member.id, label: member.name })),
             ]}
             loading={members.isPending}
+            disabled={save.isPending}
             onChange={(id) =>
               form.setFieldValue('approverIds', (ids) =>
                 ids.map((current, position) => (position === index ? id : current)),
@@ -141,6 +142,7 @@ export function PipelineAssignments({
                   })),
                 ]}
                 loading={sessions.isFetching}
+                disabled={save.isPending}
                 onChange={(sessionSlug) => update({ sessionSlug })}
               />
               {assignment.sessionSlug && (
@@ -155,6 +157,7 @@ export function PipelineAssignments({
                     <label key={member.id} className="flex items-center gap-2 text-sm">
                       <Checkbox
                         checked={assignment.assessorIds.includes(member.id)}
+                        disabled={save.isPending}
                         onCheckedChange={(checked) =>
                           update({
                             assessorIds: checked
@@ -173,7 +176,12 @@ export function PipelineAssignments({
         })}
         <form.Field name="reason">
           {(field) => (
-            <FormTextField field={field} label={t(($) => $['workflow.reason'])} maxLength={4000} />
+            <FormTextField
+              field={field}
+              label={t(($) => $['workflow.reason'])}
+              maxLength={4000}
+              disabled={save.isPending}
+            />
           )}
         </form.Field>
         <ErrorMessage error={save.error ?? members.error ?? sessions.error} />

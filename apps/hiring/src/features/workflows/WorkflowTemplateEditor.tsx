@@ -149,6 +149,7 @@ export function WorkflowTemplateEditor({
               field={field}
               label={t(($) => $['workflow.templateName'])}
               maxLength={200}
+              disabled={publish.isPending}
             />
           )}
         </form.Field>
@@ -158,6 +159,7 @@ export function WorkflowTemplateEditor({
             <TextField
               label={t(($) => $['workflow.stageName'])}
               value={stage.name}
+              disabled={publish.isPending}
               onChange={(value) => changeStage(position, { ...stage, name: value })}
             />
             {stage.kind === 'Assessment' && (
@@ -175,6 +177,7 @@ export function WorkflowTemplateEditor({
                         label={t(($) => $['workflow.approverRole'], { number: roleIndex + 1 })}
                         value={role}
                         maxLength={200}
+                        disabled={publish.isPending}
                         onChange={(value) =>
                           changeStage(position, {
                             ...stage,
@@ -189,6 +192,7 @@ export function WorkflowTemplateEditor({
                       type="button"
                       variant="ghost"
                       size="icon"
+                      disabled={publish.isPending}
                       aria-label={t(($) => $['workflow.removeApproverRole'], {
                         number: roleIndex + 1,
                       })}
@@ -210,7 +214,7 @@ export function WorkflowTemplateEditor({
                   variant="outline"
                   size="sm"
                   className="justify-self-start"
-                  disabled={stage.approverRoles.length >= 10}
+                  disabled={publish.isPending || stage.approverRoles.length >= 10}
                   onClick={() =>
                     changeStage(position, {
                       ...stage,
@@ -228,6 +232,7 @@ export function WorkflowTemplateEditor({
                 <TextField
                   label={t(($) => $['workflow.interviewName'])}
                   value={activity.name}
+                  disabled={publish.isPending}
                   onChange={(value) =>
                     changeStage(position, {
                       ...stage,
@@ -289,6 +294,7 @@ export function WorkflowTemplateEditor({
                     <Button
                       type="button"
                       variant="outline"
+                      disabled={publish.isPending}
                       onClick={() => {
                         if (blueprint.data)
                           changeBlueprint(position, index, blueprint.data.content);
@@ -301,6 +307,7 @@ export function WorkflowTemplateEditor({
                     <Button
                       type="button"
                       variant="outline"
+                      disabled={publish.isPending}
                       onClick={() =>
                         changeStage(position, {
                           ...stage,
@@ -321,6 +328,7 @@ export function WorkflowTemplateEditor({
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={publish.isPending}
                   onClick={() =>
                     changeStage(position, {
                       ...stage,
@@ -334,12 +342,22 @@ export function WorkflowTemplateEditor({
                   {t(($) => $['workflow.addInterview'])}
                 </Button>
                 {position > 1 && (
-                  <Button type="button" variant="outline" onClick={() => moveStage(position, -1)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={publish.isPending}
+                    onClick={() => moveStage(position, -1)}
+                  >
                     {t(($) => $['workflow.moveEarlier'])}
                   </Button>
                 )}
                 {position < stages.length - 2 && (
-                  <Button type="button" variant="outline" onClick={() => moveStage(position, 1)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={publish.isPending}
+                    onClick={() => moveStage(position, 1)}
+                  >
                     {t(($) => $['workflow.moveLater'])}
                   </Button>
                 )}
@@ -347,6 +365,7 @@ export function WorkflowTemplateEditor({
                   <Button
                     type="button"
                     variant="outline"
+                    disabled={publish.isPending}
                     onClick={() => setStages(stages.filter((_, index) => index !== position))}
                   >
                     {t(($) => $['workflow.removeStage'])}
@@ -359,6 +378,7 @@ export function WorkflowTemplateEditor({
         <Button
           type="button"
           variant="outline"
+          disabled={publish.isPending}
           className="justify-self-start"
           onClick={() =>
             setStages([

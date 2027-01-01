@@ -154,6 +154,7 @@ function ActionPanel({
             <FieldSelect
               label={t(($) => $.participants)}
               value={value.participantId}
+              disabled={mutation.isPending}
               options={[
                 { value: '', label: t(($) => $.choose) },
                 ...review.participants
@@ -169,6 +170,7 @@ function ActionPanel({
               <label className="flex items-center gap-2 text-sm" key={skill.skillSlug}>
                 <Checkbox
                   checked={value.skills.includes(skill.skillSlug)}
+                  disabled={mutation.isPending}
                   onCheckedChange={(checked) =>
                     form.setFieldValue(
                       'skills',
@@ -186,6 +188,7 @@ function ActionPanel({
         <TextField
           label={t(($) => $.returnReason)}
           value={value.reason}
+          disabled={mutation.isPending}
           onChange={(reason) => form.setFieldValue('reason', reason)}
           rows={4}
         />
