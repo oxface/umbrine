@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualBasic.FileIO;
 using Npgsql;
@@ -155,7 +154,49 @@ public sealed class PeopleExportTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task PeopleExport_EventCannotBeSaved_ReturnsNoFile()
+    public async Task PeopleExport_HttpCallerOutsideTheOrganization_IsForbiddenAndNotRecorded()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        await RecordedAsync(scope.GetRequiredService<IPeople>(), new("Riley Chen", null));
+
+        var memberSubject = Guid.NewGuid().ToString();
+        var member = await MemberAsync(owner, organization.Id, memberSubject);
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(member, new(PersonnelPermissions.Manage, true, 0), Token);
+        using var memberClient = await SignedInClientAsync(memberSubject);
+        using (var allowed = await memberClient.PostAsync(ExportPath(organization), null, Token))
+            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+
+        var access = scope.GetRequiredService<IOrganizationAccess>();
+        var membership = Assert.Single(await access.ListMembersAsync(Token), item =>
+            item.UserId == member
+        );
+        await access.SuspendMembershipAsync(member, membership.Version, Token);
+        await AssertForbiddenAsync(memberClient);
+
+        var outsiderSubject = Guid.NewGuid().ToString();
+        await OrganizationAsync(outsiderSubject);
+        using var outsiderClient = await SignedInClientAsync(outsiderSubject);
+        await AssertForbiddenAsync(outsiderClient);
+
+        Assert.Single(await EventsAsync(organization.Id));
+
+        async Task AssertForbiddenAsync(HttpClient client)
+        {
+            using var response = await client.PostAsync(ExportPath(organization), null, Token);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            await AssertNoFileAsync(response);
+        }
+    }
+
+    [Theory]
+    [InlineData("CREATE TRIGGER reject_export BEFORE INSERT ON personnel.history")]
+    [InlineData(
+        "CREATE CONSTRAINT TRIGGER reject_export AFTER INSERT ON personnel.history DEFERRABLE INITIALLY DEFERRED"
+    )]
+    public async Task PeopleExport_EventCannotBeSavedOrCommitted_ReturnsNoFile(string trigger)
     {
         var subject = Guid.NewGuid().ToString();
         var (owner, organization) = await OrganizationAsync(subject);
@@ -165,28 +206,23 @@ public sealed class PeopleExportTests(FoundationFixture fixture)
         await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var install = new NpgsqlCommand(
-            """
+            $"""
             CREATE FUNCTION personnel.reject_export() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN RAISE EXCEPTION 'test export history failure'; END; $$;
-            CREATE TRIGGER reject_export BEFORE INSERT ON personnel.history FOR EACH ROW EXECUTE FUNCTION personnel.reject_export();
+            {trigger} FOR EACH ROW EXECUTE FUNCTION personnel.reject_export();
             """,
             connection
         );
         await install.ExecuteNonQueryAsync(Token);
         try
         {
-            await Assert.ThrowsAnyAsync<DbUpdateException>(() =>
-                ExportAsync(owner, organization.Id)
-            );
+            var error = await Record.ExceptionAsync(() => ExportAsync(owner, organization.Id));
+            var cause = Assert.IsType<PostgresException>(error?.GetBaseException());
+            Assert.Equal("test export history failure", cause.MessageText);
 
             using var response = await client.PostAsync(ExportPath(organization), null, Token);
             Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-            Assert.NotEqual("text/csv", response.Content.Headers.ContentType?.MediaType);
-            Assert.DoesNotContain(
-                "Riley",
-                await response.Content.ReadAsStringAsync(Token),
-                StringComparison.Ordinal
-            );
+            await AssertNoFileAsync(response);
         }
         finally
         {
@@ -283,6 +319,16 @@ public sealed class PeopleExportTests(FoundationFixture fixture)
 
     private static string ExportPath(OrganizationSummary organization) =>
         $"/api/organizations/{organization.Slug}/personnel/people/export";
+
+    private static async Task AssertNoFileAsync(HttpResponseMessage response)
+    {
+        Assert.NotEqual("text/csv", response.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain(
+            "Riley",
+            await response.Content.ReadAsStringAsync(Token),
+            StringComparison.Ordinal
+        );
+    }
 
     private async Task<CsvFile> ExportAsync(Guid user, Guid organization)
     {
@@ -385,9 +431,9 @@ public sealed class PeopleExportTests(FoundationFixture fixture)
         return (owner, organization);
     }
 
-    private async Task<Guid> MemberAsync(Guid owner, Guid organization)
+    private async Task<Guid> MemberAsync(Guid owner, Guid organization, string? subject = null)
     {
-        var user = await fixture.Account(Guid.NewGuid().ToString());
+        var user = await fixture.Account(subject ?? Guid.NewGuid().ToString());
         var email = $"{Guid.NewGuid():N}@example.test";
         await using var admin = fixture.Services(owner, organization);
         var invite = await admin
