@@ -35,12 +35,14 @@ export function useRecordEditor<R extends { version: string | number | bigint },
       latestRecord.current = record;
   }, [record]);
   const [saved, setSaved] = useState(() => valuesOf(initial));
-  const [replacement, setReplacement] = useState(saved);
-  const form = useForm({ defaultValues: replacement });
+  const [replacement, setReplacement] = useState<{ values: V; expected?: V }>({ values: saved });
+  const form = useForm({ defaultValues: replacement.values });
   const values = useSelector(form.store, (state) => state.values);
-  // Apply an accepted snapshot before the browser can deliver another edit.
+  // Apply an accepted snapshot before the browser can deliver another edit. An edit can still land
+  // between the acceptance and this render, so compare with the submitted values here again.
   useLayoutEffect(() => {
-    form.reset(replacement);
+    const { values: next, expected } = replacement;
+    if (!expected || replaceEqualDeep(expected, form.state.values) === expected) form.reset(next);
   }, [form, replacement]);
   // Transport property order is not an edit. Arrays, including evidence order, remain significant.
   const dirty = replaceEqualDeep(saved, values) !== saved;
@@ -53,7 +55,7 @@ export function useRecordEditor<R extends { version: string | number | bigint },
     if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     latestRecord.current = result;
     if (expectedValues && replaceEqualDeep(expectedValues, form.state.values) === expectedValues)
-      setReplacement(valuesOf(result));
+      setReplacement({ values: valuesOf(result), expected: expectedValues });
     client.setQueryData(queryKey, result);
     setRecord(result);
     setSaved(valuesOf(result));
@@ -108,7 +110,7 @@ export function useRecordEditor<R extends { version: string | number | bigint },
     setRecord(initial);
     const next = valuesOf(initial);
     setSaved(next);
-    setReplacement(next);
+    setReplacement({ values: next });
   }
   return {
     form,

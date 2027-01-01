@@ -28,7 +28,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function screen(t: TestContext) {
+function screen(t: TestContext, editable = false) {
   const window = new Window({ url: 'https://editor.example.test' });
   const originals = new Map<string, PropertyDescriptor | undefined>();
   for (const [key, value] of Object.entries({
@@ -65,19 +65,26 @@ function screen(t: TestContext) {
   const loaded = deferred<RecordSnapshot>();
   const stored = deferred<RecordSnapshot>();
   const refreshed = deferred<void>();
-  t.mock.method(client, 'invalidateQueries', () => refreshed.promise);
+  let accepted = () => {};
+  // The editor refreshes its history once it has accepted a record and before React draws it.
+  t.mock.method(client, 'invalidateQueries', () => {
+    accepted();
+    accepted = () => {};
+    return refreshed.promise;
+  });
+  const saves = t.mock.fn((_values: Values) => stored.promise);
   const key = ['record', 'reviewer', 'organization'];
   client.setQueryData(key, initial);
   let current!: Editor;
   function View() {
     const value = useRecordEditor({
       initial,
-      editable: false,
+      editable,
       queryKey: key,
       historyKey: ['history'],
       valuesOf: ({ name }: RecordSnapshot) => ({ name }),
       loadRecord: () => loaded.promise,
-      saveRecord: () => stored.promise,
+      saveRecord: saves,
     });
     useLayoutEffect(() => {
       current = value;
@@ -114,7 +121,11 @@ function screen(t: TestContext) {
     loaded,
     stored,
     refreshed,
+    saves,
     flush,
+    editOnceAccepted: (name: string) => {
+      accepted = () => current.form.setFieldValue('name', name);
+    },
     edit: (name: string) => flush(() => current.form.setFieldValue('name', name)),
     render: () =>
       flush(() =>
@@ -225,4 +236,67 @@ void test('a newer saved revision accepted during cancellation supersedes an ear
   assert.equal(view.editor.values.name, 'Newest local work');
   assert.equal(view.editor.dirty, true);
   assert.equal(view.client.getQueryData<RecordSnapshot>(view.key)?.version, 3);
+});
+
+for (const { change, accept } of [
+  {
+    change: 'a save',
+    accept: async (view: ReturnType<typeof screen>) => {
+      await view.edit('Submitted');
+      view.stored.resolve({ version: 2, name: 'Submitted' });
+      await view.flush(() => view.editor.save.mutateAsync(view.editor.form.state.values));
+    },
+  },
+  {
+    change: 'a save that the server changed',
+    accept: async (view: ReturnType<typeof screen>) => {
+      await view.edit(' Submitted');
+      view.stored.resolve({ version: 2, name: 'Submitted' });
+      await view.flush(() => view.editor.save.mutateAsync(view.editor.form.state.values));
+    },
+  },
+  {
+    change: 'a reload',
+    accept: async (view: ReturnType<typeof screen>) => {
+      view.loaded.resolve(view.result);
+      await view.flush(() => view.editor.reload.mutateAsync());
+    },
+  },
+  {
+    change: 'an applied proposal',
+    accept: (view: ReturnType<typeof screen>) =>
+      view.flush(() => view.editor.replaceFromSavedRecord(view.result)),
+  },
+]) {
+  void test(`an edit between accepting ${change} and drawing it stays and is saved next`, async (t) => {
+    const view = screen(t, true);
+    await view.render();
+    view.refreshed.resolve();
+    view.editOnceAccepted('Typed before the page was drawn');
+    await accept(view);
+    assert.equal(view.editor.values.name, 'Typed before the page was drawn');
+    assert.equal(view.editor.record.version, 2);
+    assert.equal(view.editor.dirty, true);
+
+    view.saves.mock.resetCalls();
+    view.saves.mock.mockImplementation((values) => Promise.resolve({ version: 3, ...values }));
+    await view.flush(() => new Promise((resolve) => setTimeout(resolve, 800)));
+    assert.deepEqual(
+      view.saves.mock.calls.map((call) => call.arguments[0]),
+      [{ name: 'Typed before the page was drawn' }],
+    );
+    assert.equal(view.editor.values.name, 'Typed before the page was drawn');
+    assert.equal(view.editor.dirty, false);
+  });
+}
+
+void test('a save without a newer edit shows the values that the server changed', async (t) => {
+  const view = screen(t);
+  await view.render();
+  await view.edit(' Submitted');
+  view.refreshed.resolve();
+  view.stored.resolve({ version: 2, name: 'Submitted' });
+  await view.flush(() => view.editor.save.mutateAsync(view.editor.form.state.values));
+  assert.equal(view.editor.values.name, 'Submitted');
+  assert.equal(view.editor.dirty, false);
 });
