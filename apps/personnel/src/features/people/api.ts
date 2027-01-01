@@ -21,6 +21,12 @@ export const api = {
       params: parameters(organizationSlug),
       body: { displayName: '', contactEmail: null },
     }),
+  // Text parsing would drop the byte order mark that spreadsheets need.
+  exportPeople: (organizationSlug: string) =>
+    client.POST('/api/organizations/{organizationSlug}/personnel/people/export', {
+      params: parameters(organizationSlug),
+      parseAs: 'blob',
+    }),
   person: (organizationSlug: string, personSlug: string) =>
     client.GET('/api/organizations/{organizationSlug}/personnel/people/{personSlug}', {
       params: path(organizationSlug, personSlug),
