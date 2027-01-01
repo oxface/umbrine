@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const plan = JSON.parse(readFileSync('.artifacts/ci/plan.json', 'utf8'));
 if (plan.backendSmoke) {
-  const project = 'tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj';
+  const project = 'tests/Umbrine.Architecture.Tests/Umbrine.Architecture.Tests.csproj';
   run('dotnet', ['build', project, '--configuration', 'Debug', '--no-restore', '-m:1']);
   run('dotnet', [
     'test',

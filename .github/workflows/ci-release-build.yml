@@ -30,7 +30,7 @@ jobs:
         run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
       - name: Build the browser host
         if: ${{ !inputs.full_solution }}
-        run: dotnet build tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --no-restore --configuration Release -m:1
+        run: dotnet build tests/Umbrine.Browser.SystemTests/Umbrine.Browser.SystemTests.csproj --no-restore --configuration Release -m:1
       - name: Archive Release outputs
         run: |
           mkdir -p .artifacts/ci

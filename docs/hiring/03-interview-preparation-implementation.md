@@ -168,7 +168,7 @@ The [session workspace](03-interview-session-implementation.md) provides explici
 Focused commands:
 
 ```bash
-pnpm test:unit --filter-class Umbrine.InferenceTests.Hiring.Preparation.InterviewPreparationRulesTests
+pnpm test --filter-class Umbrine.InferenceTests.Hiring.Preparation.InterviewPreparationRulesTests
 pnpm test:integration --filter-class Umbrine.IntegrationTests.InterviewPreparationTests
 pnpm test:e2e --environment Playwright__Test=interview-preparation.spec.ts
 ```

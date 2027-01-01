@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <InternalsVisibleTo Include="Umbrine.TimeReportingTests" />
+    <InternalsVisibleTo Include="Umbrine.TimeReporting.Tests" />
     <PackageReference Include="Gloaming.ActorIdentity" />
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Gloaming.Tenancy" />

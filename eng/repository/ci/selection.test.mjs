@@ -39,8 +39,8 @@ void test('native .NET graph preserves references, SDK inputs, serial builds and
       }
     }
   }
-  assert(nodes['Umbrine.AppHostTests'].data.targets.test);
-  assert(nodes['Umbrine.BrowserTests'].data.targets.test);
+  assert(nodes['Umbrine.AppHost.Tests'].data.targets.test);
+  assert(nodes['Umbrine.Browser.SystemTests'].data.targets.test);
   assert.equal(nodes['@umbrine/help'].data.targets.build.executor, 'nx:run-script');
 });
 
@@ -54,9 +54,14 @@ void test('native journey projects share one uncached serial Aspire batch implem
     const target = targets.batch;
     assert.equal(target.cache, false);
     assert.equal(target.parallelism, false);
-    assert.match(target.options.command, /dotnet test --project tests\/Umbrine\.BrowserTests\//);
+    assert.match(
+      target.options.command,
+      /dotnet test --project tests\/Umbrine\.Browser\.SystemTests\//,
+    );
     assert.equal(target.options.env.Playwright__Test, `${group.group}/`);
-    assert(target.dependsOn.some(({ projects }) => projects.includes('Umbrine.BrowserTests')));
+    assert(
+      target.dependsOn.some(({ projects }) => projects.includes('Umbrine.Browser.SystemTests')),
+    );
     if (group !== common)
       assert(
         repository.graph.dependencies[common.name].some(({ target }) => target === group.name),

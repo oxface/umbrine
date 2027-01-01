@@ -44,6 +44,8 @@ export default {
   'import.structure-kind-changed': 'A repeat import must keep the definition’s original kind.',
   'import.structure-parent-missing':
     'Use an active parent’s source key and place new parents before their children.',
+  'export.too-many-rows':
+    'No file was created. This export has more than 5,000 rows, which is the limit for one file.',
   'operator.reason-required': 'Enter a reason of up to 500 characters.',
   'organization.change-limit':
     'You can create or change organizations at most 5 times per day. Try again after midnight UTC.',

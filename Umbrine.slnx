@@ -47,15 +47,15 @@
     <Project Path="src/Modules/TimeReporting/Umbrine.TimeReporting.Contracts/Umbrine.TimeReporting.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj" />
-    <Project Path="tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj" />
+    <Project Path="tests/Umbrine.AppHost.Tests/Umbrine.AppHost.Tests.csproj" />
+    <Project Path="tests/Umbrine.Browser.SystemTests/Umbrine.Browser.SystemTests.csproj" />
     <Project Path="tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj" />
-    <Project Path="tests/Umbrine.HostedEvalTests/Umbrine.HostedEvalTests.csproj" />
+    <Project Path="tests/Umbrine.HostedEvals.Tests/Umbrine.HostedEvals.Tests.csproj" />
     <Project Path="tests/Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />
-    <Project Path="tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj" />
-    <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />
+    <Project Path="tests/Umbrine.Inference.Tests/Umbrine.Inference.Tests.csproj" />
+    <Project Path="tests/Umbrine.Architecture.Tests/Umbrine.Architecture.Tests.csproj" />
     <Project Path="tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj" />
-    <Project Path="tests/Umbrine.TimeReportingTests/Umbrine.TimeReportingTests.csproj" />
+    <Project Path="tests/Umbrine.TimeReporting.Tests/Umbrine.TimeReporting.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Umbrine.Benchmarks/Umbrine.Benchmarks.csproj" />

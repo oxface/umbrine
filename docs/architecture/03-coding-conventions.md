@@ -79,6 +79,17 @@ execution provenance separately. Before 1.0 a changed recovery contract starts f
 retains no reader for earlier data. Follow the [checkpoint compatibility policy](implementation/03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
 for version increments and breaking changes.
 
+## Exports
+
+The [export rules](../platform/02-data-and-content.md#exports) own what an export contains, who may
+download it and what is recorded. In code, an export is a `POST` in the module's antiforgery route
+group, because it writes an event. The module checks the permission, reads at most
+`CsvExport.MaxRows + 1` rows, refuses a larger dataset, and builds the file with `CsvExport.Write`
+in `Umbrine.Contracts`. It stages the event with `EfAudit` and `tenantKey:`, and commits before it
+returns the file. Give the event a new ID as its subject: record histories match the subject key,
+so a record's own ID would put the export into that record's history. In the portal, request the
+file as a blob and save it with `@umbrine/ui/lib/save-file`. `PeopleExport` is the first example.
+
 ## Migration lifecycle
 
 The pre-v1 baseline has one `Init` migration per owning DbContext, including Access's separately
