@@ -85,8 +85,9 @@ public static partial class CsvExport
     private static string NeutralizeFormula(string text) => FormulaStart().Replace(text, "'");
 
     // The places that need an apostrophe: the start of a text, and after a separator inside it, because
-    // a program may split the file at semicolons or tabs. Quotes and spaces can precede such a sign.
-    [GeneratedRegex("""\A(?=[=+\-@＝＋－＠\t\r\n])|(?<=[;\t\r\n])(?=[" ]*[=+\-@＝＋－＠])""")]
+    // a program may split the file at semicolons or tabs. Spaces can precede such a sign, and after a
+    // separator quotes can too.
+    [GeneratedRegex("""\A(?= *[=+\-@＝＋－＠]|[\t\r\n])|(?<=[;\t\r\n])(?=[" ]*[=+\-@＝＋－＠])""")]
     private static partial Regex FormulaStart();
 
     private static string Quote(string text) =>

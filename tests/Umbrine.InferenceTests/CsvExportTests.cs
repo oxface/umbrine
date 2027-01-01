@@ -68,6 +68,8 @@ public sealed class CsvExportTests
     [InlineData("＋1")]
     [InlineData("－1")]
     [InlineData("＠SUM(A1)")]
+    [InlineData(" =1+1")]
+    [InlineData("   ＝1+1")]
     [InlineData("=HYPERLINK(\"https://example.test\",\"open\")")]
     public void CsvExport_FormulaLikeText_GetsALeadingApostrophe(string text)
     {
@@ -110,6 +112,9 @@ public sealed class CsvExportTests
     [InlineData("x\n@SUM(A1)", "x\n'@SUM(A1)")]
     [InlineData("x\r\n=1+1", "x\r\n'=1+1")]
     [InlineData("x;＝1+1", "x;'＝1+1")]
+    [InlineData("x;＋1", "x;'＋1")]
+    [InlineData("x;－1", "x;'－1")]
+    [InlineData("x;＠SUM(A1)", "x;'＠SUM(A1)")]
     [InlineData("x;\"=1+1\";", "x;'\"=1+1\";")]
     [InlineData("x; =1+1", "x;' =1+1")]
     [InlineData("x; \" =1+1", "x;' \" =1+1")]
