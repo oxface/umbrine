@@ -7348,22 +7348,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/employee/notifications/growth': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['ListMyGrowthNotifications'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/organizations/{organizationSlug}/employee/notifications/growth/read': {
     parameters: {
       query?: never;
@@ -7373,22 +7357,6 @@ export interface paths {
     };
     get?: never;
     put: operations['ReadMyGrowthNotification'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/organizations/{organizationSlug}/employee/notifications/leave': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['ListMyLeaveNotifications'];
-    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -12992,15 +12960,6 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
-    PagedResultOfGrowthNotification: {
-      items: components['schemas']['GrowthNotification'][];
-      /** Format: int32 */
-      pageIndex: number | string;
-      /** Format: int32 */
-      pageSize: number | string;
-      /** Format: int32 */
-      totalCount: number | string;
-    };
     PagedResultOfHireEmploymentIntakeItem: {
       items: components['schemas']['HireEmploymentIntakeItem'][];
       /** Format: int32 */
@@ -13147,15 +13106,6 @@ export interface components {
     };
     PagedResultOfJobProfileReference: {
       items: components['schemas']['JobProfileReference'][];
-      /** Format: int32 */
-      pageIndex: number | string;
-      /** Format: int32 */
-      pageSize: number | string;
-      /** Format: int32 */
-      totalCount: number | string;
-    };
-    PagedResultOfLeaveNotification: {
-      items: components['schemas']['LeaveNotification'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -54217,58 +54167,6 @@ export interface operations {
       };
     };
   };
-  ListMyGrowthNotifications: {
-    parameters: {
-      query?: {
-        pageIndex?: number | string;
-        pageSize?: number | string;
-      };
-      header?: never;
-      path: {
-        organizationSlug: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PagedResultOfGrowthNotification'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
   ReadMyGrowthNotification: {
     parameters: {
       query?: never;
@@ -54311,58 +54209,6 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  ListMyLeaveNotifications: {
-    parameters: {
-      query?: {
-        pageIndex?: number | string;
-        pageSize?: number | string;
-      };
-      header?: never;
-      path: {
-        organizationSlug: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PagedResultOfLeaveNotification'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Forbidden */
-      403: {
         headers: {
           [name: string]: unknown;
         };
