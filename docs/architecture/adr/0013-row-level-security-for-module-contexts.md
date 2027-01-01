@@ -8,8 +8,19 @@ Add PostgreSQL row-level security (RLS) to every tenant-owned module context bef
 Personnel (including Probation), Growth, Hiring, Handbook, Projects and Time Reporting. It sits
 beneath, and does not replace, Gloaming's ownership filters and tracked-write checks. The
 maintainer chose this over deferring RLS until after v1 or covering only Personnel, Growth and
-Hiring first. The largest cost is wrapping read paths in transactions, not writing policies.
-Enforcement is **accepted but not yet implemented**; it waits on the Gloaming releases below.
+Hiring first.
+
+## Implementation state
+
+Enforcement is **partly implemented**. [#188](https://github.com/oxface/umbrine/issues/188) adopts
+it in two pull requests:
+
+1. Handbook, Personnel (including Probation), Projects and Time Reporting, 47 tables: **enforced**.
+2. Growth and Hiring, 132 tables: **not yet enforced**. Until then only the EF filters and save
+   guards keep organizations apart there.
+
+The integration tests check the enforced schemas against the PostgreSQL catalog. Their list of
+schemas is `ProtectedSchemas` in `RowLevelSecurityTests`, which the second pull request completes.
 
 ## Scope
 
@@ -31,54 +42,65 @@ No runtime path needs a `BYPASSRLS` lane. Reminder delivery already initializes 
 organization, and the Operator's support-page read is a `SECURITY DEFINER` function owned by the
 setup login. A first-class tenantless lane (Gloaming G5) is therefore not a dependency.
 
-## Dependencies and failure behavior
+## Mechanism
 
-When this was decided, Gloaming 0.3.0 could not select any Umbrine table. Gloaming 0.4.0 can: its row
-security accepts `Guid` ownership on `uuid` columns, and its documentation also describes an opt-in
-connection scope for reads and the adoption of a same-tenant transaction. Whether these meet the needs
-below is not verified yet ([#188](https://github.com/oxface/umbrine/issues/188)). The needs, as
-recorded against 0.3.0:
+Gloaming 0.4.0 delivers what this decision waited for, in the package
+`Gloaming.Tenancy.EntityFrameworkCore.Postgres`:
 
-- **G1.** Ownership on native `Guid`/`uuid`. Gloaming accepts only `string` ownership on
-  `text`/`varchar`, and its policy helper emits `COLLATE "C"`, which `uuid` rejects.
-- **G3.** Reads without a transaction at every call site, either connection-scoped setup or a
-  join-or-begin helper. Gloaming requires a transaction the context itself began for every
-  command, and about 441 of 605 module entrypoints read without one.
-- **G4.** Adopting a same-tenant transaction across selected contexts, for
-  `AbsenceReportingWriter`, which records a Time Reporting reconciliation atomically on the
-  Personnel absence transaction.
+- **`Guid` ownership on `uuid` columns** (G1). The policy casts the setting and not the column, so it
+  can use the `uuid` index.
+- **Policies from the model** (G2). `HasRls()` and `HasRlsPolicy(…)` select the tables. Migrations
+  contain no policies: after the migrations of a module, the migrator deploys them with
+  `TenantRls.ApplyAsync`.
+- **Reads without a transaction** (G3), through connection scope, described below. No read path
+  changed.
+- **Adoption of a same-tenant transaction** (G4), for `AbsenceReportingWriter`, which records a Time
+  Reporting reconciliation atomically on the Personnel absence transaction. It takes its context from
+  the registered factory and joins with EF's `UseTransaction`. Gloaming refuses a transaction of
+  another organization, and one that no protected context began.
 
-G2 (policy scaffolding and verifier) reduces work and risk but does not block. Which G3 variant
-ships decides the shape of the read changes, so the adoption card follows the Gloaming release.
+**Connection scope.** Every selected context is registered with `RlsScope.TransactionOrConnection`.
+Gloaming sets the organization when EF opens a connection, and again in each transaction. It costs
+one round trip for each. Every save needs a transaction that its context began or adopted.
 
-Enforcement fails closed. Gloaming rejects a command without a context-begun transaction or an
-operation tenant. With the setting absent or empty, the planned policies compare to `NULL`, so
-reads return no rows and writes fail `WITH CHECK`. A missed read path therefore returns an error
-rather than another organization's rows.
+**No transaction or statement pooler** may stand between the application and the database, such as
+PgBouncer in those modes. Connection scope keeps the organization in the PostgreSQL session. Such a
+pooler hands the same session to other clients, which would then work as that organization, and
+Gloaming cannot detect it. Npgsql's own pool is safe: it resets a session before the next use, and
+Gloaming refuses a value that is still there. A deployment that needs a transaction or statement
+pooler must first switch to transaction scope, where every read needs a transaction too.
 
-## Interim rules
+Enforcement fails closed. Without an organization, Gloaming refuses the command before it reaches the
+database. With the setting absent or empty, the policies compare to `NULL`, so reads return no rows
+and writes are refused. A save path without a transaction fails with an error. None of these returns
+another organization's rows.
 
-Until the adoption lands, new code stays compatible with it. These are enforced by
-`RowLevelSecurityReadinessTests` and listed in the
-[coding conventions](../03-coding-conventions.md#tenant-isolation-readiness):
+**Verification.** The migrator deploys the policies of each protected module. Then it connects as
+`umbrine_customer` and compares the policies and the rights of that login with the models. A
+difference fails the migrator, and the server does not start after a failed migrator. When no customer
+password is configured, the migrator skips the check and says so. The integration tests make the same
+check and prove the isolation with raw SQL. The server does not verify at its start; reconsider that
+with the deployment work.
 
-- no new `UseTransaction` or `UseTransactionAsync`;
+## Source rules
+
+`RowLevelSecurityReadinessTests` enforces these rules, which the
+[coding conventions](../03-coding-conventions.md#tenant-isolation-readiness) list with the rules for
+new tables and saves:
+
+- no `UseTransaction` or `UseTransactionAsync` outside `AbsenceReportingWriter`. One transaction across
+  two modules couples them, so no second case is planned;
 - no module `DbContext` or `DbContextOptions` built by hand outside dependency injection and
   design-time factories;
-- no `IgnoreQueryFilters`;
-- new raw SQL on module tables filters by organization and runs inside its own context's
-  transaction.
+- no `IgnoreQueryFilters`.
 
-The hand-built context check is lexical too: it matches `new <Module>DbContext(` and
+The hand-built context check is lexical: it matches `new <Module>DbContext(` and
 `DbContextOptionsBuilder<<Module>DbContext>` across `src/`, with or without a namespace or
 `global::` qualifier. Target-typed `new(...)`, `using` aliases and reflection are not detected.
 
-`AbsenceReportingWriter` is the one allow-listed adoption and hand-built context. Gloaming G4
-replaces it; the allow-list entry is removed then, and a stale entry fails the test.
-
 ## Evidence and consequences
 
-- **Audit rows with a null `tenant_key`.** A text policy would hide them. Gloaming's audit entry
+- **Audit rows with a null `tenant_key`.** A text policy hides them. Gloaming's audit entry
   takes a nullable tenant key, but all 20 `AuditEntry` constructions in the six module contexts
   pass `tenantKey:`, and the module `history` query filters already require a tenant, so no module
   context writes a tenantless row. The readiness test keeps it that way: it fails when a module
@@ -86,6 +108,8 @@ replaces it; the allow-list entry is removed then, and a stale entry fails the t
   so a nullable value passed through a variable still needs review. Only Access and
   Inference can stage an entry without a tenant (registry and installation-wide rows), and
   neither has policies.
+- **Grants.** They did not change. The customer login has no `BYPASSRLS` and owns no table.
+- **Migrations.** A migration that drops or retypes a policy column must first drop the policy.
 - **Tests.** Fixtures that read stored rows with raw SQL on the customer login use the setup login
   instead, so they prove the stored state whatever the policy shows. Tests resolve module
   contexts from dependency injection. The two Inference tests that build

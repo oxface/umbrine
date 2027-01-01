@@ -62,6 +62,16 @@ a Gloaming release changes this table, write the migration by hand from the rele
 verification does not see grants: a migration that drops the table drops them too, and the migrator
 grants them again when it runs with the role passwords.
 
+Row-level security comes from `Gloaming.Tenancy.EntityFrameworkCore.Postgres`. Each context of
+Handbook, Personnel, Projects and Time Reporting selects its tables in the model and is registered with
+`AddPostgresTenantRls<TContext>(RlsScope.TransactionOrConnection)`. Each `*DatabaseSetup` deploys the
+policies after its migrations, and the migrator verifies them with the customer login. Growth and Hiring
+follow with [#188](https://github.com/oxface/umbrine/issues/188). `HasRls` changes no schema, so it needs
+no migration: the next scaffolded migration of a context adds the `Gloaming:PostgresTenantRls…`
+annotations to its snapshot. When a Gloaming release changes the policy text, the next run of the
+migrator replaces the policies. See
+[ADR 0013](../adr/0013-row-level-security-for-module-contexts.md#mechanism) for the decision.
+
 Every registration of a context also registers the save guards that its model needs
 (`AddAuditSaveGuard`, `AddTenantOwnershipSaveGuard`, `AddPartitionedRecordsSaveGuard`). A context
 without any registered guard saves unchecked and reports nothing. `SaveGuardTests` checks the
