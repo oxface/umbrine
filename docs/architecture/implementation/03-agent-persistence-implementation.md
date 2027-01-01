@@ -146,9 +146,6 @@ denials targeting the same earlier row do not fail each other with a concurrency
 owners, other sessions, successful conversations and failed refinements (status `review`) are
 untouched.
 
-All Growth planning, performance-review and objective turns, generation and refinement alike, record a
-failure in one order: begin the failure transaction, lock the conversation, recheck source access, write.
-
 Growth planning and performance-review draft generation apply the same conditional status update.
 A PostgreSQL transaction-scoped lock serializes failure retention for the same organization,
 author and target, without locking the business source or holding the lock during inference.
@@ -160,6 +157,10 @@ review, assistance kind and participant when applicable. If failures overlap, th
 be recorded supersedes the others. The latest-conversation read excludes superseded initial
 failures (discarded without a proposal), prefers the last usable draft, and otherwise can return
 the remaining failure. Explicitly discarded proposals are unaffected.
+
+All Growth planning, performance-review and objective turns, generation and refinement alike, record a
+failure in one order: begin the failure transaction, lock the conversation (after the target lock, where
+there is one), recheck source access, write.
 
 The customer runtime has no DELETE on conversation rows and the visible transcript is append-only,
 so superseded conversations and their instructions remain stored but closed. This policy bounds
