@@ -138,7 +138,11 @@ internal sealed partial class TimeEntryDrafting(
             clock.GetUtcNow(),
             fresh
         );
+
+        // Begun only after the model call, which must not hold a transaction open.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await WorkspaceAsync(thread, context, today, cancellationToken);
     }
@@ -202,7 +206,10 @@ internal sealed partial class TimeEntryDrafting(
         var context = await ReadContextAsync(person.Id, period, cancellationToken);
         var today = await reporting.GetTodayAsync(cancellationToken);
         thread.Complete();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await WorkspaceAsync(thread, context, today, cancellationToken);
     }

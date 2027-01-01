@@ -1,5 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -16,11 +17,15 @@ public static class TimeReportingRegistration
         string connectionString
     )
     {
-        services.AddDbContext<TimeReportingDbContext>(options =>
-            options.UseTimeReportingDatabase(connectionString)
+        // Also registers the scoped context. The factory serves AbsenceReportingWriter, which needs
+        // a second context of the same operation on Personnel's connection.
+        services.AddDbContextFactory<TimeReportingDbContext>(
+            options => options.UseTimeReportingDatabase(connectionString),
+            ServiceLifetime.Scoped
         );
         services.AddTenantOwnershipSaveGuard<TimeReportingDbContext>();
         services.AddAuditSaveGuard<TimeReportingDbContext>();
+        services.AddPostgresTenantRls<TimeReportingDbContext>(RlsScope.TransactionOrConnection);
         services.AddSingleton(
             new BusinessPermissionDefinition(TimeReportingPermissions.ManageSettings)
         );

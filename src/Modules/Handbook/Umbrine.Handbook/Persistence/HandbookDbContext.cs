@@ -1,6 +1,7 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Handbook.Drafting;
 using Umbrine.Handbook.Pages;
@@ -22,6 +23,7 @@ public sealed class HandbookDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasRlsSetting("umbrine.organization_id");
         modelBuilder.ApplyConfiguration(new HandbookPageConfiguration());
         modelBuilder.ApplyConfiguration(new HandbookDraftConversationConfiguration());
         modelBuilder
@@ -30,17 +32,20 @@ public sealed class HandbookDbContext(
                 row => row.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HandbookPage>()
             .HasTenantOwnership(
                 page => page.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         var history = modelBuilder.ConfigureAudit(Schema, "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
+        history.HasRlsPolicy(nameof(AuditRecord.TenantKey));
     }
 }

@@ -1,5 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -86,6 +87,7 @@ public static class PersonnelRegistration
         );
         services.AddTenantOwnershipSaveGuard<PersonnelDbContext>();
         services.AddAuditSaveGuard<PersonnelDbContext>();
+        services.AddPostgresTenantRls<PersonnelDbContext>(RlsScope.TransactionOrConnection);
         services.AddSingleton(
             new BusinessPermissionDefinition(PersonnelPermissions.AssignJobProfile)
         );

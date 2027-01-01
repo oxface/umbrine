@@ -1,6 +1,7 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
@@ -43,6 +44,7 @@ public sealed class PersonnelDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("personnel");
+        modelBuilder.HasRlsSetting("umbrine.organization_id");
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
         modelBuilder.ApplyConfiguration(new PersonAffiliationTimelineConfiguration());
         modelBuilder.ApplyConfiguration(new PersonAffiliationConfiguration());
@@ -52,14 +54,16 @@ public sealed class PersonnelDbContext(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<PersonAffiliation>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new PersonReportingTimelineConfiguration());
         modelBuilder.ApplyConfiguration(new PersonReportingLineConfiguration());
         modelBuilder
@@ -68,14 +72,16 @@ public sealed class PersonnelDbContext(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<PersonReportingLine>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new ChecklistDraftConversationConfiguration());
         modelBuilder
             .Entity<ChecklistDraftConversationRow>()
@@ -83,7 +89,8 @@ public sealed class PersonnelDbContext(
                 row => row.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new ChecklistCaseConfiguration());
         modelBuilder
             .Entity<ChecklistCaseRecord>()
@@ -91,7 +98,8 @@ public sealed class PersonnelDbContext(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new ChecklistActivityConfiguration());
         modelBuilder
             .Entity<ChecklistActivityRecord>()
@@ -99,7 +107,8 @@ public sealed class PersonnelDbContext(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new ChecklistPresetActivityConfiguration());
         modelBuilder
             .Entity<ChecklistPresetActivityRecord>()
@@ -107,7 +116,8 @@ public sealed class PersonnelDbContext(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new ChecklistPresetConfiguration());
         modelBuilder
             .Entity<ChecklistPresetRecord>()
@@ -115,7 +125,8 @@ public sealed class PersonnelDbContext(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new TechnologyExperienceConfiguration());
         modelBuilder
             .Entity<TechnologyExperienceEntry>()
@@ -123,7 +134,8 @@ public sealed class PersonnelDbContext(
                 entry => entry.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new AbsenceConfiguration());
         modelBuilder
             .Entity<AbsenceRecord>()
@@ -131,7 +143,8 @@ public sealed class PersonnelDbContext(
                 row => row.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new WorkflowNotificationReceiptConfiguration());
         modelBuilder
             .Entity<WorkflowNotificationReceipt>()
@@ -139,7 +152,8 @@ public sealed class PersonnelDbContext(
                 row => row.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new EmploymentCorrectionConfiguration());
         modelBuilder
             .Entity<EmploymentCorrectionRow>()
@@ -147,7 +161,8 @@ public sealed class PersonnelDbContext(
                 row => row.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new EmploymentPeriodConfiguration());
         modelBuilder
             .Entity<EmploymentPeriodRow>()
@@ -155,7 +170,8 @@ public sealed class PersonnelDbContext(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new PersonRoleAssignmentConfiguration());
         modelBuilder
             .Entity<PersonRoleAssignmentRow>()
@@ -163,14 +179,16 @@ public sealed class PersonnelDbContext(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<PersonRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ConfigureProbation(() => RequiredOrganization);
         modelBuilder
             .Entity<ProbationCaseRow>()
@@ -178,17 +196,20 @@ public sealed class PersonnelDbContext(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ProbationPresetRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         var history = modelBuilder.ConfigureAudit("personnel", "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
+        history.HasRlsPolicy(nameof(AuditRecord.TenantKey));
     }
 
     /// <summary>Serializes date-sensitive Personnel writes and authorization against the same person.</summary>
