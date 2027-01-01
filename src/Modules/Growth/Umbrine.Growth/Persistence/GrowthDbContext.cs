@@ -5,6 +5,7 @@ using Gloaming.Conversations.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.AssessorCapabilities;
 using Umbrine.Growth.Experience;
@@ -538,5 +539,23 @@ public sealed partial class GrowthDbContext(
                 await RecordedAssessments(assessments).ToArrayAsync(cancellationToken)
             );
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>Abandons the current assistant-turn transaction and begins the one that records its failure.</summary>
+    /// <remarks>
+    /// Requires a current transaction and detaches every tracked entity. The caller commits and disposes
+    /// the returned transaction, and must lock the conversation and then recheck live source access
+    /// before writing any failure state.
+    /// </remarks>
+    internal async Task<IDbContextTransaction> BeginFailureRecordAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var turn = Database.CurrentTransaction!;
+        await turn.RollbackAsync(cancellationToken);
+        await turn.DisposeAsync();
+        ChangeTracker.Clear();
+
+        return await Database.BeginTransactionAsync(cancellationToken);
     }
 }

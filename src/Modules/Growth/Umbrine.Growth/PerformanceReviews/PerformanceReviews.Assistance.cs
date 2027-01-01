@@ -219,11 +219,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         {
             // Roll back provisional checkpoints, then record the failed turn so the unfinished
             // preparation never stays the latest conversation.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var failure = await db.BeginFailureRecordAsync(cancellationToken);
             await LockFailureTargetAsync(row, cancellationToken);
             row = await LockDraftAsync(
                 reviewId,
@@ -328,17 +324,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         {
             // Roll back provisional checkpoints and the instruction, then record the failed turn
             // without advancing the selected proposal.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await CaptureDraftInputAsync(
-                reviewId,
-                row.Kind,
-                row.ParticipantId,
-                "",
-                cancellationToken
-            );
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var failure = await db.BeginFailureRecordAsync(cancellationToken);
             row = await LockDraftAsync(
                 reviewId,
                 conversationId,
@@ -346,6 +332,14 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
                 "review",
                 cancellationToken
             );
+            await CaptureDraftInputAsync(
+                reviewId,
+                row.Kind,
+                row.ParticipantId,
+                "",
+                cancellationToken
+            );
+
             row.UpdatedAt = clock.GetUtcNow();
             row.Version++;
             transcript = new ReviewDraftTranscript(db, contexts, row);
