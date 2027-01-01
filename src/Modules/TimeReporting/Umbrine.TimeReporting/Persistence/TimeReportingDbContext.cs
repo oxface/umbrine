@@ -1,6 +1,7 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.TimeReporting.Drafting;
 
@@ -26,6 +27,7 @@ public sealed class TimeReportingDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasRlsSetting("umbrine.organization_id");
         modelBuilder.ApplyConfiguration(new TimeEntryDraftThreadConfiguration());
         modelBuilder
             .Entity<TimeEntryDraftThread>()
@@ -33,7 +35,8 @@ public sealed class TimeReportingDbContext(
                 row => row.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new TimeEntryConfiguration());
         modelBuilder.ApplyConfiguration(new LeaveReportingEntryConfiguration());
         modelBuilder.ApplyConfiguration(new TimeEntryHistoryConfiguration());
@@ -48,7 +51,8 @@ public sealed class TimeReportingDbContext(
                 proposal => proposal.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<ReportingMonthClosure>()
@@ -56,7 +60,8 @@ public sealed class TimeReportingDbContext(
                 closure => closure.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<OvertimeRequest>()
@@ -64,7 +69,8 @@ public sealed class TimeReportingDbContext(
                 request => request.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<OrganizationReportingSettings>()
@@ -72,7 +78,8 @@ public sealed class TimeReportingDbContext(
                 settings => settings.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<LeaveReportingEntry>()
@@ -80,7 +87,8 @@ public sealed class TimeReportingDbContext(
                 entry => entry.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<TimeEntryRecord>()
@@ -88,17 +96,20 @@ public sealed class TimeReportingDbContext(
                 entry => entry.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<TimeEntryHistoryRecord>()
             .HasTenantOwnership(
                 entry => entry.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         var history = modelBuilder.ConfigureAudit(Schema, "history");
         history.Property(row => row.Details).HasColumnType("jsonb");
         history.HasQueryFilter(row => row.TenantKey == OrganizationKey);
+        history.HasRlsPolicy(nameof(AuditRecord.TenantKey));
     }
 }

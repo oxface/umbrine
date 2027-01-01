@@ -190,6 +190,8 @@ internal sealed partial class TimeReportingOperations
             throw new OvertimeNotFoundException();
 
         overtime.Decide(request, CurrentActor());
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -199,6 +201,7 @@ internal sealed partial class TimeReportingOperations
             throw new OvertimeConflictException();
         }
 
+        await transaction.CommitAsync(cancellationToken);
         return ToOvertimeRequest(overtime);
     }
 

@@ -40,6 +40,7 @@
     <PackageVersion Include="Gloaming.ActorIdentity" Version="[0.4.0]" />
     <PackageVersion Include="Gloaming.ActorIdentity.AspNetCore" Version="[0.4.0]" />
     <PackageVersion Include="Gloaming.Tenancy.EntityFrameworkCore" Version="[0.4.0]" />
+    <PackageVersion Include="Gloaming.Tenancy.EntityFrameworkCore.Postgres" Version="[0.4.0]" />
     <PackageVersion Include="Gloaming.Messaging.EntityFrameworkCore" Version="[0.4.0]" />
     <PackageVersion Include="Gloaming.Messaging.Postgres" Version="[0.4.0]" />
     <PackageVersion Include="Gloaming.Tenancy" Version="[0.4.0]" />

@@ -122,6 +122,9 @@ internal sealed partial class HandbookDraftAssistant(
         }
 
         conversation.Record(page.Version, editorMarkdown, instruction, markdown, session);
+
+        // Begun only after the model call, which must not hold a transaction open.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -141,6 +144,8 @@ internal sealed partial class HandbookDraftAssistant(
         {
             throw new HandbookConflictException();
         }
+
+        await transaction.CommitAsync(cancellationToken);
 
         return new(
             clients.IsAvailable

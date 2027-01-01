@@ -128,6 +128,9 @@ internal sealed partial class ChecklistDraftAssistant(
         }
 
         conversation.Record(item.Version, new(instruction, titles), session, fresh);
+
+        // Begun only after the model call, which must not hold a transaction open.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -147,6 +150,8 @@ internal sealed partial class ChecklistDraftAssistant(
         {
             throw new PersonnelConflictException();
         }
+
+        await transaction.CommitAsync(cancellationToken);
 
         return await WorkspaceAsync(conversation, cancellationToken);
     }

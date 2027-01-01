@@ -262,7 +262,10 @@ internal sealed partial class TimeReportingOperations
         );
 
         ApplySelectedEntries(rows, report);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return rows.Select(ToOwnEntry).ToArray();
     }
 
