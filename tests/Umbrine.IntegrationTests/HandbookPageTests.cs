@@ -729,6 +729,7 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         Assert.False((await assistant.GetAsync(draft.Slug, Token)).IsConfigured);
         await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
         Assert.True((await assistant.GetAsync(draft.Slug, Token)).IsConfigured);
+        using var modelCalls = new ModelCallTransactions(fixture);
         var first = Assert.IsType<HandbookDraftConversation>(
             (await assistant.SendAsync(draft.Slug, request, Token)).Conversation
         );
@@ -779,6 +780,7 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         );
         Assert.Contains("Before working remotely", refined.ProposedMarkdown);
         Assert.Equal(2, refined.Instructions.Count);
+        modelCalls.AssertNoneOpen();
 
         var updated = await authoring.SaveDraftAsync(
             draft.Slug,

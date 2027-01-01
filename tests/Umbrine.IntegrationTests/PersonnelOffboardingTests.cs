@@ -186,6 +186,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
                 ).IsConfigured
             );
             await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+            using var modelCalls = new ModelCallTransactions(fixture);
             var first = await drafting.SendAsync(
                 person.Slug,
                 ChecklistPurpose.Offboarding,
@@ -227,6 +228,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
                 token
             );
             Assert.Equal(2, refined.Conversation!.Turns.Count);
+            modelCalls.AssertNoneOpen();
             Assert.Equal(
                 "Prepare shared handover summary",
                 Assert.Single(refined.Conversation.Turns[1].Suggestions)

@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace Umbrine.ArchitectureTests;
 
 /// <summary>
-/// Source-level guard for the interim rules recorded in ADR 0013 while PostgreSQL row-level
-/// security waits for Gloaming G1, G3 and G4. Each rule scans <c>src/</c>, skipping build output
-/// and generated migrations, and ignores line comments.
+/// Source-level guard for the rules of ADR 0013 that keep module contexts under PostgreSQL
+/// row-level security, or ready for it where it is not enforced yet. Each rule scans <c>src/</c>,
+/// skipping build output and generated migrations, and ignores line comments.
 /// </summary>
 public sealed partial class RowLevelSecurityReadinessTests
 {
@@ -13,14 +13,14 @@ public sealed partial class RowLevelSecurityReadinessTests
         "src/Modules/TimeReporting/Umbrine.TimeReporting/Persistence/AbsenceReportingWriter.cs";
 
     /// <summary>
-    /// The one known case that adopts another context's transaction on a hand-built context.
-    /// Gloaming G4 (adopting a same-tenant transaction) replaces it; remove the entry then.
+    /// The one case that adopts another context's transaction. It couples two modules, so ADR 0013
+    /// plans no second one.
     /// </summary>
     private static readonly Dictionary<string, string> AllowedAdoptions = new()
     {
         [AbsenceReportingWriterPath] =
             "Records a TimeReporting reconciliation atomically on the Personnel absence "
-            + "transaction. Waits for Gloaming G4 (same-tenant transaction adoption).",
+            + "transaction. Gloaming accepts it only for the same organization.",
     };
 
     private static readonly string[] RlsModules =
@@ -73,20 +73,17 @@ public sealed partial class RowLevelSecurityReadinessTests
 
         Assert.True(
             violations.Length == 0,
-            "New UseTransaction/UseTransactionAsync calls break the RLS transaction rules "
-                + "(Gloaming rejects adopted transactions until G4). See ADR 0013. "
+            "A new UseTransaction/UseTransactionAsync call couples two modules in one transaction, "
+                + "and Gloaming refuses one that no protected context began. See ADR 0013. "
                 + string.Join(", ", violations)
         );
     }
 
     [Fact]
-    public void Source_HandBuiltModuleContexts_AreLimitedToDesignTimeFactoriesAndAllowListedWriter()
+    public void Source_HandBuiltModuleContexts_AreLimitedToDesignTimeFactories()
     {
         var violations = HandBuiltModuleContexts()
-            .Where(path =>
-                !path.EndsWith("DesignTimeFactory.cs", StringComparison.Ordinal)
-                && !AllowedAdoptions.ContainsKey(path)
-            )
+            .Where(path => !path.EndsWith("DesignTimeFactory.cs", StringComparison.Ordinal))
             .ToArray();
 
         Assert.True(
@@ -100,15 +97,12 @@ public sealed partial class RowLevelSecurityReadinessTests
     [Fact]
     public void Source_AllowListedAdoptions_StillNeedTheirEntry()
     {
-        var current = Find(TransactionAdoption(), _ => true)
-            .Concat(HandBuiltModuleContexts())
-            .ToHashSet();
+        var current = Find(TransactionAdoption(), _ => true).ToHashSet();
         var stale = AllowedAdoptions.Keys.Where(path => !current.Contains(path)).ToArray();
 
         Assert.True(
             stale.Length == 0,
-            "Remove allow-list entries that no longer adopt a transaction or hand-build a "
-                + "module context: "
+            "Remove allow-list entries that no longer adopt a transaction: "
                 + string.Join(", ", stale)
         );
     }
@@ -120,8 +114,8 @@ public sealed partial class RowLevelSecurityReadinessTests
 
         Assert.True(
             violations.Length == 0,
-            "IgnoreQueryFilters bypasses tenant ownership filters and, once RLS is adopted, "
-                + "hides the database policy from review. See ADR 0013. "
+            "IgnoreQueryFilters bypasses the tenant ownership filters, which row-level security "
+                + "does not replace. See ADR 0013. "
                 + string.Join(", ", violations)
         );
     }
@@ -142,7 +136,7 @@ public sealed partial class RowLevelSecurityReadinessTests
 
         Assert.True(
             missing.Count == 0,
-            "A null audit tenant_key would be invisible under the planned history policy. "
+            "A null audit tenant_key is invisible under the history policy. "
                 + "Pass a tenantKey: that is not a literal null for every module audit entry. "
                 + "See ADR 0013. "
                 + string.Join(", ", missing)

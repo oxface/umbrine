@@ -127,6 +127,32 @@ public sealed class FoundationFixture : IAsyncLifetime
             timeout: timeout
         );
 
+    /// <summary>Runs the migrator again on this fixture's database, with its customer password.</summary>
+    internal Task RerunMigratorAsync() =>
+        RunMigratorProcessAsync(
+            SetupConnectionString,
+            TestContext.Current.CancellationToken,
+            customerPassword: new NpgsqlConnectionStringBuilder(ConnectionString).Password
+        );
+
+    /// <summary>Counts the transactions that any customer connection to this database holds open.</summary>
+    internal async Task<long> CountOpenCustomerTransactionsAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var connection = new NpgsqlConnection(SetupConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT count(*) FROM pg_stat_activity
+            WHERE datname = current_database() AND usename = 'umbrine_customer'
+              AND xact_start IS NOT NULL
+            """,
+            connection
+        );
+        return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     private static async Task RunMigratorProcessAsync(
         string setupConnectionString,
         CancellationToken cancellationToken,
