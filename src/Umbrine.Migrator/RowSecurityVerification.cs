@@ -1,6 +1,8 @@
 using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Npgsql;
+using Umbrine.Growth.Persistence.Setup;
 using Umbrine.Handbook.Persistence.Setup;
+using Umbrine.Hiring.Persistence.Setup;
 using Umbrine.Personnel.Persistence.Setup;
 using Umbrine.Projects.Persistence;
 using Umbrine.TimeReporting.Persistence;
@@ -30,8 +32,16 @@ internal static class RowSecurityVerification
             await PersonnelDatabaseSetup.VerifyRowSecurityAsync(connection, cancellationToken)
         );
         Report(
+            "hiring",
+            await HiringDatabaseSetup.VerifyRowSecurityAsync(connection, cancellationToken)
+        );
+        Report(
             "handbook",
             await HandbookDatabaseSetup.VerifyRowSecurityAsync(connection, cancellationToken)
+        );
+        Report(
+            "growth",
+            await GrowthDatabaseSetup.VerifyRowSecurityAsync(connection, cancellationToken)
         );
         Report(
             "projects",

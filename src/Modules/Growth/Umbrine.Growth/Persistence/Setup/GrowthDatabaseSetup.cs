@@ -1,3 +1,4 @@
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,6 +14,7 @@ public static class GrowthDatabaseSetup
     {
         await using var db = GrowthDesignTimeFactory.Create(setupConnectionString);
         await db.Database.MigrateAsync(cancellationToken);
+        await TenantRls.ApplyAsync(db, cancellationToken);
         if (!provisionRuntime)
             return;
 
@@ -60,5 +62,18 @@ public static class GrowthDatabaseSetup
             connection
         );
         await grants.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Verifies the deployed row security policies for the customer runtime login.</summary>
+    /// <param name="customerConnection">An open connection of that login without a transaction.</param>
+    /// <param name="cancellationToken">Cancels the verification.</param>
+    /// <exception cref="InvalidOperationException">A policy or the login differs from the model's requirements.</exception>
+    public static async Task<IReadOnlyList<TenantRlsTable>> VerifyRowSecurityAsync(
+        NpgsqlConnection customerConnection,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = GrowthDesignTimeFactory.Create(customerConnection.ConnectionString);
+        return await TenantRls.VerifyAsync(db, customerConnection, cancellationToken);
     }
 }

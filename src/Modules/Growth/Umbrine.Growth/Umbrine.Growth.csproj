@@ -9,6 +9,7 @@
     <ProjectReference Include="../../../Umbrine.Inference/Umbrine.Inference.csproj" />
     <PackageReference Include="Gloaming.Tenancy" />
     <PackageReference Include="Gloaming.Tenancy.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Tenancy.EntityFrameworkCore.Postgres" />
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

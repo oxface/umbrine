@@ -4,6 +4,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Conversations.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Considerations;
@@ -88,356 +89,407 @@ public sealed class HiringDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder.HasRlsSetting("umbrine.organization_id");
         modelBuilder
             .Entity<HiringWorkflowStageRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringWorkflowInterviewRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringWorkflowQuestionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringWorkflowSectionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringPipelineAssessment>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringPipelineDecision>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringPipelineCase>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<HiringWorkflowRevision>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningHiringWorkflowRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewReportCompletion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CompletedReportFinding>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CompletedReportSource>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewReport>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ReportFinding>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewReportConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewReportFormatDefaultsRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OrganizationInterviewMethod>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<PersonalInterviewMethod>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewEvidenceRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewNotesRecord>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<SessionRubricLevel>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<SessionCriterion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<SessionMaterial>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<SessionParticipant>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<SessionSection>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<SessionTimeSlice>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewSession>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningAddress>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewPreparationConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewPreparation>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<PreparedSection>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<PreparedMaterialRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<Candidate>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<Consideration>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CandidateBriefFindingRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CandidateBriefWarningRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CandidateBriefConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ExcludedContentCriterion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ExcludedContentGuidance>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CriterionRubricLevel>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CriterionDefaultLevel>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningAdditionalCriterion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningRequirement>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ContentCriterion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ContentLevelGuidance>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewerQualificationEntry>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<BlueprintSection>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<BlueprintSectionCriterion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningBlueprint>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningBlueprintConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<Opening>()
@@ -445,98 +497,112 @@ public sealed class HiringDbContext(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningType>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningTypeRevisionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningTypeCriterionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningTypeConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewerExpertise>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningInterviewerPool>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<OpeningPreparation>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewContentItem>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewContentRevisionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewContentConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewContentExclusionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<InterviewContentBatchRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HiringDbContext).Assembly);
         modelBuilder.ConfigureAgentCheckpoints("hiring");
         modelBuilder.ConfigureAgentHistory("hiring");
@@ -544,43 +610,55 @@ public sealed class HiringDbContext(
         modelBuilder
             .Entity<AgentCheckpoint>()
             .HasQueryFilter(x => x.PartitionKey == RequiredOrganizationKey);
+        modelBuilder.Entity<AgentCheckpoint>().HasRlsPolicy(nameof(AgentCheckpoint.PartitionKey));
         modelBuilder
             .Entity<AgentHistorySnapshot>()
             .HasQueryFilter(x => x.PartitionKey == RequiredOrganizationKey);
         modelBuilder
+            .Entity<AgentHistorySnapshot>()
+            .HasRlsPolicy(nameof(AgentHistorySnapshot.PartitionKey));
+        modelBuilder
             .Entity<ConversationEntry>()
             .HasQueryFilter(x => x.PartitionKey == RequiredOrganizationKey);
+        modelBuilder
+            .Entity<ConversationEntry>()
+            .HasRlsPolicy(nameof(ConversationEntry.PartitionKey));
         modelBuilder
             .Entity<AssessmentCriterion>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CriterionRevisionRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CriterionConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<CriterionDefaultsRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         var history = modelBuilder.ConfigureAudit("hiring", "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
+        history.HasRlsPolicy(nameof(AuditRecord.TenantKey));
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
