@@ -317,7 +317,7 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
                 .ServiceProvider.GetRequiredService<AbsenceReportingWriter>()
                 .RecordAsync(refusedLeave, transaction.GetDbTransaction(), Token)
         );
-        Assert.Contains("tenant", refused.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("Adopt only an open RLS transaction", refused.Message);
 
         // The refusal leaves the transaction to its owner, whose own write still commits.
         var acceptedLeave = PendingLeave();

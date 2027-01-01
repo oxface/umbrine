@@ -198,7 +198,7 @@ public sealed class SaveGuardTests(FoundationFixture fixture)
         await using var transaction = await connection.BeginTransactionAsync(Token);
         var day = new DateOnly(2030, 6, 10);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             scope
                 .ServiceProvider.GetRequiredService<AbsenceReportingWriter>()
                 .RecordAsync(
@@ -215,6 +215,7 @@ public sealed class SaveGuardTests(FoundationFixture fixture)
                     Token
                 )
         );
+        Assert.StartsWith("Adopt only an open RLS transaction", refused.Message);
     }
 
     private static async Task AssertRefusedAsync(DbContext db, string message)
