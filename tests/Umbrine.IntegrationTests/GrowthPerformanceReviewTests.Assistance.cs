@@ -385,6 +385,81 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task ReviewAssistance_PermissionRevokedDuringFailingRefinement_SkipsFailureWrites()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        var p = review.Participants.Single(x => x.Person.UserId == s.First);
+        await SaveAsync(s, s.First, review.Id, p.Id, Content(s, "Saved human assessment"));
+        ReviewAssistantConversation usable;
+        await using (var scope = fixture.Services(s.First, s.Organization))
+            usable = await scope
+                .GetRequiredService<IPerformanceReviewAssistance>()
+                .GenerateAsync(
+                    review.Id,
+                    new(
+                        ReviewAssistanceKind.Contribution,
+                        p.Id,
+                        "First private request",
+                        review.Version
+                    ),
+                    Token
+                );
+
+        await using var administrator = fixture.Services(s.Hr, s.Organization);
+        var grants = administrator.GetRequiredService<IBusinessPermissions>();
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            await grants.ChangeAsync(
+                s.First,
+                new(PerformanceReviewPermissions.Contribute, false, 1),
+                token
+            );
+            throw new Umbrine.Inference.InferenceException(
+                Umbrine.Inference.InferenceFailure.Provider
+            );
+        };
+        try
+        {
+            await using var refining = fixture.Services(s.First, s.Organization);
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                refining
+                    .GetRequiredService<IPerformanceReviewAssistance>()
+                    .RefineAsync(
+                        review.Id,
+                        usable.Id,
+                        new("Second private request", usable.Version),
+                        Token
+                    )
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await grants.ChangeAsync(
+            s.First,
+            new(PerformanceReviewPermissions.Contribute, true, 2),
+            Token
+        );
+        await using var fresh = fixture.Services(s.First, s.Organization);
+        var retained = (
+            await fresh
+                .GetRequiredService<IPerformanceReviewAssistance>()
+                .LatestAsync(review.Id, ReviewAssistanceKind.Contribution, p.Id, Token)
+        )!;
+        Assert.Equal(usable.Id, retained.Id);
+        Assert.Equal("review", retained.Status);
+        Assert.Equal(usable.Version, retained.Version);
+        Assert.Equal(
+            usable.Messages.Select(x => (x.Role, x.Text)),
+            retained.Messages.Select(x => (x.Role, x.Text))
+        );
+    }
+
+    [Fact]
     public async Task ReviewAssistance_RestoreRefineAndAdopt_ChangesOnlyDraftAndRetainsPrivateHistory()
     {
         var s = await SetupAsync();

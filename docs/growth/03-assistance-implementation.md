@@ -23,7 +23,9 @@ stage disclosure; private peer drafts never enter another participant's context.
 assessment documents do not enter an objective assessor's context. URLs remain unfetched references.
 
 Private conversation writes use a tenant/author-qualified NOWAIT lock. Provider calls hold no business
-source lock. Failed turns roll back provisional checkpoint/history/proposal changes. A denied or failed
+source lock. Failed turns roll back provisional checkpoint/history/proposal changes. Generation and
+refinement of planning, review-draft and objective conversations then record the failure in one order:
+lock the conversation, recheck source access, write. A denied or failed
 initial planning or review-draft generation records the failure and supersedes the author's earlier
 failed initial attempts for the same target only if the author still has source access after waiting
 for the target's failure-retention lock. Only one stays `failed`; superseded attempts are

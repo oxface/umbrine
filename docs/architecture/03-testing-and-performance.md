@@ -31,27 +31,68 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm test:unit --no-build` | Deterministic policy/provider/evaluation/graph tests |
+| `pnpm verify` | Formatting, lint, type checks, frontend builds and repository tests. Needs no build before it |
+| `pnpm test` | The fast suites: every `.Tests` project, the frontend unit tests and the offline evaluations of CI |
+| `pnpm test --filter-class Umbrine.ArchitectureTests.ModuleBoundaryTests` | Selected fast .NET tests, without the other two parts |
 | `pnpm test:web:unit` | Frontend business/state utilities and React preference hooks with Happy DOM |
-| `pnpm test:architecture --no-build` | Contracts and module dependency rules |
-| `pnpm test:integration --no-build` | Nx integration target using the PostgreSQL-only Aspire AppHost |
+| `pnpm test:integration` | Integration tests with the PostgreSQL-only Aspire AppHost |
+| `pnpm test:app` | Every browser journey, or one shard of them, as CI runs them |
 | `pnpm test:affected` | Run affected .NET and browser suites through Nx |
 | `pnpm test:eval` | Run the offline evaluator console through Nx |
 | `pnpm perf` | Run k6 and BenchmarkDotNet serially with a shared run ID |
-| `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | All smoke journeys with the disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build` | Complete browser suite with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build --environment Playwright__Test=authenticated-routes.spec.ts --environment Playwright__RepeatEach=3` | Repeat an affected journey without automatic retries |
 
-Build the matching projects first, with `-m:1`. Commands forward native filters; see
+`pnpm test`, `pnpm test:integration` and `pnpm test:app` build the Release solution first, unless
+`--no-build` is given or `CI` is set. For the other commands, build the matching projects first, with
+`-m:1`. Commands forward native filters; see
 [engineering tools](../../eng/README.md), [browser verification](implementation/03-browser-review-workflow.md)
 and [inference commands](implementation/03-inference-evals-implementation.md#evaluation-runners-and-commands).
 Serialize builds, Roslyn formatting, database suites and hosted E2E/evals. Follow the
 [shared-machine resource rules](../../orchestration/README.md#shared-machine-verification-resources);
 never stop the developer stack or unrelated projects without authorization.
 
+### Test projects and suites
+
+The suffix of a test project selects the command that runs it. It says what the suite starts:
+
+| Suffix | The suite starts | Command |
+| --- | --- | --- |
+| `.Tests` | Nothing, or at most one database container | `pnpm test` |
+| `.IntegrationTests` | The PostgreSQL AppHost | `pnpm test:integration` |
+| `.SystemTests` | The whole application, with a browser | `pnpm test:app` |
+
+`Umbrine.PerformanceTests` is the one exception and runs only on demand. An architecture test fails for
+a test project without a known suffix, or outside `Umbrine.slnx`. The C# namespaces keep their older
+names, such as `Umbrine.InferenceTests` in `Umbrine.Inference.Tests`, and class filters use those.
+
+`pnpm test:integration` and `pnpm test:app` need the [trusted development certificate](#hosted-browser-runner).
+With `CI` set, they install it and the Aspire runtime themselves. Every run keeps its reports under
+`.artifacts/test-runs/<run-id>/` and copies them to `CI_REPORTS_DIR` when that is set.
+
+### Integration test shards
+
+CI runs the integration tests in two parallel jobs. All of them are in one project, so
+[`eng/integration-shards.mjs`](../../eng/integration-shards.mjs) divides the classes: job 1 runs those
+that match its patterns, and job 2 runs all others. A new class therefore always runs, and needs no
+entry. Any other number of shards fails before a test starts. To run one job's share locally:
+
+```sh
+CI_SHARD_INDEX=1 CI_SHARD_TOTAL=2 pnpm test:integration
+```
+
+When one job becomes much slower than the other, move a pattern to the other side.
+
 ## Continuous integration
+
+Two workflows run on every ready pull request and every push to `main` until
+[#182](https://github.com/oxface/umbrine/issues/182) is finished. The
+[caller of the shared CI workflow](../../.github/workflows/shared-ci.yml) runs `verify`, `build`, `test`,
+`test:integration` and `test:app` in full, whatever changed, and reports `ci / required`. The
+[shared guide](https://github.com/oxface/workflows/blob/main/docs/adoption.md) describes its jobs. It
+does not block a merge yet. The rest of this section describes the older workflows, which do.
 
 The [Validate pull requests and main workflow](../../.github/workflows/ci.yml) validates ready PRs and `main` pushes.
 Draft events allocate no CI runners; marking a draft ready starts validation, and returning it to
@@ -238,7 +279,7 @@ upload error.
 
 ### Hosted browser runner
 
-`Umbrine.BrowserTests` uses `DistributedApplicationTestingBuilder` to start the E2E AppHost
+`Umbrine.Browser.SystemTests` uses `DistributedApplicationTestingBuilder` to start the E2E AppHost
 with its portals stopped. Once Aspire has allocated the public origins, the runner builds the
 selected portals serially into a private run directory. The native Vite preview servers serve
 those bundles over the same HTTPS endpoints and API/OIDC proxies as before; a browser never
@@ -398,10 +439,9 @@ common policy and [`.github/renovate.json`](../../.github/renovate.json) holds U
 Review Aspire SDK/integration/CLI compatibility together and apply the
 [Gloaming upgrade checks](implementation/03-gloaming-adoption.md) to its package updates.
 
-CI on an update pull request runs no integration or browser suite. The affected suites run locally
-or in the nightly Full validation, which starts after the merge. Container versions in C# carry a
+CI on an update pull request runs every suite except the performance tests. Container versions in C# carry a
 `// renovate:` comment so that Renovate reads them: run the affected suite before merging an update
-of one. For k6 that is `pnpm test:performance:smoke`, which the nightly run does not cover.
+of one. For k6 that is `pnpm test:performance:smoke`, which CI does not cover.
 
 ### NuGet lock maintenance
 

@@ -830,6 +830,65 @@ public sealed partial class GrowthRoadmapTests
         Assert.Equal(latest.Version + 1, retry.Version);
     }
 
+    [Fact]
+    public async Task PlanningAssistance_PermissionRevokedDuringFailingRefinement_SkipsFailureWrites()
+    {
+        var s = await PlanningSetupAsync();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        GrowthDraftConversation usable;
+        await using (var scope = fixture.Services(s.Owner, s.Organization))
+            usable = await scope
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .GenerateAsync(
+                    new(target, s.Roadmap.Version, "Previous assessment: Basic yesterday.", []),
+                    Token
+                );
+
+        await using var administrator = fixture.Services(s.Owner, s.Organization);
+        var grants = administrator.GetRequiredService<IBusinessPermissions>();
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            await grants.ChangeAsync(
+                s.Owner,
+                new(GrowthPermissions.ManageOwnRoadmap, false, 1),
+                token
+            );
+            throw new Umbrine.Inference.InferenceException(
+                Umbrine.Inference.InferenceFailure.Provider
+            );
+        };
+        try
+        {
+            await using var refining = fixture.Services(s.Owner, s.Organization);
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                refining
+                    .GetRequiredService<IGrowthPlanningAssistance>()
+                    .RefineAsync(
+                        usable.Id,
+                        new(usable.Version, "Previous assessment: Basic last week."),
+                        Token
+                    )
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await grants.ChangeAsync(s.Owner, new(GrowthPermissions.ManageOwnRoadmap, true, 2), Token);
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        var retained = (
+            await fresh.GetRequiredService<IGrowthPlanningAssistance>().LatestAsync(target, Token)
+        )!;
+        Assert.Equal(usable.Id, retained.Id);
+        Assert.Equal("review", retained.Status);
+        Assert.Equal(usable.Version, retained.Version);
+        Assert.Equal(
+            usable.Messages.Select(x => (x.Role, x.Text)),
+            retained.Messages.Select(x => (x.Role, x.Text))
+        );
+    }
+
     // Revokes own-roadmap access while the provider turn is held, then restores it for inspection.
     private async Task<long> RevokeDuringProviderTurnAsync(
         PlanningSetup s,

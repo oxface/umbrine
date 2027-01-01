@@ -34,6 +34,26 @@ Public person addresses use a stable generated slug, with a readable name stem w
 Create, changed draft saves and profile applications retain attributable, typed/versioned snapshots in `personnel.history`, atomically with the profile. Repeated unchanged actions add no accepted-change event. History reads show the latest 100 entries; broader history paging and server-side people-list paging remain future work. The People UI
 now paginates the complete returned list in the browser; it does not bound the API query or payload. Organization administration sees grant history, not Personnel profile payloads.
 
+## People export
+
+`IPeopleExport` implements the shared [export rules](../platform/02-data-and-content.md#exports) for
+the dataset `people`, version 1. `POST /personnel/people/export` requires **Manage people** and returns
+one row for each person with a recorded profile in the organization:
+
+| Column | Value |
+| --- | --- |
+| `person_id` | The person's stable ID |
+| `person_source_key` | The import source key, empty for people created by hand |
+| `display_name` | The recorded name |
+| `contact_email` | The recorded contact email, empty when there is none |
+
+Unapplied edits and drafts that were never applied are left out. The rows are ordered by recorded
+name, independently of the list on the screen. The dataset has no parameters.
+
+Each export adds one `people.exported` event to `personnel.history` in the transaction that reads the
+rows. Its subject is a new ID, so the event does not appear in a person's history. No screen shows
+these events yet.
+
 ## Verified employment corrections
 
 [Correction behavior](02-onboarding-and-offboarding.md#correcting-verified-employment) owns eligibility
@@ -156,7 +176,8 @@ The People collection uses the current summary fields: person name, profile stat
 unapplied draft changes. Search matches the displayed name, including the untitled fallback;
 state and changes filters combine. No people-list email, employment status, department or HR
 assignment is inferred from the prototype fixtures. Create remains an explicit Manage-only
-command; there are no simulated batch/import commands or selection checkboxes in production.
+command; **Export all people (CSV)** is also Manage-only and ignores search and filters.
+There are no simulated batch/import commands or selection checkboxes in production.
 
 `PeopleList` and its hook own typed filters, column definitions, name links and deterministic
 sorting with name/ID tie-breakers. `@umbrine/ui` owns TanStack Table 9.3.1 feature composition,

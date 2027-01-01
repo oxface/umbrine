@@ -124,6 +124,7 @@ public static class PersonnelRegistration
             new BusinessPermissionDefinition(OffboardingPermissions.MaintainPresets)
         );
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPeopleExport, PeopleExport>();
         services.AddScoped<IPersonnelBaselineImport>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonnelEmploymentImport>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonEmployment>(p => p.GetRequiredService<People>());

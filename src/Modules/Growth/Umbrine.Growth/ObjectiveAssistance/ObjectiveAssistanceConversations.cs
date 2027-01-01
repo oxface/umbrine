@@ -111,11 +111,7 @@ internal sealed partial class ObjectiveAssistanceConversations(
         catch (Exception error)
             when (error is ObjectiveAssistanceUnavailableException or InferenceAllowanceException)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var failure = await db.BeginFailureRecordAsync(cancellationToken);
             row = await LockAsync(
                 objective.Id,
                 row.Id,
@@ -123,6 +119,8 @@ internal sealed partial class ObjectiveAssistanceConversations(
                 cancellationToken,
                 "preparing"
             );
+            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
+
             await FinishAsync(row, "failed", cancellationToken);
             await failure.CommitAsync(cancellationToken);
             throw;
@@ -192,12 +190,10 @@ internal sealed partial class ObjectiveAssistanceConversations(
         {
             // Roll back provisional checkpoints and the instruction, then record the failed turn
             // without advancing the selected proposal.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var failure = await db.BeginFailureRecordAsync(cancellationToken);
             row = await LockAsync(objective.Id, row.Id, row.Version, cancellationToken);
+            await ReauthorizeAsync(row, objective.Slug, cancellationToken);
+
             row.Version++;
             row.UpdatedAt = clock.GetUtcNow();
             await Transcript(row)

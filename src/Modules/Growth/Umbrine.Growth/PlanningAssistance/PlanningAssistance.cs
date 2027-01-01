@@ -136,11 +136,7 @@ internal sealed class PlanningAssistance(
         {
             // Roll back provisional checkpoints, then record the failed turn so the unfinished
             // preparation never stays the latest conversation.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var failure = await db.BeginFailureRecordAsync(cancellationToken);
             await LockFailureTargetAsync(row, request.Target, cancellationToken);
             row = await LockAsync(row.Id, row.Version, "preparing", cancellationToken);
             await AdmitTargetAsync(request.Target, cancellationToken);
@@ -198,12 +194,10 @@ internal sealed class PlanningAssistance(
         {
             // Roll back provisional checkpoints and the instruction, then record the failed turn
             // without advancing the selected proposal.
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            db.ChangeTracker.Clear();
-            await CaptureAsync(row, "", cancellationToken);
-            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var failure = await db.BeginFailureRecordAsync(cancellationToken);
             row = await LockAsync(row.Id, row.Version, "review", cancellationToken);
+            await CaptureAsync(row, "", cancellationToken);
+
             row.Version++;
             row.UpdatedAt = clock.GetUtcNow();
             transcript = new PlanningDraftTranscript(db, contexts, row);

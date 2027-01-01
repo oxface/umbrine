@@ -257,7 +257,7 @@ without `ASPIRE_HOME` they change the shared one. Do not set `AspireCliBundlePat
 
 Nx discovers frontend and .NET targets after restore. `pnpm build:dotnet` performs a serialized,
 uncached Release solution build; `pnpm build:web` discovers frontend builds separately.
-`pnpm exec nx run Umbrine.ArchitectureTests:test` uses the native .NET test target.
+`pnpm exec nx run Umbrine.Architecture.Tests:test` uses the native .NET test target.
 `pnpm exec nx run e2e-hiring:batch` compiles and runs the Hiring journey group through the native
 Aspire test host. Hosted browser and evaluation entry points retain Aspire lifecycle ownership; see the
 [testing guide](../03-testing-and-performance.md#continuous-integration).

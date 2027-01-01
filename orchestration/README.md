@@ -269,7 +269,7 @@ pnpm test:e2e
 
 On a clean Linux runner, install Chromium system dependencies with `pnpm test:e2e:install`
 and trust the .NET development certificate with `pnpm test:certs`. The explicit xUnit test in
-`Umbrine.BrowserTests` starts Aspire, waits for healthy portals and the worker, then invokes
+`Umbrine.Browser.SystemTests` starts Aspire, waits for healthy portals and the worker, then invokes
 Playwright directly. Failure status and native reports come from Playwright. Async disposal
 cleans up the disposable host on success, failure and cancellation. Browser reports are under
 `.artifacts/test-runs/<run-id>/browser/`. See the [testing guide](../docs/architecture/03-testing-and-performance.md#hosted-browser-runner).
@@ -287,7 +287,7 @@ named volumes.
 Select journeys using native .NET test environment options:
 
 ```bash
-# Ordinary PRs run no browser journeys; release PRs, scheduled and manual extended runs select them.
+# CI runs every journey on each ready PR. Select the affected ones locally.
 pnpm test:e2e --environment Playwright__Grep=@smoke
 pnpm test:e2e --environment Playwright__Test=tests/e2e/common/sso.spec.ts
 pnpm test:e2e --environment 'Playwright__Grep=organization switcher'
@@ -417,8 +417,8 @@ Fresh E2E browser checks remain separate from that persisted-local composition c
 The fixture creates the test database and runs the production migrator. A two-minute startup
 budget covers PostgreSQL readiness, database creation and migration. On timeout or test
 cancellation, the fixture kills and waits for its migrator process tree before cleanup.
-Focused HTTP tests use `WebApplicationFactory`. `pnpm test:integration` selects the Nx
-integration target.
+Focused HTTP tests use `WebApplicationFactory`. `pnpm test:integration` runs
+the integration tests.
 An existing disposable PostgreSQL server can be supplied through `UMBRINE_TEST_POSTGRES`.
 
 ## Backend performance host

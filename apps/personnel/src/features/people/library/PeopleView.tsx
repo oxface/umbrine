@@ -1,6 +1,6 @@
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { ContextHelp } from '@umbrine/app-shell/help';
-import { PlusIcon } from 'lucide-react';
+import { FileDownIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { useNavigate } from '@tanstack/react-router';
@@ -12,6 +12,7 @@ import { RelationshipImportPanel } from './RelationshipImportPanel';
 import { PeopleList } from './PeopleList';
 import { api } from '../api';
 import { useAccount } from '@umbrine/auth';
+import { exportFileName, saveFile } from '@umbrine/ui/lib/save-file';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { usePersonnelPermissions } from '../usePersonnelPermissions';
@@ -45,6 +46,11 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
         params: { organizationSlug, personSlug: person.slug },
       }),
   });
+  const exportPeople = useMutation({
+    meta: { errorDisplay: 'inline', activity: 'work' },
+    mutationFn: () => api.exportPeople(organizationSlug),
+    onSuccess: (file) => saveFile(file, exportFileName('people')),
+  });
 
   return (
     <PageLayout>
@@ -74,6 +80,18 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
               canManageReportingLines={canManageReportingLines}
             />
             {canManage && (
+              <Button
+                variant="outline"
+                disabled={exportPeople.isPending}
+                onClick={() => exportPeople.mutate()}
+              >
+                <FileDownIcon aria-hidden="true" />
+                {exportPeople.isPending
+                  ? t(($) => $['peopleView.exporting'])
+                  : t(($) => $['peopleView.exportPeople'])}
+              </Button>
+            )}
+            {canManage && (
               <Button disabled={create.isPending} onClick={() => create.mutate()}>
                 <PlusIcon aria-hidden="true" />
                 {t(($) => $['peopleView.newPersonDraft'])}
@@ -95,6 +113,7 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
         />
       )}
       <ErrorMessage error={create.error} />
+      <ErrorMessage error={exportPeople.error} />
       <QueryContent state={organizations} loading={t(($) => $['peopleView.loadingPeople'])}>
         {() => (
           <QueryContent state={people} loading={t(($) => $['peopleView.loadingPeople'])}>
