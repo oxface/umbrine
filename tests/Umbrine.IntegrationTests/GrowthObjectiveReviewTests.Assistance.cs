@@ -699,6 +699,151 @@ public sealed partial class GrowthObjectiveReviewTests
         Assert.Equal(3, recovered.Messages.Count(x => x.Role == "user"));
     }
 
+    [Fact]
+    public async Task ObjectiveAssistance_DeniedGeneration_RecordsOneFailedConversation()
+    {
+        var setup = await AssistanceSetupAsync();
+        await fixture.SetInferenceLimit(setup.Organization.Id.ToString("D"), 0, 0);
+        await using (var scope = fixture.Services(setup.Owner, setup.Organization.Id))
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                scope
+                    .GetRequiredService<IMyObjectiveAssistance>()
+                    .GenerateAsync(
+                        setup.Objective.Slug,
+                        ObjectiveAssistanceKind.Objective,
+                        new("Draft work", setup.Objective.Version),
+                        Token
+                    )
+            );
+
+        await using var fresh = fixture.Services(setup.Owner, setup.Organization.Id);
+        var failed = (
+            await fresh
+                .GetRequiredService<IMyObjectiveAssistance>()
+                .LatestAsync(setup.Objective.Slug, ObjectiveAssistanceKind.Objective, Token)
+        )!;
+        Assert.Equal("failed", failed.Status);
+        Assert.Null(failed.Proposal);
+        Assert.Equal(
+            [("user", "Draft work"), ("activity", "failed")],
+            failed.Messages.Select(x => (x.Role, x.Text))
+        );
+
+        await using var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var query = new Npgsql.NpgsqlCommand(
+            """
+            SELECT count(*) FROM growth.objective_assistance_conversations
+            WHERE "OrganizationId" = @organization
+            """,
+            connection
+        );
+        query.Parameters.AddWithValue("organization", setup.Organization.Id);
+        Assert.Equal(1L, await query.ExecuteScalarAsync(Token));
+    }
+
+    [Fact]
+    public async Task ObjectiveAssistance_PermissionRevokedDuringFailingGeneration_SkipsFailureWrites()
+    {
+        var setup = await AssistanceSetupAsync();
+
+        await RevokeDuringFailingTurnAsync(setup, assistant =>
+            assistant.GenerateAsync(
+                setup.Objective.Slug,
+                ObjectiveAssistanceKind.Objective,
+                new("Draft work", setup.Objective.Version),
+                Token
+            )
+        );
+
+        await using var fresh = fixture.Services(setup.Owner, setup.Organization.Id);
+        var abandoned = (
+            await fresh
+                .GetRequiredService<IMyObjectiveAssistance>()
+                .LatestAsync(setup.Objective.Slug, ObjectiveAssistanceKind.Objective, Token)
+        )!;
+        Assert.Equal("preparing", abandoned.Status);
+        Assert.Null(abandoned.Proposal);
+        Assert.Equal([("user", "Draft work")], abandoned.Messages.Select(x => (x.Role, x.Text)));
+    }
+
+    [Fact]
+    public async Task ObjectiveAssistance_PermissionRevokedDuringFailingRefinement_SkipsFailureWrites()
+    {
+        var setup = await AssistanceSetupAsync();
+        ObjectiveAssistanceConversation usable;
+        await using (var scope = fixture.Services(setup.Owner, setup.Organization.Id))
+            usable = await scope
+                .GetRequiredService<IMyObjectiveAssistance>()
+                .GenerateAsync(
+                    setup.Objective.Slug,
+                    ObjectiveAssistanceKind.Objective,
+                    new("Initial proposal", setup.Objective.Version),
+                    Token
+                );
+
+        await RevokeDuringFailingTurnAsync(setup, assistant =>
+            assistant.RefineAsync(
+                setup.Objective.Slug,
+                usable.Id,
+                new("Failed refinement", usable.Version, setup.Objective.Version),
+                Token
+            )
+        );
+
+        await using var fresh = fixture.Services(setup.Owner, setup.Organization.Id);
+        var retained = (
+            await fresh
+                .GetRequiredService<IMyObjectiveAssistance>()
+                .LatestAsync(setup.Objective.Slug, ObjectiveAssistanceKind.Objective, Token)
+        )!;
+        Assert.Equal(usable.Id, retained.Id);
+        Assert.Equal("review", retained.Status);
+        Assert.Equal(usable.Version, retained.Version);
+        Assert.Equal(
+            usable.Messages.Select(x => (x.Role, x.Text)),
+            retained.Messages.Select(x => (x.Role, x.Text))
+        );
+    }
+
+    // Revokes own-roadmap access before the provider fails, then restores it for inspection.
+    private async Task RevokeDuringFailingTurnAsync(
+        Setup setup,
+        Func<IMyObjectiveAssistance, Task> operation
+    )
+    {
+        await using var administrator = fixture.Services(setup.Owner, setup.Organization.Id);
+        var grants = administrator.GetRequiredService<IBusinessPermissions>();
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            await grants.ChangeAsync(
+                setup.Owner,
+                new(GrowthPermissions.ManageOwnRoadmap, false, 1),
+                token
+            );
+            throw new Umbrine.Inference.InferenceException(
+                Umbrine.Inference.InferenceFailure.Provider
+            );
+        };
+        try
+        {
+            await using var scope = fixture.Services(setup.Owner, setup.Organization.Id);
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                operation(scope.GetRequiredService<IMyObjectiveAssistance>())
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await grants.ChangeAsync(
+            setup.Owner,
+            new(GrowthPermissions.ManageOwnRoadmap, true, 2),
+            Token
+        );
+    }
+
     private async Task<Setup> AssistanceSetupAsync()
     {
         var setup = await SetupAsync();
