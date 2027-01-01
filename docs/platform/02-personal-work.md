@@ -25,8 +25,7 @@ deadlines, decisions and relevant changes. Marking a notification read leaves th
 pending. Email is appropriate when someone needs to act, a deadline is approaching, or a decision
 changes what they can do. A single Notifications list shows the newest activity first across
 workflows, with the source on each item. It is the only notification list: workflows have none of
-their own, and marking an item read records that with its source. The relevant business record
-keeps the details.
+their own. The relevant business record keeps the details.
 
 The responsible module decides when work is actionable and who may see it. An active notice clears
 and further reminders stop on submission, cancellation, reassignment or loss of access. A newly
