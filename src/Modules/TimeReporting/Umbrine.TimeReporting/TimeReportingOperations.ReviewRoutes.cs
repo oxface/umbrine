@@ -82,12 +82,27 @@ internal sealed partial class TimeReportingOperations
         if (ids.Length == 0)
             return [];
 
-        var designations = await projects.ListReviewersAsync(ids, cancellationToken);
-        return designations
+        return SoleReviewers(await projects.ListReviewersAsync(ids, cancellationToken));
+    }
+
+    /// <summary>Reads the one available reviewer of every project in the organization that has exactly one.</summary>
+    private async Task<Dictionary<Guid, Guid>> ListSoleReviewersAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var designations = await projects.ListReviewDesignationsAsync(cancellationToken);
+        return SoleReviewers(
+            designations.Select(project => KeyValuePair.Create(project.Id, project.Reviewers))
+        );
+    }
+
+    private static Dictionary<Guid, Guid> SoleReviewers(
+        IEnumerable<KeyValuePair<Guid, ProjectTimeReportReviewer>> designations
+    ) =>
+        designations
             .Select(project => (project.Key, Reviewer: SoleReviewer(project.Value)))
             .Where(project => project.Reviewer is not null)
             .ToDictionary(project => project.Key, project => project.Reviewer!.Value);
-    }
 
     private static Guid? SoleReviewer(ProjectTimeReportReviewer reviewers)
     {

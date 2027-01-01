@@ -122,6 +122,9 @@ and relinking the same account do not reapprove an old designation. If the work 
 its notice keeps the original activity date, read marker and email receipt. A manager whose email
 start falls between submission and the new block is still eligible for email.
 A sole reviewer's own submissions never raise a `time.review` notice for that reviewer.
+To list these notices, Time Reporting first reads the current reviewers of all projects. It then loads
+submitted entries only for the projects with a sole reviewer and only from those reviewers. The
+check before an email reads only the project of that notice, through the same code.
 
 ## AI-assisted drafting
 
