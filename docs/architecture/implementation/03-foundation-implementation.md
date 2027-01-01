@@ -257,10 +257,11 @@ without `ASPIRE_HOME` they change the shared one. Do not set `AspireCliBundlePat
 
 Nx discovers frontend and .NET targets after restore. `pnpm build:dotnet` performs a serialized,
 uncached Release solution build; `pnpm build:web` discovers frontend builds separately.
-`pnpm exec nx run Umbrine.Architecture.Tests:test` uses the native .NET test target.
+`pnpm test` runs the fast suites, and [continuous integration](../03-testing-and-performance.md#continuous-integration)
+runs the same root commands as a developer.
 `pnpm exec nx run e2e-hiring:batch` compiles and runs the Hiring journey group through the native
 Aspire test host. Hosted browser and evaluation entry points retain Aspire lifecycle ownership; see the
-[testing guide](../03-testing-and-performance.md#continuous-integration).
+[testing guide](../03-testing-and-performance.md#nx-tasks).
 
 On a shared machine, `dotnet watch` can exhaust the user's inotify watcher limit. The local start
 script enables `DOTNET_USE_POLLING_FILE_WATCHER=1` for its process without changing system
@@ -349,7 +350,7 @@ CSharpier and `dotnet-ef` are local tools pinned in `.config/dotnet-tools.json`;
 `pnpm hooks:install` restores them. Every CI run checks CSharpier formatting. Renovate skips
 CSharpier because a formatter upgrade reformats sources, so it lands deliberately with that
 reformat in the same PR. C# IDE2003 also requires blank lines after completed control blocks;
-Roslyn style checking needs the compiled solution and runs with backend CI coverage. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
+Roslyn style checking needs a restore, not a build, and runs in `pnpm verify` on every pull request. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../../AGENTS.md)
 requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
 The installed React declarations deprecate `FormEvent`; submit handlers use
 `SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.

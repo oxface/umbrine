@@ -25,16 +25,9 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
     [Fact(Explicit = true)]
     public async Task E2EAppHost_PlaywrightJourneys_Pass()
     {
-        var deadline = DateTimeOffset.UtcNow.AddMinutes(35);
-        if (Environment.GetEnvironmentVariable("Playwright__DeadlineUnixMs") is { } value)
-            deadline = DateTimeOffset.FromUnixTimeMilliseconds(
-                long.Parse(value, NumberStyles.None, CultureInfo.InvariantCulture)
-            );
-
-        // Stop child processes before the launcher deadline so the AppHost can be disposed.
-        var stopWork = deadline.AddSeconds(-45);
-        var workRemaining = stopWork - DateTimeOffset.UtcNow;
-        Assert.True(workRemaining > TimeSpan.Zero, "No browser batch time remains for setup.");
+        // Stop child processes before the run's 35 minutes end so the AppHost can be disposed.
+        var workRemaining = TimeSpan.FromMinutes(35) - TimeSpan.FromSeconds(45);
+        var stopWork = DateTimeOffset.UtcNow + workRemaining;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken
         );
@@ -151,7 +144,7 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
                 TimeSpan.FromMinutes(30).TotalMilliseconds,
                 (stopWork.AddSeconds(-15) - DateTimeOffset.UtcNow).TotalMilliseconds
             );
-        Assert.True(suiteMilliseconds > 0, "No browser batch time remains for Playwright.");
+        Assert.True(suiteMilliseconds > 0, "No time remains for Playwright.");
         var start = NativeTestProcess.Command(
             "node",
             repository,
@@ -168,16 +161,12 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
         start.Environment["UMBRINE_E2E_PORTALS"] = string.Join(',', servedPortals);
         start.Environment["UMBRINE_E2E_PRIVATE_DIR"] = run.PrivateDirectory;
         start.Environment["UMBRINE_E2E_REPORT_DIR"] = run.Reports;
-        start.Environment["UMBRINE_E2E_CI_PLAN"] = Environment.GetEnvironmentVariable(
-            "Playwright__PlanId"
-        );
         foreach (
             var (setting, option) in new[]
             {
                 ("Grep", "--grep"),
                 ("Project", "--project"),
                 ("RepeatEach", "--repeat-each"),
-                ("TestList", "--test-list"),
                 ("Shard", "--shard"),
                 ("Test", ""),
             }
@@ -212,10 +201,39 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
             $"Playwright did not run any passing journeys. Check the selectors and {reportPath}."
         );
 
+        // Playwright also exits with 0 when a journey is skipped or is expected to fail.
+        var unproven = Journeys(results.RootElement)
+            .Where(journey => !journey.Passed)
+            .Select(journey => journey.Title)
+            .ToArray();
+        Assert.True(
+            unproven.Length == 0,
+            $"Journeys must pass, not be skipped or expected to fail: {string.Join("; ", unproven)}"
+        );
+
         void SetOrigin(string name, string resource)
         {
             start.Environment[$"UMBRINE_E2E_{name.ToUpperInvariant()}_ORIGIN"] =
                 BrowserPortals.Origin(app, resource);
         }
+    }
+
+    private static IEnumerable<(string Title, bool Passed)> Journeys(JsonElement suite)
+    {
+        if (suite.TryGetProperty("specs", out var specs))
+            foreach (var spec in specs.EnumerateArray())
+            {
+                var title = $"{spec.GetProperty("file")}: {spec.GetProperty("title")}";
+                foreach (var test in spec.GetProperty("tests").EnumerateArray())
+                    yield return (
+                        title,
+                        test.GetProperty("status").ValueEquals("expected")
+                            && test.GetProperty("expectedStatus").ValueEquals("passed")
+                    );
+            }
+
+        if (suite.TryGetProperty("suites", out var suites))
+            foreach (var journey in suites.EnumerateArray().SelectMany(Journeys))
+                yield return journey;
     }
 }

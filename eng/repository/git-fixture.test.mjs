@@ -18,9 +18,6 @@ import test from 'node:test';
 // imports ./git-fixture.mjs first.
 const fixtureTests = [
   'build/version.test.mjs',
-  'ci/comparison.test.mjs',
-  'ci/selection.test.mjs',
-  'ci/verify.test.mjs',
   'hooks/check-staged.test.mjs',
   'hooks/commit-history.test.mjs',
 ];

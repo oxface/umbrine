@@ -37,7 +37,6 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm test:web:unit` | Frontend business/state utilities and React preference hooks with Happy DOM |
 | `pnpm test:integration` | Integration tests with the PostgreSQL-only Aspire AppHost |
 | `pnpm test:app` | Every browser journey, or one shard of them, as CI runs them |
-| `pnpm test:affected` | Run affected .NET and browser suites through Nx |
 | `pnpm test:eval` | Run the offline evaluator console through Nx |
 | `pnpm perf` | Run k6 and BenchmarkDotNet serially with a shared run ID |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | All smoke journeys with the disposable Aspire topology |
@@ -87,93 +86,53 @@ When one job becomes much slower than the other, move a pattern to the other sid
 
 ## Continuous integration
 
-Two workflows run on every ready pull request and every push to `main` until
-[#182](https://github.com/oxface/umbrine/issues/182) is finished. The
-[caller of the shared CI workflow](../../.github/workflows/shared-ci.yml) runs `verify`, `build`, `test`,
-`test:integration` and `test:app` in full, whatever changed, and reports `ci / required`. The
-[shared guide](https://github.com/oxface/workflows/blob/main/docs/adoption.md) describes its jobs. It
-does not block a merge yet. The rest of this section describes the older workflows, which do.
+Every ready pull request and every push to `main` runs the
+[shared CI workflow](https://github.com/oxface/workflows/blob/main/docs/adoption.md) through
+[its caller](../../.github/workflows/ci.yml). It runs `verify`, `build`, `test`, `test:integration` and
+`test:app` in full, whatever changed, also when only documentation did. The shared guide describes the
+jobs, their reports and what each command has to do. Nothing is selected by changed files, retried or
+repeated at night, and the [performance suites](#backend-performance-baseline) run on demand only.
 
-The [Validate pull requests and main workflow](../../.github/workflows/ci.yml) validates ready PRs and `main` pushes.
-Draft events allocate no CI runners; marking a draft ready starts validation, and returning it to
-draft cancels superseded work.
-Use the exact GitHub Actions check `Repository integrity` as the merge signal on `main`. The workflow does
-not configure branch protection. The check fails when selection or a selected check fails,
-is cancelled or is unexpectedly skipped.
+`ci / required` is the only required check on `main`. It passes when every other job passed. A draft
+runs nothing and does not report it, so mark the pull request ready to get the result. The release pull
+request follows the same rule; see [publish a numbered release](03-release-rehearsal.md#publish-a-numbered-release).
 
-`eng/repository/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
-Main pushes compare against the last successful push of this CI workflow, so changes from
-failed or cancelled intervening runs remain in scope. An unavailable lookup, a current-head
-fallback or a non-ancestor baseline requests full event-eligible coverage. PRs retain their
-PR base; the push selector never substitutes the preceding push's `event.before` value.
-Git's rename detection is disabled for this inventory so moves include the removed and added
-paths. Missing comparison history on a PR selects all fast checks. The plan artifact records the
-comparison, changed paths, reasons, workspace checks, browser selection and batch matrix.
-The job summary shows comparison/counts and any fallback reason; full path-by-path diagnostics
-remain in the downloadable `ci-plan` artifact.
-Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
-`pnpm ci:plan --path apps/help/src/features/help/content/en/growth/planning.md`.
-Local base comparisons also include staged, unstaged and untracked inputs without changing them.
+CI runs the browser journeys in eight shards. Playwright keeps each file whole and divides the files by
+their number of tests, not by time. To run one shard locally:
 
-Ordinary pull requests and pushes select repository checks, affected frontend checks, and Debug
-module-boundary smoke tests for backend changes. Release Please opens its release PR as a draft,
-so refreshes after each `main` push defer validation like any draft. Marking the same-repository
-release PR into `main` ready selects the full suite under the same `Repository integrity` check.
-Merging it publishes the release without retesting the merge; the Release workflow refuses to
-publish unless the merged release PR's head has that successful ready-PR run. See
-[publish a numbered release](03-release-rehearsal.md#publish-a-numbered-release).
+```sh
+CI_SHARD_INDEX=4 CI_SHARD_TOTAL=8 pnpm test:app
+```
 
-The [Full validation (nightly and manual) workflow](../../.github/workflows/extended-validation.yml)
-runs `full` nightly at 04:23 UTC and accepts `full`, `smoke` or `affected`
-through **Actions → Full validation (nightly and manual) → Run workflow**. A scheduled run first
-looks up, through the Actions API alone, whether an earlier scheduled run of the same `main`
-commit passed `Extended validation`. If one did, that night allocates only the lookup job and
-reports `Extended validation` as skipped; a new commit, a failed or cancelled earlier night, or an
-unavailable lookup runs the full validation. Manual dispatch always validates. Both workflows call the
-[shared validation graph](../../.github/workflows/validation.yml): selection, Release build,
-repository checks, repository tests, browser batches and a final coverage verification. Each
-caller keeps its own concurrency group and reports its gate from its own job, because checks from
-inside a reusable workflow carry the caller job's prefix. The extended run reports
-`Extended validation` and cannot cancel or satisfy the PR gate. Performance stays on demand.
-Every uploaded CI artifact keeps at most 7 days; the Release build archive keeps 1 day.
+### Time budget
 
-| Changed input | Selected verification |
-| --- | --- |
-| Known human documentation under `docs/`, README or agent instructions | Repository formatting/lint and selector checks; no hosted stack or backend suite |
-| Portal source or Help article Markdown | Nx affected type checks and frontend unit tests |
-| Individual browser spec | Browser test type check |
-| Shared frontend source | Nx affected consumer type checks and frontend unit tests |
-| Shared browser helpers | Browser test types and all frontend checks |
-| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Debug architecture smoke and all frontend checks |
+A whole run, from the start of its first job to the end of `ci / required`, may take 20 minutes.
 
-The release PR always runs the full suite. The main push after its merge receives ordinary fast
-coverage for its release metadata changes.
+| Job | Starts | Budget, minutes |
+| --- | --- | ---: |
+| `ci / build` | At once | 5:00 |
+| `ci / checks` | At once | 15:00 |
+| `ci / test` | After `build` | 8:00 |
+| `ci / integration`, the slower of 2 | After `build` | 9:00 |
+| `ci / system tests`, the slowest of 8 | After `build` | 14:30 |
+| `ci / required` | Last | 0:30 |
+| **Whole run** | | **20:00** |
 
-Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
-declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
-consumers transitively. The common project depends on the other journey projects, making it
-an affected baseline whenever another group changes. Its smoke cases verify protected routes,
-session recovery and cross-portal SSO.
+Only `build`, the slowest `system tests` job and `required` add up. The measured times stand beside the
+code that runs `test:app`, in [`eng/run-suites.mjs`](../../eng/run-suites.mjs).
 
-Every discovered spec must belong to exactly one journey project, and every portal must have
-an E2E project dependency. New specs inside an existing group are included automatically;
-new groups need their own project configuration. Regression checks verify actual UI navigation
-against those dependencies. API-only fixture calls do not create a frontend dependency;
-UI-driven setup, including workforce sign-in, does. Backend provider changes stay broad until
-finer runtime ownership is accepted.
-Shared helpers and configuration directly under `tests/e2e/` are inputs to every browser project.
+Compare the budget with the median of the last ten successful runs on `main`. A pull request that would
+exceed it says what it cuts. This prints the median in minutes:
 
-Repository checks always run. The repository tooling tests (`pnpm test:repository`, every
-`eng/**/*.test.mjs`) run once per validation in their own job beside selection and the Release
-build; the gate requires their result. Automatic backend smoke builds the architecture test project
-and its module references in Debug, then runs the existing boundary tests without Aspire.
-Manual backend verification retains locked restore, the serialized Release build, generated-client
-drift checks, C# formatting, and the selected .NET and deterministic evaluation suites.
-Frontend checks follow declared workspace dependencies, and global inputs select all packages.
-NuGet/pnpm download caches remain, and deterministic web unit tests can use Nx's local task cache.
+```sh
+gh run list --workflow CI --branch main --status success --limit 10 --json startedAt,updatedAt \
+  --jq 'map((.updatedAt | fromdate) - (.startedAt | fromdate)) | sort | (.[4] + .[5]) / 120'
+```
 
-Nx runs the existing frontend package scripts through `pnpm check:web`, `pnpm build:web` and
-the CI web runner. Frontend target discovery is scoped to `apps/` and `packages/`; it cannot
+### Nx tasks
+
+Nx runs the frontend package scripts through `pnpm check:web` and `pnpm build:web`. Frontend target
+discovery is scoped to `apps/` and `packages/`; it cannot
 accidentally include backend compilation. Package `check` and Vite `build` tasks cache locally;
 inputs include transitive workspace source, shared configuration, the dependency lock, Node/pnpm
 versions and OS/architecture. Build inputs also include dotenv files, including ignored local
@@ -181,101 +140,34 @@ files, and a fingerprint of public `VITE_*` variables and build environment sett
 restore generated route trees and production `dist` outputs. Generated route trees are excluded
 from source inputs. Route-only generation, backend tasks, browser journeys and evaluations remain
 uncached. Execution defaults to one task
-at a time, without a background daemon or Nx Cloud. The root command scripts are excluded from
+at a time, without a background daemon or Nx Cloud. CI does not transfer the local cache between
+machines. The root command scripts are excluded from
 Nx discovery so backend and hosted commands cannot inherit frontend cache settings.
-
-Nx supplies the planner's frontend project inventory, resolved targets and affected projects,
-including transitive consumers. Project-level affected selection also retains portal checks for
-generated route edits, even though generated outputs are excluded from cache inputs. Shared and
-global fallback policies can still request every frontend target.
 
 The official `@nx/dotnet` plugin discovers .NET projects, references, SDK/import inputs and test
 targets. Its compilation targets are named `compile` and `compile:release`; all use `-m:1`, run
 serially and remain uncached. `pnpm build:dotnet` runs the whole Release solution through the
-`repository:build-dotnet` target. SDK setup and locked NuGet restore precede the frozen pnpm
-install and Nx discovery in each CI graph execution job: test-project detection needs restored imports.
-Frontend-only changes still skip backend build/test suites, while their graph discovery needs
-the .NET SDK and restore. Aspire continues to own runtime resources, readiness, endpoints and cleanup.
+`repository:build-dotnet` target. Locked NuGet restore precedes Nx discovery, because test-project
+detection needs restored imports. Aspire owns runtime resources, readiness, endpoints and cleanup.
 
-The release and extended workflows build Release binaries once per selected run. Backend coverage builds the
-full solution.
-Browser-only coverage builds the AppHost test project and its dependencies. Checks and browser
-jobs restore that run's artifact and execute native
-commands with `--no-build`. The archive contains project `bin/Release` and `obj` directories and
-generated OpenAPI documents needed for the client drift check; tar
-preserves executable permissions and links. Official GitHub artifact actions transfer the archive
-without another zip layer and fail on a digest mismatch. Consumers download the producer's exact
-artifact ID within the same workflow run, revision, runner image and pinned SDK. A checkout-path
-check precedes extraction because Aspire generates project paths into compiled metadata. Every consumer still does
-locked NuGet restore, so a package-download cache miss does not make the artifact unusable.
-Hosted-test consumers also run the selected AppHost's `ResolveAspireCliBundlePaths` MSBuild target
-before execution. This prepares DCP and the Aspire bundle through the pinned SDK without compiling;
-`--no-build` cannot install these runtime dependencies, which live outside project outputs.
-The extended aggregate requires a successful selected build and complete reports from every
-selected browser batch. Missing, incomplete or stale reports fail that job.
-Build artifacts are retained for one day and shared only within their producing workflow run.
-Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
+Each directory under `tests/e2e/` is an Nx project tagged `type:e2e`: `e2e-common`, `e2e-cross-portal`,
+`e2e-organization`, `e2e-personnel`, `e2e-hiring`, `e2e-growth`, `e2e-projects`, `e2e-operator` and
+`e2e-help`. They share one `batch` implementation in `nx.json`, which compiles the browser test project
+and runs the journeys of that directory through its `Playwright__Test` filter. Run
+`pnpm exec nx run e2e-hiring:batch` for one group, or
+`pnpm exec nx affected --target=batch --parallel=1 --base=origin/main` for the groups that a change
+affects. These groups are for local runs; CI divides the journeys by shard.
 
-`eng/repository/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
-Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact case
-selectors for manual `smoke` runs and complete file selectors for `full` or `affected`
-runs. Nx scopes the .NET test projects separately.
+Each journey project declares the portals it uses through `implicitDependencies`, because Nx cannot infer
+URL navigation from package imports. Add a project for a new directory and a dependency for a newly used
+portal. API-only fixture calls need none; UI-driven setup, including workforce sign-in, does. The common
+project depends on the other journey projects, so it is affected whenever one of them changes. Use
+`pnpm exec nx graph` to inspect the dependencies.
 
-The nine projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
-`e2e-hiring`, `e2e-growth`, `e2e-projects`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
-in `nx.json`: uncached and serial, compiling the Release AppHost test project before delegating
-to the native browser test runner. Each project supplies its own
-`Playwright__Test` directory filter. Aspire owns the full runtime; Playwright owns file execution
-and sharding. No custom discovery plugin or per-file targets are needed.
-
-Run `pnpm exec nx run e2e-hiring:batch` for one group, or
-`pnpm exec nx affected --target=batch --parallel=1 --base=origin/main` for native affected groups.
-Use `pnpm ci:plan --base origin/main` to preview CI's additional policy overrides and fallback.
-Planned batches forward their own `Playwright__TestList`, `Playwright__Shard` and
-`Playwright__PlanId` from the plan artifact. Each group has a separate list under `browser-tests/`;
-`browser-tests.txt` retains the complete selected inventory for local use. CI uses
-`--excludeTaskDependencies` only after its matching serialized Release build; local callers retain
-the compilation prerequisite. `pnpm test:e2e` runs the complete suite through the Nx browser target
-in one host using Release builds.
-
-Use `pnpm exec nx graph` to inspect frontend and journey dependencies. Browser portal ownership
-is explicit in each journey project's configuration because URL navigation cannot be inferred
-from package imports. `pnpm check:web` runs the discovered frontend checks, and
-`pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
-the local task cache between machines; remote caching remains a separate change.
-
-Manual dispatch of extended validation offers `smoke`, `affected` and `full`, and defaults to
-`full`, which selects every browser project and the complete backend and frontend suites.
-`affected` runs all journeys in affected projects,
-and `smoke` runs every tagged smoke case.
-An affected project with no smoke cases, such as cross-portal, runs its complete journeys
-on manual dispatch. Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
-AppHost and one Chromium worker. Local verification serializes batches under the shared-machine
-resource rules. A group can specify `Playwright__Portals` when its journey dependencies are
-known. Aspire still allocates application endpoints and starts the required portals.
-
-The Linux CI launcher streams batch output and limits smoke batch execution to 15 minutes
-and complete batch execution to 32 minutes. A hung process gets 30 seconds to exit after
-termination is requested. The batch fails and the workflow can upload the diagnostics written
-before the timeout.
-
-Local plans accept `--shards-per-group 2` (1 to 16) to split each group further without changing
-coverage. Playwright shards a group's own list, and the matrix records the group and shard together.
 Domain journeys using prepared accounts opt into `UMBRINE_REVIEW_FIXTURE_PORTAL`: real Keycloak
 sign-in returns to that portal's BFF session endpoint and fixture APIs use the same BFF. This avoids
 exercising unrelated portal UIs as setup. The common prepared-session journey explicitly retains
 full portal sign-in checks; direct registrations and workforce UI setup keep their real dependencies.
-
-Each batch retains its own JSON report and HTML/trace diagnostics. The final gate requires every
-planned group/shard exactly once, matching test-list/plan/revision metadata, files only from the
-correct group, all selected files and every planned smoke case. It rejects duplicate,
-skipped, failed or expected-failing cases and requires one passing attempt per case. It publishes
-`ci-coverage` separately from the native reports. Run `pnpm test:repository` for selection/gate regression
-checks and `pnpm ci:verify` to reconcile locally retained batch results. When the verifier runs,
-it writes a fresh `coverage.json` with `status: passed` or `status: failed`; failed jobs, missing
-reports and invalid input still exit unsuccessfully. Artifact upload runs only when that file
-exists, so failures before verification preserve their original error without a missing-file
-upload error.
 
 ### Hosted browser runner
 
@@ -294,7 +186,8 @@ portal's locale instance without exposing it in normal builds.
 The runner starts the selected portals, waits for their health checks and the worker, and then
 launches native Playwright. Backend-backed portals must also pass an environment-marker health
 check through their public proxy. The runner requires a successful exit and a native report
-containing at least one passing journey. It owns process, build-directory and AppHost cleanup.
+containing at least one passing journey, and it fails when a journey was skipped or is expected to
+fail. It owns process, build-directory and AppHost cleanup.
 Each project or shard uses its own disposable application data.
 
 ```sh
@@ -325,8 +218,7 @@ retains a Playwright trace.
 
 ### Browser deadlines
 
-Repository and browser jobs each have a forty-minute budget. The native browser test uses the CI
-batch deadline, or thirty-five minutes when run locally. Asset builds count against it, and host
+The native browser test has thirty-five minutes. Asset builds count against it, and host
 start and portal readiness have separate three-minute limits. Playwright gets at most thirty
 minutes of the remaining time, reserving fifteen seconds for report finalization and forty-five
 seconds for native AppHost cleanup. Both environments use one worker, reject exclusive tests,
@@ -404,7 +296,7 @@ The font probe records the document response, stylesheet and bundled font render
 it does not wait for the unrelated window `load` event. Compare these phases with AppHost health
 logs before classifying a setup failure as a journey failure.
 The font is served by the application; no external font service or system installation is required.
-CI pins Ubuntu 26.04. Browser locale, timezone and initial color scheme are explicit in Playwright.
+Browser locale, timezone and initial color scheme are explicit in Playwright.
 Both environments install Chromium and its OS dependencies through `pnpm test:e2e:install`.
 
 For CI-only failures, compare the environment artifact before calling a local pass equivalent.

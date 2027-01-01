@@ -70,3 +70,20 @@ void test('every workflow and local action calls only commit-pinned external act
   assert.deepEqual(unpinned, [], 'Pin external action versions to full commit SHAs');
   assert.deepEqual(uncommented, [], 'Annotate pinned actions with their # vX.Y.Z release');
 });
+
+void test('every uploaded artifact declares a short retention', () => {
+  const uploads = [];
+  for (const file of metadataFiles()) {
+    const document = parse(readFileSync(path.join(root, file), 'utf8'));
+    for (const [id, job] of Object.entries(document.jobs ?? {}))
+      for (const step of job.steps ?? [])
+        if (String(step.uses).startsWith('actions/upload-artifact@'))
+          uploads.push([
+            `${file}:${id}:${step.with?.name ?? step.with?.path}`,
+            step.with?.['retention-days'],
+          ]);
+  }
+  assert.ok(uploads.length > 0);
+  for (const [upload, days] of uploads)
+    assert.ok(Number.isInteger(days) && days >= 1 && days <= 7, `${upload} retention: ${days}`);
+});

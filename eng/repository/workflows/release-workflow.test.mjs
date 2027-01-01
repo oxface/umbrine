@@ -35,13 +35,12 @@ function bash(t, script, env) {
   };
 }
 
-void test('merging a validated release PR tags a draft and publishes it without another qualification run', () => {
+void test('merging a release PR tags a draft release and publishes it without running a suite again', () => {
   assert.deepEqual(Object.keys(workflow.on).sort(), ['push', 'workflow_dispatch']);
   assert.deepEqual(workflow.on.push, { branches: ['main'] });
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.deepEqual(workflow.concurrency, { group: 'release', 'cancel-in-progress': false });
   assert.deepEqual(Object.keys(workflow.jobs), ['release-please', 'select', 'announce']);
-  assert.doesNotMatch(JSON.stringify(workflow), /ci-plan|repository-checks|ci-browsers/);
 
   assert.match(workflow.jobs['release-please'].if, /^github\.event_name == 'push' && /);
   const [proposal] = workflow.jobs['release-please'].steps;
@@ -49,8 +48,8 @@ void test('merging a validated release PR tags a draft and publishes it without 
   assert.equal(proposal.with['skip-github-release'], undefined);
   assert.equal(config.draft, true);
   assert.equal(config['force-tag-creation'], true);
-  // Refreshes of a draft release PR defer validation; marking it ready runs the full suite.
-  assert.equal(config['draft-pull-request'], true);
+  // A draft runs no CI, so the release PR opens ready and can pass the required check.
+  assert.equal(config['draft-pull-request'], false);
 
   const announce = workflow.jobs.announce;
   assert.equal(announce.needs, 'select');
@@ -65,51 +64,42 @@ void test('release selection accepts only a created or requested stable tag on m
   const select = workflow.jobs.select;
   assert.equal(select.needs, 'release-please');
   assert.deepEqual(select.permissions, {
-    actions: 'read',
     contents: 'read',
     'pull-requests': 'read',
   });
   assert.match(select.if, /needs\.release-please\.result == 'skipped'/);
   const script = select.steps.find(({ id }) => id === 'select').run;
-  // A fork PR can reuse the release branch name and head commit but runs only the affected
-  // suite, so the run lookup keeps runs from this repository alone.
-  assert.match(
-    script,
-    /--jq '\.workflow_runs\[\] \| select\(\.head_repository\.full_name == "oxface\/umbrine"\) \| \.id'/,
-  );
-  // The stub answers each lookup with its already filtered `--jq` result.
+  // The stub answers with the already filtered `--jq` result, except for the pull requests of a
+  // commit: the filter on those decides what counts as a release PR, so it runs here.
   const gh = `gh() {
   [[ "$1" == api ]] || return 99
   case "$2" in
     repos/oxface/umbrine/git/ref/tags/*) printf '%s\\n' "$TAG_SHA" ;;
     "repos/oxface/umbrine/compare/main...$TAG_SHA") printf '%s\\n' "$COMPARE" ;;
-    "repos/oxface/umbrine/commits/$TAG_SHA/pulls") printf '%s\\n' "$PULL" ;;
-    "repos/oxface/umbrine/actions/workflows/ci.yml/runs?event=pull_request&branch=release-please--branches--main--components--umbrine&head_sha=$PR_HEAD&status=success&per_page=100")
-      [[ "$RUNS" != fail ]] || return 97
-      printf '%s\\n' "$RUNS" ;;
-    repos/oxface/umbrine/actions/runs/*/jobs?per_page=100)
-      local run="\${2#repos/oxface/umbrine/actions/runs/}"
-      local conclusion="JOB_\${run%%/*}"
-      printf '%s\\n' "\${!conclusion:-}" ;;
+    "repos/oxface/umbrine/commits/$TAG_SHA/pulls") jq --raw-output "$4" <<< "$PULLS" ;;
     *) return 98 ;;
   esac
 }
 `;
   const head = 'b'.repeat(40);
+  const release = {
+    number: 130,
+    merged_at: '2027-01-01T00:00:00Z',
+    base: { ref: 'main' },
+    head: {
+      ref: 'release-please--branches--main--components--umbrine',
+      sha: head,
+      repo: { full_name: 'oxface/umbrine' },
+    },
+  };
   const run = (env) =>
     bash(t, gh + script, {
       GITHUB_EVENT_NAME: 'push',
-      GITHUB_SERVER_URL: 'https://github.com',
       REQUESTED_TAG: '',
       CREATED_TAG: '',
       TAG_SHA: sha,
       COMPARE: 'identical',
-      PULL: `130 ${head}`,
-      PR_HEAD: head,
-      // A draft refresh run reports no `Repository integrity` job; the ready run passed.
-      RUNS: '11\n12',
-      JOB_11: '',
-      JOB_12: 'success',
+      PULLS: JSON.stringify([release]),
       ...env,
     });
 
@@ -122,7 +112,7 @@ void test('release selection accepts only a created or requested stable tag on m
   assert.equal(created.output, `tag=v0.4.0\nversion=0.4.0\nsha=${sha}\n`);
   assert.match(
     created.summary,
-    new RegExp(`release PR #130 head \`${head}\` passed full validation in .*/actions/runs/12\\n$`),
+    new RegExp(`v0\\.4\\.0 at \`${sha}\`: release PR #130, head \`${head}\`\\n$`),
   );
 
   const recovery = run({
@@ -142,18 +132,29 @@ void test('release selection accepts only a created or requested stable tag on m
     [{ GITHUB_EVENT_NAME: 'workflow_dispatch', REQUESTED_TAG: 'v0.4.0-rc.1' }, /not an Umbrine/],
     [{ CREATED_TAG: 'v0.4.0', TAG_SHA: '' }, /lightweight tag of a commit/],
     [{ CREATED_TAG: 'v0.4.0', COMPARE: 'diverged' }, /commit on main/],
-    [{ CREATED_TAG: 'v0.4.0', PULL: '' }, /not the merge of a release PR/],
-    [{ CREATED_TAG: 'v0.4.0', RUNS: '' }, /#130 head b{40} has no successful full validation/],
-    [{ CREATED_TAG: 'v0.4.0', JOB_12: 'failure' }, /has no successful full validation/],
+    ...[
+      [],
+      [{ ...release, head: { ...release.head, ref: 'feat/ordinary' } }],
+      [{ ...release, head: { ...release.head, repo: { full_name: 'fork/umbrine' } } }],
+      [{ ...release, base: { ref: 'maintenance' } }],
+      [{ ...release, merged_at: null }],
+    ].map((pulls) => [
+      { CREATED_TAG: 'v0.4.0', PULLS: JSON.stringify(pulls) },
+      /not the merge of a release PR/,
+    ]),
+    [
+      {
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        REQUESTED_TAG: 'v0.4.0',
+        COMPARE: 'behind',
+        PULLS: '[]',
+      },
+      /not the merge of a release PR/,
+    ],
   ]) {
     const rejected = run(env);
     assert.equal(rejected.status, 1, rejected.stderr);
     assert.match(rejected.stdout, message);
     assert.equal(rejected.output, '');
   }
-
-  // An unavailable validation lookup refuses publication instead of skipping the check.
-  const unavailable = run({ CREATED_TAG: 'v0.4.0', RUNS: 'fail' });
-  assert.notEqual(unavailable.status, 0);
-  assert.equal(unavailable.output, '');
 });

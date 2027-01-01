@@ -1,23 +1,14 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
 import { integrationFilters } from './integration-shards.mjs';
 
 const [command, ...options] = process.argv.slice(2);
 const suite = command === 'k6-with-cleanup' ? 'k6' : command;
 const root = resolve(import.meta.dirname, '..');
 const nx = () => fileURLToPath(import.meta.resolve('nx'));
-const backend = [
-  'Umbrine.Inference.Tests',
-  'Umbrine.TimeReporting.Tests',
-  'Umbrine.IntegrationTests',
-  'Umbrine.Architecture.Tests',
-  'Umbrine.AppHost.Tests',
-  'Umbrine.HostedEvals.Tests',
-];
 let built = options.includes('--no-build');
 const forwarded = options.filter((arg) => arg !== '--no-build' && arg !== '--no-restore');
 const configurationIndex = forwarded.indexOf('--configuration');
@@ -42,21 +33,18 @@ if (env.CI_REPORTS_DIR)
       cpSync(runReports, resolve(root, env.CI_REPORTS_DIR), { recursive: true });
   });
 
-function run(args, capture = false, input) {
-  return execute(process.execPath, args, capture, input);
+function run(args) {
+  execute(process.execPath, args);
 }
 
-function execute(executable, args, capture = false, input) {
+function execute(executable, args) {
   const result = spawnSync(executable, args, {
     cwd: root,
     env,
-    input,
-    encoding: 'utf8',
-    stdio: capture ? ['pipe', 'pipe', 'inherit'] : 'inherit',
+    stdio: 'inherit',
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
-  return result.stdout;
 }
 
 function targets(args, nativeArgs = []) {
@@ -68,10 +56,6 @@ function targets(args, nativeArgs = []) {
     ...(configuration && args.includes('test') ? [`--configuration=${configuration}`] : []),
     ...(nativeArgs.length ? ['--', ...nativeArgs] : []),
   ]);
-}
-
-function dotnet(projects, nativeArgs = []) {
-  if (projects.length) targets(['run-many', '-t', 'test', '-p', projects.join(',')], nativeArgs);
 }
 
 // In CI the test jobs restore the outputs of the build job.
@@ -164,6 +148,8 @@ switch (suite) {
     run(['eng/dev-https.mjs', ...command]);
     break;
   }
+  // CI runs this in eight shards, for a whole run of at most 20 minutes. Measured in six runs for
+  // #182 (the numbers follow before the merge). The testing guide has the budget of each job.
   case 'app': {
     if (!(shard.index >= 1 && shard.index <= shard.total))
       throw new Error(`No browser shard ${shard.index} of ${shard.total}.`);
@@ -212,74 +198,6 @@ switch (suite) {
       bdn: 'Umbrine.Benchmarks',
     };
     targets(['run-many', '-t', 'performance', '-p', projects[suite], '--parallel=1'], forwarded);
-    break;
-  }
-  case 'affected': {
-    const { values } = parseArgs({
-      args: forwarded,
-      options: {
-        base: { type: 'string' },
-        plan: { type: 'string' },
-        'backend-only': { type: 'boolean' },
-      },
-    });
-    const directory = `.artifacts/test-runs/${env.UMBRINE_TEST_RUN_ID}/selection`;
-    if (!values.plan)
-      run(
-        [
-          'eng/repository/ci/plan.mjs',
-          '--event',
-          'workflow_dispatch',
-          '--output',
-          directory,
-          ...(values.base ? ['--base', values.base] : []),
-        ],
-        true,
-      );
-    const plan = JSON.parse(
-      readFileSync(resolve(root, values.plan ?? `${directory}/plan.json`), 'utf8'),
-    );
-    if (plan.backend) {
-      const fullBackend = plan.fallback || plan.suite !== 'affected';
-      const affectedProjects = (target) =>
-        plan.paths.length
-          ? JSON.parse(
-              run(
-                [nx(), 'show', 'projects', '--affected', '--stdin', '-t', target, '--json'],
-                true,
-                plan.paths.join('\n') + '\n',
-              ),
-            )
-          : [];
-      if (fullBackend) {
-        dotnet(backend);
-        targets(['run', 'repository:evals-offline-ci']);
-      } else {
-        const selected = affectedProjects('test');
-        const affected = backend.filter((project) => selected.includes(project));
-        dotnet(affected.length ? affected : backend);
-        if (affectedProjects('evals-offline-ci').includes('repository'))
-          targets(['run', 'repository:evals-offline-ci']);
-      }
-    }
-    if (!values['backend-only']) {
-      if (plan.webChecks.length) targets(['run', 'repository:test-web-unit']);
-      const runId = env.UMBRINE_TEST_RUN_ID;
-      for (const batch of plan.matrix.include) {
-        env.UMBRINE_TEST_RUN_ID = `${runId.slice(0, 100 - batch.id.length - 1)}-${batch.id}`;
-        targets(
-          ['run', `${batch.project}:batch`],
-          [
-            '--environment',
-            `Playwright__TestList=${batch.testList}`,
-            '--environment',
-            `Playwright__Shard=${batch.shard}`,
-            '--environment',
-            `Playwright__PlanId=${plan.id}`,
-          ],
-        );
-      }
-    }
     break;
   }
   default:
