@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using Microsoft.VisualBasic.FileIO;
 using Umbrine.Contracts;
 
@@ -62,6 +63,11 @@ public sealed class CsvExportTests
     [InlineData("@SUM(A1)")]
     [InlineData("\tvalue")]
     [InlineData("\rvalue")]
+    [InlineData("\nvalue")]
+    [InlineData("＝1+1")]
+    [InlineData("＋1")]
+    [InlineData("－1")]
+    [InlineData("＠SUM(A1)")]
     [InlineData("=HYPERLINK(\"https://example.test\",\"open\")")]
     public void CsvExport_FormulaLikeText_GetsALeadingApostrophe(string text)
     {
@@ -75,6 +81,79 @@ public sealed class CsvExportTests
         );
 
         Assert.Equal(["1", "'" + text, "last"], rows[1]);
+    }
+
+    [Theory]
+    [InlineData("Chen; Riley")]
+    [InlineData("Team A;Team B;")]
+    [InlineData("first\tsecond")]
+    [InlineData("first\r\n\r\nsecond")]
+    [InlineData("\"first\"; \"second\"")]
+    [InlineData("first; a=b\nsecond-third")]
+    public void CsvExport_HarmlessTextWithSeparators_IsWrittenUnchanged(string text)
+    {
+        var content = CsvExport.Write(
+            Header,
+            [
+                ["1", text + ",", "last"],
+            ]
+        );
+
+        var quoted = text.Replace("\"", "\"\"", StringComparison.Ordinal);
+        Assert.Equal($"id,name,note\r\n1,\"{quoted},\",last\r\n", Text(content));
+    }
+
+    [Theory]
+    [InlineData("x;=1+1;", "x;'=1+1;")]
+    [InlineData("x\t+1", "x\t'+1")]
+    [InlineData("x\r-1", "x\r'-1")]
+    [InlineData("x\n@SUM(A1)", "x\n'@SUM(A1)")]
+    [InlineData("x\r\n=1+1", "x\r\n'=1+1")]
+    [InlineData("x;＝1+1", "x;'＝1+1")]
+    [InlineData("x;\"=1+1\";", "x;'\"=1+1\";")]
+    [InlineData("x; =1+1", "x;' =1+1")]
+    [InlineData("x; \" =1+1", "x;' \" =1+1")]
+    [InlineData("=1;=2;y", "'=1;'=2;y")]
+    public void CsvExport_FormulaSignAfterASeparator_GetsAnApostropheAfterTheSeparator(
+        string text,
+        string expected
+    )
+    {
+        var rows = Read(
+            CsvExport.Write(
+                Header,
+                [
+                    ["1", text, "last"],
+                ]
+            )
+        );
+
+        Assert.Equal(["1", expected, "last"], rows[1]);
+    }
+
+    [Fact]
+    public void CsvExport_EveryShortText_StartsNoCellWithAFormulaSignAtAnySeparator()
+    {
+        var failures = new List<string>();
+        foreach (var text in Texts("=;\t\r\n\", x", maxLength: 5))
+        {
+            var csv = Text(
+                CsvExport.Write(
+                    Header,
+                    [
+                        [text, "x", text],
+                        [text, text, "x"],
+                    ]
+                )
+            );
+            foreach (var separator in ",;\t")
+                if (Cells(csv, separator).Any(cell => cell.StartsWith('=')))
+                    failures.Add(
+                        $"{JsonSerializer.Serialize(text)} split at U+{(int)separator:X4}"
+                    );
+        }
+
+        Assert.Empty(failures);
     }
 
     [Fact]
@@ -140,6 +219,57 @@ public sealed class CsvExportTests
     }
 
     private static string Text(byte[] content) => Encoding.UTF8.GetString(content[3..]);
+
+    private static IEnumerable<string> Texts(string characters, int maxLength)
+    {
+        IEnumerable<string> texts = [""];
+        for (var length = 1; length <= maxLength; length++)
+        {
+            texts = texts.SelectMany(_ => characters, (text, character) => text + character);
+            foreach (var text in texts)
+                yield return text;
+        }
+    }
+
+    // Splits like a tolerant spreadsheet import. TextFieldParser refuses quotes that do not fit the separator.
+    private static List<string> Cells(string csv, char separator)
+    {
+        var cells = new List<string>();
+        var cell = new StringBuilder();
+        var quoted = false;
+        var atStart = true;
+        for (var index = 0; index < csv.Length; index++)
+        {
+            var character = csv[index];
+            if (quoted && character == '"')
+            {
+                if (index + 1 < csv.Length && csv[index + 1] == '"')
+                    cell.Append(csv[++index]);
+                else
+                    quoted = false;
+            }
+            else if (!quoted && atStart && character == '"')
+            {
+                quoted = true;
+            }
+            else if (!quoted && (character == separator || character is '\r' or '\n'))
+            {
+                cells.Add(cell.ToString());
+                cell.Clear();
+                atStart = true;
+                continue;
+            }
+            else
+            {
+                cell.Append(character);
+            }
+
+            atStart = false;
+        }
+
+        cells.Add(cell.ToString());
+        return cells;
+    }
 
     private static List<string[]> Read(byte[] content)
     {

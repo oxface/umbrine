@@ -166,7 +166,9 @@ After the download, Umbrine cannot protect, correct or delete the file. The Help
 - UTF-8 with a byte order mark, commas, CRLF line ends, and quotes where a value needs them.
 - English `snake_case` headers and stable codes for states, independent of the display language. Yes/no values are `true` and `false`.
 - Dates as `YYYY-MM-DD`, timestamps in UTC, and decimals with a point.
-- A text value that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, because a spreadsheet could run it as a formula. Numbers and dates written by the server stay as they are.
+- A spreadsheet could run text as a formula, so the writer puts an apostrophe in front of it. Numbers and dates written by the server stay as they are. Text gets an apostrophe in two places:
+  - At its start, when it starts with a formula sign (`=`, `+`, `-`, `@` or the full-width `＝`, `＋`, `－`, `＠`), a tab, a carriage return or a line feed.
+  - After a semicolon, tab, carriage return or line feed inside it, when a formula sign follows, also with quotes or spaces in between. Some programs start a new cell there.
 - The file name is `umbrine-<dataset>-<date>.csv` with the UTC date. It never names a person or an organization.
 
 ## Historical definitions and removal

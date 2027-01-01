@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Umbrine.Contracts;
 
@@ -12,7 +13,7 @@ public sealed record CsvFile(string Name, byte[] Content);
 /// The owning module defines the columns, authorizes and limits the rows, and records the export.
 /// An export is not an import template: <see cref="BaselineCsv"/> refuses its header.
 /// </remarks>
-public static class CsvExport
+public static partial class CsvExport
 {
     /// <summary>The most rows one export may hold. A module refuses a larger dataset instead of cutting it.</summary>
     public const int MaxRows = 5_000;
@@ -31,7 +32,7 @@ public static class CsvExport
     /// <summary>Writes the header and every row as UTF-8 with a byte order mark.</summary>
     /// <remarks>
     /// Pass numbers, dates and identifiers as their own types. Only text can carry a formula, so only
-    /// text that a spreadsheet would run gets a leading apostrophe.
+    /// text gets an apostrophe where a spreadsheet could read a formula.
     /// </remarks>
     /// <exception cref="ArgumentException">A row does not match the header, or a value has no agreed format.</exception>
     public static byte[] Write(
@@ -81,8 +82,12 @@ public static class CsvExport
             ),
         };
 
-    private static string NeutralizeFormula(string text) =>
-        text is ['=' or '+' or '-' or '@' or '\t' or '\r', ..] ? "'" + text : text;
+    private static string NeutralizeFormula(string text) => FormulaStart().Replace(text, "'");
+
+    // The places that need an apostrophe: the start of a text, and after a separator inside it, because
+    // a program may split the file at semicolons or tabs. Quotes and spaces can precede such a sign.
+    [GeneratedRegex("""\A(?=[=+\-@＝＋－＠\t\r\n])|(?<=[;\t\r\n])(?=[" ]*[=+\-@＝＋－＠])""")]
+    private static partial Regex FormulaStart();
 
     private static string Quote(string text) =>
         text.AsSpan().ContainsAny(QuotedCharacters)

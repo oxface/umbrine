@@ -33,9 +33,12 @@ These are left out:
 - Draft changes that were not applied. The file shows the last recorded values.
 - People whose profile was never applied.
 
-A value that starts with a character such as `=` or `+` gets a leading apostrophe, so that a
-spreadsheet does not run it as a formula. One file holds up to 5,000 people. Above that, no file
-is created. You cannot import the exported file again. Use the [import template](#help-import) instead.
+A name or other text in the file can contain an extra apostrophe, so that a spreadsheet does not
+run the text as a formula. It stands before a sign such as `=` or `+` at the start of the text, or
+where a new cell could start inside it, such as after a semicolon.
+
+One file holds up to 5,000 people. Above that, no file is created. You cannot import the exported
+file again. Use the [import template](#help-import) instead.
 
 The file contains personal data. After the download, Umbrine cannot protect, correct or delete it.
 Keep it where only the right people can open it, share it only when necessary and delete it when
