@@ -6,6 +6,7 @@ import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { useUnsavedChangesController } from '@umbrine/ui/components/unsaved-changes';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { OpeningTeamPersonPicker } from './OpeningTeamPersonPicker';
@@ -34,6 +35,7 @@ export function OpeningTeamForm({
   const teamUnchanged =
     saved.coordinator?.personId === initial.coordinator?.personId &&
     saved.reviewer?.personId === initial.reviewer?.personId;
+  const refresh = useRefreshPhase();
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () =>
@@ -42,19 +44,22 @@ export function OpeningTeamForm({
         coordinatorPersonId: values.coordinator?.personId ?? null,
         reviewerPersonId: values.reviewer?.personId ?? null,
       }),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _variables, run) => {
       setSaved(result);
       form.reset({ coordinator: result.coordinator, reviewer: result.reviewer });
       client.setQueryData(
         ['opening-preparation', account.user.id, organizationSlug, openingSlug],
         result,
       );
+      refresh.enter(run);
+
       await client.invalidateQueries({
         queryKey: ['opening-history', account.user.id, organizationSlug, openingSlug],
       });
     },
   });
-  useUnsavedChanges(dirty || save.isPending);
+  useUnsavedChanges(dirty || (save.isPending && !refresh.isActive(save)));
   return (
     <div className="grid gap-4">
       <OpeningTeamPersonPicker

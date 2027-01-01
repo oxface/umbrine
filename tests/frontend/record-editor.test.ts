@@ -42,18 +42,24 @@ function screen(t: TestContext) {
   }
   query.notifyManager.setScheduler(queueMicrotask);
   const client = new query.QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
-  const source = new URL('../../packages/ui/src/hooks/use-record-editor.ts', import.meta.url);
-  const require = createRequire(source);
-  const exports: Record<string, unknown> = {};
-  const compiled = ts.transpileModule(readFileSync(source, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  compileFunction(compiled, ['require', 'exports'])((id: string) => {
-    if (id === '@tanstack/react-query') return query;
-    if (id === '@umbrine/ui/components/unsaved-changes') return { useUnsavedChanges: () => {} };
-    return require(id);
-  }, exports);
-  const useRecordEditor = exports.useRecordEditor as (options: object) => Editor;
+  const loadHook = (path: string) => {
+    const source = new URL(path, import.meta.url);
+    const require = createRequire(source);
+    const exports: Record<string, unknown> = {};
+    const compiled = ts.transpileModule(readFileSync(source, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    compileFunction(compiled, ['require', 'exports'])((id: string): unknown => {
+      if (id === '@tanstack/react-query') return query;
+      if (id === '@umbrine/ui/components/unsaved-changes') return { useUnsavedChanges: () => {} };
+      if (id === './use-refresh-phase')
+        return loadHook('../../packages/ui/src/hooks/use-refresh-phase.ts');
+      return require(id);
+    }, exports);
+    return exports;
+  };
+  const useRecordEditor = loadHook('../../packages/ui/src/hooks/use-record-editor.ts')
+    .useRecordEditor as (options: object) => Editor;
   const initial: RecordSnapshot = { version: 1, name: 'Initial' };
   const result: RecordSnapshot = { version: 2, name: 'Applied' };
   const loaded = deferred<RecordSnapshot>();

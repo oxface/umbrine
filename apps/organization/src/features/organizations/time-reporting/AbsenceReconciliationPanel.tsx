@@ -29,6 +29,7 @@ import {
   TableRow,
 } from '@umbrine/ui/components/table';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import {
   absenceReconciliationApi,
@@ -63,16 +64,21 @@ export function AbsenceReconciliationPanel({
     queryFn: () => absenceReconciliationApi.list(organizationSlug, status, page.index, page.size),
     meta: { errorDisplay: 'inline' },
   });
+  const refresh = useRefreshPhase();
   const approve = useMutation({
     mutationFn: (proposal: AbsenceProposal) =>
       absenceReconciliationApi.approve(organizationSlug, proposal),
     meta: { errorDisplay: 'inline' },
-    onSuccess: () =>
-      Promise.all([
+    onMutate: refresh.newRun,
+    onSuccess: (_result, _proposal, run) => {
+      refresh.enter(run);
+
+      return Promise.all([
         client.invalidateQueries({ queryKey: key }),
         client.invalidateQueries({ queryKey: reportingCoverageKey(user.id, organizationSlug) }),
         client.invalidateQueries({ queryKey: timeReportingQueryKey(user.id, organizationSlug) }),
-      ]),
+      ]);
+    },
     onError: (error) => {
       if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
         return client.invalidateQueries({ queryKey: key });
@@ -80,7 +86,7 @@ export function AbsenceReconciliationPanel({
     },
   });
   const proposal = query.data?.items.find((item) => item.id === selected);
-  useUnsavedChanges(approve.isPending);
+  useUnsavedChanges(approve.isPending && !refresh.isActive(approve));
 
   return (
     <Card size="sm">

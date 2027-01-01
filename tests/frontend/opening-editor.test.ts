@@ -79,13 +79,21 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
   const saveBlueprint = t.mock.fn(
     (_organization: string, _opening: string, _request: unknown) => stored.promise,
   );
+  const saveOpening = t.mock.fn(
+    (_organization: string, _opening: string, _request: unknown) => stored.promise,
+  );
   let guarded = false;
   const useUnsavedChanges = (value: boolean) =>
     useLayoutEffect(() => {
       guarded = value;
     }, [value]);
-  const sharedModules = (id: string) => {
+  const sharedModules = (id: string): unknown => {
     if (id === '@tanstack/react-query') return query;
+    if (id === '@umbrine/ui/hooks/use-refresh-phase' || id === './use-refresh-phase')
+      return loadHook(
+        new URL('../../packages/ui/src/hooks/use-refresh-phase.ts', import.meta.url),
+        sharedModules,
+      );
     if (id === '@umbrine/ui/components/unsaved-changes') return { useUnsavedChanges };
   };
   const source = new URL(
@@ -105,7 +113,7 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
     if (id === '../../workflows/api') return { openingWorkflowKey: () => ['workflow'] };
     if (id === '../api' || id === './api')
       return {
-        openingsApi: { get: () => response.promise, saveDraft: () => stored.promise },
+        openingsApi: { get: () => response.promise, saveDraft: saveOpening },
         blueprintApi: { get: () => response.promise, save: saveBlueprint },
       };
     return sharedModules(id);
@@ -176,6 +184,13 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
     },
     blueprintKey,
     saveBlueprint,
+    saves: kind === 'opening' ? saveOpening : saveBlueprint,
+    accepted: (version = 2): RecordSnapshot => {
+      const values = current.form.state.values;
+      return kind === 'opening'
+        ? { ...result, version, draft: { ...values.content } }
+        : { ...result, version, ...values };
+    },
     result,
     client,
     stored,
@@ -303,6 +318,119 @@ for (const kind of ['opening', 'blueprint'] as const) {
     assert.equal(view.editor.record.version, 2);
     assert.equal(view.editor.content.name, 'Typed while applying');
     assert.equal(view.editor.dirty, true);
+  });
+
+  void test(`${kind}: an accepted save stops the warning while refreshes still hold the controls`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.edit('Submitted');
+    let pending!: Promise<unknown>;
+    await view.flush(() => {
+      pending = view.save();
+    });
+    assert.equal(view.guarded, true);
+
+    await view.flush(() => view.stored.resolve(view.accepted()));
+    assert.ok(view.invalidation.mock.callCount() > 0);
+    assert.equal(view.editor.dirty, false);
+    assert.equal(view.editor.pending, true);
+    assert.equal(view.guarded, false);
+
+    await view.edit('Typed during the refreshes');
+    assert.equal(view.guarded, true);
+
+    await view.flush(() => view.refreshed.resolve());
+    await pending;
+    assert.equal(view.editor.pending, false);
+    assert.equal(view.editor.content.name, 'Typed during the refreshes');
+    assert.equal(view.guarded, true);
+  });
+
+  void test(`${kind}: typing during a save keeps the warning through the refreshes`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.edit('Submitted');
+    await view.flush(() => void view.save());
+    const accepted = view.accepted();
+    await view.edit('Typed during the save');
+    await view.flush(() => view.stored.resolve(accepted));
+    assert.equal(view.editor.pending, true);
+    assert.equal(view.editor.dirty, true);
+    assert.equal(view.guarded, true);
+  });
+
+  void test(`${kind}: an edit changed back during its save keeps the warning`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.edit('Submitted');
+    await view.flush(() => void view.save());
+    const accepted = view.accepted();
+    const cancelled = deferred<void>();
+    t.mock.method(view.client, 'cancelQueries', () => cancelled.promise);
+
+    await view.edit('Initial');
+    assert.equal(view.editor.dirty, false);
+    assert.equal(view.guarded, true);
+
+    // The server has the submitted text before the editor has acknowledged it.
+    await view.flush(() => view.stored.resolve(accepted));
+    assert.equal(view.editor.dirty, false);
+    assert.equal(view.guarded, true);
+
+    await view.flush(() => cancelled.resolve());
+    assert.equal(view.editor.content.name, 'Initial');
+    assert.equal(view.editor.dirty, true);
+    assert.equal(view.guarded, true);
+  });
+
+  void test(`${kind}: a failed save keeps the warning`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.edit('Refused');
+    const refused = new Error('Refused');
+    await view.flush(async () => {
+      const saving = view.save();
+      view.stored.reject(refused);
+      await assert.rejects(saving, refused);
+    });
+    assert.equal(view.editor.pending, false);
+    assert.equal(view.editor.dirty, true);
+    assert.equal(view.guarded, true);
+  });
+
+  void test(`${kind}: a later save warns while an earlier one still refreshes`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.edit('First');
+    await view.flush(() => void view.save());
+    await view.flush(() => view.stored.resolve(view.accepted()));
+    assert.equal(view.guarded, false);
+
+    await view.edit('Second');
+    const second = deferred<RecordSnapshot>();
+    view.saves.mock.mockImplementationOnce(() => second.promise);
+    await view.flush(() => void view.save());
+    const accepted = view.accepted(3);
+    await view.edit('First');
+    assert.equal(view.editor.dirty, false);
+    assert.equal(view.guarded, true);
+
+    await view.flush(() => second.resolve(accepted));
+    assert.equal(view.editor.dirty, true);
+    assert.equal(view.guarded, true);
+  });
+
+  void test(`${kind}: a reload warns during its request and not during the refreshes`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.flush(() => void view.editor.reload.mutateAsync());
+    assert.equal(view.editor.dirty, false);
+    assert.equal(view.guarded, true);
+
+    await view.flush(() => view.response.resolve(view.result));
+    assert.equal(view.editor.content.name, 'Reloaded');
+    assert.equal(view.editor.pending, true);
+    assert.equal(view.guarded, false);
   });
 }
 

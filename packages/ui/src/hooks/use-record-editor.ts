@@ -7,6 +7,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from './use-refresh-phase';
 export function useRecordEditor<R extends { version: string | number | bigint }, V extends object>({
   initial,
   editable,
@@ -43,7 +44,9 @@ export function useRecordEditor<R extends { version: string | number | bigint },
   }, [form, replacement]);
   // Transport property order is not an edit. Arrays, including evidence order, remain significant.
   const dirty = replaceEqualDeep(saved, values) !== saved;
-  const acknowledge = async (result: R, expectedValues?: V) => {
+  const saveRefresh = useRefreshPhase();
+  const reloadRefresh = useRefreshPhase();
+  const acknowledge = async (result: R, expectedValues?: V, onAccepted?: () => void) => {
     if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     await client.cancelQueries({ queryKey });
     // A later response may have been accepted while cancellation was settling.
@@ -54,14 +57,18 @@ export function useRecordEditor<R extends { version: string | number | bigint },
     client.setQueryData(queryKey, result);
     setRecord(result);
     setSaved(valuesOf(result));
+    onAccepted?.();
+
     await client.invalidateQueries({ queryKey: historyKey });
     await onSaved?.(result);
   };
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: (snapshot: V) => saveRecord(snapshot, record),
+    onMutate: saveRefresh.newRun,
     // Accept canonical server values only when the submitted fields have no newer edits.
-    onSuccess: (result: R, snapshot: V) => acknowledge(result, snapshot),
+    onSuccess: (result: R, snapshot: V, run) =>
+      acknowledge(result, snapshot, () => saveRefresh.enter(run)),
   });
   // Assistants start from saved fields; callers that intentionally discard a dirty draft
   // pass the values captured when that operation began.
@@ -72,8 +79,11 @@ export function useRecordEditor<R extends { version: string | number | bigint },
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: loadRecord,
-    onMutate: () => form.state.values,
-    onSuccess: (result: R, _variables, snapshot) => replaceFromSavedRecord(result, snapshot!),
+    onMutate: () => ({ snapshot: form.state.values }),
+    onSuccess: async (result: R, _variables, run) => {
+      await acknowledge(result, run.snapshot, () => reloadRefresh.enter(run));
+      save.reset();
+    },
   });
   const { mutate, isPending: saving, error } = save;
   useEffect(() => {
@@ -81,7 +91,12 @@ export function useRecordEditor<R extends { version: string | number | bigint },
     const timeout = window.setTimeout(() => mutate(values), 700);
     return () => window.clearTimeout(timeout);
   }, [dirty, editable, saving, error, reload.isPending, values, mutate]);
-  useUnsavedChanges(dirty || saving || reload.isPending);
+  // Refreshes after an accepted save or reload leave nothing to lose, unlike `pending` below.
+  useUnsavedChanges(
+    dirty ||
+      (saving && !saveRefresh.isActive(save)) ||
+      (reload.isPending && !reloadRefresh.isActive(reload)),
+  );
   if (
     initial !== record &&
     BigInt(initial.version) >= BigInt(record.version) &&

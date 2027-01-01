@@ -6,6 +6,7 @@ import {
   useUnsavedChanges,
   useUnsavedChangesController,
 } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { interviewersApi, type InterviewerExpertise, type Qualification } from './api';
 const fields = (profile: InterviewerExpertise) => ({
   qualifications: profile.criteria.map((x) => x.qualification),
@@ -27,6 +28,7 @@ export function useInterviewerExpertiseEditor(
   const savedValues = fields(saved);
   const dirty = replaceEqualDeep(savedValues, values) !== savedValues;
   const key = ['interviewer-expertise', account.user.id, organizationSlug, initial.personSlug];
+  const refresh = useRefreshPhase();
   const save = useMutation({
     mutationKey: ['interviewer-expertise-save', organizationSlug, initial.personSlug],
     meta: { errorDisplay: 'inline' },
@@ -39,8 +41,13 @@ export function useInterviewerExpertiseEditor(
           .map((x) => x.trim())
           .filter(Boolean),
       }),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _variables, run) => {
       client.setQueryData(key, result);
+      form.reset(fields(result));
+      setSaved(result);
+      refresh.enter(run);
+
       await Promise.all([
         client.invalidateQueries({
           queryKey: ['interview-preparation', account.user.id, organizationSlug],
@@ -66,8 +73,6 @@ export function useInterviewerExpertiseEditor(
           ],
         }),
       ]);
-      form.reset(fields(result));
-      setSaved(result);
       onSaved();
     },
   });
@@ -82,7 +87,7 @@ export function useInterviewerExpertiseEditor(
     },
   });
   const pending = save.isPending || reload.isPending;
-  useUnsavedChanges(dirty || pending);
+  useUnsavedChanges(dirty || (save.isPending && !refresh.isActive(save)) || reload.isPending);
   return {
     form,
     values,

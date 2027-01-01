@@ -15,6 +15,7 @@ import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { usePersonnelPermissions } from '../usePersonnelPermissions';
 import { jobProfilesApi, type JobProfileAssignment } from './job-profiles-api';
 
@@ -181,6 +182,7 @@ function RoleEditor({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+  const refresh = useRefreshPhase();
   const save = useMutation({
     mutationFn: (value: typeof values) =>
       assignment
@@ -194,7 +196,10 @@ function RoleEditor({
             endsOn: value.endsOn || null,
             expectedVersion: version,
           }),
-    onSuccess: async () => {
+    onMutate: refresh.newRun,
+    onSuccess: async (_result, _values, run) => {
+      refresh.enter(run);
+
       await Promise.all([
         client.invalidateQueries({
           queryKey: ['person-job-profiles', user.id, organizationSlug, personSlug],
@@ -208,8 +213,11 @@ function RoleEditor({
     },
     meta: { errorDisplay: 'inline' },
   });
+  // The accepted fields stay visible, and disabled, until the refreshes end and the panel closes.
   useUnsavedChanges(
-    save.isPending || Object.entries(values).some(([key, value]) => key !== 'revision' && !!value),
+    !refresh.isActive(save) &&
+      (save.isPending ||
+        Object.entries(values).some(([key, value]) => key !== 'revision' && !!value)),
   );
   const set = form.setFieldValue;
   return (

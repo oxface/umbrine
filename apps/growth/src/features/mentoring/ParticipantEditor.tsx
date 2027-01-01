@@ -10,6 +10,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import {
   AlertDialog,
@@ -50,12 +51,16 @@ export function ParticipantEditor({
     participant: Participant;
     version: ParticipantSet['version'];
   } | null>(null);
+  const refresh = useRefreshPhase();
   const change = useMutation({
     mutationFn: (request: Parameters<typeof mentoringApi.change>[2]) =>
       mentoringApi.change(organizationSlug, personSlug, request),
-    onSuccess: async (result) => {
+    onMutate: refresh.newRun,
+    onSuccess: async (result, _variables, run) => {
       client.setQueryData(queryKey, result);
       setRemoving(null);
+      refresh.enter(run);
+
       await Promise.all([
         client.invalidateQueries({ queryKey: ['growth-mentoring', userId, organizationSlug] }),
         client.invalidateQueries({
@@ -69,7 +74,8 @@ export function ParticipantEditor({
     },
     meta: { errorDisplay: 'inline' },
   });
-  useUnsavedChanges(change.isPending);
+  const refreshing = refresh.isActive(change);
+  useUnsavedChanges(change.isPending && !refreshing);
   return (
     <RecordPanel
       title={query.data?.displayName ?? t(($) => $.participants)}
@@ -118,6 +124,7 @@ export function ParticipantEditor({
                         userId={userId}
                         participants={set.participants}
                         busy={change.isPending}
+                        added={refreshing && !!change.variables?.isAssigned}
                         onAdd={async (person, kind) => {
                           await change.mutateAsync({
                             userId: person,
@@ -207,6 +214,7 @@ function AddParticipant({
   userId,
   participants,
   busy,
+  added,
   onAdd,
 }: {
   organizationSlug: string;
@@ -214,6 +222,8 @@ function AddParticipant({
   userId: string;
   participants: Participant[];
   busy: boolean;
+  /** The chosen participant is recorded; only related data is still refreshing. */
+  added: boolean;
   onAdd: (userId: string, kind: ParticipantKind) => Promise<void>;
 }) {
   const { t } = useTranslation('mentoring');
@@ -230,7 +240,7 @@ function AddParticipant({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
-  useUnsavedChanges(!!values.userId || values.kind !== 'mentor');
+  useUnsavedChanges(!added && (!!values.userId || values.kind !== 'mentor'));
   const [input, setInput] = useState('');
   const search = useDebouncedValue(input, 200);
   const options = useInfiniteQuery({
