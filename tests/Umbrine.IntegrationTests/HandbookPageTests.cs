@@ -802,6 +802,68 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         Assert.Equal(updated, await authoring.GetAsync(draft.Slug, Token));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HandbookAssistant_ConversationChangedDuringTheModelCall_KeepsTheOtherTurn(
+        bool hasConversation
+    )
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var author = fixture.Services(owner, organization.Id);
+        await using var otherWindow = fixture.Services(owner, organization.Id);
+        await author
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(owner, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+        var page = await author
+            .GetRequiredService<IHandbookAuthoring>()
+            .CreateAsync(new("overlap", "Overlap", "Workplace", 10, "Draft."), Token);
+        var assistant = author.GetRequiredService<IHandbookDraftAssistant>();
+        var other = otherWindow.GetRequiredService<IHandbookDraftAssistant>();
+        var request = new DraftHandbookMarkdown("Losing turn", "Draft.", page.Version, 0);
+        if (hasConversation)
+        {
+            var first = await assistant.SendAsync(page.Slug, request, Token);
+            request = request with { ExpectedConversationVersion = first.Conversation!.Version };
+        }
+
+        // The version check before the model call has passed, so only the database can refuse.
+        HandbookDraftConversation? winner = null;
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+            winner = (
+                await other.SendAsync(
+                    page.Slug,
+                    request with
+                    {
+                        Instruction = "Winning turn",
+                    },
+                    token
+                )
+            ).Conversation;
+        };
+        try
+        {
+            await Assert.ThrowsAsync<HandbookConflictException>(() =>
+                assistant.SendAsync(page.Slug, request, Token)
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await using var observer = fixture.Services(owner, organization.Id);
+        var stored = (
+            await observer.GetRequiredService<IHandbookDraftAssistant>().GetAsync(page.Slug, Token)
+        ).Conversation;
+        Assert.NotNull(winner);
+        Assert.Equal("Winning turn", stored!.Instructions[^1]);
+        Assert.Equivalent(winner, stored, strict: true);
+    }
+
     [Fact]
     public async Task HandbookNotice_PublishedBeforeAdmission_StaysInAppWithoutEmailCoverage()
     {

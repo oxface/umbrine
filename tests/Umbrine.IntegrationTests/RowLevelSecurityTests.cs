@@ -68,6 +68,32 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
             typeof(TimeReportingDbContext)
         );
 
+    public static TheoryData<string> ProtectedSchemaNames => new(ProtectedSchemas);
+
+    /// <summary>An object of each kind that reads past the policies, as SQL that creates it.</summary>
+    public static TheoryData<string, string> BypassingObjects =>
+        new()
+        {
+            {
+                "view projects.bypass",
+                "CREATE VIEW projects.bypass AS SELECT * FROM projects.projects"
+            },
+            {
+                "materialized view projects.bypass",
+                """
+                CREATE MATERIALIZED VIEW projects.bypass AS SELECT * FROM projects.projects;
+                GRANT SELECT ON projects.bypass TO umbrine_customer
+                """
+            },
+            {
+                "function projects.bypass()",
+                """
+                CREATE FUNCTION projects.bypass() RETURNS bigint LANGUAGE sql SECURITY DEFINER
+                AS 'SELECT count(*) FROM projects.projects'
+                """
+            },
+        };
+
     [Fact]
     public async Task Catalog_EveryTableOfProtectedSchemas_HasForcedRowSecurityAndTheTenantPolicy()
     {
@@ -97,6 +123,29 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Catalog_ViewsAndFunctionsOfProtectedSchemas_DoNotBypassThePolicies()
+    {
+        await using var setup = new NpgsqlConnection(fixture.SetupConnectionString);
+        await setup.OpenAsync(Token);
+
+        Assert.Empty(await ListBypassingObjectsAsync(setup));
+    }
+
+    [Theory]
+    [MemberData(nameof(BypassingObjects))]
+    public async Task Catalog_ObjectThatReadsPastThePolicies_IsFound(string name, string create)
+    {
+        await using var setup = new NpgsqlConnection(fixture.SetupConnectionString);
+        await setup.OpenAsync(Token);
+
+        // Never committed, so the other tests do not meet the object.
+        await using var transaction = await setup.BeginTransactionAsync(Token);
+        await ExecuteAsync(setup, create);
+
+        Assert.Equal([name], await ListBypassingObjectsAsync(setup));
+    }
+
+    [Fact]
     public async Task Verification_CustomerLogin_PassesForEveryTableWithoutRestrictivePolicyOrExemptRole()
     {
         var verified = await VerifyAsync();
@@ -113,25 +162,28 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         });
     }
 
-    [Fact]
-    public async Task Migrator_ExtraPermissivePolicy_FailsUntilRemovedAndThenChangesNothing()
+    [Theory]
+    [MemberData(nameof(ProtectedSchemaNames))]
+    public async Task Migrator_ExtraPermissivePolicy_FailsUntilRemovedAndThenChangesNothing(
+        string schema
+    )
     {
-        var before = await DescribePoliciesAsync();
-        await ExecuteSetupAsync(
-            "CREATE POLICY widened ON projects.projects FOR SELECT USING (true)"
+        var table = (await ListProtectedTablesAsync()).First(name =>
+            name.StartsWith($"{schema}.", StringComparison.Ordinal)
         );
+        var before = await DescribePoliciesAsync();
+        await ExecuteSetupAsync($"CREATE POLICY widened ON {table} FOR SELECT USING (true)");
         try
         {
             var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 fixture.RerunMigratorAsync()
             );
 
-            Assert.Contains("projects.projects", failure.Message);
-            Assert.Contains("extra permissive policy widened", failure.Message);
+            Assert.Contains($"{table}: extra permissive policy widened", failure.Message);
         }
         finally
         {
-            await ExecuteSetupAsync("DROP POLICY widened ON projects.projects");
+            await ExecuteSetupAsync($"DROP POLICY widened ON {table}");
         }
 
         await fixture.RerunMigratorAsync();
@@ -482,6 +534,41 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
             SELECT schemaname || '.' || tablename FROM pg_tables
             WHERE schemaname = ANY (@schemas) AND tablename <> '__migrations'
             ORDER BY (schemaname || '.' || tablename) COLLATE "C"
+            """,
+            ("schemas", ProtectedSchemas)
+        );
+
+    /// <summary>
+    /// Lists the objects of the protected schemas that run with their owner's rights, which bypass
+    /// the policies: views without <c>security_invoker</c>, and the materialized views and
+    /// <c>SECURITY DEFINER</c> functions that the customer login may use.
+    /// </summary>
+    private static Task<string[]> ListBypassingObjectsAsync(NpgsqlConnection setup) =>
+        QueryAsync(
+            setup,
+            """
+            SELECT CASE c.relkind WHEN 'v' THEN 'view ' ELSE 'materialized view ' END
+                || n.nspname || '.' || c.relname
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = ANY (@schemas)
+              AND (
+                  c.relkind = 'v' AND NOT EXISTS (
+                      SELECT 1 FROM pg_options_to_table(c.reloptions)
+                      WHERE option_name = 'security_invoker' AND option_value::boolean
+                  )
+                  OR c.relkind = 'm'
+                      AND has_any_column_privilege('umbrine_customer', c.oid, 'SELECT')
+              )
+            UNION ALL
+            SELECT 'function ' || n.nspname || '.' || p.proname
+                || '(' || pg_get_function_identity_arguments(p.oid) || ')'
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = ANY (@schemas)
+              AND p.prosecdef
+              AND has_function_privilege('umbrine_customer', p.oid, 'EXECUTE')
+            ORDER BY 1
             """,
             ("schemas", ProtectedSchemas)
         );
