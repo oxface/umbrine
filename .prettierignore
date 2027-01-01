@@ -24,7 +24,7 @@ src/Umbrine.Server/wwwroot/
 # Native TanStack generated route trees.
 **/routeTree.gen.ts
 
-# Package managers and Dependabot write these dependency manifests in their own layout.
+# Package managers and Renovate write these dependency manifests in their own layout.
 .config/dotnet-tools.json
 global.json
 **/package.json

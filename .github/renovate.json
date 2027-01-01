@@ -1,0 +1,85 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>oxface/workflows"],
+  "packageRules": [
+    {
+      "description": "The local orchestration tools take minor and patch updates in one PR. The Aspire CLI stays with the Aspire packages.",
+      "matchFileNames": ["orchestration/local/package.json"],
+      "matchPackageNames": ["!@microsoft/aspire-cli"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "orchestration-tools"
+    },
+    {
+      "description": "The TanStack packages share one PR, as they did with Dependabot.",
+      "matchPackageNames": ["@tanstack/*"],
+      "groupName": "tanstack"
+    },
+    {
+      "description": "react-i18next requires a matching i18next.",
+      "matchPackageNames": ["i18next", "react-i18next"],
+      "groupName": "i18next"
+    },
+    {
+      "description": "Vite, its plugins and Babel require matching versions of each other.",
+      "matchPackageNames": [
+        "vite",
+        "@vitejs/*",
+        "@rolldown/*",
+        "@babel/core",
+        "@types/babel__core"
+      ],
+      "groupName": "vite"
+    },
+    {
+      "description": "Every portal and the @typescript/native alias use the same TypeScript.",
+      "matchPackageNames": ["typescript"],
+      "groupName": "typescript"
+    },
+    {
+      "description": "The client reads the types that the generator writes.",
+      "matchPackageNames": ["openapi-fetch", "openapi-typescript"],
+      "groupName": "openapi-ts"
+    },
+    {
+      "description": "The Markdown packages share one syntax tree.",
+      "matchPackageNames": [
+        "unified",
+        "remark-*",
+        "react-markdown",
+        "mdast-*",
+        "@types/mdast",
+        "unist-*"
+      ],
+      "groupName": "markdown"
+    },
+    {
+      "description": "The type-aware linter is released for the linter.",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint"],
+      "groupName": "oxlint"
+    },
+    {
+      "description": "The security overrides in pnpm-workspace.yaml name the same package several times.",
+      "matchDepNames": ["/(^|>)minimatch$/"],
+      "groupName": "minimatch"
+    },
+    {
+      "description": "A PostgreSQL major cannot read the data volume of the previous one, so it waits for approval on the Dependency Dashboard.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A version override fixes a transitive package for a parent that accepts only this major. Delete the override when the parent brings a newer version.",
+      "matchDepTypes": ["overrides", "pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "A floor for a transitive package takes patches only: the Aspire hosting packages, which require the highest version among its users, are built against this minor.",
+      "matchPackageNames": ["YamlDotNet"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
+  ]
+}
