@@ -75,6 +75,7 @@ export function PipelineActionPanel({
             type="date"
             label={t(($) => $['workflow.startDate'])}
             value={values.startDate}
+            disabled={record.isPending}
             onChange={(date) => form.setFieldValue('startDate', date)}
           />
         )}
@@ -85,13 +86,19 @@ export function PipelineActionPanel({
                 field={field}
                 label={t(($) => $['workflow.externalReference'])}
                 maxLength={500}
+                disabled={record.isPending}
               />
             )}
           </form.Field>
         )}
         <form.Field name="reason">
           {(field) => (
-            <FormTextField field={field} label={t(($) => $['workflow.reason'])} maxLength={4000} />
+            <FormTextField
+              field={field}
+              label={t(($) => $['workflow.reason'])}
+              maxLength={4000}
+              disabled={record.isPending}
+            />
           )}
         </form.Field>
         {action === 'Advance' && (
@@ -103,6 +110,7 @@ export function PipelineActionPanel({
                 label={t(($) => $['workflow.handoffNotes'])}
                 description={t(($) => $['workflow.handoffNotesHelp'])}
                 maxLength={4000}
+                disabled={record.isPending}
               />
             )}
           </form.Field>

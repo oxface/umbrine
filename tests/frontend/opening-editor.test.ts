@@ -57,7 +57,7 @@ function loadHook(source: URL, resolve: (id: string) => unknown) {
   return exports;
 }
 
-function screen(t: TestContext, kind: 'opening' | 'blueprint') {
+function screen(t: TestContext, kind: 'opening' | 'blueprint', editable = false) {
   const window = new Window({ url: 'https://hiring.example.test' });
   const originals = new Map<string, PropertyDescriptor | undefined>();
   for (const [key, value] of Object.entries({
@@ -74,7 +74,13 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
   const response = deferred<RecordSnapshot>();
   const stored = deferred<RecordSnapshot>();
   const refreshed = deferred<void>();
-  const invalidation = t.mock.method(client, 'invalidateQueries', () => refreshed.promise);
+  let accepted = () => {};
+  // Both editors refresh related queries once they have accepted a record and before React draws it.
+  const invalidation = t.mock.method(client, 'invalidateQueries', () => {
+    accepted();
+    accepted = () => {};
+    return refreshed.promise;
+  });
   const blueprintKey = ['opening-blueprint', 'reviewer', 'organization', 'opening'];
   const saveBlueprint = t.mock.fn(
     (_organization: string, _opening: string, _request: unknown) => stored.promise,
@@ -148,8 +154,8 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
     });
     const value =
       kind === 'opening'
-        ? exports.useOpeningEditor('organization', 'opening', initial, false)
-        : exports.useOpeningBlueprintEditor('organization', blueprint.data, false);
+        ? exports.useOpeningEditor('organization', 'opening', initial, editable)
+        : exports.useOpeningBlueprintEditor('organization', blueprint.data, editable);
     useLayoutEffect(() => {
       current = value;
     }, [value]);
@@ -200,6 +206,9 @@ function screen(t: TestContext, kind: 'opening' | 'blueprint') {
     flush,
     render: () =>
       flush(() => root.render(createElement(QueryClientProvider, { client }, createElement(View)))),
+    editOnceAccepted: (name: string) => {
+      accepted = () => current.form.setFieldValue('content.name', name);
+    },
     edit: (name: string) => flush(() => current.form.setFieldValue('content.name', name)),
     save: () =>
       current.save.mutateAsync(
@@ -431,6 +440,70 @@ for (const kind of ['opening', 'blueprint'] as const) {
     assert.equal(view.editor.content.name, 'Reloaded');
     assert.equal(view.editor.pending, true);
     assert.equal(view.guarded, false);
+  });
+
+  for (const { change, accept } of [
+    {
+      change: 'a save',
+      accept: async (view: ReturnType<typeof screen>) => {
+        await view.edit('Submitted');
+        view.stored.resolve(view.accepted());
+        await view.flush(() => view.save());
+      },
+    },
+    {
+      change: 'a save that the server changed',
+      accept: async (view: ReturnType<typeof screen>) => {
+        await view.edit('Submitted');
+        view.stored.resolve(view.result);
+        await view.flush(() => view.save());
+      },
+    },
+    {
+      change: 'a reload',
+      accept: async (view: ReturnType<typeof screen>) => {
+        view.response.resolve(view.result);
+        await view.flush(() => view.editor.reload.mutateAsync());
+      },
+    },
+    {
+      change: 'an applied proposal',
+      accept: (view: ReturnType<typeof screen>) =>
+        view.flush(() => view.editor.replaceFromSavedRecord(view.result, view.snapshot())),
+    },
+  ]) {
+    void test(`${kind}: an edit between accepting ${change} and drawing it stays and is saved next`, async (t) => {
+      const view = screen(t, kind, true);
+      await view.render();
+      view.refreshed.resolve();
+      view.editOnceAccepted('Typed before the page was drawn');
+      await accept(view);
+      assert.equal(view.editor.content.name, 'Typed before the page was drawn');
+      assert.equal(view.editor.record.version, 2);
+      assert.equal(view.editor.dirty, true);
+      assert.equal(view.guarded, true);
+
+      view.saves.mock.resetCalls();
+      view.saves.mock.mockImplementation(() => Promise.resolve(view.accepted(3)));
+      await view.flush(() => new Promise((resolve) => setTimeout(resolve, 800)));
+      assert.equal(view.saves.mock.callCount(), 1);
+      const request = view.saves.mock.calls[0]?.arguments[2] as { content: Content };
+      assert.equal(request.content.name, 'Typed before the page was drawn');
+      assert.equal(view.editor.content.name, 'Typed before the page was drawn');
+      assert.equal(view.editor.dirty, false);
+      assert.equal(view.guarded, false);
+    });
+  }
+
+  void test(`${kind}: a save without a newer edit shows the values that the server changed`, async (t) => {
+    const view = screen(t, kind);
+    await view.render();
+    await view.edit('Submitted');
+    view.refreshed.resolve();
+    view.stored.resolve(view.result);
+    await view.flush(() => view.save());
+    assert.equal(view.editor.content.name, 'Reloaded');
+    assert.equal(view.editor.dirty, false);
   });
 }
 

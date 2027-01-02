@@ -1,6 +1,6 @@
 import { SaveIcon, XIcon, RefreshCwIcon } from 'lucide-react';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
@@ -32,7 +32,7 @@ export function TagForm({
       if (!save.isPending && !reload.isPending) save.mutate(value);
     },
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
   const values = useSelector(form.store, (state) => state.values);

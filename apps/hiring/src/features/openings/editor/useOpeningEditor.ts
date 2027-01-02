@@ -23,12 +23,18 @@ export function useOpeningEditor(
       latestRecord.current = record;
   }, [record]);
   const [saved, setSaved] = useState(initial.draft);
-  const [replacement, setReplacement] = useState({ content: initial.draft });
-  const form = useForm({ defaultValues: replacement });
+  const [replacement, setReplacement] = useState<{
+    values: { content: OpeningDraft };
+    expected?: OpeningDraft;
+  }>({ values: { content: initial.draft } });
+  const form = useForm({ defaultValues: replacement.values });
   const content = useSelector(form.store, (state) => state.values.content);
   const setContent = (value: OpeningDraft) => form.setFieldValue('content', value);
+  // An edit can still land between the acceptance and this render, so compare here again.
   useLayoutEffect(() => {
-    form.reset(replacement);
+    const { values, expected } = replacement;
+    if (!expected || replaceEqualDeep(expected, form.state.values.content) === expected)
+      form.reset(values);
   }, [form, replacement]);
   const dirty = replaceEqualDeep(saved, content) !== saved;
   const key = ['opening', account.user.id, organizationSlug, openingSlug];
@@ -44,7 +50,7 @@ export function useOpeningEditor(
     if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     latestRecord.current = result;
     if (snapshot && replaceEqualDeep(snapshot, form.state.values.content) === snapshot)
-      setReplacement({ content: result.draft });
+      setReplacement({ values: { content: result.draft }, expected: snapshot });
     client.setQueryData(key, result);
     const next = result.draft;
     setRecord(result);
@@ -127,7 +133,7 @@ export function useOpeningEditor(
   ) {
     const next = initial.draft;
     setRecord(initial);
-    setReplacement({ content: next });
+    setReplacement({ values: { content: next } });
     setSaved(next);
   }
 

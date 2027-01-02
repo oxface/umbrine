@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { useRefreshPhase } from '@umbrine/ui/hooks/use-refresh-phase';
@@ -74,7 +74,7 @@ export function useInterviewPreparationEditor(
     },
   });
   const pending = save.isPending || discard.isPending || assistantPending;
-  useEffect(() => {
+  useLayoutEffect(() => {
     form.reset({ sections: replacement });
   }, [form, replacement]);
   if (

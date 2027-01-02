@@ -115,7 +115,12 @@ function BlueprintForm({
     >
       <form.Field name="blueprint.name">
         {(field) => (
-          <FormTextField field={field} label={t(($) => $['blueprint.name'])} maxLength={200} />
+          <FormTextField
+            field={field}
+            label={t(($) => $['blueprint.name'])}
+            maxLength={200}
+            disabled={save.isPending}
+          />
         )}
       </form.Field>
       <MinutesField
