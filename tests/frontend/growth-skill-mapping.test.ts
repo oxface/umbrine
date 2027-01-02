@@ -48,6 +48,17 @@ async function screen(t: TestContext, skills: { slug: string; name: string; revi
     originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
+  // The test decides when the 200 ms search delay elapses, so a slow machine cannot end it early.
+  const delays = new Map<number, () => void>();
+  let lastDelay = 0;
+  Object.assign(window, {
+    setTimeout: (callback: () => void, delay: number) => {
+      assert.equal(delay, 200, 'only the search delay uses a window timer');
+      delays.set(++lastDelay, callback);
+      return lastDelay;
+    },
+    clearTimeout: (id: number) => delays.delete(id),
+  });
   query.notifyManager.setScheduler(queueMicrotask);
   const client = new query.QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
@@ -143,10 +154,17 @@ async function screen(t: TestContext, skills: { slug: string; name: string; revi
     } while (field().loading);
   };
   await settle();
+  const elapseDelay = () =>
+    flush(() => {
+      const due = [...delays.values()];
+      delays.clear();
+      for (const callback of due) callback();
+    });
   return {
     field,
     flush,
     settle,
+    elapseDelay,
     searches,
     get text() {
       return container.textContent;
@@ -158,6 +176,7 @@ void test('choosing a searched skill does not report missing definitions', async
   const view = await screen(t, [{ slug: 'rollback', name: 'Deployment rollback', revision: 1 }]);
 
   await view.flush(() => view.field().onSearch('Deployment'));
+  await view.elapseDelay();
   await view.settle();
   assert.equal(view.searches.at(-1), 'Deployment');
 
@@ -169,6 +188,7 @@ void test('choosing a searched skill does not report missing definitions', async
   assert.equal(view.field().loading, true, 'check while the delayed search is still behind');
   assert.ok(!view.text.includes(roadmap.noDefinitions));
 
+  await view.elapseDelay();
   await view.settle();
   assert.ok(!view.text.includes(roadmap.noDefinitions));
 });
@@ -178,8 +198,10 @@ void test('an empty skill catalog reports missing definitions', async (t) => {
   assert.ok(view.text.includes(roadmap.noDefinitions));
 
   await view.flush(() => view.field().onSearch('Deployment'));
+  await view.elapseDelay();
   await view.settle();
   await view.flush(() => view.field().onSearch(''));
+  await view.elapseDelay();
   await view.settle();
   assert.ok(view.text.includes(roadmap.noDefinitions), 'the message returns after a search');
 });
