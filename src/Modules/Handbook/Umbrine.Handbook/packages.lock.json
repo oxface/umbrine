@@ -36,6 +36,21 @@
           "Microsoft.EntityFrameworkCore.Relational": "11.0.1"
         }
       },
+      "Gloaming.Tenancy.EntityFrameworkCore.Postgres": {
+        "type": "Direct",
+        "requested": "[0.4.0, 0.4.0]",
+        "resolved": "0.4.0",
+        "contentHash": "YSWBoV8SOh40SFFydHH2p1PyGsoL4gwbUwmi6AkMDCxF6nodOoMqmlZkB6Pz5+A1F6hdX1tYUwCXSvsGaByTEQ==",
+        "dependencies": {
+          "Gloaming.AdoNet": "0.4.0",
+          "Gloaming.AdoNet.Postgres": "0.4.0",
+          "Gloaming.StorageVerification": "0.4.0",
+          "Gloaming.Tenancy": "0.4.0",
+          "Gloaming.Tenancy.EntityFrameworkCore": "0.4.0",
+          "Npgsql": "11.0.0",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "11.0.0"
+        }
+      },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Direct",
         "requested": "[11.0.1, 11.0.1]",
@@ -81,6 +96,11 @@
         "resolved": "0.4.0",
         "contentHash": "umTzQLILXFvchAaG+FQ43QIBwDj2WDNErRwVqAJ4DkiUXJEKRfF5KBsrkEHx3TatDULjE3TH95DXH+96GlVYWQ=="
       },
+      "Gloaming.AdoNet.Postgres": {
+        "type": "Transitive",
+        "resolved": "0.4.0",
+        "contentHash": "ARq9oe97BnL/p60vFJeBuNwNMH2toNMM4JOTHpzr/DjY7kQr+KKYGUS5d/UmDDzBdhe/fw5JmTSrDarDy5bY0g=="
+      },
       "Gloaming.EntityFrameworkCore": {
         "type": "Transitive",
         "resolved": "0.4.0",
@@ -95,6 +115,14 @@
         "type": "Transitive",
         "resolved": "0.4.0",
         "contentHash": "OOuDJkvtNtCgzm7lkw+5GRzn3kVxR7AdVBBM8T7i6WQtwIrVewbwFIzduc287vNm4cFM1hSid6h9L0fbus/viw=="
+      },
+      "Gloaming.StorageVerification": {
+        "type": "Transitive",
+        "resolved": "0.4.0",
+        "contentHash": "Jx0m4ar1FsAysVGj+cPkaeL47tRT/oAtlChVlui3VKJkB5P/wVQyw4itjF5ffrrKr6mEHB0G3+Hs2mWmV9C9sw==",
+        "dependencies": {
+          "Gloaming.AdoNet": "0.4.0"
+        }
       },
       "Google.Protobuf": {
         "type": "Transitive",

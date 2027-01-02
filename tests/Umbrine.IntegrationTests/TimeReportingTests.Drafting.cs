@@ -95,6 +95,7 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(HttpStatusCode.ServiceUnavailable, invalid.StatusCode);
 
+        using var modelCalls = new ModelCallTransactions(fixture);
         var workspace = await ReadAsync<TimeEntryDraftWorkspace>(
             await employee.PostAsJsonAsync(
                 $"{path}/turns",
@@ -144,6 +145,7 @@ public sealed partial class TimeReportingTests
         );
         var revised = Assert.IsType<TimeEntryDraftConversation>(refined.Conversation);
         Assert.Equal(2, revised.Turns.Count);
+        modelCalls.AssertNoneOpen();
         Assert.Equal(
             1.5m,
             Assert.Single(Assert.IsType<TimeEntryDraftPreview>(revised.Proposal).Entries).Hours
@@ -178,6 +180,29 @@ public sealed partial class TimeReportingTests
             await employee.GetAsync(monthPath, Token)
         );
         Assert.Equal(manual.Id, Assert.Single(monthAfter.Entries).Id);
+
+        using var staleDiscard = await employee.PostAsJsonAsync(
+            $"{path}/discard",
+            new DiscardTimeEntryDraft(conversation.Version),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, staleDiscard.StatusCode);
+        var discarded = await ReadAsync<TimeEntryDraftWorkspace>(
+            await employee.PostAsJsonAsync(
+                $"{path}/discard",
+                new DiscardTimeEntryDraft(revised.Version),
+                Token
+            )
+        );
+        var stored = await ReadAsync<TimeEntryDraftWorkspace>(await employee.GetAsync(path, Token));
+        Assert.Equal(revised.Version + 1, discarded.Conversation!.Version);
+        Assert.Equal(discarded.Conversation.Version, stored.Conversation!.Version);
+        using var discardedAgain = await employee.PostAsJsonAsync(
+            $"{path}/discard",
+            new DiscardTimeEntryDraft(stored.Conversation.Version),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, discardedAgain.StatusCode);
 
         HttpClient CreateClient(string actor, string? verifiedEmail = null)
         {

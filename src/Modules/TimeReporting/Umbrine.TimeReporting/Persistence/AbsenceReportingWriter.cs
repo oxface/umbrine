@@ -1,6 +1,4 @@
 using System.Data.Common;
-using Gloaming.EntityFrameworkCore;
-using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -10,12 +8,16 @@ using Umbrine.TimeReporting.Contracts;
 namespace Umbrine.TimeReporting.Persistence;
 
 /// <summary>Reconciles Personnel source revisions on the transaction owned by the host.</summary>
+/// <remarks>
+/// The one write that joins another module's transaction. Row security accepts it only while the
+/// Personnel context that began it holds it open for the same organization, and only Personnel
+/// may end it.
+/// </remarks>
 public sealed class AbsenceReportingWriter(
-    ITenantContextAccessor tenants,
+    IDbContextFactory<TimeReportingDbContext> contexts,
     IOrganizationAccess organizations,
     IProjectTimeReportingDirectory projects,
-    TimeProvider clock,
-    IServiceProvider services
+    TimeProvider clock
 )
 {
     /// <summary>Stores the latest source revision and any consequences for closed months atomically.</summary>
@@ -29,11 +31,8 @@ public sealed class AbsenceReportingWriter(
             ?? throw new InvalidOperationException(
                 "Absence reporting requires an active transaction."
             );
-        var options = new DbContextOptionsBuilder<TimeReportingDbContext>()
-            .UseNpgsql(connection)
-            .UseGloamingSaveCoordinator<TimeReportingDbContext>(services)
-            .Options;
-        await using var db = new TimeReportingDbContext(options, tenants);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        db.Database.SetDbConnection(connection);
         await db.Database.UseTransactionAsync(transaction, cancellationToken);
         await ReportingPersonLock.AcquireAsync(db, change.PersonId, cancellationToken);
 

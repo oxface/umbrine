@@ -1,6 +1,7 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Projects.AssignmentRequests;
 using Umbrine.Projects.Assignments;
@@ -32,6 +33,7 @@ public sealed class ProjectsDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasRlsSetting("umbrine.organization_id");
 
         modelBuilder.ApplyConfiguration(new CustomerAccountConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
@@ -44,7 +46,8 @@ public sealed class ProjectsDbContext(
                 item => item.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new ExpertRequestConfiguration());
         modelBuilder.ApplyConfiguration(new ExpertInvitationConfiguration());
         modelBuilder.ApplyConfiguration(new ExpertInterestConfiguration());
@@ -54,7 +57,8 @@ public sealed class ProjectsDbContext(
                 response => response.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder.ApplyConfiguration(new TeamConfiguration());
         modelBuilder.ApplyConfiguration(new TeamMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectTeamLinkConfiguration());
@@ -64,28 +68,32 @@ public sealed class ProjectsDbContext(
                 account => account.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ProjectDefinition>()
             .HasTenantOwnership(
                 project => project.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ReportingArticle>()
             .HasTenantOwnership(
                 article => article.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<Assignment>()
             .HasTenantOwnership(
                 assignment => assignment.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         modelBuilder
             .Entity<ExpertRequest>()
@@ -93,38 +101,44 @@ public sealed class ProjectsDbContext(
                 item => item.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<Team>()
             .HasTenantOwnership(
                 team => team.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ExpertInvitation>()
             .HasTenantOwnership(
                 invite => invite.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<TeamMember>()
             .HasTenantOwnership(
                 member => member.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
         modelBuilder
             .Entity<ProjectTeamLink>()
             .HasTenantOwnership(
                 link => link.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
-            );
+            )
+            .HasRls();
 
         var history = modelBuilder.ConfigureAudit(Schema, "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == OrganizationKey);
+        history.HasRlsPolicy(nameof(AuditRecord.TenantKey));
     }
 }

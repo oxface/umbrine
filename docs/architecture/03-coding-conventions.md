@@ -159,27 +159,39 @@ metadata patterns rather than creating another feedback mechanism.
 
 ## Tenant isolation readiness
 
-[ADR 0013](adr/0013-row-level-security-for-module-contexts.md) accepts PostgreSQL RLS for the
-Personnel, Growth, Hiring, Handbook, Projects and Time Reporting contexts before v1. Until the
-Gloaming releases it waits on ship, keep new code compatible with it:
+[ADR 0013](adr/0013-row-level-security-for-module-contexts.md) accepts PostgreSQL row-level
+security for the Personnel, Growth, Hiring, Handbook, Projects and Time Reporting contexts. It is
+enforced for Handbook, Personnel, Projects and Time Reporting. Growth and Hiring follow with
+[#188](https://github.com/oxface/umbrine/issues/188). Keep these rules in all six:
 
-- Do not add `UseTransaction` or `UseTransactionAsync`. `AbsenceReportingWriter` is the one known
-  adoption and waits for Gloaming G4.
+- Do not add `UseTransaction` or `UseTransactionAsync`. `AbsenceReportingWriter` is the one
+  exception: it joins the Personnel transaction of the same organization.
 - Resolve module contexts from dependency injection. Do not build module `DbContextOptions`,
   `UseNpgsql(connection)` options or contexts by hand outside design-time factories, in `src/` or
   in tests; register the module on the test service provider instead.
 - Do not use `IgnoreQueryFilters`.
-- Filter new raw SQL on module tables by organization (`"OrganizationId" = {db.RequiredOrganization}`)
-  and run it inside its own context's transaction. Prefer reading inside a transaction the
-  context already holds.
-- Pass `tenantKey:` for every module audit entry, never a literal `null`; a null tenant key would
-  be invisible under a history policy. The guard rejects a missing or literal-null argument but
+- Filter new raw SQL on module tables by organization (`"OrganizationId" = {db.RequiredOrganization}`).
+  The policies are a second layer and do not replace the condition, which also lets a query use the
+  index. In Growth and Hiring, also run it inside its own context's transaction.
+- Pass `tenantKey:` for every module audit entry, never a literal `null`; the history policy hides a
+  row with a null tenant key. The guard rejects a missing or literal-null argument but
   cannot see a nullable variable, so review those.
 - Tests that inspect stored rows with raw SQL use the setup login, not the customer login. Keep
-  the customer login for privilege-denial checks.
+  the customer login for checks of privileges and policies.
 
-`RowLevelSecurityReadinessTests` enforces the source rules and the audit tenant key. Remove its
-allow-list entry when Gloaming G4 replaces `AbsenceReportingWriter`.
+In a protected context also:
+
+- Select every new table: `.HasRls()` after `HasTenantOwnership(…)`, or `HasRlsPolicy(nameof(…))` for a
+  table that another package configures. The catalog test fails for a table without a policy.
+- Hold a transaction for every save. Without one it fails with "Begin the owning native PostgreSQL
+  transaction…". Begin it after a model call has returned, never before. Reads need none.
+- Drop the policy `gloaming_tenant` first in a migration that drops or retypes its column. The
+  migrator deploys it again after the migrations.
+- Set `umbrine.organization_id` before a test proves a missing `INSERT` grant with raw SQL. A refused
+  insert has SQLSTATE `42501` for a policy and for a missing grant, so assert the message too.
+
+`RowLevelSecurityReadinessTests` enforces the source rules and the audit tenant key.
+`RowLevelSecurityTests` proves the policies with the customer login.
 
 ## Enforcement
 

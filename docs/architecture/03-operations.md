@@ -10,6 +10,44 @@ ACA supports blue-green deployment through revisions, traffic weights and labels
 
 [Platform service expectations](../platform/02-shared-conventions.md#service-expectations) require recoverable business data/attachments and manual work during inference/email interruptions. Detailed recovery targets, maintenance scheduling and production procedures remain open. Deployment is not an Operator capability.
 
+## Database connections and poolers
+
+**Put no transaction or statement pooler between the application and PostgreSQL,** such as PgBouncer in
+those modes. This includes one that a managed database service offers as an option.
+
+Row-level security reads the current organization from a setting of the PostgreSQL session
+([ADR 0013](adr/0013-row-level-security-for-module-contexts.md#mechanism)). Gloaming sets it when EF opens
+a connection. A transaction or statement pooler gives the same session to another client between two
+transactions or statements. That client would then work with the organization of the first one, and
+neither Gloaming nor the database can detect it.
+
+Npgsql's own connection pool is safe, because it resets a session before the next use. Keep that reset:
+Gloaming refuses a connection string with `No Reset On Close=true`. A deployment that needs a transaction
+or statement pooler must first switch every context to transaction scope. There every command needs a
+transaction: reads, and also bulk statements that run without one today, such as the `ExecuteUpdate` in
+`WorkflowNotificationReceipts.CompleteEmailAsync`.
+
+The migrator deploys the policies after the migrations and verifies them with the customer login. When
+the check finds a difference, it exits with an error, and the server does not start. It checks:
+
+- **Policies:** row-level security is enabled and forced on every table that the models select, with
+  exactly the expected tenant policy and no extra permissive one.
+- **Rights that get around the policies:** the customer login is no superuser and has no `BYPASSRLS`,
+  `CREATEROLE`, `REPLICATION` or server file or program role, also not through another role. It owns
+  neither the database nor a protected table or its schema. It has no `CREATE` on the protected schemas
+  and no `TRUNCATE`, `REFERENCES` or `TRIGGER` on a protected table.
+- **The setting:** a new session of the login has no organization set.
+
+It does **not** check ordinary grants, such as `UPDATE` on `handbook.history`, or membership in a role
+without the rights above, such as `umbrine_operator`. It does not look at tables that no model selects,
+nor at views and functions.
+
+Each run locks the protected tables for a short time. Without `Runtime:CustomerPassword` the migrator
+does not verify, and its output says so.
+
+**An older server reads no rows in the protected modules once the migrator has run,** because it sets no
+organization. This matters when two versions run side by side.
+
 ## Local development and cloud proof
 
 Local Aspire should orchestrate Keycloak, PostgreSQL, Azurite, native Kafka and the required application resources. [Messaging direction](03-structure-and-stack.md#messaging-and-event-streaming) owns the Kafka preference and remaining managed-hosting choices. Real Entra is an optional external integration target, not a prerequisite for ordinary local development. Local OIDC tests cannot establish Entra-specific federation behavior. Cloud proof must cover actual sign-in, callbacks, credentials, shared keys, ingress and worker lifecycle.

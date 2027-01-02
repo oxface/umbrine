@@ -20,11 +20,13 @@ builder.Services.AddAccessPersistence(setup);
 using var host = builder.Build();
 await using var scope = host.Services.CreateAsyncScope();
 
-// Hosts choose logins; modules own migrations and table grants.
+// Hosts choose logins; modules own migrations, row security policies and table grants.
+const string customerLogin = "umbrine_customer";
+var customerPassword = builder.Configuration["Runtime:CustomerPassword"];
 var customerRole = await DatabaseRoles.ConfigureAsync(
     setup,
-    "umbrine_customer",
-    builder.Configuration["Runtime:CustomerPassword"],
+    customerLogin,
+    customerPassword,
     CancellationToken.None
 );
 var workerRole = await DatabaseRoles.ConfigureAsync(
@@ -54,6 +56,18 @@ await GrowthDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None
 await ProjectsDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await TimeReportingDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await InferenceDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
+
+if (customerPassword is { Length: > 0 })
+    await RowSecurityVerification.RunAsync(
+        setup,
+        customerLogin,
+        customerPassword,
+        CancellationToken.None
+    );
+else
+    Console.WriteLine(
+        "Row security was not verified: no customer password is configured (Runtime:CustomerPassword)."
+    );
 
 if (operatorRole)
 {

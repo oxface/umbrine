@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Umbrine.Personnel.Contracts;
@@ -250,11 +251,9 @@ internal static class ProbationConfiguration
         });
         checkIns.Property(x => x.Id).ValueGeneratedNever();
         checkIns.Property(x => x.Name).HasMaxLength(160);
-        checkIns.HasTenantOwnership(
-            x => x.OrganizationId,
-            requiredOrganization,
-            "OrganizationScope"
-        );
+        checkIns
+            .HasTenantOwnership(x => x.OrganizationId, requiredOrganization, "OrganizationScope")
+            .HasRls();
         owner
             .HasMany<ProbationCheckInRow<TOwner>>(nameof(ProbationPresetRow.CheckIns))
             .WithOne()
@@ -274,7 +273,9 @@ internal static class ProbationConfiguration
         });
         stages.Property(x => x.Id).ValueGeneratedNever();
         stages.Property(x => x.Name).HasMaxLength(160);
-        stages.HasTenantOwnership(x => x.OrganizationId, requiredOrganization, "OrganizationScope");
+        stages
+            .HasTenantOwnership(x => x.OrganizationId, requiredOrganization, "OrganizationScope")
+            .HasRls();
         owner
             .HasMany<ProbationStageRow<TOwner>>(nameof(ProbationPresetRow.Stages))
             .WithOne()

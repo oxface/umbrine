@@ -1,5 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -34,6 +35,7 @@ public static class ProjectsRegistration
         );
         services.AddTenantOwnershipSaveGuard<ProjectsDbContext>();
         services.AddAuditSaveGuard<ProjectsDbContext>();
+        services.AddPostgresTenantRls<ProjectsDbContext>(RlsScope.TransactionOrConnection);
         services.AddScoped<ProjectHistory>();
         services.AddScoped<
             IOrganizationStructureRetirementCheck,
