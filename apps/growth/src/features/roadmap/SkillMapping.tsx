@@ -84,9 +84,11 @@ export function SkillMapping({
           setPointKey('');
         }}
       />
-      {options.data && !picker.input && !picker.items.length && !options.isFetching && (
-        <p className="text-sm">{t(($) => $.noDefinitions)}</p>
-      )}
+      {options.data &&
+        !picker.search &&
+        !picker.input &&
+        !picker.items.length &&
+        !options.isFetching && <p className="text-sm">{t(($) => $.noDefinitions)}</p>}
       {!!slug && (
         <FieldSelect
           label={t(($) => $.revision)}
