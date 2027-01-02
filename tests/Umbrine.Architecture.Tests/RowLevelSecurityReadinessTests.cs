@@ -4,8 +4,8 @@ namespace Umbrine.ArchitectureTests;
 
 /// <summary>
 /// Source-level guard for the rules of ADR 0013 that keep module contexts under PostgreSQL
-/// row-level security, or ready for it where it is not enforced yet. Each rule scans <c>src/</c>,
-/// skipping build output and generated migrations, and ignores line comments.
+/// row-level security. Each rule scans <c>src/</c>, skipping build output and generated migrations,
+/// and ignores line comments.
 /// </summary>
 public sealed partial class RowLevelSecurityReadinessTests
 {
