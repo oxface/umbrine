@@ -241,6 +241,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
     [Fact]
     public async Task CriterionConversation_RestoreRefineAndAdopt_PreservesContextAndMakesNoCallOnAdoption()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
         CriterionDetail criterion;
         CriterionConversation proposal;
@@ -270,6 +271,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                     Token
                 );
             Assert.Equal(calls + 1, fixture.InferenceClients.Calls);
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal("review", proposal.Status);
             Assert.Contains(proposal.Messages, x => x.Text == "review" && x.Role == "activity");
             Assert.Single(proposal.Messages, x => x.Proposal is not null);
@@ -305,6 +307,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                 ),
                 Token
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(calls + 2, fixture.InferenceClients.Calls);
             Assert.All(fixture.InferenceClients.Models.Skip(calls), model =>
                 Assert.Equal("fixture-deployment", model)

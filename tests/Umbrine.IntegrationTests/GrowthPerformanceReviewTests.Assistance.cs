@@ -336,6 +336,7 @@ public sealed partial class GrowthPerformanceReviewTests
     [Fact]
     public async Task ReviewAssistance_DeniedRefinement_KeepsTheProposalAndRecordsTheFailure()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var s = await SetupAsync();
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
         var review = await StartAsync(s);
@@ -348,6 +349,7 @@ public sealed partial class GrowthPerformanceReviewTests
             new(ReviewAssistanceKind.Contribution, p.Id, "First private request", review.Version),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
 
         await fixture.SetInferenceLimit(s.Organization.ToString("D"), 0, 0);
         await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
@@ -381,6 +383,7 @@ public sealed partial class GrowthPerformanceReviewTests
             .GetRequiredService<IPerformanceReviewAssistance>()
             .RefineAsync(review.Id, latest.Id, new("Third private request", latest.Version), Token);
         Assert.Equal("review", retry.Status);
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(latest.Version + 1, retry.Version);
     }
 

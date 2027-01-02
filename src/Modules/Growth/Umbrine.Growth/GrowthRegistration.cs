@@ -1,6 +1,7 @@
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.EntityFrameworkCore;
 using Gloaming.Tenancy.EntityFrameworkCore;
+using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -43,6 +44,7 @@ public static class GrowthRegistration
         services.AddTenantOwnershipSaveGuard<GrowthDbContext>();
         services.AddAuditSaveGuard<GrowthDbContext>();
         services.AddPartitionedRecordsSaveGuard<GrowthDbContext>(db => db.RequiredOrganizationKey);
+        services.AddPostgresTenantRls<GrowthDbContext>(RlsScope.TransactionOrConnection);
         services.AddSingleton(new BusinessPermissionDefinition(GrowthPermissions.ManageOwnRoadmap));
         services.AddSingleton(
             new BusinessPermissionDefinition(HistoricalBaselinePermissions.Confirm)

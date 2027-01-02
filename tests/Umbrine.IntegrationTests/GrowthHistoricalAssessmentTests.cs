@@ -362,6 +362,7 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
             && (string)x.Property("Key").CurrentValue! == "skill"
         );
         child.Property("Narrative").CurrentValue = "Attempted rewrite";
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
         if (asynchronous)
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
         else

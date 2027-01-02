@@ -65,6 +65,7 @@ public sealed class HiringTextFormattingTests(FoundationFixture fixture)
     [Fact]
     public async Task HiringTextFormatting_GenerateAndRefine_LeavesBusinessSourcesUnchangedUntilOrdinarySave()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization.Id);
         var formatter = scope.GetRequiredService<IHiringTextFormatting>();
@@ -83,6 +84,7 @@ public sealed class HiringTextFormattingTests(FoundationFixture fixture)
             },
             Token
         );
+        modelCalls.AssertNoneOpen();
         Assert.Contains("## Formatted source", refined.Markdown);
         Assert.Contains(input.SourceText, refined.Markdown);
         await using var fresh = fixture.Services(data.Owner, data.Organization.Id);

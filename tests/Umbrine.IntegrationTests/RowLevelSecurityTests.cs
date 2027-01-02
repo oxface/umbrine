@@ -1,4 +1,7 @@
 using System.Data.Common;
+using Gloaming.Agents.EntityFrameworkCore;
+using Gloaming.Agents.Workflows.EntityFrameworkCore;
+using Gloaming.Conversations.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
@@ -7,10 +10,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth;
+using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
+using Umbrine.Growth.Persistence.Setup;
 using Umbrine.Handbook;
 using Umbrine.Handbook.Contracts;
 using Umbrine.Handbook.Persistence;
 using Umbrine.Handbook.Persistence.Setup;
+using Umbrine.Hiring;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Persistence.Setup;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.Persistence.Setup;
@@ -30,17 +41,23 @@ namespace Umbrine.IntegrationTests;
 [Collection("Foundation")]
 public sealed class RowLevelSecurityTests(FoundationFixture fixture)
 {
-    /// <summary>
-    /// The schemas whose contexts select their tables. Growth and Hiring are still without policies:
-    /// the second pull request of #188 adds "growth" and "hiring" here, which removes the limit.
-    /// </summary>
+    /// <summary>The schemas of the module contexts that ADR 0013 protects.</summary>
     private static readonly string[] ProtectedSchemas =
     [
+        "growth",
         "handbook",
+        "hiring",
         "personnel",
         "projects",
         "time_reporting",
     ];
+
+    /// <summary>
+    /// The schemas that ADR 0013 leaves without policies. Access is read before an organization is
+    /// known, and its outbox relay and reminder scan read across organizations. Inference mixes
+    /// installation-wide rows with organization rows, and one transaction touches both.
+    /// </summary>
+    private static readonly string[] SchemasWithoutPolicies = ["access", "inference"];
 
     private const string Setting = "umbrine.organization_id";
     private const string PolicyViolation = "violates row-level security policy";
@@ -51,18 +68,37 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
     public static TheoryData<string, string> OwnedTables =>
         new()
         {
+            { "growth.skills", "Version" },
             { "handbook.pages", "DraftTitle" },
+            { "hiring.criteria", "Version" },
             { "personnel.people", "DraftName" },
             { "projects.projects", "Name" },
             { "time_reporting.settings", "Version" },
         };
 
-    public static TheoryData<string> HistoryTables =>
-        new("handbook.history", "personnel.history", "projects.history", "time_reporting.history");
+    /// <summary>Every kind of table with a text policy, and its policy column.</summary>
+    public static TheoryData<string, string> TextKeyedTables =>
+        new()
+        {
+            { "growth.history", "tenant_key" },
+            { "growth.agent_checkpoints", "partition_key" },
+            { "growth.agent_history", "partition_key" },
+            { "growth.conversation_entries", "partition_key" },
+            { "handbook.history", "tenant_key" },
+            { "hiring.history", "tenant_key" },
+            { "hiring.agent_checkpoints", "partition_key" },
+            { "hiring.agent_history", "partition_key" },
+            { "hiring.conversation_entries", "partition_key" },
+            { "personnel.history", "tenant_key" },
+            { "projects.history", "tenant_key" },
+            { "time_reporting.history", "tenant_key" },
+        };
 
     public static TheoryData<Type> ProtectedContexts =>
         new(
+            typeof(GrowthDbContext),
             typeof(HandbookDbContext),
+            typeof(HiringDbContext),
             typeof(PersonnelDbContext),
             typeof(ProjectsDbContext),
             typeof(TimeReportingDbContext)
@@ -94,8 +130,13 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
             },
         };
 
+    /// <summary>Keeps <see cref="ProtectedSchemas"/>, which the other tests use, complete.</summary>
     [Fact]
-    public async Task Catalog_EveryTableOfProtectedSchemas_HasForcedRowSecurityAndTheTenantPolicy()
+    public async Task Catalog_EverySchemaWithTables_IsProtectedOrAKnownException() =>
+        Assert.Equal(ProtectedSchemas, await ListSchemasThatNeedPoliciesAsync());
+
+    [Fact]
+    public async Task Catalog_EveryTableOutsideTheKnownExceptions_HasForcedRowSecurityAndTheTenantPolicy()
     {
         var unprotected = await QueryAsync(
             fixture.SetupConnectionString,
@@ -116,7 +157,7 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
               )
             ORDER BY 1
             """,
-            ("schemas", ProtectedSchemas)
+            ("schemas", await ListSchemasThatNeedPoliciesAsync())
         );
 
         Assert.Empty(unprotected);
@@ -205,7 +246,7 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         foreach (
             var table in OwnedTables
                 .Select(row => row.Data.Item1)
-                .Concat(HistoryTables.Select(row => row.Data))
+                .Concat(TextKeyedTables.Select(row => row.Data.Item1))
         )
             Assert.NotEqual(0L, await ScalarAsync<long>(setup, $"SELECT count(*) FROM {table}"));
     }
@@ -241,9 +282,10 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
     }
 
     [Theory]
-    [MemberData(nameof(HistoryTables))]
-    public async Task HistoryTable_RawSqlWithoutOrganizationCondition_ReachesOnlyOwnRows(
-        string table
+    [MemberData(nameof(TextKeyedTables))]
+    public async Task TextKeyedTable_RawSqlWithoutOrganizationCondition_ReachesOnlyOwnRows(
+        string table,
+        string column
     )
     {
         var (own, other) = await SeedAsync();
@@ -251,18 +293,25 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
 
         Assert.Equal(
             [own.ToString("D")],
-            await QueryAsync(customer, $"SELECT DISTINCT tenant_key FROM {table}")
+            await QueryAsync(customer, $"SELECT DISTINCT {column} FROM {table}")
         );
-        Assert.NotEqual(0, await CountAsync(table, "tenant_key", other));
+        Assert.NotEqual(0, await CountAsync(table, column, other));
 
-        // Nobody may change history with this login, so a grant refuses before any policy applies.
-        var update = await Assert.ThrowsAsync<PostgresException>(() =>
-            ExecuteAsync(customer, $"UPDATE {table} SET outcome = outcome")
+        // Nobody may change these rows with this login, not even those of its own organization.
+        Assert.Empty(
+            await QueryAsync(
+                fixture.SetupConnectionString,
+                """
+                SELECT attname::text FROM pg_attribute
+                WHERE attrelid = @table::regclass AND attnum > 0 AND NOT attisdropped
+                  AND has_column_privilege('umbrine_customer', attrelid, attnum, 'UPDATE')
+                ORDER BY attnum
+                """,
+                ("table", table)
+            )
         );
-        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, update.SqlState);
-        Assert.Contains("permission denied", update.MessageText);
 
-        await AssertInsertRefusedForOtherAsync(customer, table, "tenant_key", own, other);
+        await AssertInsertRefusedForOtherAsync(customer, table, column, own, other);
     }
 
     [Fact]
@@ -277,27 +326,45 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         await using var services = new ServiceCollection()
             .AddLogging()
             .AddTenantContext()
+            .AddGrowthModule(pool)
             .AddHandbookModule(pool)
+            .AddHiringModule(pool)
             .BuildServiceProvider();
+        (Type Context, string Owners)[] reads =
+        [
+            (
+                typeof(GrowthDbContext),
+                "SELECT DISTINCT \"OrganizationId\" AS \"Value\" FROM growth.skills"
+            ),
+            (
+                typeof(HandbookDbContext),
+                "SELECT DISTINCT \"OrganizationId\" AS \"Value\" FROM handbook.pages"
+            ),
+            (
+                typeof(HiringDbContext),
+                "SELECT DISTINCT \"OrganizationId\" AS \"Value\" FROM hiring.criteria"
+            ),
+        ];
         var backends = new HashSet<int>();
 
         foreach (var organization in new[] { first, second, first, second })
         {
-            await using var scope = services.CreateAsyncScope();
-            scope
-                .ServiceProvider.GetRequiredService<TenantContextAccessor>()
-                .Initialize(TenantContext.ForTenant(new TenantId(organization.ToString("D"))));
-            var db = scope.ServiceProvider.GetRequiredService<HandbookDbContext>();
+            await using var scope = CreateScope(services, organization);
 
-            Assert.Equal([organization], await ReadOwnersAsync(db));
-            await using (await db.Database.BeginTransactionAsync(Token))
-                Assert.Equal([organization], await ReadOwnersAsync(db));
+            foreach (var (context, owners) in reads)
+            {
+                var db = (DbContext)scope.ServiceProvider.GetRequiredService(context);
 
-            backends.Add(
-                await db
-                    .Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"")
-                    .SingleAsync(Token)
-            );
+                Assert.Equal([organization], await ReadOwnersAsync(db, owners));
+                await using (await db.Database.BeginTransactionAsync(Token))
+                    Assert.Equal([organization], await ReadOwnersAsync(db, owners));
+
+                backends.Add(
+                    await db
+                        .Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"")
+                        .SingleAsync(Token)
+                );
+            }
         }
 
         Assert.Single(backends);
@@ -316,12 +383,8 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         await next.CloseAsync();
         NpgsqlConnection.ClearPool(next);
 
-        static Task<Guid[]> ReadOwnersAsync(HandbookDbContext db) =>
-            db
-                .Database.SqlQuery<Guid>(
-                    $"SELECT DISTINCT \"OrganizationId\" AS \"Value\" FROM handbook.pages"
-                )
-                .ToArrayAsync(Token);
+        static Task<Guid[]> ReadOwnersAsync(DbContext db, string owners) =>
+            db.Database.SqlQueryRaw<Guid>(owners).ToArrayAsync(Token);
     }
 
     [Theory]
@@ -335,7 +398,9 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
             configureServices: collection =>
             {
                 collection.AddTimeReportingModule(fixture.ConnectionString);
+                collection.ConfigureDbContext<GrowthDbContext>(Record);
                 collection.ConfigureDbContext<HandbookDbContext>(Record);
+                collection.ConfigureDbContext<HiringDbContext>(Record);
                 collection.ConfigureDbContext<PersonnelDbContext>(Record);
                 collection.ConfigureDbContext<ProjectsDbContext>(Record);
                 collection.ConfigureDbContext<TimeReportingDbContext>(Record);
@@ -468,7 +533,9 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         foreach (
             var permission in new[]
             {
+                GrowthPermissions.MaintainFramework,
                 HandbookPermissions.ManageDrafts,
+                HiringPermissions.Maintain,
                 PersonnelPermissions.Manage,
                 ProjectPermissions.ManageCatalogue,
                 TimeReportingPermissions.ManageSettings,
@@ -476,6 +543,10 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         )
             await grants.ChangeAsync(owner.Id, new(permission, true, 0), Token);
 
+        await services.GetRequiredService<ISkills>().CreateAsync(Token);
+        await AddAgentRecordsAsync(services.GetRequiredService<GrowthDbContext>(), organization.Id);
+        await services.GetRequiredService<ICriteriaService>().CreateAsync(Token);
+        await AddAgentRecordsAsync(services.GetRequiredService<HiringDbContext>(), organization.Id);
         await services
             .GetRequiredService<IHandbookAuthoring>()
             .CreateAsync(new("row-security", "Row security", "Tests", 10, "Text"), Token);
@@ -490,6 +561,43 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
             .SaveAsync(new SaveTimeReportingSettings(40, [], [], 0), Token);
 
         return organization.Id;
+    }
+
+    /// <summary>Stores a checkpoint, a history snapshot and a transcript entry, as the assistants do.</summary>
+    private static async Task AddAgentRecordsAsync(DbContext db, Guid organization)
+    {
+        var partition = organization.ToString("D");
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
+        db.AddRange(
+            new AgentCheckpoint
+            {
+                PartitionKey = partition,
+                ConversationKey = "isolated",
+                SessionId = "session",
+                CheckpointId = "head",
+                Payload = "{}",
+            },
+            new AgentHistorySnapshot
+            {
+                PartitionKey = partition,
+                ConversationKey = "isolated",
+                AgentKey = "agent",
+                SessionKey = "session",
+                Id = "head",
+                Messages = "[]",
+            },
+            new ConversationEntry
+            {
+                PartitionKey = partition,
+                ConversationKey = "isolated",
+                Id = Guid.NewGuid(),
+                Type = "example",
+                SchemaVersion = 1,
+                Payload = "{}",
+            }
+        );
+        await db.SaveChangesAsync(Token);
+        await transaction.CommitAsync(Token);
     }
 
     private static AsyncServiceScope CreateScope(IServiceProvider services, Guid organization)
@@ -520,12 +628,33 @@ public sealed class RowLevelSecurityTests(FoundationFixture fixture)
         await using var customer = await OpenCustomerAsync(null);
         return
         [
+            .. await GrowthDatabaseSetup.VerifyRowSecurityAsync(customer, Token),
             .. await HandbookDatabaseSetup.VerifyRowSecurityAsync(customer, Token),
+            .. await HiringDatabaseSetup.VerifyRowSecurityAsync(customer, Token),
             .. await PersonnelDatabaseSetup.VerifyRowSecurityAsync(customer, Token),
             .. await ProjectsDatabaseSetup.VerifyRowSecurityAsync(customer, Token),
             .. await TimeReportingDatabaseSetup.VerifyRowSecurityAsync(customer, Token),
         ];
     }
+
+    /// <summary>Lists every schema with tables that is neither PostgreSQL's own nor an exception.</summary>
+    private Task<string[]> ListSchemasThatNeedPoliciesAsync() =>
+        QueryAsync(
+            fixture.SetupConnectionString,
+            """
+            SELECT n.nspname::text
+            FROM pg_namespace n
+            WHERE n.nspname <> ALL (@exceptions)
+              AND n.nspname <> 'information_schema'
+              AND n.nspname NOT LIKE 'pg\_%'
+              AND EXISTS (
+                  SELECT 1 FROM pg_class c
+                  WHERE c.relnamespace = n.oid AND c.relkind IN ('r', 'p', 'f')
+              )
+            ORDER BY n.nspname::text COLLATE "C"
+            """,
+            ("exceptions", SchemasWithoutPolicies)
+        );
 
     private Task<string[]> ListProtectedTablesAsync() =>
         QueryAsync(

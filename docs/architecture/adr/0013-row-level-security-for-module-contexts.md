@@ -12,19 +12,24 @@ Hiring first.
 
 ## Implementation state
 
-Enforcement is **partly implemented**. [#188](https://github.com/oxface/umbrine/issues/188) adopts
-it in two pull requests:
+Enforcement is **implemented** for all six contexts, 179 tables:
 
-1. Handbook, Personnel (including Probation), Projects and Time Reporting, 47 tables: **enforced**.
-2. Growth and Hiring, 132 tables: **not yet enforced**. Until then only the EF filters and save
-   guards keep organizations apart there.
+| Context | Tables |
+| --- | --- |
+| Personnel (including Probation) | 23 |
+| Growth | 60 |
+| Hiring | 72 |
+| Handbook | 3 |
+| Projects | 12 |
+| Time Reporting | 9 |
 
-The integration tests check the enforced schemas against the PostgreSQL catalog. Their list of
-schemas is `ProtectedSchemas` in `RowLevelSecurityTests`, which the second pull request completes.
+The integration tests check these schemas against the PostgreSQL catalog. A table without a policy
+fails them, except the migration history of each schema. [#188](https://github.com/oxface/umbrine/issues/188)
+describes the adoption.
 
 ## Scope
 
-- **Selected tables.** About 179: every `uuid "OrganizationId"` table in the six contexts (167)
+- **Selected tables.** 179: every `uuid "OrganizationId"` table in the six contexts (167)
   plus the Gloaming text-keyed rows in each (`history.tenant_key`; Growth and Hiring also
   `agent_checkpoints`, `agent_history` and `conversation_entries` by `PartitionKey`).
 - **One setting.** `umbrine.organization_id` serves every context. Its value is the Gloaming tenant
@@ -91,7 +96,7 @@ server does not verify at its start; reconsider that with the deployment work.
 ## Source rules
 
 `RowLevelSecurityReadinessTests` enforces these rules, which the
-[coding conventions](../03-coding-conventions.md#tenant-isolation-readiness) list with the rules for
+[coding conventions](../03-coding-conventions.md#tenant-isolation-rules) list with the rules for
 new tables and saves:
 
 - no `UseTransaction` or `UseTransactionAsync` outside `AbsenceReportingWriter`. One transaction across

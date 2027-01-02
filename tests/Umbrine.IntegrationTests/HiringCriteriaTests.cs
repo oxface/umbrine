@@ -376,6 +376,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
             .ChangeTracker.Entries()
             .Single(x => x.Metadata.ClrType.Name == "CriterionRevisionRow");
         revision.Property("Name").CurrentValue = "Illegal published edit";
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
     }
 

@@ -104,8 +104,10 @@ Access roles/direct grants and live membership checks supply admission and revoc
 The `growth` schema uses native tenant ownership filters, save guards and composite relationships.
 Published revision and child mutations are rejected by synchronous and asynchronous save paths.
 Runtime credentials cannot rewrite audit history, alter the schema or read migration bookkeeping.
-Arbitrary raw SQL remains a privileged boundary. PostgreSQL RLS is accepted for Growth before v1
-([ADR 0013](../architecture/adr/0013-row-level-security-for-module-contexts.md)) but not yet enforced.
+PostgreSQL row-level security enforces the organization boundary in the database for the customer login,
+also for raw SQL and bulk statements
+([ADR 0013](../architecture/adr/0013-row-level-security-for-module-contexts.md)). Every save therefore
+holds a transaction.
 
 Each accepted write commits its business mutation and a tenant-scoped, attributed audit snapshot
 in one transaction. Source text, rubric point context and explicit profile references remain

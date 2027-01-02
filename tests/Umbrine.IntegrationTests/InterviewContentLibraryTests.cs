@@ -221,6 +221,7 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
     [Fact]
     public async Task InterviewContentBatch_RefineSelectAndApply_CreatesOnlySelectedDraftsAndRemembersOthers()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var data = await PrepareAsync();
         await using var first = fixture.Services(data.Owner, data.Organization);
         var batches = first.GetRequiredService<IInterviewContentBatches>();
@@ -235,6 +236,7 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
             ),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(3, batch.Proposal!.Items.Count);
         Assert.Empty(batch.CreatedDrafts);
         Assert.Equal(
@@ -252,6 +254,7 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
             new(batch.Version, "Add failure follow-ups."),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(2, batch.Messages.Count(x => x.Role == "user"));
         var before = batch.Version;
         batch = await batches.ApplyAsync(batch.Id, new(before, [0, 2]), Token);
@@ -287,6 +290,7 @@ public sealed class InterviewContentLibraryTests(FoundationFixture fixture)
             ),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         var input = JsonSerializer.Deserialize<InterviewContentBatchInput>(
             fixture
                 .InferenceClients.Requests.Last()

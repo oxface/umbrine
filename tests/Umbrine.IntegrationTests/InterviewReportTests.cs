@@ -51,6 +51,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
     [Fact]
     public async Task InterviewReport_IndependentAuthors_RetainsPrivateDraftsHistoryAndExplicitSources()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var (data, slug) = await PrepareAsync();
         await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
         {
@@ -104,6 +105,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
                 new(report.Version, ""),
                 Token
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal("review", conversation.Status);
             var input = JsonSerializer.Deserialize<InterviewReportDraftInput>(
                 fixture
@@ -134,6 +136,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
                 new(1, conversation.Version, "Clarify the summary, preserve uncertainty."),
                 Token
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(2, conversation.Messages.Count(message => message.Proposal is not null));
             var report = await conversations.ApplyProposalAsync(
                 slug,

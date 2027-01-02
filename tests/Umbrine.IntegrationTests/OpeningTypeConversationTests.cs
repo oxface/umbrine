@@ -153,6 +153,7 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
     [Fact]
     public async Task OpeningTypeConversation_ApplyThenRefine_PreservesCreatedIdentityAcrossRestoration()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var (owner, org) = await Organization();
         OpeningTypeDetail type;
         OpeningTypeConversation proposal;
@@ -180,6 +181,7 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
                         .ListAsync(new(), null, null, null, false, Token)
                 ).TotalCount
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(
                 CriterionSuggestionAction.Create,
                 Assert.Single(proposal.Proposal!.Criteria).Action
@@ -214,6 +216,7 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
                 new(type.Version, proposal.Version, "Mention error handling; reuse only"),
                 Token
             );
+            modelCalls.AssertOnlyTheAssistantsOwnOpen();
             Assert.Equal(created, Assert.Single(proposal.Proposal!.Criteria).CriterionSlug);
             type = await conversations.ApplyProposalAsync(
                 type.Slug,

@@ -16,6 +16,7 @@ public sealed partial class GrowthRoadmapTests
     [Fact]
     public async Task BaselineAssistance_RestoreRefineAndSelectiveApply_PreservesOtherInputsWithoutConfirmingLevels()
     {
+        using var modelCalls = new ModelCallTransactions(fixture);
         var s = await PlanningSetupAsync();
         GrowthDraftConversation conversation;
         await using (var scope = fixture.Services(s.Owner, s.Organization))
@@ -31,6 +32,7 @@ public sealed partial class GrowthRoadmapTests
                     Token
                 );
         Assert.Single(conversation.Proposal!.Baselines);
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         var calls = fixture.InferenceClients.Calls;
         await using var restored = fixture.Services(s.Owner, s.Organization);
         var assistant = restored.GetRequiredService<IGrowthPlanningAssistance>();
@@ -43,6 +45,7 @@ public sealed partial class GrowthRoadmapTests
             new(conversation.Version, "Previous assessment: keep the date and source."),
             Token
         );
+        modelCalls.AssertOnlyTheAssistantsOwnOpen();
         Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
         var applied = await assistant.ApplyAsync(
             conversation.Id,

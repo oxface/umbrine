@@ -57,7 +57,8 @@ Each store writes through a context of its own, which it gets from the registere
 saves only its own rows. It never saves changes that the caller's DbContext tracks, so Umbrine saves
 those itself. Umbrine also opens the transaction on its DbContext before the stores write; their rows
 then commit or roll back with it. The transcript requires that transaction. The history and
-checkpoint stores also write without one, and then commit at once. The consumer must serialize writes to a conversation;
+checkpoint stores do not ask for one themselves, but
+[every save in Growth and Hiring needs it](../03-coding-conventions.md#tenant-isolation-rules). The consumer must serialize writes to a conversation;
 Hiring retains its NOWAIT row lock and optimistic versions. Initial generation commits an
 authorized preparing conversation and its initial instruction in a short transaction before
 calling the provider. This releases the parent record's foreign-key lock so ordinary business
